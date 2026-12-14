@@ -22,8 +22,8 @@
     <header class="page-header">
       <h1>Unified YSWS push</h1>
       <p class="admin-dashboard__note">
-        Each approved ship becomes one new row in Battletown's YSWS submission base, with "Automation - Submit to Unified YSWS" ticked, the way
-        Save Point's approved ships do; that base's automation copies it into the Unified YSWS Projects DB. The player's name, email, birthday and
+        Each approved ship becomes one new row in Battletown's YSWS submission base, with "Automation - Submit to Unified YSWS" ticked only
+        when the config says so (otherwise a person looks the row over in Airtable and ticks it); that base's automation then copies it into the Unified YSWS Projects DB. The player's name, email, birthday and
         address are read from Hack Club Auth at that moment and are never kept here. Battletown only ever creates rows: a row that needs changing or
         removing is fixed by hand in Airtable. Rejected ships are never sent. Counts and outbox numbers only.
       </p>
@@ -43,6 +43,7 @@
         <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "badge--success" : "badge--danger") %>
         <%= admin_badge("Submission base: #{sync.configured ? 'set' : 'not set up'}", sync.configured ? "badge--success" : "badge--danger") %>
         <%= admin_badge("Incomplete rows: #{sync.allow_incomplete ? 'sent unticked' : 'never sent'}", sync.allow_incomplete ? "badge--danger" : "badge--muted") %>
+        <%= admin_badge(sync.tick_submit ? "Submit box: ticked when the row is created" : "Submit box: left unticked, a person ticks it in Airtable", "badge--muted") %>
       </p>
       <% if sync.halt_reason.present? %>
         <p class="admin-nps__halt" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
@@ -137,7 +138,7 @@
         <h3 id="unified-review">Needs a person to look</h3>
         <p class="admin-dashboard__note">
           <code>ambiguous_no_lookup</code> / <code>exhausted</code> / <code>duplicate_rows</code>: the create may have reached Airtable; search the
-          submission table for "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code>. <code>refused_422</code>: Airtable kept refusing this one
+          submission table for <code>ship-&lt;ship number&gt;-bt</code> in Additional Justification (or "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code> when that column exists). <code>refused_422</code>: Airtable kept refusing this one
           ship while others went through. <code>simulated_time</code>: the ship's dates hold a staff member's simulated time; it is never sent. <code>no_screenshot</code>, <code>screenshot_not_in_r2</code>,
           <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing. Fix the cause, then
           press "Try again". A try never creates blindly: a ship a create was ever sent for is first looked up by its Ship ID, and created only if
@@ -156,7 +157,7 @@
                   <td><code><%= row.error_code || "none" %></code></td>
                   <td class="admin-nps__actions">
                     <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by Ship ID first)" %>
+                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
                   </td>
                 </tr>
               <% end %>

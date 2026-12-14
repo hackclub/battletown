@@ -12,7 +12,7 @@ module UnifiedYsws
     }.freeze
 
     Row = Data.define(:id, :ship_id, :age, :error_code, :attempts)
-    Sync = Data.define(:flag_on, :token, :configured, :blanks, :allow_incomplete, :never_filled, :counts, :in_flight, :oldest_pending_age,
+    Sync = Data.define(:flag_on, :token, :configured, :blanks, :allow_incomplete, :tick_submit, :never_filled, :counts, :in_flight, :oldest_pending_age,
                        :last_pushed_at, :last_error_code, :awaiting_codes, :eligibility_codes, :review_codes, :halt_reason, :halt_since, :review_rows, :failed_rows) do
       def attention? = counts.fetch(:failed).positive? || counts.fetch(:needs_review).positive? || halt_reason.present? || !configured
     end
@@ -25,7 +25,7 @@ module UnifiedYsws
       oldest = UnifiedAirtablePush.where(status: UnifiedAirtablePush::WAITING).minimum(:created_at)
       Sync.new(
         flag_on: UnifiedYsws::Push.enabled?, token: ::Airtable::Client.token?, configured: config.configured?, blanks: config.blanks,
-        allow_incomplete: config.allow_incomplete, never_filled: NEVER_FILLED, counts: counts.slice(*UnifiedAirtablePush::STATUSES.map(&:to_sym)),
+        allow_incomplete: config.allow_incomplete, tick_submit: config.tick_submit, never_filled: NEVER_FILLED, counts: counts.slice(*UnifiedAirtablePush::STATUSES.map(&:to_sym)),
         in_flight: counts.fetch(:in_flight), oldest_pending_age: oldest && (now - oldest),
         last_pushed_at: UnifiedAirtablePush.where(status: "pushed").maximum(:pushed_at),
         last_error_code: UnifiedAirtablePush.where.not(last_error_code: nil).where(status: %w[pending failed]).order(updated_at: :desc, id: :desc).pick(:last_error_code),

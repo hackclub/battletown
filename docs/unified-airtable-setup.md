@@ -12,7 +12,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 
 - Name: **YSWS - Battletown**, in the same workspace as the other YSWS program bases.
 - Easiest route: ask the Unified YSWS admins for the current YSWS program template, or duplicate Save Point's base **without records**. That copies every field, the formulas and the automation. Then:
-  - rename `save_point_id` to **`Battletown Ship ID`** in the "YSWS Project Submission" table;
+  - the `Battletown Ship ID` column is optional and the live table does not have it (nothing may be added to it): see the key row in section 2;
   - delete Save Point's extra tables ("Users", "Projects", "Orders"). Battletown sends nothing to them.
 - Otherwise, build it by hand from sections 2 and 3.
 
@@ -50,7 +50,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 28 | `Justification - Additional Justification` | Long text | yes: who reviewed and when, the checks answered yes, commits in the window, AI, art and Lapse figures, "No deflation was applied." when nothing was cut, and a link to the ship's staff page |
 | 29 | `Optional - Override Duplicate Justification` | Long text | yes, when the code URL is already in Unified or an earlier Battletown ship of it was approved |
 | 30 | `Optional - Override Age Justification` | Long text | no |
-| 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **ticked when the row is created** (every row is complete) |
+| 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **unticked** while `tick_submit` is false in `config/airtable.yml` (the setting now: a person looks each row over in Airtable and ticks it, which starts the automation); ticked when the row is created, if the row is complete, only when `tick_submit` is true |
 | 32 | `Automation - Error` | Long text | no (the automation writes it) |
 | 33 | `Automation - First Submitted At` | Date and time, "Local", 12 hour | no (the automation writes it) |
 | 34 | `Automation - Last Updated At` | Date and time, "Local", 12 hour | no (the automation writes it) |
@@ -59,7 +59,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 37 | `Loops - birthday` | Formula: `{Birthday}` | (formula) |
 | 38 | `Loops - Special - setFullAddress` | Formula: `CONCATENATE({Address (Line 1)}, ", ", {Address (Line 2)}, ", ", {City}, ", ", {State / Province}, ", ", {ZIP / Postal Code}, ", ", {Country})` | (formula) |
 | 39 | `Automation - Status` | Formula: `IF({Automation - Submit to Unified YSWS}, "1.5–Processing", IF({Automation - Error}, "0–Error – See Notes", IF({Automation - First Submitted At}, "2–Submitted", "1–Pending Submission")))` | (formula) |
-| 40 | **`Battletown Ship ID`** | Single line text | yes: `ship-<id>`. This is Battletown's exact key: after an unclear failure, the push looks a row up by it before ever creating another. Save Point's equivalent is `save_point_id`. |
+| 40 | `Battletown Ship ID` (optional) | Single line text | only if you add it and map `ship_id`: `ship-<id>`. This is Battletown's exact key: after an unclear failure, the push looks a row up by it before ever creating another. **Without the column** (the live table), the key is the last sentence of `Justification - Additional Justification`, `Battletown reference: ship-<id>-bt.`, and the push searches that field for `ship-<id>-bt` instead. |
 
 `Automation - Unified Justification` formula (Save Point's, with field names in place of ids):
 
@@ -93,7 +93,7 @@ Ask the Unified YSWS admins to add or enable this automation for "YSWS - Battlet
 
 One token, `AIRTABLE_TOKEN` (already set on Orchard for the NPS push), needs:
 
-- `data.records:read` and `data.records:write` on **YSWS - Battletown**: write creates rows, read is the exact `Battletown Ship ID` lookup after an unclear failure;
+- `data.records:read` and `data.records:write` on **YSWS - Battletown**: write creates rows, read is the exact lookup (by `Battletown Ship ID`, or by the reference sentence in Additional Justification) after an unclear failure;
 - `data.records:read` and `data.records:write` on **Unified YSWS Projects DB** `app3A5kJwYqxMLOgh` (already there for NPS). The ship push only **reads** this base: the duplicate lookup by code URL, GET only. The client refuses any write with that config.
 
 No `schema.bases:*` scope: nothing here reads or changes a schema.
@@ -102,11 +102,11 @@ No `schema.bases:*` scope: nothing here reads or changes a schema.
 
 - `base_id`: the `app...` of YSWS - Battletown;
 - `table_id`: the `tbl...` of "YSWS Project Submission";
-- `fields:` the `fld...` id of each field. A field's id is in its "Edit field" panel, or in the API docs for the base.
+- `fields:` the `fld...` id of each field. A field's id is in its "Edit field" panel, or in the API docs for the base. The ids were read from the live base on 2026-12-14 and are filled in.
 
 | config key | field |
 |---|---|
-| `ship_id` | Battletown Ship ID |
+| `ship_id` | Battletown Ship ID (optional; left blank on purpose, see section 2) |
 | `code_url` | Code URL |
 | `playable_url` | Playable URL |
 | `first_name` | First Name |
@@ -128,9 +128,11 @@ No `schema.bases:*` scope: nothing here reads or changes a schema.
 | `justification_deflation` | Justification - Deflation Justification |
 | `justification_additional` | Justification - Additional Justification |
 | `duplicate_justification` | Optional - Override Duplicate Justification |
+| `justification_alternate` | Justification - Alternate Tracking Method (optional) |
+| `justification_technical` | Justification - Specific Technical Features (optional) |
 | `submit_to_unified` | Automation - Submit to Unified YSWS |
 
-Every key must be filled. Fields Battletown never fills (GitHub Username) still need their id, so the config is complete. Ship the config change as a normal PR.
+Every key must be listed; `ship_id`, `justification_alternate` and `justification_technical` may be blank. `tick_submit` (false now) decides whether a complete row is created ticked: false leaves every row unticked for a person to tick in Airtable, true makes the automation copy it at once. Fields Battletown never fills (GitHub Username) still need their id, so the config is complete. Ship the config change as a normal PR.
 
 ## 7. Before turning it on
 

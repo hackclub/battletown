@@ -67,7 +67,8 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nps__panel .badge", text: "Token: yes"
     assert_select ".admin-nps__panel .badge", text: "Submission base: not set up"
     assert_select ".admin-nps__panel .badge", text: "Incomplete rows: never sent"
-    assert_select "#unified-not-configured", text: /Still blank: base_id, table_id, ship_id/
+    assert_select ".admin-nps__panel .badge.badge--muted", text: "Submit box: ticked when the row is created"
+    assert_select "#unified-not-configured", text: /Still blank: base_id, table_id, code_url/
     assert_select ".admin-stat__item", text: /Waiting for the player to sign in\s*1/
     assert_select "#unified-awaiting", text: /no birthday in Hack Club Auth: 1/
     assert_select ".admin-stat__item", text: /Waiting\s*1/
