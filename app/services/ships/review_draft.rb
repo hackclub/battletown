@@ -135,11 +135,12 @@ module Ships
       [ answer, reason ]
     end
 
-    # The to-do list as the page's note: one "- " line a to-do (the page's own bullets, which Ships::RequestChanges reads back).
+    # The to-do list as the page's note: one "- " line a to-do (the page's own bullets, which Ships::RequestChanges reads back). A line break inside a to-do
+    # becomes U+2028, the page's own mark for it; any other control character is a space.
     def todo_text(todos)
       return nil if todos.nil?
 
-      lines = Array(todos).map { |todo| todo.to_s.gsub(/[[:cntrl:]]/, " ").squish }.compact_blank
+      lines = Array(todos).map { |todo| todo.to_s.split(/\r\n?|\n|#{RequestChanges::BREAK}/).map { |piece| piece.gsub(/[[:cntrl:]]/, " ").squish }.compact_blank.join(RequestChanges::BREAK) }.compact_blank
       raise Invalid, "Ask for up to #{Ship::TODO_MAX} things at a time (this has #{lines.size})." if lines.size > Ship::TODO_MAX
 
       text = lines.map { |line| "- #{line}" }.join("\n")

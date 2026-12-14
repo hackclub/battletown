@@ -73,6 +73,24 @@ class ShipTwoOutcomesTest < ActionDispatch::IntegrationTest
     assert_select "a", text: /Fix and ship again/
   end
 
+  test "a to-do with a line break (U+2028 in the note) is kept whole and shown with the break on the ship page, the project page and the form, and as one line in the reason" do
+    sign_in_admin
+    patch request_changes_admin_ship_path(@ship), params: { reason_note: "Make the demo link open the game\u2028and say which browser\nAdd a README" }
+    ship = @ship.reload
+    assert_equal [ "Make the demo link open the game\nand say which browser", "Add a README" ], ship.review_todos
+    assert_equal "Make the demo link open the game and say which browser; Add a README", ship.rejection_reason
+
+    sign_in_as @user
+    get ship_path(ship)
+    assert_select ".ship-result--changes li br", 1
+    assert_select ".ship-result--changes li", text: /Make the demo link open the game\s*and say which browser/
+    get projects_path
+    assert_select "li br", minimum: 1
+    assert_select "li", text: /Make the demo link open the game\s*and say which browser/
+    get new_project_ship_path(@project, from: ship.id)
+    assert_select ".reviewer-notes label span br", 1
+  end
+
   test "rejected keeps the hours spent, blocks the project everywhere and says it was rejected" do
     sign_in_admin
     patch reject_admin_ship_path(@ship), params: { reason_note: "This is a copy of someone else's game." }

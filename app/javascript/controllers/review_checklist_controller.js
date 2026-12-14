@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
 // Reject sends it as the reason (the project can't be shipped again).
 const OPENINGS = { changes: "", reject: "Rejected:" }
-const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+const NOTE_HINTS = { changes: "What should they fix? Shift+Return adds a line inside one to-do.", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
@@ -436,7 +436,7 @@ export default class extends Controller {
     this.problem("")
     if (!this.noteTarget.value.trim()) {
       this.problem(outcome === "changes" ? "Add at least one to-do before sending." : "Write a reason before sending.")
-      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
+      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) textarea") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
@@ -562,7 +562,7 @@ export default class extends Controller {
   mergeTodos(failed) {
     const norm = (text) => text.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim().toLowerCase()
     if (!this.offered) this.offered = new Set(failed.map((item) => item.dataset.key))
-    let lines = this.noteTarget.value.split("\n")
+    let lines = this.noteTarget.value.split("\n") // a break inside one to-do is U+2028 here (todo_list_controller), so it stays one line
     const failing = new Set(failed.map((item) => item.dataset.key))
     this.itemTargets.forEach((item) => {
       const key = item.dataset.key
@@ -575,11 +575,14 @@ export default class extends Controller {
       const key = item.dataset.key
       if (this.offered.has(key) || !item.dataset.fail) return
       this.offered.add(key)
-      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${item.dataset.fail}`)
+      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${this.wire(item.dataset.fail)}`)
     })
     const text = lines.filter((line, index) => line.trim() !== "" || index < lines.length - 1).join("\n").replace(/^\n+/, "")
     if (text !== this.noteTarget.value) this.noteTarget.value = text.slice(0, this.limitFor("changes"))
   }
+
+  // A to-do the page asks for that has a line break in it (a to-do carried from last time) as one line of the note: the break is U+2028.
+  wire(text) { return text.replace(/\s*\r?\n\s*/g, "\u2028") }
 
   // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
   limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
@@ -590,7 +593,7 @@ export default class extends Controller {
     const seen = new Set()
     failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
     const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
-    let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
+    let text = `${opening}${failed.map((item) => `- ${this.wire(item.dataset.fail)}`).join("\n")}`
     const max = this.limitFor(outcome)
     while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
     return text.slice(0, max)

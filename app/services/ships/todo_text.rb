@@ -1,5 +1,5 @@
 module Ships
-  # A reviewer's to-do is one plain line of text, with no markup. Where it is shown, links are made from the text itself: the phrase "Hack Club Auth" goes to
+  # A reviewer's to-do is plain text, with no markup: one line, or a few lines when the reviewer broke it (a "\n" between them). Where it is shown, links are made from the text itself: the phrase "Hack Club Auth" goes to
   # the page where a name is edited (built from the sign-in service's address), and a bare http or https address goes to itself, labeled with its host. Only
   # http and https addresses count; everything else is text.
   module TodoText
