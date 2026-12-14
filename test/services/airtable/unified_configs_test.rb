@@ -28,11 +28,11 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Airtable::Client.new(config: config) }
   end
 
-  test "the committed config: the live base and table, rows left unticked, incomplete rows never sent, no Ship ID column, configured" do
+  test "the committed config: the live base and table, complete rows created ticked, incomplete rows never sent, no Ship ID column, configured" do
     committed = Airtable::SubmissionConfig.from_hash(raw)
 
     assert_equal [ "appLrhe5U9KVflXZJ", "tblLZOAyrtB5c6mhO" ], [ committed.base_id, committed.table_id ]
-    assert_equal false, committed.tick_submit
+    assert_equal true, committed.tick_submit
     assert_equal false, committed.allow_incomplete
     assert_nil committed.field(:ship_id)
     assert_equal "fldsp3y7mb7UqhzZg", committed.field(:justification_additional)
