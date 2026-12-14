@@ -11,6 +11,23 @@
       </p>
     </header>
 
+    <%# Where the numbers come from: the Unified YSWS DB (read a few minutes ago), or Battletown's own copy when it could not be read. -%>
+    <% if @unified %>
+      <p class="admin-dashboard__note" id="nps-source">
+        Scores and the table below are read from the Unified YSWS Projects DB (the NPS table, Battletown's rows), as of <%= tag.time(@unified_read_at.utc.strftime("%-d %b %H:%M UTC"), datetime: @unified_read_at.utc.iso8601) %>; they refresh every few minutes.
+        <% if @unified.unscored.positive? %>
+          <%= pluralize(@unified.unscored, "row") %> there <%= @unified.unscored == 1 ? "has" : "have" %> no score and <%= @unified.unscored == 1 ? "is" : "are" %> left out here. Unified's own NPS formula reads a blank score as 0 and counts such a row as a detractor, so its figure runs lower than this one until they are deleted in Airtable.
+        <% end %>
+        <% if @unified.more %>
+          Only the first rows Battletown reads are counted: the table is longer than the page limit.
+        <% end %>
+      </p>
+    <% else %>
+      <p class="alert alert--warning" role="status" id="nps-source">
+        The Unified YSWS DB could not be read just now (<%= @unified_error %>), so these are Battletown's own figures, which can differ from Unified's.
+      </p>
+    <% end %>
+
     <section aria-labelledby="nps-overall">
       <h2 id="nps-overall"><%= { "latest" => "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", "10d" => "Last #{Nps::Stats::RECENT_DAYS} days" }.fetch(@view, "All time") %></h2>
       <p class="admin-nps__views">

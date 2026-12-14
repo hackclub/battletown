@@ -405,6 +405,35 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_nil simulated.reload.airtable_push, "simulated players are never pushed"
   end
 
+  test "an entry with no score is never queued, and is queued when the same day's entry gets a score" do
+    user = users(:onboarded)
+    now = Time.utc(2026, 11, 12, 12)
+
+    # An older entry of words only (such rows exist from before a score was needed on every send).
+    older = NpsResponse.create!(user: user, source: "link", doing_well: "Fun.", answered_at: now, prompt_window_date: now.to_date, text_written_at: now)
+    assert_nil older.reload.airtable_push, "words with no score are not sent to Unified (a blank score reads as a detractor there)"
+    assert_equal 0, push_run(now: now)[:requests]
+
+    scored = Nps::Submit.call(user: user, score: 9, source: "orpheus", window_date: Date.new(2026, 11, 11), now: now + 2.minutes, doing_well: nil, improve: "More shop items.")
+    assert scored.updated?
+    push = scored.response.reload.airtable_push
+    assert_equal "pending", push.status, "the score queues the day's entry, with its text"
+
+    NpsAirtablePush.update_all(next_attempt_at: NOW)
+    push_run
+    row = @fake.rows.sole[:fields]
+    assert_equal [ 9, "Fun.", "More shop items." ], [ row[@config.field(:score)], row[@config.field(:doing_well)], row[@config.field(:improve)] ].map { |v| v.is_a?(String) ? v.delete("\\") : v }
+  end
+
+  test "changing an existing score does not queue a second row" do
+    user = users(:onboarded)
+    now = Time.utc(2026, 11, 12, 12)
+    Nps::Submit.call(user: user, score: 9, source: "orpheus", window_date: Date.new(2026, 11, 11), now: now, doing_well: "Fun.", improve: nil)
+    Nps::Feedback.call(user: user, score: 4, now: now + 1.minute, doing_well: nil, improve: "Slow.")
+
+    assert_equal 1, NpsAirtablePush.count
+  end
+
   # --- backfill ---
 
   test "the backfill is a dry run unless asked, skips staff and test players, and is safe to repeat" do
@@ -412,6 +441,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
       NpsResponse.create!(user: users(:onboarded), score: 9, source: "orpheus", answered_at: NOW - 3.days, prompt_window_date: Date.new(2026, 11, 28), comment: "an old comment")
       NpsResponse.create!(user: users(:new_user), score: 4, source: "slack_dm", answered_at: NOW - 1.hour, prompt_window_date: Date.new(2026, 12, 1))
       NpsResponse.create!(user: User.create!(hca_uid: "sim!backfill", email: "s@example.com"), score: 5, source: "orpheus", answered_at: NOW, prompt_window_date: Date.new(2026, 12, 1))
+      NpsResponse.create!(user: User.create!(hca_uid: "ident!feedbackonly", email: "fo@example.com"), score: nil, doing_well: "Feedback only.", source: "link", answered_at: NOW, prompt_window_date: Date.new(2026, 12, 1)) # no score: never queued
     end
 
     dry = Nps::AirtablePush.backfill

@@ -25,7 +25,10 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
   end
 
   # The person writes more on the /feedback page, the same day.
-  def add(push, now: NOW, **answer) = Nps::Feedback.call(user: push.nps_response.user, now: now, **answer).tap { |result| assert result.updated? }
+  # (A score is needed on every send; unless a test says otherwise it is the one the entry already has.)
+  def add(push, now: NOW, score: nil, **answer)
+    Nps::Feedback.call(user: push.nps_response.user, now: now, score: score || push.nps_response.score.to_s, **answer).tap { |result| assert result.updated? }
+  end
 
   def stored(push) = @fake.rows.find { |row| row[:id] == push.reload.airtable_record_id }[:fields]
 
@@ -119,13 +122,13 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
     assert_equal 0, push_run(now: NOW + 2.minutes)[:requests]
   end
 
-  test "an update never empties a field: a box the prune has emptied, or a score never given, is left out" do
-    push = sent_answer(score: nil, doing_well: nil, improve: "More shop items.")
+  test "an update never empties a field: a box the prune has emptied is left out" do
+    push = sent_answer(score: 8, doing_well: nil, improve: "More shop items.")
     add(push, improve: "And a map.")
     push.nps_response.update_columns(improve: nil)
 
     push_run(now: NOW + 1.minute)
-    assert_equal [ field(:answered_at) ], @fake.updates.sole.records.sole["fields"].keys
+    assert_equal [ field(:answered_at), field(:score) ].sort, @fake.updates.sole.records.sole["fields"].keys.sort
   end
 
   # --- rows settled by hand, and rows that are not there ---
@@ -223,7 +226,8 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
   test "the row's answered_at is the latest answer: text added later moves it there, not the entry's answered_at" do
     push = sent_answer(score: 9)
     scored_at = push.nps_response.answered_at
-    add(push, now: NOW + 2.hours, improve: "Later thought.")
+    # Words from a stale Orpheus form, after the score: kept in the entry, its score and its time left alone.
+    assert Nps::Submit.call(user: push.nps_response.user, score: 5, source: "orpheus", window_date: Date.new(2026, 12, 1), now: NOW + 2.hours, improve: "Later thought.").already?
     push_run(now: NOW + 3.hours)
     assert_equal (NOW + 2.hours).utc.iso8601(3), @fake.updates.sole.records.sole["fields"][field(:answered_at)]
     assert_equal scored_at, push.nps_response.reload.answered_at, "the score's time stays"

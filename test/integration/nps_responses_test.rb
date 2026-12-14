@@ -213,13 +213,13 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal 0, NpsResponse.count
   end
 
-  test "a form for a window that is no longer due answers 200 already and stores no score, only its text" do
+  test "a form for a window that is no longer due answers 200 already and stores nothing when there is no scored entry today" do
     sign_in_as @user
     stale = Nps::WindowToken.generate(@user, window)
     NpsState.create!(user: @user, last_answered_at: Time.current - 1.hour)
     post nps_responses_path, params: { nps: { score: 9, improve: "More bosses." }, window: stale }, headers: JSON_HEADERS
     assert_response :ok
-    assert_equal [ [ nil, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
+    assert_equal 0, NpsResponse.count
   end
 
   test "odd parameter shapes do not raise" do

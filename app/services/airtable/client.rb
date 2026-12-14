@@ -245,6 +245,37 @@ module Airtable
       Results.new(rows).tap { |results| results.more = parse(response)&.fetch("offset", nil).present? || rows.size >= @config.lookup_max_records }
     end
 
+    # Read-only: every row of the Unified NPS table linked to this program (Config#program_name), as { "id", "createdTime", "fields" }, with only
+    # the score, email and answer time asked back (never the two free-text answers). Follows Airtable's pages, at most MAX_PAGES; `more` on the
+    # result says a page limit cut it short. /admin/nps reads its numbers from here (Nps::UnifiedStats), in memory, the email only to tell one
+    # person from another. Raises Airtable::Error like every other call here.
+    def list_nps_rows
+      raise ArgumentError, "only the NPS table's config lists its rows" unless nps_table?
+
+      program = @config.field(:program)
+      raise ArgumentError, "no program field is mapped" unless program
+
+      formula = %(FIND("#{@config.program_name}", ARRAYJOIN({#{program}})))
+      wanted = %i[score email answered_at].filter_map { |name| @config.field(name) }
+      rows = Results.new
+      offset = nil
+      MAX_PAGES.times do
+        params = [ [ "filterByFormula", formula ], [ "pageSize", 100 ], [ "returnFieldsByFieldId", "true" ] ] + wanted.map { |id| [ "fields[]", id ] }
+        params << [ "offset", offset ] if offset
+        response = send_request("GET", query: URI.encode_www_form(params))
+        records_in(response).each do |record|
+          id = record["id"]
+          raise Error::ServerError.new(code: "bad_response", status: 200) unless id.to_s.match?(RECORD_ID)
+
+          rows << { "id" => id, "createdTime" => record["createdTime"].to_s.first(30).presence, "fields" => record["fields"].is_a?(Hash) ? record["fields"].slice(*wanted) : {} }
+        end
+        offset = parse(response)&.fetch("offset", nil)
+        break if offset.blank?
+      end
+      rows.more = offset.present?
+      rows
+    end
+
     # Read-only: every row of the approved-projects table whose program name (a rollup) contains `program`, as { "id" => ..., "fields" => {...} }.
     # Only the named fields come back. Follows Airtable's pages (at most MAX_PAGES). Raises Airtable::Error like every other call here.
     MAX_PAGES = 20

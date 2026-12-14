@@ -233,6 +233,7 @@ class FakeAirtable
 
   def lookup(request)
     return code_url_lookup(request) if config.respond_to?(:code_url_field_name)
+    return program_rows(request) if request.query["filterByFormula"].to_s.match?(PROGRAM_ROWS)
     return exact_lookup(request) if request.query["filterByFormula"].to_s.match?(EXACT)
     return text_lookup(request) if request.query["filterByFormula"].to_s.match?(CONTAINS)
 
@@ -243,6 +244,17 @@ class FakeAirtable
   end
 
   EXACT = /\A\{(fld[A-Za-z0-9]{14})\} = "((?:[^"\\]|\\.)*)"\z/
+
+  # The NPS table read back for /admin/nps: FIND("Battletown", ARRAYJOIN({fldProgram})). A row is the program's when its link field holds the
+  # program's record id (the fake does not know names); only the fields[] asked for come back, in one page.
+  PROGRAM_ROWS = /\AFIND\("[^"]+", ARRAYJOIN\(\{(fld[A-Za-z0-9]{14})\}\)\)\z/
+
+  def program_rows(request)
+    field = request.query["filterByFormula"].to_s.match(PROGRAM_ROWS)[1]
+    wanted = Array(request.query["fields"])
+    found = @rows.select { |row| Array(row[:fields][field]).include?(config.program_record_id) }
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*wanted) } } } ]
+  end
 
   CONTAINS = /\AFIND\("([a-z0-9-]+)", \{(fld[A-Za-z0-9]{14})\}\)\z/
 

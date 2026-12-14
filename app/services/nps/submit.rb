@@ -63,9 +63,16 @@ module Nps
       verdict.due? && verdict.window_date == window_date && !NpsResponse.scored.exists?(user_id: user.id, prompt_window_date: window_date)
     end
 
-    # The prompt is no longer open: the text alone goes into the day's entry (no score, so the clock and the stats are left alone), and the
-    # answer is still `:already`. A box that is full for today refuses it as usual.
+    def already = Result.new(status: :already, response: nil, errors: [])
+    private_class_method :already
+
+    # The prompt is no longer open (answered in another tab, or not due): its score is dropped, and its words go into today's entry only when that
+    # entry already has a score (so the clock and the stats are left alone). With no scored entry today nothing is written. Still `:already`; a
+    # box that is full for today refuses it as usual.
     def text_only(user, state, texts, source, now)
+      today = NpsResponse.find_by(user_id: user.id, answered_on: Hours::Days.local_date(now, user))
+      return already unless today&.scored? # no scored entry today to add words to: nothing is written, never a bare entry of words
+
       written = DayEntry.write(user: user, state: state, score: nil, texts: texts, source: source, window_date: nil, now: now)
       written.invalid? ? written : Result.new(status: :already, response: written.response, errors: [])
     end

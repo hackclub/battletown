@@ -36,19 +36,20 @@ class FeedbackSystemTest < ApplicationSystemTestCase
 
     visit feedback_path
     assert_selector "label", text: "How can we improve?"
-    assert_no_selector "fieldset#feedback_score" # the score was just given: the boxes only
+    assert_selector "fieldset#feedback_score" # a score is needed every time
+    within("fieldset#feedback_score") { find("label.feedback__choice", text: /\A\s*8\s*\z/).click }
     fill_in "How can we improve?", with: "A dark mode."
     click_button "Send feedback"
     assert_current_path dashboard_path, wait: 10
     assert_equal "More quests. / A dark mode.", NpsResponse.sole.improve
   end
 
-  test "an empty send is refused with the message next to the first box, and focus moves to the summary" do
+  test "an empty send is refused with the message next to the question, and focus moves to the summary" do
     visit feedback_path
     click_sign_in_in_alert
     assert_current_path feedback_path, wait: 10
     click_button "Send feedback"
-    assert_selector "#feedback_doing_well_error", text: Nps::Feedback::EMPTY_MESSAGE
+    assert_selector "#feedback_score_error", text: Nps::Feedback::SCORE_MESSAGE
     wait_until("focus on the error summary") { page.evaluate_script("document.activeElement.classList.contains('error-summary')") }
     assert_equal 0, NpsResponse.count
   end

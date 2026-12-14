@@ -111,9 +111,8 @@ class Nps::SubmitTest < ActiveSupport::TestCase
 
   # --- one entry per day ---
 
-  test "feedback written on the page earlier today is merged into: the text is added to its box, the score and source come from Orpheus" do
-    Nps::Feedback.call(user: @user, doing_well: "The bosses.", improve: "Faster pages.", now: NOW - 2.hours) # due, but no score given
-    assert_nil state.last_answered_at, "feedback alone does not restart the clock"
+  test "an older entry of words only from earlier today is merged into: the text is added to its box, the score and source come from Orpheus" do
+    NpsResponse.create!(user: @user, source: "link", answered_at: NOW - 2.hours, prompt_window_date: NOW.to_date, doing_well: "The bosses.", improve: "Faster pages.") # an older entry of words only
 
     result = submit(score: 9, improve: "More shop items.")
     assert result.updated?
@@ -126,7 +125,7 @@ class Nps::SubmitTest < ActiveSupport::TestCase
 
   test "an answer on another local day is a new entry, and the local day follows the person's time zone" do
     @user.update_columns(time_zone: "Pacific Time (US & Canada)")
-    Nps::Feedback.call(user: @user, improve: "Late night feedback.", now: Time.utc(2026, 11, 12, 7, 30)) # 23:30 on the 11th in California
+    NpsResponse.create!(user: @user, source: "link", improve: "Late night feedback.", answered_at: Time.utc(2026, 11, 12, 7, 30), prompt_window_date: Date.new(2026, 11, 11)) # 23:30 on the 11th in California
     submit(score: 7, now: Time.utc(2026, 11, 12, 8, 30)) # 00:30 on the 12th there
     assert_equal [ [ Date.new(2026, 11, 11), nil ], [ Date.new(2026, 11, 12), 7 ] ], NpsResponse.order(:answered_on).pluck(:answered_on, :score)
   end
@@ -152,16 +151,24 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     other.update_columns(onboarded_at: Time.utc(2026, 11, 10, 12))
     Nps::Dismiss.call(user: other, now: NOW)
     assert Nps::Submit.call(user: other, score: 5, source: "orpheus", window_date: @window, now: NOW + 1.second, improve: "More bosses.").already?
-    assert_equal [ [ nil, "More bosses." ] ], NpsResponse.where(user_id: other.id).pluck(:score, :improve), "the loser's score is dropped, its text kept"
+    assert_empty NpsResponse.where(user_id: other.id), "the loser's score is dropped, and with no scored entry today its words are not kept either"
   end
 
   # --- which window ---
 
-  test "a prompt that is not due is already: no score is stored, only the text, and the clock is left alone" do
+  test "a prompt that is not due is already: no score is stored, nothing is written without a scored entry today, and the clock is left alone" do
     NpsState.create!(user: @user, last_answered_at: NOW - 1.day)
     assert submit.already?
-    assert_equal [ [ nil, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
+    assert_equal 0, NpsResponse.count
     assert_equal NOW - 1.day, state.last_answered_at
+  end
+
+  test "a stale form after today's score adds its words to that entry and keeps its score: never words without a score" do
+    assert submit(score: 8, improve: "More bosses.").created?
+    assert Nps::Submit.call(user: @user, score: 3, source: "orpheus", window_date: @window, now: NOW + 1.minute, improve: "And a map.").already?
+    row = NpsResponse.sole
+    assert_equal [ 8, "More bosses. / And a map." ], [ row.score, row.improve ]
+    assert_equal NOW, state.last_answered_at
   end
 
   test "a stale form cannot answer a later window, and a made-up window cannot answer this one" do

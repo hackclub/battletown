@@ -16,7 +16,8 @@ module Nps
   # An answer that changes nothing (the same words again, no score) writes nothing.
   #
   # Only a score restarts the 3-day clock and resets the dismissal count (feedback alone does not), and only a score is an `nps_answered`
-  # event. A change to an entry whose Airtable row exists (or is on its way) asks for that row to be updated (Nps::AirtablePush).
+  # event. A change to an entry whose Airtable row exists (or is on its way) asks for that row to be updated (Nps::AirtablePush). An entry
+  # with no score is never sent to Airtable; the answer that gives it its first score queues it.
   #
   # The caller has already checked the score (1 to 10 or nil), cleaned the text (NpsResponse.clean_text) and kept each answer to TEXT_MAX.
   module DayEntry
@@ -30,12 +31,15 @@ module Nps
     end
 
     FULL_MESSAGE = "That box is full for today. Clear it to send the rest.".freeze
+    INCOMPLETE_MESSAGE = "A score and some words are both needed.".freeze
 
     module_function
 
     def write(user:, state:, score:, texts:, source:, window_date:, now:)
       day = Hours::Days.local_date(now, user)
       response = NpsResponse.find_by(user_id: user.id, answered_on: day)
+      return invalid(INCOMPLETE_MESSAGE) unless complete?(response, score, texts)
+
       result = response ? merge(response, score, texts, source, window_date, now) : create(user, day, score, texts, source, window_date, now)
       return result unless result.saved?
 
@@ -45,6 +49,15 @@ module Nps
       end
       result
     end
+
+    # The one rule behind every channel: an entry is never left without a score or without words (Amber, 2026-12-14). A new entry needs both from
+    # this answer; an entry that exists keeps what it has, so an answer may add words to a scored entry, or a score to an entry with words.
+    def complete?(response, score, texts)
+      scored = !score.nil? || !response&.score.nil?
+      worded = texts.values.any? || response&.free_text?
+      scored && worded
+    end
+    private_class_method :complete?
 
     # The boxes of the person's entry for today that this answer would take over NpsResponse::STORED_TEXT_MAX (none without an entry yet), so
     # the /feedback page can put FULL_MESSAGE next to the right box. A read only; `write` decides.
@@ -83,6 +96,8 @@ module Nps
       changes.merge!(text_written_at: now, text_added_at: now) if joined.any? { |column, text| text != response[column] }
       changes.merge!(score: score, source: source, prompt_window_date: window_date, answered_at: now) if score
       response.update!(changes)
+      # An entry that had no score (feedback only, never pushed) has one now: it goes to Airtable as a new row, with the day's text too.
+      AirtablePush.enqueue(response) if response.saved_change_to_score? && response.score_before_last_save.nil?
       AirtablePush.entry_changed(response, now: now) if response.saved_changes?
       Result.new(status: :updated, response: response, errors: [])
     end

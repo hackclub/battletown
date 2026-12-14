@@ -24,6 +24,8 @@ shared:
     table_id: tblQpkS0I9V2ixBD0
     # The "Battletown" record of the YSWS Programs table, which the NPS rows link to.
     program_record_id: rech8dLRbNGPINPAE
+    # That record's name: /admin/nps reads the program's rows back with it (a formula can only match a linked record by name, never by id).
+    program_name: Battletown
     fields:
       score: fldWbHGO7UQUkYtYu         # "On a scale from 1-10, how likely are you to recommend this YSWS to a friend?" (number)
       program: fldzNjiMkRtN2V7Y0       # "YSWS" (link to the YSWS Programs table)

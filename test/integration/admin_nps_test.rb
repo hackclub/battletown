@@ -15,9 +15,11 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     @teen = users(:new_user)
     @teen.update_columns(display_name: "Zed Writer-Person", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
     Flipper.enable(:nps)
+    ENV.delete("AIRTABLE_TOKEN") # Unified cannot be read unless a test says so: the page then shows Battletown's own figures
   end
 
   teardown do
+    Airtable::Config.reset!
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = @detailed
@@ -37,6 +39,77 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
 
   def answer(user, score, comment = nil, at: Time.current, window: nil)
     NpsResponse.create!(user: user, score: score, comment: comment, answered_at: at, prompt_window_date: window || at.to_date)
+  end
+
+  # --- the numbers come from the Unified YSWS DB ---
+
+  def unified_row(score, email, at: Time.current)
+    fields = { @config.field(:program) => [ @config.program_record_id ], @config.field(:email) => email, @config.field(:answered_at) => at.utc.iso8601(3) }
+    fields[@config.field(:score)] = score unless score.nil?
+    @fake.seed(fields)
+  end
+
+  def read_unified_from_fake
+    Airtable::Config.instance_variable_set(:@current, @config)
+    ENV["AIRTABLE_TOKEN"] = FakeAirtable::TOKEN
+  end
+
+  test "the scores are read from the Unified DB, not Battletown's own table, with a note on rows that have no score" do
+    answer(@teen, 1) # Battletown's own copy says one detractor; Unified's rows below must win
+    [ 10, 10, 9, 8 ].each_with_index { |score, index| unified_row(score, "p#{index}@example.com") }
+    unified_row(nil, "feedback-only@example.com")
+    read_unified_from_fake
+    sign_in_admin
+
+    get admin_nps_path
+
+    assert_response :success
+    assert_select "#nps-source", text: /read from the Unified YSWS Projects DB/
+    assert_select "#nps-source", text: /1 row there has no score/
+    assert_select ".admin-nps__score", text: "+75" # (3 promoters - 0 detractors) / 4
+    assert_select "dd", text: "4" # answers: the unscored row is not an answer
+    assert_no_match(/p0@example\.com|feedback-only@example\.com/, response.body, "no email on the page")
+  end
+
+  test "the views and the 14-day table use Unified's rows too, and a second look inside the cache window asks Airtable nothing" do
+    unified_row(9, "a@example.com", at: 2.days.ago)
+    unified_row(2, "a@example.com", at: 1.day.ago)
+    unified_row(10, "b@example.com", at: 20.days.ago)
+    read_unified_from_fake
+    sign_in_admin
+
+    get admin_nps_path(view: "latest")
+    assert_select ".admin-nps__score", text: "0" # a: newest is 2 (detractor), b: 10 (promoter) -> 50 - 50
+    assert_select "h2", text: /Latest answer per person/
+    get admin_nps_path(view: "10d")
+    assert_select ".admin-nps__score", text: "0" # a's two answers in 10 days: one promoter, one detractor
+
+    assert_equal 1, @fake.requests.size, "one read of Unified served all three views"
+  end
+
+  test "when Unified cannot be read the page shows Battletown's own figures and says so" do
+    answer(@teen, 10)
+    ENV["AIRTABLE_TOKEN"] = FakeAirtable::TOKEN
+    Airtable::Config.instance_variable_set(:@current, @config)
+    @fake.on_get { |_request, _fake| [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] }
+    sign_in_admin
+
+    get admin_nps_path
+
+    assert_response :success
+    assert_select "#nps-source", text: /could not be read just now \(unauthorized\)/
+    assert_select ".admin-nps__score", text: "+100"
+  end
+
+  test "with no token the page still loads, from Battletown's own figures" do
+    answer(@teen, 3)
+    sign_in_admin
+
+    get admin_nps_path
+
+    assert_response :success
+    assert_select "#nps-source", text: /no_token/
+    assert_select ".admin-nps__score", text: "-100"
   end
 
   # --- who can see it ---
@@ -236,12 +309,11 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "an entry from the feedback page with no score is listed as No score, and text added later the same day is marked with its time" do
+  test "an older entry of words with no score is listed as No score, and text added later the same day is marked with its time" do
     written = Time.utc(2026, 11, 20, 9, 15)
-    Nps::Feedback.call(user: @teen, improve: "faster coins", now: written)
-    NpsState.for_user(@teen).update!(last_answered_at: written) # no prompt due, so the page takes text only
     added = Time.utc(2026, 11, 20, 14, 5)
-    Nps::Feedback.call(user: @teen, improve: "a dark mode", now: added)
+    NpsResponse.create!(user: @teen, source: "link", improve: "faster coins / a dark mode", answered_at: written, prompt_window_date: written.to_date,
+                        text_written_at: written, text_added_at: added) # from before a score was needed on every send
     once = two_answers(@admin, "the art", nil, at: Time.utc(2026, 11, 19, 8))
     sign_in_admin
     get admin_nps_path
@@ -334,6 +406,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
   end
 
   test "the sync panel shows the counts, the token as yes or no, and holds no email, text or token" do
+    read_unified_from_fake # the push has its token (and the page's read of Unified goes to the loopback stand-in)
     queued_answer(doing_well: "SECRETWELL", improve: "SECRETBETTER")
     queued_answer.update_columns(status: "sent", sent_at: 5.minutes.ago)
     refused = queued_answer(status: "failed", attempts: 2, last_error_code: "invalid_value")
@@ -374,6 +447,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
   end
 
   test "a stopped push shows why, in words" do
+    read_unified_from_fake
     Nps::AirtablePush.write_halt(:schema_drift, "x", Time.current)
     sync_page
     assert_select ".admin-nps__halt", /missing or was renamed/

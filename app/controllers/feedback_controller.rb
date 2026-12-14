@@ -1,11 +1,10 @@
 # GET /feedback and POST /feedback: the feedback page, a direct link a player can open any time (flag `nps` only; it does not need
 # `nps_prompt`, so it works while Orpheus is off). A plain form, no JavaScript needed.
 #
-# The two boxes ("What are we doing well?", "How can we improve?") are always there, and at least one needs text. The 1 to 10 question is
-# on the page only while a prompt is due for the person (Nps::Feedback.asked_window: they have not given a score recently), and it is
-# optional there, but never sent without text.
-# Everything goes through Nps::Feedback: one entry per person per local day, a later answer the same day is added to it, and only a score
-# restarts the 3-day clock.
+# The 1 to 10 question and the two boxes ("What are we doing well?", "How can we improve?") are always there, and a send needs a score AND
+# text in at least one box (Amber, 2026-12-14), so no entry is ever without a score.
+# Everything goes through Nps::Feedback: one entry per person per local day, a later answer the same day is added to it (the newest score
+# wins), and the score restarts the 3-day clock.
 #
 # - Signed out: home with the "sign in to continue" alert, whose Sign in button comes back here (SignInReturn).
 # - Not onboarded: onboarding, like every other player page.
@@ -49,7 +48,6 @@ class FeedbackController < ApplicationController
 
   def load_form
     @participant = Nps::Eligibility.participant?(current_user)
-    @ask_score = @participant && Nps::Feedback.asked_window(current_user, NpsState.find_by(user_id: current_user.id)).present?
     @copy = Nps::Copy.current
     @values ||= {}
     @errors ||= {}
@@ -64,7 +62,7 @@ class FeedbackController < ApplicationController
     when Nps::DayEntry::FULL_MESSAGE
       full = Nps::DayEntry.full_columns(current_user, texts, now: Time.current)
       full.any? ? full.index_with { message } : { form: message }
-    when Nps::Feedback::EMPTY_MESSAGE, Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE, Nps::Feedback::SCORE_GIVEN_MESSAGE then { doing_well: message }
+    when Nps::Feedback::TEXT_REQUIRED_MESSAGE then { doing_well: message }
     else { form: message }
     end
   end

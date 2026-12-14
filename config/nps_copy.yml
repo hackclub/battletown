@@ -30,7 +30,7 @@ default: &default
   change_hidden: " score"
   doing_well_label: "What are we doing well?"
   improve_label: "How can we improve?"
-  optional_label: "optional"
+  required_label: "required"
   disclosure: "Please don't include personal details."
   send_label: "Send"
   close_label: "Close without sending"
