@@ -226,6 +226,36 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert text.end_with?("Battletown reference: ship-#{ship.id}-bt.")
   end
 
+  def raised_ai_sentence(reason)
+    ship = approved_ship(coded: 4 * 3600, approved: 4 * 3600)
+    ship.update_columns(ai_coding_seconds: 3600, reviewer_ai_hours: 2, reviewer_ai_reason: reason)
+    row(ship)[F[:justification_additional]][/Hackatime reported.*?(?=\s*(?:Art time|No deflation|\z))/m]
+  end
+
+  test "the raised-AI sentence ends with exactly one period when the reviewer's reason already has one" do
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: AI is declared in the readme. And some of the code seems AI generated.",
+                 raised_ai_sentence("AI is declared in the readme. And some of the code seems AI generated.")
+  end
+
+  test "the raised-AI sentence gets a period when the reason has no closing punctuation" do
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: the readme names Copilot.", raised_ai_sentence("the readme names Copilot")
+  end
+
+  test "the raised-AI sentence adds nothing after a reason that ends in a question mark or exclamation mark" do
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: is this not AI?", raised_ai_sentence("is this not AI?")
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: plainly AI!", raised_ai_sentence("plainly AI!")
+  end
+
+  test "the raised-AI sentence strips trailing spaces and newlines from the reason" do
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: looks generated.", raised_ai_sentence("looks generated.  ")
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it: looks generated.", raised_ai_sentence("looks generated\n")
+  end
+
+  test "the raised-AI sentence with no reason ends the reviewer raised it." do
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it.", raised_ai_sentence(nil)
+    assert_equal "Hackatime reported 1 hour; the reviewer raised it.", raised_ai_sentence("  ")
+  end
+
   test "one commit is singular" do
     ship = approved_ship(coded: 2 * 3600, approved: 2 * 3600)
     review_facts(ship, commits: 1)

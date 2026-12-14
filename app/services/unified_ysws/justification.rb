@@ -72,7 +72,8 @@ module UnifiedYsws
 
       text = "AI coding time is #{hrs(limits.ai_coding)} of the coded time (#{(limits.ai_coding * 100.0 / [ limits.coded, 1 ].max).round}%), counted at a third."
       if limits.ai_raised?
-        text += " Hackatime reported #{hrs(limits.hackatime_ai)}; the reviewer raised it#{(": #{ship.reviewer_ai_reason}" if ship.reviewer_ai_reason.present?)}."
+        reason = ship.reviewer_ai_reason.to_s.strip
+        text += " Hackatime reported #{hrs(limits.hackatime_ai)}; the reviewer raised it#{": #{reason}" if reason.present?}#{'.' unless reason.match?(/[.!?]\z/)}"
       end
       text
     end
