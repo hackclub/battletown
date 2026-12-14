@@ -158,13 +158,12 @@ module UnifiedYsws
     end
 
     def initialize(client: nil, lookup_client: nil, config: Airtable::SubmissionConfig.current, lookup_config: Airtable::UnifiedLookupConfig.current,
-                   now: nil, app_url: ENV["APP_URL"], hca_http: nil)
+                   now: nil, hca_http: nil)
       @config = config
       @lookup_config = lookup_config
       @client = client
       @lookup_client = lookup_client
       @fixed_now = now
-      @app_url = app_url
       @hca_http = hca_http
       @tally = TALLIES.index_with(0)
       @stop = false
@@ -362,7 +361,7 @@ module UnifiedYsws
     end
 
     def build(push, ship, identity, url, lookup)
-      Row.fields(ship, identity: identity, screenshot_url: url, lookup: lookup, config: @config, app_url: @app_url)
+      Row.fields(ship, identity: identity, screenshot_url: url, lookup: lookup, config: @config)
     rescue StandardError => error
       Rails.logger.warn("unified.airtable could not build a row (#{error.class})")
       fail!(push, "build_failed")

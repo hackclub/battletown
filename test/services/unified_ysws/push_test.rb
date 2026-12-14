@@ -21,7 +21,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   def push_of(ship) = UnifiedAirtablePush.find_by!(ship: ship)
 
-  def later_run(at) = UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: at, app_url: APP_URL,
+  def later_run(at) = UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: at,
                                             client: Airtable::Client.new(config: @config, pacer: @pacer),
                                             lookup_client: Airtable::Client.new(config: @lookup_config, pacer: @pacer))
 
