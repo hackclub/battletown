@@ -95,8 +95,9 @@ shared:
     # with the box unticked, and nothing could tick it later but a person in Airtable (there is no update). The owner decides; keep false.
     allow_incomplete: false
     # false: every row is created with the "Automation - Submit to Unified YSWS" box unticked, so nothing reaches the Unified YSWS DB until a person
-    # looks the row over in Airtable and ticks it. true: a complete row is created ticked and the automation copies it at once. Armand, 2026-12-14: false.
-    tick_submit: false
+    # looks the row over in Airtable and ticks it. true: a complete row is created ticked and the automation copies it at once (a row missing
+    # anything is still never sent while allow_incomplete is false). Armand first set false on 2026-12-14 to look the first rows over, then turned it on the same day.
+    tick_submit: true
     # How long the signed link to the screenshot lives (Airtable copies the file when it makes the row, within seconds).
     screenshot_url_ttl_seconds: 3600
     # A ship whose player has to sign in again (no usable Hack Club Auth token, or a detail missing there) is tried again daily, and goes to a

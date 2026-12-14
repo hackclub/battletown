@@ -90,7 +90,7 @@ class Airtable::CreateOnlyTest < ActiveSupport::TestCase
     assert_equal Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s).sort, submissions["fields"].keys.sort
     assert(submissions["fields"].values.all? { |id| id.to_s.empty? || id.match?(/\Afld[A-Za-z0-9]{14}\z/) })
     assert_equal false, submissions["allow_incomplete"], "incomplete rows are never sent unless the owner says so"
-    assert_equal false, submissions["tick_submit"], "rows are created unticked: a person ticks them in Airtable"
+    assert_equal true, submissions["tick_submit"], "a complete row is created ticked, so the base's automation copies it at once (the owner turned this on 2026-12-14)"
     assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(submissions.deep_symbolize_keys.merge(fields: submissions["fields"].merge("brand_new" => "")).deep_symbolize_keys) }
     assert_equal Airtable::UnifiedLookupConfig::LOGICAL_FIELDS.map(&:to_s).sort, lookup["fields"].keys.sort
     assert Airtable::UnifiedLookupConfig.current.read_only?

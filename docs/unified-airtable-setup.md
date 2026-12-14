@@ -50,7 +50,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 28 | `Justification - Additional Justification` | Long text | yes: who reviewed (their first name) and when, the hours approved, then commits for the ship, AI, art and Lapse figures and "No deflation was applied." when nothing was cut, as a second paragraph; the Battletown reference sentence is the last paragraph |
 | 29 | `Optional - Override Duplicate Justification` | Long text | yes, when the code URL is already in Unified or an earlier Battletown ship of it was approved |
 | 30 | `Optional - Override Age Justification` | Long text | no |
-| 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **unticked** while `tick_submit` is false in `config/airtable.yml` (the setting now: a person looks each row over in Airtable and ticks it, which starts the automation); ticked when the row is created, if the row is complete, only when `tick_submit` is true |
+| 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **ticked** when the row is created, if the row is complete, because `tick_submit` is true in `config/airtable.yml` (the setting now, since 2026-12-14: the base's automation copies the row at once); unticked when `tick_submit` is false or the row is incomplete (a person then ticks it in Airtable) |
 | 32 | `Automation - Error` | Long text | no (the automation writes it) |
 | 33 | `Automation - First Submitted At` | Date and time, "Local", 12 hour | no (the automation writes it) |
 | 34 | `Automation - Last Updated At` | Date and time, "Local", 12 hour | no (the automation writes it) |
@@ -132,7 +132,7 @@ No `schema.bases:*` scope: nothing here reads or changes a schema.
 | `justification_technical` | Justification - Specific Technical Features (optional) |
 | `submit_to_unified` | Automation - Submit to Unified YSWS |
 
-Every key must be listed; `ship_id`, `justification_alternate` and `justification_technical` may be blank. `tick_submit` (false now) decides whether a complete row is created ticked: false leaves every row unticked for a person to tick in Airtable, true makes the automation copy it at once. Fields Battletown never fills (GitHub Username) still need their id, so the config is complete. Ship the config change as a normal PR.
+Every key must be listed; `ship_id`, `justification_alternate` and `justification_technical` may be blank. `tick_submit` (true now) decides whether a complete row is created ticked: true makes the automation copy it at once (an incomplete row is still never sent), false leaves every row unticked for a person to tick in Airtable. Fields Battletown never fills (GitHub Username) still need their id, so the config is complete. Ship the config change as a normal PR.
 
 ## 7. Before turning it on
 
