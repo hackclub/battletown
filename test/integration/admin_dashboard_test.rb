@@ -97,6 +97,18 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select "details.admin-cohort"
   end
 
+  test "the river says how many signed up outside it, and adds up to every sign-up" do
+    # The fixture accounts left no visit (as a browser that sends Do Not Track, a Crescent import or a direct link would): sign-ups, but not in the river.
+    as_admin(@admin)
+    get admin_overview_path(:pipeline)
+    assert_response :success
+    outside = OnboardingFunnel.call.other_route
+    assert_operator outside, :>=, 1
+    assert_select "p[data-other-route]", text: /asks not to be tracked/
+    assert_select "p[data-other-route] b", text: "+#{outside}"
+    assert_select "p[data-other-route] b[data-all-signups]", text: User.analytics_included.count.to_s
+  end
+
   test "a frame request carries no layout and shows when the numbers were worked out" do
     as_admin(@admin)
     get admin_overview_path(:people), headers: { "Turbo-Frame" => "admin-people" }
