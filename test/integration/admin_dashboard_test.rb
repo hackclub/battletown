@@ -52,7 +52,23 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-stats div", text: /Active yesterday\s*1/
     assert_select ".admin-stats div", text: /Hours coded yesterday\s*0\.7 h/
     assert_select "svg.admin-chart__svg", minimum: 3
+    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far · 0 this time yesterday/
     assert_no_match(/Secret Name|secret@example/, response.body)
+  end
+
+  test "the active people caption shows who was active at this time yesterday, from the ledger as it stood then" do
+    yesterday = NOW.to_date - 1
+    before = dau_person("before")
+    link_hackatime(before, "p").hackatime_links.update_all(created_at: NOW - 1.week)
+    HourEntry.create!(user: before, local_date: yesterday, seconds: 30 * MINUTE, source: "hackatime", hackatime_project: "p",
+                      recorded_at: NOW - 1.day - 1.hour, idempotency_key: SecureRandom.hex(8))
+    after = dau_person("after")
+    link_hackatime(after, "q").hackatime_links.update_all(created_at: NOW - 1.week)
+    HourEntry.create!(user: after, local_date: yesterday, seconds: 30 * MINUTE, source: "hackatime", hackatime_project: "q",
+                      recorded_at: NOW - 1.day + 1.hour, idempotency_key: SecureRandom.hex(8))
+    as_admin(@admin)
+    get admin_overview_path(:people)
+    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far · 1 this time yesterday/
   end
 
   test "the hours section: one figure and one share a stage, the split bar in the same colors, and the cut under it" do
