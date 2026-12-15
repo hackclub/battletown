@@ -134,6 +134,32 @@ class ProjectTest < ActiveSupport::TestCase
     assert second.reload.active?
   end
 
+  test "deleting or archiving a project that is not active never changes which one is active" do
+    active = Project.create!(user: @user, name: "Active")
+    other = Project.create!(user: @user, name: "Other")
+    third = Project.create!(user: @user, name: "Third")
+    other.discard!
+    assert active.reload.active?
+    assert_not third.reload.active?
+    third.archive!
+    assert active.reload.active?
+    assert_equal [ active.id ], @user.projects.where(active: true).pluck(:id)
+  end
+
+  test "an old copy of a project cannot move the active flag: the database says who is active" do
+    first = Project.create!(user: @user, name: "First")
+    second = Project.create!(user: @user, name: "Second")
+    old_first = Project.find(first.id) # loaded while it was the active one
+    second.make_active!
+    old_first.discard!
+    assert second.reload.active?, "the project switched to after the old copy was loaded stays active"
+    third = Project.create!(user: @user, name: "Third")
+    old_third = Project.find(third.id) # loaded while it was not active
+    third.make_active!
+    old_third.archive!
+    assert second.reload.active?, "the newest remaining live project takes over from the active one"
+  end
+
   test "default_name uses the first sentence of the idea, else the kind" do
     assert_equal "A farming game", Project.default_name(kind: "game", idea: "a farming game. With cows!")
     assert_equal "A farming game where the cows are in space", Project.default_name(kind: "game", idea: "A farming game where the cows are in space. Very much WIP.")

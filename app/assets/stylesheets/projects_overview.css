@@ -82,10 +82,10 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .ov-summary__text { flex: 1 1 auto; display: grid; justify-items: start; min-inline-size: 0; }
 .ov-summary__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .ov-summary__title .ov-name { min-block-size: 0; padding-block: var(--space-2); }
-.ov-panel { display: grid; gap: var(--space-3); padding: var(--space-2) var(--ov-x) var(--space-3); border-end-start-radius: var(--ov-r); border-end-end-radius: var(--ov-r); }
+.ov-panel { display: grid; gap: var(--space-2); padding: var(--space-2) var(--ov-x) var(--space-2); border-end-start-radius: var(--ov-r); border-end-end-radius: var(--ov-r); }
 .ov-panel > * { margin: 0; }
 .ov-panel__actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-.ov-facts { display: grid; gap: var(--space-3); margin: 0; }
+.ov-facts { display: grid; gap: 0; margin: 0; } /* each row is a finger tall, so they stand 44px apart and the foot follows one space-2 gap below */
 .ov-facts__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-block-size: var(--tap-size); }
 .ov-facts dt { flex: 0 0 6rem; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
 .ov-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-inline-size: 0; margin: 0; }

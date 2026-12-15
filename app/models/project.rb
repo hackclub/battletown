@@ -147,6 +147,7 @@ class Project < ApplicationRecord
   # there is still something to log time against; returns that project (or nil).
   def archive!
     user.with_lock do
+      lock! # reloads this project: the copy in hand may be old
       was_active = active?
       update!(status: "archived", active: false)
       promote_replacement if was_active
@@ -163,6 +164,7 @@ class Project < ApplicationRecord
   # Deletes the project (its links and suggestions go with it) and hands the active flag on like archive! does.
   def discard!
     user.with_lock do
+      lock! # reloads this project: the copy in hand may be old
       was_active = active?
       destroy!
       self.class.promote_for(user) if was_active
@@ -178,6 +180,10 @@ class Project < ApplicationRecord
   private
 
   def promote_replacement = self.class.promote_for(user)
+
+  # archive! and discard! reload (lock!) the project inside the user's lock before they read whether it is active. The copy in hand may be old (the page was
+  # loaded, then the player or the auto switch chose another project): going by it would hand the active flag on when this project no longer holds it, or leave it
+  # when it does. The rule: removing or archiving a project that is not active never changes which one is; the active one hands over to the newest live one.
 
   # A new project is the active one only when the user has none yet; callers never choose (see make_active!).
   def claim_active_slot

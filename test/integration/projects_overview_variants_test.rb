@@ -132,8 +132,18 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     %w[a b c].each do |variant|
       overview(variant)
       assert_select "a[href=?]", new_project_path, 0
-      assert_select ".projects-header__text p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have. Archive or delete one to add another."
+      assert_select ".projects-header__text p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have. To add another, open a project and archive or delete it."
     end
+  end
+
+  test "deleting or archiving a project that is not active leaves the active project alone, and the active one hands over" do
+    delete project_path(@bare)
+    assert_equal @active.id, @user.reload.active_project.id
+    patch archive_project_path(@sent_back)
+    assert_equal @active.id, @user.reload.active_project.id
+    patch archive_project_path(@active)
+    assert_not_equal @active.id, @user.reload.active_project&.id
+    assert @user.active_project.present?, "another live project takes over"
   end
 
   test "the Hackatime suggestions note and the approved-coins note still show above the list" do

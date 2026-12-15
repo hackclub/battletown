@@ -7,7 +7,7 @@
     <h1>Your projects</h1>
     <% if !empty && overview_choice?(@overview) %><p class="lead">Your active project is the one your dashboard follows.</p><% end %>
     <% if !empty && !@overview.can_add? %>
-      <p class="projects-limit muted">You have <%= Project::MAX_PER_USER %> projects, the most you can have. Archive or delete one to add another.</p>
+      <p class="projects-limit muted">You have <%= Project::MAX_PER_USER %> projects, the most you can have. To add another, open a project and archive or delete it.</p>
     <% end %>
   </div>
   <% if !empty && @overview.can_add? %>

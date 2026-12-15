@@ -50,8 +50,8 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 .edit-c__form { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; }
 .edit-tabs { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-4); min-block-size: 0; }
 .edit-tabs__input { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.edit-tabs__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
-.edit-tabs__tab { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: var(--tap-size); padding-inline: var(--space-2); border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius-lg) - var(--space-1))); color: var(--color-ink-blue); font-weight: 700; text-align: center; cursor: pointer; }
+.edit-tabs__list { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
+.edit-tabs__tab { display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-block-size: var(--tap-size); padding-inline: var(--space-3); border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius-lg) - var(--space-1))); color: var(--color-ink-blue); font-weight: 700; text-align: center; cursor: pointer; }
 .edit-tabs__tab:hover { background: var(--color-bg); }
 #edit-tab-details:checked ~ .edit-tabs__list [for="edit-tab-details"],
 #edit-tab-hackatime:checked ~ .edit-tabs__list [for="edit-tab-hackatime"],
