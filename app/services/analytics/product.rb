@@ -241,21 +241,24 @@ module Analytics
       guard("nps_answered") do
         band = BANDS.find { |_, scores| scores.cover?(response.score) }&.first
         Analytics.track(:nps_answered, user: response.user, once: "nps_answered:#{response.id}:#{response.answered_at.to_i}", score: response.score, band: band,
-                                       has_comment: response.free_text? || response.comment.present?, source: response.source)
+                                       has_comment: response.free_text? || response.comment.present?, source: response.source,
+                                       stage: response.stage)
       end
     end
 
     # A survey prompt reached the person (Orpheus rendered). `nth` is how many earlier prompts in a row they sent away,
     # plus one. One event per person, channel and prompt window, however many pages or retries.
-    def nps_prompt_shown(user, channel:, window_date:, nth:)
+    # `stage` is the staged-timing ask behind the prompt (nil for the original clock); it is part of the once-key, so each ask is told once.
+    def nps_prompt_shown(user, channel:, window_date:, nth:, stage: nil)
       guard("nps_prompt_shown") do
-        Analytics.track(:nps_prompt_shown, user: user, once: "nps_shown:#{window_date.iso8601}:#{channel}", channel: channel, nth: Buckets.nth(nth))
+        key = [ "nps_shown", stage, window_date.iso8601, channel ].compact.join(":")
+        Analytics.track(:nps_prompt_shown, user: user, once: key, channel: channel, nth: Buckets.nth(nth), stage: stage)
       end
     end
 
     # Orpheus was sent away; `streak` is the dismissals in a row including this one.
-    def nps_prompt_dismissed(user, via:, streak:)
-      guard("nps_prompt_dismissed") { Analytics.track(:nps_prompt_dismissed, user: user, via: via, streak: Buckets.nth(streak)) }
+    def nps_prompt_dismissed(user, via:, streak:, stage: nil)
+      guard("nps_prompt_dismissed") { Analytics.track(:nps_prompt_dismissed, user: user, via: via, streak: Buckets.nth(streak), stage: stage) }
     end
 
     def quest_confirmed(ship_quest)
