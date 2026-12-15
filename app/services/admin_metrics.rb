@@ -167,6 +167,33 @@ class AdminMetrics
     week_rows(weeks, people(nil, weeks.first.starts_on).last)
   end
 
+  # How many people were active on `date` (the headline definition, above) as the ledger stood at `cutoff`: only rows the sync had written by then
+  # (hour_entries.recorded_at <= cutoff), only people already onboarded and only links already made. For "active people at this time yesterday"
+  # beside today's so-far figure. One query. A limit: it reads today's tables, so a link removed, a project archived or a person deleted since
+  # `cutoff` cannot be brought back; it is close to what the page showed then, not exactly it.
+  def active_by(date, cutoff)
+    rows = select(<<~SQL, date: date, cutoff: cutoff.utc)
+      SELECT COUNT(*) AS people FROM (
+        SELECT hour_entries.user_id
+        FROM hour_entries
+        JOIN users ON users.id = hour_entries.user_id
+        WHERE hour_entries.source = 'hackatime'
+          AND hour_entries.local_date = :date
+          AND hour_entries.recorded_at <= CAST(:cutoff AS timestamp)
+          AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
+          AND users.onboarded_at IS NOT NULL AND users.onboarded_at <= CAST(:cutoff AS timestamp)
+          AND EXISTS (SELECT 1 FROM hackatime_links
+                      JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+                      WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project
+                        AND hackatime_links.created_at <= CAST(:cutoff AS timestamp))
+          AND #{MEASURED}
+        GROUP BY hour_entries.user_id
+        HAVING SUM(hour_entries.seconds) >= :min_coded
+      ) AS active_people
+    SQL
+    rows.first["people"].to_i
+  end
+
   # Weekly retention, over the event weeks of `weeks` (WEEKS by default, oldest first): how many people were active that week (the headline's
   # definition: 15 minutes of linked Hackatime time on a day of the week) and how many of them were also active the week before. The first week
   # has no week before in view, so its `percent` is nil; a week still going (`partial`) is returned too, but its percent is not final.

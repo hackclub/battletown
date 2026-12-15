@@ -22,7 +22,7 @@ module Nps
 
     module_function
 
-    def call(user:, score: nil, doing_well: nil, improve: nil, now: Time.current, config: Config.current)
+    def call(user:, score: nil, doing_well: nil, improve: nil, visit: nil, now: Time.current, config: Config.current)
       return Result.new(status: :not_recorded, response: nil, errors: []) unless Eligibility.participant?(user)
 
       texts = Submit.clean_texts(doing_well, improve)
@@ -35,7 +35,7 @@ module Nps
       NpsState.transaction do
         state = NpsState.for_user(user).lock!
         window = asked_window(user, state, now: now, config: config) || Hours::Days.local_date(now, user)
-        DayEntry.write(user: user, state: state, score: value, texts: texts, source: SOURCE, window_date: window, now: now)
+        DayEntry.write(user: user, state: state, score: value, texts: texts, source: SOURCE, window_date: window, now: now, visit: visit)
       end
     end
 

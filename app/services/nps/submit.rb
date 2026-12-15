@@ -25,7 +25,7 @@ module Nps
 
     module_function
 
-    def call(user:, score:, source:, window_date:, doing_well: nil, improve: nil, now: Time.current, config: Config.current)
+    def call(user:, score:, source:, window_date:, doing_well: nil, improve: nil, visit: nil, now: Time.current, config: Config.current)
       value = parse_score(score)
       texts = clean_texts(doing_well, improve)
       problems = []
@@ -37,9 +37,9 @@ module Nps
 
       NpsState.transaction do
         state = NpsState.for_user(user).lock!
-        next text_only(user, state, texts, source, now) unless open?(user, state, window_date, now, config)
+        next text_only(user, state, texts, source, now, visit) unless open?(user, state, window_date, now, config)
 
-        DayEntry.write(user: user, state: state, score: value, texts: texts, source: source, window_date: window_date, now: now)
+        DayEntry.write(user: user, state: state, score: value, texts: texts, source: source, window_date: window_date, now: now, visit: visit)
       end
     end
 
@@ -69,11 +69,11 @@ module Nps
     # The prompt is no longer open (answered in another tab, or not due): its score is dropped, and its words go into today's entry only when that
     # entry already has a score (so the clock and the stats are left alone). With no scored entry today nothing is written. Still `:already`; a
     # box that is full for today refuses it as usual.
-    def text_only(user, state, texts, source, now)
+    def text_only(user, state, texts, source, now, visit)
       today = NpsResponse.find_by(user_id: user.id, answered_on: Hours::Days.local_date(now, user))
       return already unless today&.scored? # no scored entry today to add words to: nothing is written, never a bare entry of words
 
-      written = DayEntry.write(user: user, state: state, score: nil, texts: texts, source: source, window_date: nil, now: now)
+      written = DayEntry.write(user: user, state: state, score: nil, texts: texts, source: source, window_date: nil, now: now, visit: visit)
       written.invalid? ? written : Result.new(status: :already, response: written.response, errors: [])
     end
     private_class_method :text_only

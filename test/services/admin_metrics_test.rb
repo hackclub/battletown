@@ -259,4 +259,57 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert flat.all? { |value| value.is_a?(Numeric) || value.is_a?(Date) || value.is_a?(String) || value == true || value == false }
     assert_not flat.include?(@teen.id)
   end
+
+  # ---- active_by: the headline as the ledger stood at a moment ----
+
+  CUTOFF = Time.utc(2026, 11, 11, 15)
+
+  def recorded(user, date, seconds, at:, project:)
+    HourEntry.create!(user: user, local_date: date, seconds: seconds, source: "hackatime", hackatime_project: project, recorded_at: at,
+                      idempotency_key: SecureRandom.hex(8))
+  end
+
+  # A linked project whose link was made well before CUTOFF (a link made now would be after it).
+  def early_link(user, name)
+    link_hackatime(user, name).tap { |project| project.hackatime_links.update_all(created_at: CUTOFF - 1.week) }
+  end
+
+  def active_by(date = TODAY - 1, cutoff = CUTOFF) = AdminMetrics.new(today: TODAY, minimum_seconds: 900).active_by(date, cutoff)
+
+  test "active_by counts a person whose rows were recorded by the cutoff and not rows recorded after it" do
+    early = dau_person("early")
+    early_link(early, "p")
+    recorded(early, TODAY - 1, 20 * MINUTE, at: CUTOFF - 1.minute, project: "p")
+    late = dau_person("late")
+    early_link(late, "q")
+    recorded(late, TODAY - 1, 20 * MINUTE, at: CUTOFF + 1.minute, project: "q")
+
+    assert_equal 1, active_by
+    assert_equal 2, active_by(TODAY - 1, CUTOFF + 2.minutes)
+  end
+
+  test "active_by leaves out a person who reaches 15 minutes only with rows recorded after the cutoff" do
+    person = dau_person("crosses")
+    early_link(person, "p")
+    recorded(person, TODAY - 1, 10 * MINUTE, at: CUTOFF - 1.hour, project: "p")
+    recorded(person, TODAY - 1, 10 * MINUTE, at: CUTOFF + 1.hour, project: "p")
+
+    assert_equal 0, active_by
+    assert_equal 1, active_by(TODAY - 1, CUTOFF + 2.hours)
+  end
+
+  test "active_by leaves out a link made after the cutoff, unlinked project time and someone onboarded after it" do
+    linked_late = dau_person("linked-late")
+    project = link_hackatime(linked_late, "p")
+    project.hackatime_links.update_all(created_at: CUTOFF + 1.hour)
+    recorded(linked_late, TODAY - 1, 20 * MINUTE, at: CUTOFF - 1.hour, project: "p")
+    unlinked = dau_person("unlinked")
+    recorded(unlinked, TODAY - 1, 20 * MINUTE, at: CUTOFF - 1.hour, project: "nothing")
+    onboarded_late = dau_person("onboarded-late")
+    early_link(onboarded_late, "r")
+    onboarded_late.update_columns(onboarded_at: CUTOFF + 1.hour)
+    recorded(onboarded_late, TODAY - 1, 20 * MINUTE, at: CUTOFF - 1.hour, project: "r")
+
+    assert_equal 0, active_by
+  end
 end
