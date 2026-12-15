@@ -1,9 +1,9 @@
 <%# Overview version c: "Open one at a time". One card of accordion rows (a <details> each, sharing a name so opening one closes the others in Safari 17.2 and newer);
-    the active project is open on load. The only version with ship history and Archive on the overview. -%>
+    the active project is open on load. Ship history and Archive live on the project's page. -%>
 <!-- overview variant c -->
 <% rows = @overview.live_rows %>
 <% empty = @overview.rows.empty? %>
-<div class="container projects stack stack--lg">
+<div class="container container--narrow projects projects--narrow stack stack--lg" data-controller="overview-focus" data-action="submit->overview-focus#mark">
   <%= render "projects/overviews/header", empty: empty %>
   <%= render "projects/overviews/notes" %>
 

@@ -33,14 +33,33 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
 
   # --- shared by all three ---
 
-  test "every version has the heading, the one lead line, a New project pop-up link and the modal once" do
+  test "every version has the heading, the one lead line, a New project pop-up link and the modal once, in the narrow page column" do
     %w[a b c].each do |variant|
       overview(variant)
       assert_match "<!-- overview variant #{variant} -->", response.body
+      assert_select ".container.container--narrow.projects--narrow"
       assert_select "h1", "Your projects"
       assert_select "p.lead", "Your active project is the one your dashboard follows."
       assert_select "a.btn[href=?][data-turbo-frame=new_project]", new_project_path, text: /New project/
       assert_select "dialog.modal", 1
+    end
+  end
+
+  test "with one live project the lead line is not shown and the project is marked with the Active badge in every version" do
+    @user.projects.where.not(id: @active.id).destroy_all
+    %w[a b c].each do |variant|
+      overview(variant)
+      assert_select "p.lead", 0, "version #{variant}"
+      assert_no_match(/dashboard follows/, response.body)
+      assert_select ".badge--active", text: "Active", count: 1
+      assert_select ".ov-name", text: /Space Farm/
+    end
+  end
+
+  test "every name link ends in a chevron that stays with the name's last characters" do
+    %w[a b].each do |variant|
+      overview(variant)
+      assert_select "a.ov-name .ov-name__end .ov-name__go[data-icon-box] svg.icon", minimum: 3
     end
   end
 
@@ -113,7 +132,7 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     %w[a b c].each do |variant|
       overview(variant)
       assert_select "a[href=?]", new_project_path, 0
-      assert_select "p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have."
+      assert_select ".projects-header__text p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have. Archive or delete one to add another."
     end
   end
 
@@ -137,6 +156,18 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     assert_match "<!-- overview variant #{ProjectVariants::DEFAULTS[:overview]} -->", response.body
   end
 
+  test "a switch form leaves focus a place to land: the page marks the active project's name (a) or summary (c), and version b keeps its radio" do
+    %w[a b c].each do |variant|
+      overview(variant)
+      assert_select "div[data-controller=overview-focus][data-action*='submit->overview-focus#mark']"
+    end
+    overview("a")
+    assert_select "section.ov-active a.ov-name[data-overview-focus]", 1
+    overview("c")
+    assert_select "details.ov-acc[open] > summary[data-overview-focus]", 1
+    assert_select "[data-overview-focus]", 1
+  end
+
   # --- version a ---
 
   test "version a: the active project on top with its next step, the others as rows with Make active" do
@@ -147,8 +178,9 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     assert_select "#ov-others-heading", "Other projects"
     assert_select "section[aria-labelledby=ov-others-heading] li.ov-row", 3 # Pixel Dungeon, Weather Bot, Closed Case
     assert_select "form[action=?][method=post]", activate_project_path(@sent_back, return_to: "projects")
-    assert_select "li.ov-row a.ov-step", text: "Fix and ship again" # urgent steps show on a row; others do not
-    assert_select "li.ov-row a.ov-step", 1
+    assert_select "li.ov-row--a .ov-row__actions a.btn.btn--sm", text: "Fix and ship again" # urgent steps show on a row as a small flat button; others do not
+    assert_select "li.ov-row--a a.btn--sm", 1
+    assert_select "li.ov-row a.ov-step", 0
   end
 
   test "version a: with one project there is no Other projects section" do
@@ -187,10 +219,29 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     assert_select "label[for=ov-pick-#{@sent_back.id}]"
   end
 
-  test "version b: only the active row's step is primary; the others' steps are plain buttons" do
+  test "version b: only the active row and an urgent row show a step; only the active one's is primary" do
     overview("b")
-    assert_select "li.ov-row--b a.btn", 3 # no step for the rejected one
+    assert_select "li.ov-row--b a.btn", 2 # Space Farm (active, Ship) and Pixel Dungeon (Fix and ship again); Weather Bot and the rejected one show none
     assert_select "li.ov-row--b a.btn--primary", 1
+    assert_select "li.ov-row--b a.btn", text: "Fix and ship again"
+    assert_no_match(/Link a Hackatime project/, response.body)
+  end
+
+  test "version b: rows stay in the order the projects were made, whichever is active" do
+    ids = ->(variant) { overview(variant) && css_select("li.ov-row--b input[type=radio]").map { |input| input["value"].to_i } }
+    before = ids.call("b")
+    assert_equal [ @active, @sent_back, @bare ].map(&:id), before # the rejected project has no radio
+    patch active_projects_path, params: { project_id: @bare.id }
+    assert_equal before, ids.call("b")
+    assert_select "input[type=radio][checked][value=?]", @bare.id.to_s
+    assert_equal [ @active, @sent_back, @bare, @closed ].map(&:id), Projects::Overview.for(@user.reload).rows_by_age.map { |row| row.project.id }
+  end
+
+  test "version b: a line says choosing saves, hidden until the script that does it has loaded" do
+    overview("b")
+    assert_select "fieldset legend", "Active project"
+    assert_select "fieldset p.ov-hint[hidden][data-change-submit-target=hint]", "Choosing one saves right away."
+    assert_select "noscript", /Save/
   end
 
   test "version b: with one live project there is no radio" do
@@ -199,6 +250,7 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio]", 0
     assert_select "form.ov-choose", 0
     assert_select "li.ov-row--b", 1
+    assert_select "li.ov-row--b .badge--active", "Active"
   end
 
   # --- version c ---
@@ -211,14 +263,17 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     assert_select "details.ov-acc summary .icon--chevron-down", 4
   end
 
-  test "version c: the panel has the next step, Make active, the facts, the ship history, Edit and Archive" do
+  test "version c: the panel has the next step, Make active, the short facts and links to the project's page, and no ship history or Archive" do
     overview("c")
     assert_select "details.ov-acc[open] a.btn--primary", "Ship"
     assert_select "details.ov-acc[open] .chip-name", "space-farm"
     assert_select "details.ov-acc[open] a[rel~=noopener]", minimum: 1 # the git link
-    assert_select "details.ov-acc[open] .project__ships"
+    assert_select "details.ov-acc .project__ships", 0
+    assert_select "details.ov-acc form[action*=archive]", 0
+    assert_select "details.ov-acc[open] .ov-panel .ov-fact", 0
     assert_select "details.ov-acc[open] a[href=?]", edit_project_path(@active), text: "Edit"
-    assert_select "details.ov-acc form[action=?] button", archive_project_path(@active), text: /Archive/
+    assert_select "details.ov-acc a[href=?]", edit_project_path(@sent_back), text: "1 ship"
+    assert_select "details.ov-acc[open] a", text: /\d ships?/, count: 0 # the active project has no ships, so no ships link
     assert_select "details.ov-acc:not([open]) form[action=?] button", activate_project_path(@sent_back, return_to: "projects"), text: /Make active/
     assert_select "details.ov-acc[open] form[action*=activate]", 0 # the active one has nothing to switch to
   end
@@ -231,7 +286,7 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "version c: archiving from a panel archives the project and comes back" do
+  test "archiving a project still archives it and comes back" do
     patch archive_project_path(@sent_back)
     assert_redirected_to projects_path
     follow_redirect!

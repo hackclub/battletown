@@ -110,12 +110,29 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     assert_equal [ other ], mine.to_a
   end
 
+  test "an empty save shows the message beside the name field, marks the field and keeps the other errors out of a separate box" do
+    post projects_path, params: { project: { name: "" } }
+    assert_response :unprocessable_content
+    assert_select "input[name='project[name]'][autofocus][aria-invalid=true][aria-describedby~=project-name-error]"
+    assert_select "p#project-name-error[role=alert]", "Give it a name or pick a Hackatime project."
+    assert_select "#project-errors", 0
+  end
+
+  test "the name field takes focus, in the pop-up and on the page, and the page heading is the standard page header" do
+    get new_project_path
+    assert_select "input[name='project[name]'][autofocus]"
+    assert_select "header.page-header:not(.modal__header) h1", "New project"
+    get new_project_path, headers: FRAME
+    assert_select "input[name='project[name]'][autofocus]"
+    assert_select "header.page-header.modal__header h2.modal__title", "New project"
+  end
+
   test "at the project limit the page says so and has no form, and posting is refused" do
     Project::MAX_PER_USER.times { |i| Project.create!(user: @user, name: "P#{i}", kind: "game") }
     get new_project_path
     assert_response :success
     assert_select "form[action=?]", projects_path, 0
-    assert_match(/most you can have/, response.body)
+    assert_match(/the most you can have\. Archive or delete one to add another\./, response.body)
     assert_no_difference -> { mine.count } do
       post projects_path, params: { project: { name: "One too many" } }
     end

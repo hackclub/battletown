@@ -3,7 +3,7 @@
 <% active = @overview.active_row %>
 <% others = @overview.live_rows.reject { |row| row.equal?(active) } %>
 <% empty = @overview.rows.empty? %>
-<div class="container projects stack stack--lg">
+<div class="container container--narrow projects projects--narrow stack stack--lg" data-controller="overview-focus" data-action="submit->overview-focus#mark">
   <%= render "projects/overviews/header", empty: empty %>
   <%= render "projects/overviews/notes" %>
 
@@ -14,7 +14,7 @@
   <% if active %>
     <section class="card ov-active" aria-labelledby="ov-active-name">
       <div class="ov-active__head">
-        <h2 class="ov-name ov-name--lg" id="ov-active-name"><%= overview_name_link(active) %></h2>
+        <h2 class="ov-name ov-name--lg" id="ov-active-name"><%= overview_name_link(active, data: { overview_focus: true }) %></h2>
         <span class="badge badge--active">Active</span>
       </div>
       <%= render "projects/overviews/fact", row: active %>
@@ -29,16 +29,16 @@
       <h2 class="projects-subhead" id="ov-others-heading"><%= active ? "Other projects" : "Projects" %></h2>
       <div class="card ov-list"><ul class="ov-rows">
         <% others.each do |row| %>
-          <li class="ov-row">
+          <li class="ov-row ov-row--a">
             <div class="ov-row__main">
               <%= overview_name_link(row) %>
               <%= render "projects/overviews/fact", row: row %>
-              <%= overview_step_link(row, class_name: "ov-step") if !row.closed? && overview_urgent_step?(row) %>
             </div>
             <div class="ov-row__actions">
               <% if row.closed? %>
                 <%= render "projects/overviews/rejected" %>
               <% else %>
+                <%= overview_step_link(row, class_name: "btn btn--sm") if overview_urgent_step?(row) %>
                 <%= button_to activate_project_path(row.project, return_to: "projects"), method: :patch, class: "btn", form_class: "ov-form" do %>Make active<span class="visually-hidden"> <%= row.display_name %></span><% end %>
               <% end %>
             </div>

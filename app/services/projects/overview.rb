@@ -3,6 +3,7 @@ module Projects
   #
   #   overview = Projects::Overview.for(user)
   #   overview.live_rows        # open projects (active one first, then the oldest first), each a Projects::Overview::Row
+  #   overview.rows_by_age      the same open projects, oldest first, the active one not moved
   #   overview.archived_rows    # archived projects, oldest first
   #   overview.active_row       # the row of the active project, or nil
   #   overview.can_add?         # under the project limit (Project::MAX_PER_USER)
@@ -52,6 +53,11 @@ module Projects
 
     def live_rows
       @live_rows ||= projects.select(&:status_active?).sort_by { |project| [ project.active? ? 0 : 1, project.created_at, project.id ] }.map { |project| row_for(project) }.freeze
+    end
+
+    # The open projects in the order they were made, oldest first, whichever is active: for a list that must not move when the choice changes.
+    def rows_by_age
+      @rows_by_age ||= live_rows.sort_by { |row| [ row.project.created_at, row.project.id ] }.freeze
     end
 
     def archived_rows

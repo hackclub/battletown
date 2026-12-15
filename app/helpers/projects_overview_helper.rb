@@ -28,8 +28,19 @@ module ProjectsOverviewHelper
 
   def overview_urgent_step?(row) = URGENT_STEPS.include?(row.next_step&.kind)
 
-  # A project's page, by name: the link every version uses for a project's name.
+  # A project's page, by name: the link every version uses for a project's name. It ends in a small chevron that says it goes somewhere. The last few
+  # characters of the name and the chevron sit in one no-wrap piece, so the chevron never lands on a line of its own.
   def overview_name_link(row, **options)
-    link_to row.display_name, edit_project_path(row.project), class: class_names("ov-name", options.delete(:class)), data: project_edit_link_data, **options
+    name = row.display_name
+    tail = name[/\S+\z/].to_s.last(12)
+    head = name.delete_suffix(tail)
+    chevron = tag.span(icon(:"chevron-down", size: 16), class: "ov-name__go", data: { icon_box: true })
+    label = safe_join([ head, tag.span(safe_join([ tail, chevron ]), class: "ov-name__end") ])
+    link_to label, edit_project_path(row.project), class: class_names("ov-name", options.delete(:class)), data: project_edit_link_data.merge(options.delete(:data) || {}), **options
   end
+
+  # The lead line only means something once there is a choice: two or more live projects.
+  def overview_choice?(overview) = overview.live_rows.size > 1
+
+  def overview_ships_label(count) = pluralize(count, "ship")
 end

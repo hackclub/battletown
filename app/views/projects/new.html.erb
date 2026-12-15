@@ -1,24 +1,30 @@
 <% content_for :title, "New project" %>
+<% name_or_project_message = "Give it a name or pick a Hackatime project." %>
 <%# A short form: a name, the Hackatime projects to count time from, or both. A full page, and the same form inside the modal frame (as projects/link). -%>
-<div class="container projects projects--narrow stack">
+<div class="container container--narrow projects projects--narrow stack">
   <%= project_modal_frame do %>
   <div class="stack">
-    <header class="page-header modal__header">
+    <header class="<%= class_names("page-header", "modal__header": turbo_frame_request?) %>">
       <%= project_modal_heading("New project") %>
     </header>
 
     <% if @at_limit %>
       <div class="<%= turbo_frame_request? ? "" : "card" %> stack">
-        <p>You have <%= Project::MAX_PER_USER %> projects, which is the most you can have. Archive or delete one to add another.</p>
+        <p>You have <%= Project::MAX_PER_USER %> projects, the most you can have. Archive or delete one to add another.</p>
         <div class="projects-actions"><%= link_to "Back to your projects", projects_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
       </div>
     <% else %>
       <div class="<%= turbo_frame_request? ? "" : "card" %>">
         <%= form_with model: @project, scope: :project, url: projects_path, method: :post, class: "projects-form stack" do |f| %>
-          <%= render "projects/errors", record: @project %>
+          <% entries = project_error_entries(@project).uniq(&:first) %>
+          <% name_entry = entries.find { |_, field| field == :name } || entries.find { |message, _| message == name_or_project_message } %>
+          <% other_messages = (entries - [ name_entry ]).map(&:first) %>
+          <%= render "projects/errors", record: @project, messages: other_messages if other_messages.any? %>
           <div class="field">
             <%= f.label :name, "Project name" %>
-            <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", "aria-describedby": "project-name-hint" %>
+            <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", autofocus: true,
+                             "aria-invalid": (name_entry ? "true" : nil), "aria-describedby": [ (name_entry ? "project-name-error" : nil), "project-name-hint" ].compact.join(" ") %>
+            <% if name_entry %><p class="field__error" id="project-name-error" role="alert"><%= name_entry.first %></p><% end %>
             <p class="field__hint" id="project-name-hint">Leave it empty to use the Hackatime project's name.</p>
           </div>
 

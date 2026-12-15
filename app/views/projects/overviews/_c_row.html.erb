@@ -1,9 +1,9 @@
 <%# locals: (row:) -%>
-<%# One live project in version c: an accordion row. The summary is the name, the Active badge and the one fact; the panel is the project's page in brief. -%>
+<%# One live project in version c: an accordion row. The summary is the name, the Active badge and the one fact; the panel is the project's page in brief (next step, Make active, the short facts, and links to the page). -%>
 <% project = row.project %>
 <li class="ov-item">
   <details class="ov-acc" name="ov-projects" <%= "open" if row.active? %>>
-    <summary class="disclosure__summary ov-summary">
+    <summary class="disclosure__summary ov-summary" <%= "data-overview-focus" if row.active? %>>
       <span class="ov-summary__text">
         <span class="ov-summary__title">
           <span class="ov-name"><%= row.display_name %></span>
@@ -38,11 +38,11 @@
         </dl>
       <% end %>
 
-      <%= render "projects/ship_history", project: project, ships: row.ships %>
-
       <div class="ov-panel__foot">
         <%= link_to "Edit", edit_project_path(project), class: "btn btn--ghost", data: project_edit_link_data %>
-        <%= button_to archive_project_path(project), method: :patch, class: "btn btn--ghost", form_class: "ov-form" do %>Archive<span class="visually-hidden"> <%= row.display_name %></span><% end %>
+        <% if row.ship_count.positive? %>
+          <%= link_to overview_ships_label(row.ship_count), edit_project_path(project), class: "btn btn--ghost", data: project_edit_link_data %>
+        <% end %>
       </div>
     </div>
   </details>
