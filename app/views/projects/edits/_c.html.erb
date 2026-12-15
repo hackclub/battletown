@@ -13,6 +13,7 @@
   <div class="<%= turbo_frame_request? ? "" : "card" %> edit-c">
     <header class="edit-c__head">
       <div class="edit-head">
+        <% if (picture = project_head_picture(@project)) %><%= render "projects/picture", picture: picture, size: :md %><% end %>
         <%= project_modal_heading(project_saved_name(@project)) %>
         <%= render "projects/edits/state", project: @project %>
       </div>

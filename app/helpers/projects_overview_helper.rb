@@ -26,6 +26,11 @@ module ProjectsOverviewHelper
     link_to step.label, step.path, class: class_name, data: data
   end
 
+  # Whether any of these rows has a picture: only then does their list reserve the trailing picture column (.ov-list--pics), so a list with none is exactly as before.
+  def overview_pictures?(rows) = rows.any?(&:picture)
+
+  def overview_list_class(rows) = class_names("card", "ov-list", "ov-list--pics": overview_pictures?(rows))
+
   def overview_urgent_step?(row) = URGENT_STEPS.include?(row.next_step&.kind)
 
   # A project's page, by name: the link every version uses for a project's name. It ends in a small chevron that says it goes somewhere. The last few

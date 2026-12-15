@@ -503,17 +503,21 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- nothing else embeds a screenshot ---
+  # --- where else a screenshot is embedded ---
 
-  test "flag on: the dashboard and the projects list (with its ship history) never embed a screenshot" do
+  # Armand's request (2026-12-15): the projects pages show the picture a player already submitted (Projects::Pictures, test/integration/project_pictures_test.rb).
+  # The dashboard still never embeds one.
+  test "flag on: the dashboard never embeds a screenshot; the projects list shows only the player's own, as a decorative thumbnail" do
     with_feature(:ship_screenshots) do
-      ship_with_image
+      ship = ship_with_image
       sign_in_as @user
-      [ dashboard_path, projects_path ].each do |path|
-        get path
-        assert_response :success
-        assert_no_match(%r{/ships/\d+/images/}, response.body, path)
-      end
+      get dashboard_path
+      assert_response :success
+      assert_no_match(%r{/ships/\d+/images/}, response.body)
+      get projects_path
+      assert_response :success
+      assert_select "img[src=?]", ship_image_path(ship, 1), 1
+      assert_select "img[src*='/images/'][alt='']", 1
     end
   end
 

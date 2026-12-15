@@ -12,7 +12,7 @@
   <% end %>
 
   <% if active %>
-    <section class="card ov-active" aria-labelledby="ov-active-name">
+    <section class="card ov-active<%= " ov-active--pic" if active.picture %>" aria-labelledby="ov-active-name">
       <div class="ov-active__head">
         <h2 class="ov-name ov-name--lg" id="ov-active-name"><%= overview_name_link(active, data: { overview_focus: true }) %></h2>
         <span class="badge badge--active">Active</span>
@@ -21,19 +21,21 @@
       <% if active.next_step %>
         <div class="ov-active__actions"><%= overview_step_link(active, class_name: "btn btn--primary") %></div>
       <% end %>
+      <% if active.picture %><div class="ov-active__pic"><%= render "projects/picture", picture: active.picture, size: :lg %></div><% end %>
     </section>
   <% end %>
 
   <% if others.any? %>
     <section class="stack" aria-labelledby="ov-others-heading">
       <h2 class="projects-subhead" id="ov-others-heading"><%= active ? "Other projects" : "Projects" %></h2>
-      <div class="card ov-list"><ul class="ov-rows">
+      <div class="<%= overview_list_class(others) %>"><ul class="ov-rows">
         <% others.each do |row| %>
           <li class="ov-row ov-row--a">
             <div class="ov-row__main">
               <%= overview_name_link(row) %>
               <%= render "projects/overviews/fact", row: row %>
             </div>
+            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
             <div class="ov-row__actions">
               <% if row.closed? %>
                 <%= render "projects/overviews/rejected" %>

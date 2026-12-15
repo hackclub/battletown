@@ -6,11 +6,12 @@
       <span>Archived (<%= archived.size %>)</span>
       <span class="ov-chevron" data-icon-box><%= icon(:"chevron-down", size: 20) %></span>
     </summary>
-    <div class="card ov-list">
+    <div class="<%= overview_list_class(archived) %>">
       <ul class="ov-rows">
         <% archived.each do |row| %>
           <li class="ov-row">
             <div class="ov-row__main"><%= overview_name_link(row) %></div>
+            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
             <div class="ov-row__actions">
               <%= button_to unarchive_project_path(row.project), method: :patch, class: "btn btn--ghost", form_class: "ov-form" do %>Unarchive<span class="visually-hidden"> <%= row.display_name %></span><% end %>
             </div>

@@ -3,6 +3,7 @@
 <% line = project_shipping_line(project, ships: ships, open_ships: open_ships, window: window) %>
 <% step = project_edit_next_step(project, line, ships: ships) %>
 <header class="edit-head" id="edit-head">
+  <% if (picture = project_head_picture(project)) %><%= render "projects/picture", picture: picture, size: :md %><% end %>
   <h1 class="edit-head__title"><%= project_saved_name(project) %></h1>
   <%= render "projects/edits/state", project: project %>
   <% if step %>

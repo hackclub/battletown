@@ -18,6 +18,7 @@
     </span>
     <%= render "projects/overviews/fact", row: row %>
   </div>
+  <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
   <div class="ov-row__actions">
     <% if row.closed? %>
       <%= render "projects/overviews/rejected" %>

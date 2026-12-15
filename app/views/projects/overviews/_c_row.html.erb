@@ -11,6 +11,7 @@
         </span>
         <%= render "projects/overviews/fact", row: row %>
       </span>
+      <% if row.picture %><span class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></span><% end %>
       <span class="ov-chevron" data-icon-box><%= icon(:"chevron-down", size: 20) %></span>
     </summary>
 

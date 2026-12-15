@@ -79,6 +79,12 @@ module ProjectsHelper
     turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
   end
 
+  # The picture beside a project's name on its own page (Projects::Pictures), or nil. Two small queries; the edit pages show one project.
+  def project_head_picture(project)
+    @project_head_pictures ||= {}
+    @project_head_pictures.fetch(project.id) { @project_head_pictures[project.id] = Projects::Pictures.for([ project ])[project.id] }
+  end
+
   # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
   def project_modal_heading(text)
     turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")

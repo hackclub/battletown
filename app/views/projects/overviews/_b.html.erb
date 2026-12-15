@@ -17,7 +17,7 @@
       <fieldset class="ov-group">
         <legend class="ov-legend">Active project</legend>
         <p class="ov-hint" hidden data-change-submit-target="hint">Choosing one saves right away.</p>
-        <div class="card ov-list">
+        <div class="<%= overview_list_class(rows) %>">
           <ul class="ov-rows">
             <%= render partial: "projects/overviews/b_row", collection: rows, as: :row, locals: { choose: true } %>
           </ul>
@@ -26,7 +26,7 @@
       </fieldset>
     <% end %>
   <% elsif rows.any? %>
-    <div class="card ov-list">
+    <div class="<%= overview_list_class(rows) %>">
       <ul class="ov-rows"><%= render partial: "projects/overviews/b_row", collection: rows, as: :row, locals: { choose: false } %></ul>
     </div>
   <% end %>

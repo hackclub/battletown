@@ -8,6 +8,7 @@
 <div class="container container--narrow projects projects--narrow stack edit edit--a">
   <p class="projects-back"><%= link_to project_edit_back_label, project_edit_back_path %></p>
   <header class="edit-head">
+    <% if (picture = project_head_picture(@project)) %><%= render "projects/picture", picture: picture, size: :md %><% end %>
     <h1 class="edit-head__title"><%= project_saved_name(@project) %></h1>
     <%= render "projects/edits/state", project: @project %>
   </header>

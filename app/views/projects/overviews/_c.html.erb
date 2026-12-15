@@ -12,7 +12,7 @@
   <% end %>
 
   <% if rows.any? %>
-    <div class="card ov-list">
+    <div class="<%= overview_list_class(rows) %>">
       <ul class="ov-rows"><%= render partial: "projects/overviews/c_row", collection: rows, as: :row %></ul>
     </div>
   <% end %>

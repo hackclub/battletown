@@ -110,3 +110,40 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 
 /* A name in a row is a link a finger tall (its own padding makes the height), so a one-line name is 44px tall and a name that wraps only gains a little. The fact follows the link's box, so the focus ring never touches it. */
 .ov-row__main a.ov-name { padding-block: max(var(--space-1), calc((var(--tap-size) - 1lh) / 2)); }
+
+/* A project's picture (projects/_picture): the screenshot the player already submitted, in the ship screenshot's own thumbnail look (.ship-images__thumb: 2px border,
+   small radius, top-aligned crop so a tall phone screenshot keeps its top). Drawn only for a project that has one; a project without draws nothing and takes no room.
+   Its radius is --radius-sm, which is what a tile 16px in from a 20px row corner works out to (max(radius-sm, 20 - 16)). */
+.project-pic { display: block; flex: none; inline-size: var(--pic-w, 4rem); line-height: 0; }
+.project-pic--sm { --pic-w: 4rem; }
+.project-pic--md { --pic-w: 5rem; }
+.project-pic--lg { --pic-w: 8rem; }
+.project-pic .ship-images__thumb { inline-size: 100%; max-inline-size: none; block-size: auto; }
+.edit-head > .project-pic { align-self: center; }
+
+/* In a list, the picture stands at the trailing end of its row, after the buttons. A list reserves that column (.ov-list--pics) only when one of its projects has a picture,
+   so names keep one left edge, buttons keep one right edge, and a project with none leaves its column empty rather than a hole at the front. A list with no picture at all is as it was. */
+.ov-list--pics { --ov-pic: 4rem; }
+.ov-list--pics .ov-row, .ov-list--pics .ov-acc > summary { position: relative; min-block-size: calc(var(--ov-pic) * 0.75 + var(--space-2)); padding-inline-end: calc(var(--ov-x) + var(--ov-pic) + var(--space-3)); }
+.ov-row__pic { position: absolute; inset-inline-end: var(--ov-x); inset-block-start: 50%; translate: 0 -50%; }
+@media (max-width: 30rem) {
+  /* A stacked row (buttons under the text): the picture rides the top, beside the name, and only the text gives way to it. */
+  .ov-list--pics .ov-row--a, .ov-list--pics .ov-row--b { padding-inline-end: var(--ov-x); }
+  .ov-list--pics .ov-row--a > .ov-row__main, .ov-list--pics .ov-row--b > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
+  .ov-list--pics .ov-row--a > .ov-row__pic, .ov-list--pics .ov-row--b > .ov-row__pic { inset-block-start: var(--space-2); translate: none; }
+  /* The archived rows (name and Unarchive): the button drops under the name rather than being squeezed beside the picture. */
+  .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) { flex-wrap: wrap; padding-inline-end: var(--ov-x); }
+  .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
+  .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__actions { flex: 1 0 100%; justify-content: flex-start; }
+  .ov-archived .ov-list--pics .ov-row > .ov-row__actions { margin-inline: calc(-1 * var(--ov-ghost-px)) 0; }
+  .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__pic { inset-block-start: var(--space-2); translate: none; }
+}
+
+/* Version a's active card: the larger picture at the trailing side of the card, level with the name. */
+.ov-active--pic { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); }
+.ov-active--pic > * { grid-column: 1; }
+.ov-active--pic > .ov-active__pic { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+@media (max-width: 30rem) { .ov-active__pic .project-pic--lg { --pic-w: 5rem; } }
+
+/* A page header's picture (the edit pages and the pop-up): beside the name, a little smaller on a phone so the name and its state badge keep their line. */
+@media (max-width: 30rem) { .edit-head > .project-pic { --pic-w: 3.5rem; } }
