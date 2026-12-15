@@ -1,0 +1,15 @@
+<%# locals: (project:, ships:, open_ships:, window:) -%>
+<%# Version b's head: the project's name once, its state beside it, and its next step as the page's one primary button. Drawn again after a row is saved. -%>
+<% line = project_shipping_line(project, ships: ships, open_ships: open_ships, window: window) %>
+<% step = project_edit_next_step(project, line, ships: ships) %>
+<header class="edit-head" id="edit-head">
+  <h1 class="edit-head__title"><%= project_saved_name(project) %></h1>
+  <%= render "projects/edits/state", project: project %>
+  <% if step %>
+    <% if step.field %>
+      <%= link_to step.label, edit_project_field_path(project, step.field, project_edit_from), class: "btn btn--primary edit-head__step", data: { turbo_frame: "field_#{step.field}" } %>
+    <% else %>
+      <%= link_to step.label, step.path, class: "btn btn--primary edit-head__step" %>
+    <% end %>
+  <% end %>
+</header>

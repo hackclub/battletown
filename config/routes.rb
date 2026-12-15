@@ -68,6 +68,8 @@ Rails.application.routes.draw do
       patch :link, action: :save_link
     end
     resources :hackatime_links, only: %i[create destroy]
+    # Version b of the edit page: one field (or the Hackatime list) read, changed and saved alone, inside its own Turbo Frame (ProjectFieldsController).
+    resources :fields, controller: "project_fields", param: :field, only: %i[show edit update], constraints: { field: /name|hackatime|repo_url|demo_url|about/ }, format: false
     resources :ships, only: %i[new create]
     get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do

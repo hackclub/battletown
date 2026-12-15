@@ -1,3 +1,62 @@
-<%# Stub: the edit agent replaces this file with edit version c. -%>
+<%# Edit page version c, "A pop-up with three tabs": a pop-up over the page the player was on (the modal, frame new_project), and a normal page when opened
+    directly or without JavaScript. Details, Hackatime and More are one form with one Save that stays in view. The tabs are native radio inputs, styled
+    with :checked (arrow keys move between them). Archive and Delete are separate forms outside the main form, reached by the form attribute. -%>
 <!-- edit variant c -->
-<%= render "projects/edit_current" %>
+<% content_for :title, "Edit #{project_saved_name(@project)}" %>
+<% order = %i[name repo_url demo_url kind idea] %>
+<% first_error = project_first_error(@project, order) %>
+<% tab = project_edit_tab(@project) %>
+<% line = project_shipping_line(@project, ships: @ships, open_ships: @open_ships, window: @window) %>
+<div class="container projects projects--narrow stack edit edit--c">
+  <% unless turbo_frame_request? %><p class="projects-back"><%= link_to project_edit_back_label, project_edit_back_path %></p><% end %>
+  <%= project_modal_frame do %>
+  <div class="<%= turbo_frame_request? ? "" : "card" %> edit-c">
+    <header class="edit-c__head">
+      <div class="edit-head">
+        <%= project_modal_heading(project_saved_name(@project)) %>
+        <%= render "projects/edits/state", project: @project %>
+      </div>
+      <% if turbo_frame_request? %>
+        <button type="button" class="btn btn--ghost edit-c__close" aria-label="Close" data-action="modal#close"><span data-icon-box><%= icon("close", size: 20) %></span></button>
+      <% end %>
+    </header>
+
+    <%= form_with model: @project, scope: :project, url: project_path(@project), class: "edit-c__form", id: "edit-form" do |f| %>
+      <%= hidden_field_tag :from, "dashboard", id: nil if params[:from] == "dashboard" %>
+      <div class="edit-tabs" role="radiogroup" aria-label="Sections of this project">
+        <% [ [ "details", "Details" ], [ "hackatime", "Hackatime" ], [ "more", "More" ] ].each do |key, _| %>
+          <input type="radio" name="edit_tab" id="edit-tab-<%= key %>" value="<%= key %>" class="edit-tabs__input"<%= " checked" if tab == key %>>
+        <% end %>
+        <div class="edit-tabs__list">
+          <% [ [ "details", "Details" ], [ "hackatime", "Hackatime" ], [ "more", "More" ] ].each do |key, label| %>
+            <label for="edit-tab-<%= key %>" class="edit-tabs__tab"><%= label %></label>
+          <% end %>
+        </div>
+        <div class="edit-tabs__panels">
+          <div class="edit-tabs__panel edit-tabs__panel--details stack">
+            <%= render "projects/edits/field", f: f, project: @project, field: :name, focus: first_error == :name %>
+            <%= render "projects/edits/field", f: f, project: @project, field: :repo_url, focus: first_error == :repo_url %>
+            <%= render "projects/edits/field", f: f, project: @project, field: :demo_url, focus: first_error == :demo_url %>
+          </div>
+          <div class="edit-tabs__panel edit-tabs__panel--hackatime stack">
+            <% if @project.errors[:base].any? %><%= render "projects/errors", record: @project, messages: @project.errors[:base], title: "Hackatime projects couldn't be saved" %><% end %>
+            <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, open_list: true, retry_path: edit_project_path(@project, project_edit_from), hint: "Choose the ones you code this project in.", hide_rules: true %>
+          </div>
+          <div class="edit-tabs__panel edit-tabs__panel--more stack">
+            <%= render "projects/edits/shipping", line: line %>
+            <%= render "projects/edits/field", f: f, project: @project, field: :kind, focus: first_error == :kind %>
+            <%= render "projects/edits/field", f: f, project: @project, field: :idea, focus: first_error == :idea %>
+            <%= render "projects/edits/ships", project: @project, ships: @ships %>
+            <%= render "projects/edits/manage", project: @project, external: true %>
+          </div>
+        </div>
+      </div>
+      <div class="edit-c__foot">
+        <%= f.button "Save changes", class: "btn btn--primary" %>
+        <%= link_to "Cancel", project_edit_back_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+      </div>
+    <% end %>
+    <%= render "projects/edits/manage_forms", project: @project %>
+  </div>
+  <% end %>
+</div>
