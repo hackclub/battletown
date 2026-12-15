@@ -15,7 +15,7 @@
           <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "chip-name") }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
         <% elsif field == "repo_url" || field == "demo_url" %>
           <% url = project.public_send(field) %>
-          <%= empty ? "Not added yet. Needed to ship." : (project_external_link(url, url) || url) %>
+          <%= empty ? "Not added yet. Needed to ship." : url %>
         <% else %><%= empty ? "Not added yet" : safe_join(about.map { |line| tag.span(line, class: "edit-row__line") }) %>
         <% end %>
       </div>

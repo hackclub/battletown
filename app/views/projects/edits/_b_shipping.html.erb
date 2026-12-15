@@ -1,5 +1,6 @@
 <%# locals: (project:, ships:, open_ships:, window:) -%>
-<%# The shipping sentence of version b, unless the head's button already is that step. -%>
+<%# The shipping sentence of version b, unless the head's button already says the same thing (it is that step, or the Hackatime one the sentence also names). -%>
 <% line = project_shipping_line(project, ships: ships, open_ships: open_ships, window: window) %>
 <% step = project_edit_next_step(project, line, ships: ships) %>
-<div id="edit-shipping"><%= render "projects/edits/shipping", line: line unless line && step && step.kind == line.kind %></div>
+<% said_by_step = line && step && (line.kind == step.kind || (line.kind == :needs_hackatime && step.kind == :link_hackatime)) %>
+<div id="edit-shipping"><%= render "projects/edits/shipping", line: line if line && !said_by_step %></div>
