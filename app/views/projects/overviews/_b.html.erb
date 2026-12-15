@@ -13,7 +13,7 @@
   <% end %>
 
   <% if choose %>
-    <%= form_with url: active_projects_path, method: :patch, class: "ov-choose", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
+    <%= form_with url: active_projects_path, method: :patch, id: "active-project-form", class: "ov-choose", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
       <fieldset class="ov-group">
         <legend class="ov-legend">Active project</legend>
         <div class="card ov-list">
@@ -32,4 +32,4 @@
 
   <%= render "projects/overviews/archived" %>
 </div>
-<%= render "projects/modal" %>
+<%= render "projects/modal" unless turbo_frame_request? %>

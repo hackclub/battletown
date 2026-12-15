@@ -44,6 +44,13 @@ class ProjectsOverviewVariantsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the page behind a pop-up has no modal of its own, so a saved project becomes a normal visit" do
+    %w[a b c].each do |variant|
+      get projects_path(overview: variant), headers: { "Turbo-Frame" => "new_project" }
+      assert_select "dialog.modal", 0, "version #{variant}: a frame response must not hold the frame the pop-up loads into"
+    end
+  end
+
   test "every version shows only one primary button, the active project's next step" do
     %w[a b c].each do |variant|
       overview(variant)

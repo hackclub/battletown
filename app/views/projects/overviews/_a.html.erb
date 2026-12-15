@@ -50,4 +50,4 @@
 
   <%= render "projects/overviews/archived" %>
 </div>
-<%= render "projects/modal" %>
+<%= render "projects/modal" unless turbo_frame_request? %>

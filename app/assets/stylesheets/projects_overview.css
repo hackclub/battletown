@@ -27,7 +27,7 @@ a.ov-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .ov-panel__foot > .ov-form .btn { margin-inline-end: calc(-1 * var(--ov-ghost-px)); }
 .ov-archived .ov-row__actions { margin-inline-end: calc(-1 * var(--ov-ghost-px)); }
 .ov-rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.ov-row { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: var(--tap-size); padding: var(--space-2) var(--ov-x); border-radius: max(var(--radius-sm), calc(var(--radius) - var(--pad))); }
+.ov-row { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: var(--tap-size); padding: var(--space-1) var(--ov-x); border-radius: max(var(--radius-sm), calc(var(--radius) - var(--pad))); }
 .ov-row__main { flex: 1 1 8rem; display: grid; justify-items: start; min-inline-size: 0; }
 .ov-row__actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
 
@@ -91,8 +91,9 @@ a.ov-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
   .ov-archived__summary:hover { background: var(--color-surface-raised); }
 }
 
-/* A name in a row is one tight line of text; its tap area is stretched to a finger's height by a pseudo-element, so a name that wraps never overlaps its fact.
-   The fact takes no clicks, so the stretched area still gets them. */
-.ov-row__main > a.ov-name { position: relative; min-block-size: 0; }
-.ov-row__main > a.ov-name::after { content: ""; position: absolute; inset-block: -0.85rem; inset-inline: 0; }
-.ov-row__main > .ov-fact { margin-block-start: var(--space-1); pointer-events: none; }
+/* A name in a row is a link a finger tall (its own padding makes the height), and the fact tucks up into that padding, which is empty space below the text, so a
+   name that wraps never overlaps its fact. The fact takes no clicks, so the link still gets them. */
+.ov-row__main > a.ov-name { padding-block: 0.85rem; min-block-size: var(--tap-size); }
+.ov-row__main > a.ov-name + .ov-fact { margin-block-start: calc(-1 * var(--space-2)); pointer-events: none; }
+/* Links and the summary of the ship history, inside a panel, are as wide as a finger too. */
+.ov-panel .project__ships :is(a, summary), .ov-facts a { min-inline-size: var(--tap-size); justify-content: center; }
