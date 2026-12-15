@@ -78,6 +78,7 @@
 .admin-chart__svg { display: block; inline-size: 100%; block-size: 6rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
 .admin-chart__bar { fill: var(--tone, var(--color-admin)); }
 .admin-chart__bar--today { opacity: 0.5; }
+.admin-chart__bar--rest, .admin-split__swatch--rest { opacity: 0.35; } /* the rest of a day beyond the by-this-time part, faded like today's bar */
 .admin-chart__bar:hover { opacity: 0.8; }
 .admin-chart__line { fill: none; stroke: var(--color-admin); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .admin-chart__hit { fill: transparent; }

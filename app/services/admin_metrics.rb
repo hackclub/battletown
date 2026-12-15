@@ -167,31 +167,39 @@ class AdminMetrics
     week_rows(weeks, people(nil, weeks.first.starts_on).last)
   end
 
-  # How many people were active on `date` (the headline definition, above) as the ledger stood at `cutoff`: only rows the sync had written by then
-  # (hour_entries.recorded_at <= cutoff), only people already onboarded and only links already made. For "active people at this time yesterday"
-  # beside today's so-far figure. One query. A limit: it reads today's tables, so a link removed, a project archived or a person deleted since
-  # `cutoff` cannot be brought back; it is close to what the page showed then, not exactly it.
-  def active_by(date, cutoff)
-    rows = select(<<~SQL, date: date, cutoff: cutoff.utc)
-      SELECT COUNT(*) AS people FROM (
-        SELECT hour_entries.user_id
-        FROM hour_entries
+  # For each of `dates`, how many people were active that date (the headline definition, above) as the ledger stood at the same time of day as `now`
+  # on that date in the admin zone: { Date => count }, zero-filled. Only rows the sync had written by then (hour_entries.recorded_at <= that date's
+  # cutoff), only people already onboarded and only links already made. It answers "how many by this time?" for every day, so today's so-far bar can be
+  # held against the same point of each earlier day. One query: the cutoffs are a VALUES list joined to the ledger. The cutoff is built as a local time
+  # (AdminClock.zone.local), so a daylight saving day keeps the wall-clock time. Today's cutoff is `now` itself. A limit: it reads today's tables, so a
+  # link removed, a project archived or a person deleted since then cannot be brought back; it is close to what the page showed then, not exactly it.
+  def active_by_now(dates, now: Time.current)
+    clock = now.in_time_zone(AdminClock.zone)
+    connection = ActiveRecord::Base.connection
+    cutoffs = dates.to_h { |date| [ date, date == clock.to_date ? now : AdminClock.zone.local(date.year, date.month, date.day, clock.hour, clock.min, clock.sec) ] }
+    values = cutoffs.map { |date, cutoff| "(CAST(#{connection.quote(date.iso8601)} AS date), CAST(#{connection.quote(cutoff.utc.strftime('%Y-%m-%d %H:%M:%S'))} AS timestamp))" }.join(", ")
+    rows = select(<<~SQL)
+      SELECT active_people.day AS day, COUNT(*) AS people FROM (
+        SELECT cutoffs.day AS day, hour_entries.user_id AS user_id
+        FROM (VALUES #{values}) AS cutoffs(day, cutoff)
+        JOIN hour_entries ON hour_entries.local_date = cutoffs.day
         JOIN users ON users.id = hour_entries.user_id
         WHERE hour_entries.source = 'hackatime'
-          AND hour_entries.local_date = :date
-          AND hour_entries.recorded_at <= CAST(:cutoff AS timestamp)
+          AND hour_entries.recorded_at <= cutoffs.cutoff
           AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
-          AND users.onboarded_at IS NOT NULL AND users.onboarded_at <= CAST(:cutoff AS timestamp)
+          AND users.onboarded_at IS NOT NULL AND users.onboarded_at <= cutoffs.cutoff
           AND EXISTS (SELECT 1 FROM hackatime_links
                       JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
                       WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project
-                        AND hackatime_links.created_at <= CAST(:cutoff AS timestamp))
+                        AND hackatime_links.created_at <= cutoffs.cutoff)
           AND #{MEASURED}
-        GROUP BY hour_entries.user_id
+        GROUP BY cutoffs.day, hour_entries.user_id
         HAVING SUM(hour_entries.seconds) >= :min_coded
       ) AS active_people
+      GROUP BY active_people.day
     SQL
-    rows.first["people"].to_i
+    counts = rows.to_h { |row| [ row["day"].to_date, row["people"].to_i ] }
+    dates.to_h { |date| [ date, counts.fetch(date, 0) ] }
   end
 
   # Weekly retention, over the event weeks of `weeks` (WEEKS by default, oldest first): how many people were active that week (the headline's
