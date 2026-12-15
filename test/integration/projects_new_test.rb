@@ -132,7 +132,7 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     get new_project_path
     assert_response :success
     assert_select "form[action=?]", projects_path, 0
-    assert_match(/the most you can have\. Archive or delete one to add another\./, response.body)
+    assert_match(/the most you can have\. To add another, open a project and archive or delete it\./, response.body)
     assert_no_difference -> { mine.count } do
       post projects_path, params: { project: { name: "One too many" } }
     end

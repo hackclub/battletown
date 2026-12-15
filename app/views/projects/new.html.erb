@@ -11,7 +11,7 @@
 
     <% if @at_limit %>
       <div class="<%= turbo_frame_request? ? "" : "card" %> stack">
-        <p>You have <%= Project::MAX_PER_USER %> projects, the most you can have. Archive or delete one to add another.</p>
+        <p>You have <%= Project::MAX_PER_USER %> projects, the most you can have. To add another, open a project and archive or delete it.</p>
         <div class="projects-actions"><%= link_to "Back to your projects", projects_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
       </div>
     <% else %>
