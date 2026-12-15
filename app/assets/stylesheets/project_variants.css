@@ -26,6 +26,9 @@
 .variant-bar__link:hover { background: var(--staff-bg); }
 .variant-bar__link--current { background: var(--staff-ink); border-color: var(--staff-ink); color: var(--staff-bg); }
 
+/* On the dashboard the dev chips (event simulator, add time) stand fixed at the bottom of the window, over the staff bar when the page is scrolled to its end: room under it. */
+@media (max-width: 74.99rem) { body:has(.stage) .variant-bar { margin-block-end: 6rem; } }
+
 @media (min-width: 75rem) {
   .variant-bar {
     position: fixed;
@@ -40,6 +43,8 @@
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }
+  /* The dashboard's prize stands at the left edge from mid-height up (its box starts 32px in, the tab is 44px wide): the tab sits lower, in the band's empty left margin, above the dev chips. */
+  body:has(.stage) .variant-bar { inset-block: auto 11rem; transform: none; }
   .variant-bar.admin-only::before { display: none; } /* the tab's own word is enough */
   .variant-bar__tab { writing-mode: vertical-rl; padding: var(--space-3) 0; min-block-size: 0; block-size: 100%; box-sizing: border-box; justify-content: center; }
   .variant-bar__groups {

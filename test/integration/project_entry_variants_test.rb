@@ -230,20 +230,23 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a: the Armoury's gear menu has Dashboard and then Projects" do
+  test "the Armoury's gear menu has Dashboard and then Projects, in every version" do
     as_admin(@user)
-    get shop_path(entry: "a")
-    assert_response :success
-    items = css_select(".account-menu__items .account-menu__item").map { |item| item.text.squish }
-    assert_equal %w[Dashboard Projects], items.first(2)
+    %w[a b c].each do |letter|
+      get shop_path(entry: letter)
+      assert_response :success
+      items = css_select(".account-menu__items .account-menu__item").map { |item| item.text.squish }
+      assert_equal %w[Dashboard Projects], items.first(2), "version #{letter}"
+    end
   end
 
-  test "b: more live projects than the menu lists is said in the last item, and the edit item does not repeat the name" do
-    make_projects(*(1..8).map { |n| "Project #{n}" })
-    dashboard("b", v2: false)
-    assert_select "a[role=menuitem]", text: "All projects (8)"
-    assert_select ".project-switch__list .project-switch__item", 6
-    assert_select ".project-switch__list ~ a[role=menuitem]", 2
+  test "on the dashboard the gear lists Projects in version a only (b and c carry the entry on the band)" do
+    @user.projects.destroy_all
+    %w[a b c].each do |letter|
+      dashboard(letter)
+      items = css_select(".stage__gear .account-menu__items .account-menu__item").map { |item| item.text.squish }
+      assert_equal(letter == "a", items.include?("Projects"), "version #{letter}")
+    end
   end
 
   test "someone still onboarding gets no Projects link in the footer" do

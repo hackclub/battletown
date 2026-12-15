@@ -13,9 +13,11 @@
   pointer-events: none;
 }
 body:has(.stage) .auto-switch-toast { inset-block-start: 6rem; }
+/* On a phone the "Claim your free sticker" pill ends 107px down; the notice starts below it (it still covers the boss banner for its few seconds, which carries no control). */
+@media (max-width: 599px) { body:has(.stage) .auto-switch-toast { inset-block-start: 7.75rem; } }
 .auto-switch-toast[hidden] { display: none; }
 .auto-switch-toast__card { position: relative; transition: opacity 160ms ease; overflow-wrap: anywhere; }
-.auto-switch-toast__card--dismissible { padding-inline-end: calc(var(--tap-size, 2.75rem) + var(--space-2)); }
+.toast.auto-switch-toast__card--dismissible { padding-inline-end: calc(var(--tap-size, 2.75rem) + var(--space-4)); }
 .auto-switch-toast--leaving .auto-switch-toast__card { opacity: 0; }
 .auto-switch-toast__text { margin: 0; }
 .auto-switch-toast__back { display: block; margin: var(--space-2) 0 0; }

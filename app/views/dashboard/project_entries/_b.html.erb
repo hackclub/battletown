@@ -18,7 +18,7 @@
   <div class="account-menu__panel project-switch__panel" data-project-switch-target="panel">
     <p class="account-menu__who" id="project-switch-heading"><span class="account-menu__who-label">Your projects</span></p>
     <div class="account-menu__items" role="menu" aria-labelledby="project-switch-heading" data-account-menu-target="items">
-      <div class="project-switch__list" role="presentation">
+      <div class="project-switch__list" role="presentation" data-project-switch-target="list">
       <% listed.each do |entry| %>
         <% if entry.active %>
           <span class="account-menu__item project-switch__item project-switch__item--current" role="menuitemradio" aria-checked="true" tabindex="-1" aria-current="true">
