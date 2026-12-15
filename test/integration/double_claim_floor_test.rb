@@ -494,6 +494,42 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal 1, ShipCutoffChange.count
   end
 
+  test "the player's dashboard box for a cutoff return is headed Changes needed, plain text with no tick box; an ordinary changes-needed ship is unchanged" do
+    run_check(approved: "2026-11-09")
+    sign_in_as_player
+    get dashboard_path
+    assert_response :success
+    assert_select ".changes-todos__title", text: "Changes needed"
+    assert_select ".changes-todos__plain", text: /already counted in Tickets/
+    assert_select ".changes-todos input[type=checkbox]", count: 0
+    assert_select ".changes-todos", text: /Changes from your reviewer/, count: 0
+
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Not the same work")
+    @ship.update_columns(review_todos: [ "Make the demo link open" ], rejection_reason: "Make the demo link open")
+    get dashboard_path
+    assert_select ".changes-todos__title", text: "Changes from your reviewer"
+    assert_select ".changes-todos input[type=checkbox]", minimum: 1
+  end
+
+  test "the project history and the ship form leave out the reviewer wording and the ticks for a cutoff return" do
+    run_check(approved: "2026-11-09")
+    sign_in_as_player
+    get edit_project_path(@project)
+    assert_select ".project__ships-reason", text: "Changes needed:"
+    assert_select ".project__ships-reason", text: /A reviewer asked for/, count: 0
+    get new_project_ship_path(@project, from: @ship.id)
+    assert_response :success
+    assert_select ".reviewer-notes", count: 0
+  end
+
+  test "an earlier ship the cutoff returned is not shown as something a reviewer asked for" do
+    code(@user, D[10], HOUR, hackatime: "ToolTest")
+    run_check(approved: "2026-11-09")
+    second = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
+    assert_equal "changes_needed", @ship.reload.status
+    assert_empty Ships::ReviewContext.new(second).checklist.select { |check| check.group == "Last time you asked for" }
+  end
+
   def stub_const_auto_return(value)
     old = Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY
     Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)

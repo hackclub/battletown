@@ -15,7 +15,8 @@
       <% notes = Ships::ReviewerNotes.for(fix_ship) %>
       <div class="project__ships-fix">
         <% if notes.todos.any? %>
-          <span class="project__ships-reason">A reviewer asked for:</span>
+          <%# Sent back by the double-claim cutoff: no reviewer asked for it. -%>
+          <span class="project__ships-reason"><%= Ships::DoubleClaimFloor.returned?(fix_ship) ? "Changes needed:" : "A reviewer asked for:" %></span>
           <ul class="project__ships-todos">
             <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
           </ul>

@@ -214,6 +214,7 @@ class ShipsController < ApplicationController
   def reviewer_notes_unticked?(ship)
     source = reviewer_notes_source(ship)
     return false unless source
+    return false if Ships::DoubleClaimFloor.returned?(source) # sent back by the cutoff: no reviewer asked for anything, nothing to tick
 
     (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(index.to_s) }
   end

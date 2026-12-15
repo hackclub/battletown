@@ -47,6 +47,7 @@ module Ships
     def asked_checks
       previous = previous_ship
       return [] unless previous&.status_changes_needed?
+      return [] if DoubleClaimFloor.returned?(previous) # the cutoff sent it back, so no reviewer asked for anything: the note on this page already says what happened
 
       notes = ReviewerNotes.for(previous)
       asked = notes.todos.presence || [ notes.quote ].compact

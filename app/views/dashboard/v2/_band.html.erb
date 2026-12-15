@@ -51,7 +51,7 @@
       <% end %>
     </div>
   <% when :fix %>
-    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
+    <%= render "dashboard/next_step", label: stage.cta_label, url: (Ships::DoubleClaimFloor.returned?(fix_ship) ? ship_path(fix_ship.id) : new_project_ship_path(project.id, from: project.ship.id)),
                                       note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
   <% when :rejected %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
