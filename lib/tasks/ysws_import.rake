@@ -26,3 +26,14 @@ namespace :terra do
     JobRun.record("terra:sync") { |run| YswsImportRake.sync("terra", run) }
   end
 end
+
+namespace :terra do
+  desc "Pay Terra's milestone bonus to everyone on Terra's list who has reached it and not been paid (needs the terra_bonus flag). Safe to repeat; run every 15 minutes or so from cron."
+  task pay_milestones: :environment do
+    JobRun.record("terra:pay_milestones") do |run|
+      result = YswsImport::Milestone::PayPending.scan
+      run.merge!(enabled: Features.enabled?(:terra_bonus), scanned: result.scanned, paid: result.paid)
+      puts "terra:pay_milestones enabled=#{Features.enabled?(:terra_bonus)} scanned=#{result.scanned} paid=#{result.paid}"
+    end
+  end
+end

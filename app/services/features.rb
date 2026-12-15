@@ -41,6 +41,9 @@ module Features
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",
+    # Terra's milestone bonus (YswsImport::Milestone): 15 coins, once, when a person on Terra's own list (loaded at /admin/terra) reaches 10 approved hours here. Off: nothing is
+    # paid, by the approval handler or the catch-up scan; the staff page still takes the list and shows the count.
+    terra_bonus: "Terra milestone bonus (15 coins at 10 hours)",
     # The analytics kill switch: ON means paused. It ships off, which is tracking running (config/analytics.yml); flip it at /admin/flipper
     # if anything looks like a privacy problem, and collection stops within 30 seconds.
     analytics_paused: "Analytics paused (kill switch)",

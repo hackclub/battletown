@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_200100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -211,12 +211,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["reference_type", "reference_id"], name: "index_coin_transactions_on_reference_type_and_reference_id"
     t.index ["user_id", "created_at"], name: "index_coin_transactions_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_coin_transactions_on_user_id_and_idempotency_key", unique: true
-    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_check"
+    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text, 'ysws_milestone'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_v3_check"
     t.check_constraint "(reference_type IS NULL) = (reference_id IS NULL)", name: "coin_transactions_reference_check"
     t.check_constraint "amount <> 0", name: "coin_transactions_amount_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 120", name: "coin_transactions_idempotency_key_check"
     t.check_constraint "created_by IS NULL OR created_by::text ~ '^[a-z0-9_:.-]{1,40}$'::text", name: "coin_transactions_created_by_check"
-    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])", name: "coin_transactions_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text, 'ysws_milestone'::character varying::text])", name: "coin_transactions_kind_v3_check"
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
@@ -1406,6 +1406,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["user_id", "starts_on"], name: "index_welcome_back_windows_on_user_id_and_starts_on", unique: true
     t.check_constraint "ends_on >= starts_on", name: "welcome_back_windows_dates_check"
     t.check_constraint "idle_days >= 1", name: "welcome_back_windows_idle_days_check"
+  end
+
+  create_table "ysws_participants", force: :cascade do |t|
+    t.string "ysws", limit: 40, null: false
+    t.string "email_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["ysws", "email_digest"], name: "index_ysws_participants_on_ysws_and_email_digest", unique: true
+    t.check_constraint "email_digest::text ~ '^[0-9a-f]{64}$'::text", name: "ysws_participants_email_digest_check"
   end
 
   create_table "ysws_ships", force: :cascade do |t|

@@ -41,6 +41,7 @@ module EveryTableRows
     DayMark.create!(user: user, local_date: Date.new(2026, 11, 1), reached_at: Time.utc(2026, 11, 1, 12), source: "sync")
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
     ImportedShip.create!(user: user, ysws: "crescent", record_id: "recGuard#{user.id}", title: "Guard ship", description: "guard words", project: project)
+    YswsParticipant.create!(ysws: "terra", email_digest: YswsParticipant.digest(user.email)) # Terra's list, by address: no key to users; Privacy::Deleter removes the matching row
     GithubConnection.create!(user: user, github_uid: "1", login: "guard-login", access_token: "guard-github-token", scopes: "read:user", connected_at: Time.current)
     CommitSkip.create!(user: user, project: project)
     HackatimeConnection.create!(user: user, hackatime_uid: "1", access_token: "guard-token", scopes: "profile read", connected_at: Time.current)

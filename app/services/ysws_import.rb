@@ -5,12 +5,15 @@
 #   YswsImport::Importer.attach!(user:, program:, ships:)   # the same, for staff attaching by hand
 #   YswsImport::Choice.for(user)            # where the person stands: nothing to offer, a pick to make, or a project already picked
 #   YswsImport::Bonus.credit!(user)         # the one-time coins, when the import path's onboarding finishes
+#   YswsImport::Milestone                   # Terra's 15 coins at 10 approved hours here, for people on Terra's own list (YswsParticipant)
 #
 # Everything about a program (its Airtable program name, its bonus) comes from config/game.yml under the program's own key, so another
 # program is one more key there and one more entry in PROGRAMS (and its routes, which are generated from PROGRAMS). The lookup source is swappable (YswsImport.source=): the real one reads the
 # Unified YSWS base, the fake one lets the whole flow be clicked with no token (development) or tested (YswsImport::Fake.directory=).
 module YswsImport
   PROGRAMS = %w[crescent terra].freeze
+  # The programs whose team sends a list of who really took part (YswsParticipant, loaded at /admin/<key>). Crescent has none, and gains nothing from this.
+  PARTICIPANT_PROGRAMS = %w[terra].freeze
 
   Program = Data.define(:key, :ysws_name, :bonus_coins) do
     def self.find(key)
