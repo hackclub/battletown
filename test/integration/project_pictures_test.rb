@@ -36,13 +36,28 @@ class ProjectPicturesTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal 1, pictures.size, variant
       img = pictures.first
-      assert_equal ship_image_path(@ship, 1), img["src"]
+      assert_equal ship_image_path(@ship, 1, size: "thumb"), img["src"]
       assert_equal "", img["alt"]
       assert_equal %w[lazy async], [ img["loading"], img["decoding"] ]
       assert_predicate img["width"], :present?
       assert_predicate img["height"], :present?
       assert_select ".ov-list--pics", minimum: 1 unless variant == "a" # version a: the active project's picture is in its card; its other rows have none
     end
+  end
+
+  test "the picture is a click shortcut to the project, not a second link: aria-hidden, out of the tab order, and never inside the radio's label" do
+    %w[a b].each do |variant|
+      get projects_path(overview: variant)
+      link = css_select("a.project-pic").first
+      assert link, "version #{variant}: the picture is a link"
+      assert_equal edit_project_path(@with), link["href"], variant
+      assert_equal "true", link["aria-hidden"], variant
+      assert_equal "-1", link["tabindex"], variant
+      assert_empty css_select("label a.project-pic, label .project-pic"), "version #{variant}: a tap on the picture must never reach the radio"
+      assert_empty css_select("label.ov-pick img"), variant
+    end
+    get projects_path(overview: "c")
+    assert_empty css_select("a.project-pic"), "version c: the summary itself is the click target (it toggles the row), so no link is added"
   end
 
   test "version a puts the larger picture in the active project's card and a small one on a row" do

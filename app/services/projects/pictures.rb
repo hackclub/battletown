@@ -9,7 +9,8 @@ module Projects
   #
   # `Projects::Pictures.for(projects)` answers a { project_id => Picture } for the whole list in at most two queries (the ships, unless the caller hands
   # them in, and one `pluck` of positions), and loads no picture bytes: the page's <img> asks the existing owner-only routes (ShipImagesController,
-  # YswsImportsController#screenshot) for them. `projects` must be one player's own (the routes check the owner again).
+  # YswsImportsController#screenshot) for them. A ship screenshot is asked for as `?size=thumb`, the small rendition (about 256px, a few KB); an imported one is
+  # already Airtable's 512px thumbnail (tens of KB), so it is used as it is. `projects` must be one player's own (the routes check the owner again).
   module Pictures
     Picture = Data.define(:path)
 
@@ -28,7 +29,7 @@ module Projects
         first_position = ShipImage.where(ship_id: ships_by_project.values.flatten.map(&:id), staff_added: false).group(:ship_id).minimum(:position)
         projects.each do |project|
           ship = ships_by_project.fetch(project.id, []).find { |candidate| first_position.key?(candidate.id) && SKIPPED_STATUSES.exclude?(candidate.status) }
-          chosen[project.id] = Picture.new(path: routes.ship_image_path(ship.id, first_position.fetch(ship.id))) if ship
+          chosen[project.id] = Picture.new(path: routes.ship_image_path(ship.id, first_position.fetch(ship.id), size: "thumb")) if ship
         end
       end
 

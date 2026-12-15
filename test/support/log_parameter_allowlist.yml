@@ -85,6 +85,7 @@ message: "the sign-in failure code (access_denied, ...): the controller only com
 status: "a filter from a fixed list"
 kind: "a filter or a project kind from a fixed list"
 sort: "a sort name from a fixed list"
+size: "the ship screenshot route's ?size=thumb: the small rendition or the full picture, from a fixed list"
 by: "the field the staff user search looks in, from a fixed list"
 view: "active or archived"
 direction: "up, down, in or out"

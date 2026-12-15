@@ -127,17 +127,27 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .ov-list--pics .ov-row, .ov-list--pics .ov-acc > summary { position: relative; min-block-size: calc(var(--ov-pic) * 0.75 + var(--space-2)); padding-inline-end: calc(var(--ov-x) + var(--ov-pic) + var(--space-3)); }
 .ov-row__pic { position: absolute; inset-inline-end: var(--ov-x); inset-block-start: 50%; translate: 0 -50%; }
 @media (max-width: 30rem) {
-  /* A stacked row (buttons under the text): the picture rides the top, beside the name, and only the text gives way to it. */
+  /* A stacked row (buttons under the text): the picture rides the top, beside the name, and only the text of a row that HAS a picture gives way to it
+     (a row without one keeps its full width; names still share one left edge). */
   .ov-list--pics .ov-row--a, .ov-list--pics .ov-row--b { padding-inline-end: var(--ov-x); }
-  .ov-list--pics .ov-row--a > .ov-row__main, .ov-list--pics .ov-row--b > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
+  .ov-list--pics .ov-row--has-pic.ov-row--a > .ov-row__main, .ov-list--pics .ov-row--has-pic.ov-row--b > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
   .ov-list--pics .ov-row--a > .ov-row__pic, .ov-list--pics .ov-row--b > .ov-row__pic { inset-block-start: var(--space-2); translate: none; }
   /* The archived rows (name and Unarchive): the button drops under the name rather than being squeezed beside the picture. */
   .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) { flex-wrap: wrap; padding-inline-end: var(--ov-x); }
-  .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
+  .ov-list--pics .ov-row--has-pic:not(.ov-row--a, .ov-row--b) > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
   .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__actions { flex: 1 0 100%; justify-content: flex-start; }
-  .ov-archived .ov-list--pics .ov-row > .ov-row__actions { margin-inline: calc(-1 * var(--ov-ghost-px)) 0; }
   .ov-list--pics .ov-row:not(.ov-row--a, .ov-row--b) > .ov-row__pic { inset-block-start: var(--space-2); translate: none; }
+  .ov-archived .ov-list--pics .ov-row > .ov-row__actions { margin-inline: calc(-1 * var(--ov-ghost-px)) 0; }
 }
+/* The archived row's ghost button hangs into the list's inset on the end side so its label lines up with the buttons above; beside the trailing picture column that hang would run into the picture,
+   so there the button stops where the column's reserved room starts (its whole box is then clear of the picture, 12px away). */
+@media (min-width: 30.0625rem) { .ov-archived .ov-list--pics .ov-row__actions { margin-inline-end: 0; } }
+
+/* The picture as a click and tap shortcut to its project (projects/_picture with a project): a pointer, and the row's own small tint on hover, 120ms. Not a tab stop. */
+.project-pic--link { cursor: pointer; }
+.project-pic--link .ship-images__thumb { transition: opacity 120ms ease; }
+@media (hover: hover) { .project-pic--link:hover .ship-images__thumb { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .project-pic--link .ship-images__thumb { transition: none; } }
 
 /* Version a's active card: the larger picture at the trailing side of the card, level with the name. */
 .ov-active--pic { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); }
@@ -147,3 +157,9 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 
 /* A page header's picture (the edit pages and the pop-up): beside the name, a little smaller on a phone so the name and its state badge keep their line. */
 @media (max-width: 30rem) { .edit-head > .project-pic { --pic-w: 3.5rem; } }
+
+/* The edit pop-up's header on a phone: the picture and the name on one line (the name wraps beside the picture, never under it), the state below. A grid, so both engines agree. */
+@media (max-width: 30rem) {
+  .edit-c__head .edit-head:has(> .project-pic) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
+  .edit-c__head .edit-head:has(> .project-pic) > :not(.project-pic, .modal__title, .edit-head__title) { grid-column: 1 / -1; justify-self: start; }
+}

@@ -31,8 +31,24 @@ class ShipImage < ApplicationRecord
   validates :alt, length: { maximum: ALT_MAX }
   validate :belongs_to_the_ships_owner
 
-  scope :without_content, -> { select(column_names - [ "content" ]) }
+  # `thumb` (the small rendition) is bytes too, so no list ever loads it either; ShipImagesController reads it on its own.
+  scope :without_content, -> { select(column_names - %w[content thumb]) }
   scope :in_order, -> { order(:position) }
+
+  # The small rendition's bytes (a few KB, WebP). A row stored before renditions existed has none: it is made from the stored picture the first time it is asked
+  # for and saved (a plain UPDATE of this one column, only while it is still empty, so two requests at once write the same thing and neither loses). If the picture
+  # will not decode, the full picture is returned, never an error. Raises ImageStore::Unavailable when R2 cannot give the original.
+  def thumb_bytes
+    existing = self.class.where(id: id).pick(:thumb)
+    return existing if existing
+
+    made = ShipImages::Processor.thumbnail(image_bytes || return)
+    self.class.where(id: id, thumb: nil).update_all(thumb: made)
+    made
+  rescue Vips::Error
+    Rails.logger.info("ShipImage: could not make a rendition (Vips::Error)")
+    image_bytes
+  end
 
   # Gives every picture staff can see its place in the reviewers' order, so staff additions and reordering never touch the player's own `position`.
   def self.fix_staff_order!(ship)

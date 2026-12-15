@@ -403,6 +403,57 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "flag on: ?size=thumb serves the small rendition through the same checks (owner yes, stranger and staff-added no)" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      ShipImage.where(ship_id: ship.id).update_all(thumb: webp_bytes(8, 4))
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal webp_bytes(8, 4).b, response.body.b
+      assert_equal "private, no-store", response.headers["Cache-Control"]
+      get ship_image_path(ship, 1)
+      assert_operator response.body.bytesize, :>, 0
+      assert_not_equal webp_bytes(8, 4).b, response.body.b, "the full picture is still the full picture"
+
+      ShipImage.where(ship_id: ship.id).update_all(staff_added: true)
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+
+      ShipImage.where(ship_id: ship.id).update_all(staff_added: false)
+      sign_out
+      sign_in_as @other
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+      sign_out
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+    end
+  end
+
+  test "flag on: a picture stored before renditions existed gets one made, saved and served" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      assert_nil ShipImage.where(ship_id: ship.id).pick(:thumb)
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal "WEBP", response.body.byteslice(8, 4)
+      assert_equal response.body.b, ShipImage.where(ship_id: ship.id).pick(:thumb).b, "kept for next time"
+    end
+  end
+
+  test "an undecodable stored picture still answers its thumb request with the picture itself" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      ShipImage.where(ship_id: ship.id).update_all(content: "not a picture", byte_size: 13)
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal "not a picture", response.body
+    end
+  end
+
   test "flag on: an admin can see a submitted ship's pictures but not a draft's" do
     with_feature(:ship_screenshots) do
       ship = ship_with_image
@@ -516,7 +567,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_no_match(%r{/ships/\d+/images/}, response.body)
       get projects_path
       assert_response :success
-      assert_select "img[src=?]", ship_image_path(ship, 1), 1
+      assert_select "img[src=?]", ship_image_path(ship, 1, size: "thumb"), 1 # the small rendition, not the full picture
       assert_select "img[src*='/images/'][alt='']", 1
     end
   end

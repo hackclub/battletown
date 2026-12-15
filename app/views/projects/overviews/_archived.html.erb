@@ -9,9 +9,9 @@
     <div class="<%= overview_list_class(archived) %>">
       <ul class="ov-rows">
         <% archived.each do |row| %>
-          <li class="ov-row">
+          <li class="ov-row<%= " ov-row--has-pic" if row.picture %>">
             <div class="ov-row__main"><%= overview_name_link(row) %></div>
-            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
+            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture, project: row.project %></div><% end %>
             <div class="ov-row__actions">
               <%= button_to unarchive_project_path(row.project), method: :patch, class: "btn btn--ghost", form_class: "ov-form" do %>Unarchive<span class="visually-hidden"> <%= row.display_name %></span><% end %>
             </div>

@@ -45,14 +45,14 @@ class Projects::PicturesTest < ActiveSupport::TestCase
     add_image(old_ship)
     add_image(newer, position: 2)
     add_image(newer, position: 3)
-    assert_equal ship_image_path(newer.id, 2), picture.path
+    assert_equal ship_image_path(newer.id, 2, size: "thumb"), picture.path
   end
 
   test "a newer ship without a screenshot does not hide an older one's" do
     older = add_ship(status: "approved", created_at: 3.days.ago)
     add_ship(status: "approved", created_at: 1.day.ago)
     add_image(older)
-    assert_equal ship_image_path(older.id, 1), picture.path
+    assert_equal ship_image_path(older.id, 1, size: "thumb"), picture.path
   end
 
   test "rejected and withdrawn ships are skipped, staff additions are never used" do
@@ -63,7 +63,7 @@ class Projects::PicturesTest < ActiveSupport::TestCase
     add_image(@base, staff_added: true)
     assert_nil picture
     add_image(@base, position: 2)
-    assert_equal ship_image_path(@base.id, 2), picture.path
+    assert_equal ship_image_path(@base.id, 2, size: "thumb"), picture.path
   end
 
   test "with the screenshot flag off ship pictures are not offered" do
@@ -76,7 +76,7 @@ class Projects::PicturesTest < ActiveSupport::TestCase
     imported = ImportedShip.create!(user: @user, ysws: "crescent", record_id: "recPic1", title: "From Crescent", description: "words", project: @project, screenshot: webp_bytes)
     assert_equal crescent_screenshot_path(imported.id), picture.path
     add_image(@base)
-    assert_equal ship_image_path(@base.id, 1), picture.path
+    assert_equal ship_image_path(@base.id, 1, size: "thumb"), picture.path
   end
 
   test "an imported ship without a screenshot gives none" do

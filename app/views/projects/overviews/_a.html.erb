@@ -21,7 +21,7 @@
       <% if active.next_step %>
         <div class="ov-active__actions"><%= overview_step_link(active, class_name: "btn btn--primary") %></div>
       <% end %>
-      <% if active.picture %><div class="ov-active__pic"><%= render "projects/picture", picture: active.picture, size: :lg %></div><% end %>
+      <% if active.picture %><div class="ov-active__pic"><%= render "projects/picture", picture: active.picture, size: :lg, project: active.project %></div><% end %>
     </section>
   <% end %>
 
@@ -30,12 +30,12 @@
       <h2 class="projects-subhead" id="ov-others-heading"><%= active ? "Other projects" : "Projects" %></h2>
       <div class="<%= overview_list_class(others) %>"><ul class="ov-rows">
         <% others.each do |row| %>
-          <li class="ov-row ov-row--a">
+          <li class="ov-row ov-row--a<%= " ov-row--has-pic" if row.picture %>">
             <div class="ov-row__main">
               <%= overview_name_link(row) %>
               <%= render "projects/overviews/fact", row: row %>
             </div>
-            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
+            <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture, project: row.project %></div><% end %>
             <div class="ov-row__actions">
               <% if row.closed? %>
                 <%= render "projects/overviews/rejected" %>

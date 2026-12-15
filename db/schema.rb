@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -935,6 +935,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_200000) do
     t.boolean "staff_added", default: false, null: false
     t.boolean "staff_removed", default: false, null: false
     t.integer "staff_position"
+    t.binary "thumb"
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
     t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_ship_images_on_user_id"

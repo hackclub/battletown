@@ -1,6 +1,6 @@
 <%# locals: (row:, choose:) -%>
 <%# One live project in version b: the radio (when there is a choice), the name (a link to its page, outside the radio's label), the one fact, and the row's next step when it is the active row or an urgent one. With one project there is no radio, so the Active badge says it. -%>
-<li class="ov-row ov-row--b <%= "ov-row--plain" unless choose %>">
+<li class="ov-row ov-row--b <%= "ov-row--plain" unless choose %><%= " ov-row--has-pic" if row.picture %>">
   <% if choose %>
     <% if row.closed? %>
       <span class="ov-pick ov-pick--none" aria-hidden="true"></span>
@@ -18,7 +18,7 @@
     </span>
     <%= render "projects/overviews/fact", row: row %>
   </div>
-  <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture %></div><% end %>
+  <% if row.picture %><div class="ov-row__pic"><%= render "projects/picture", picture: row.picture, project: row.project %></div><% end %>
   <div class="ov-row__actions">
     <% if row.closed? %>
       <%= render "projects/overviews/rejected" %>
