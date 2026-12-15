@@ -191,7 +191,7 @@
 .review-check[data-state="no"] .review-check__mark::before { content: ""; display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* The floating review bar: always at the bottom of the screen while the checklist is on the page. */
-.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad) - 1px); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
+.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-border: 1px; --bar-inner: max(calc(var(--bar-r) - var(--bar-pad) - var(--bar-border)), 0.25rem); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: var(--bar-border) solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
 .review-bar__panel { display: grid; gap: var(--space-2); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__panel[hidden] { display: none; }
 .review-bar { overflow: visible; }
@@ -386,7 +386,10 @@
 .review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; background: var(--color-surface, #fffdf0); color: inherit; border: 1px solid var(--color-border, transparent); box-shadow: none; text-decoration: none; }
 .review-backbtn:hover { background: var(--color-primary, #ec5a97); color: #fff; }
 .review-backbtn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
-/* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding. */
+/* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding and border (--bar-inner), and the inset must be the same above and beside it.
+   The message textarea's wrapper stays in the panel's grid while the to-do rows stand in for the textarea; its empty slot added a row gap above the first row. */
+.review-bar__panel .limit-field:has(> textarea[hidden]) { display: none; }
+.review-bar .review-bar__collapse { border-radius: var(--bar-inner); }
 .review-bar .textarea { border-radius: var(--bar-inner); }
 .review-bar .review-split__send { border-radius: var(--bar-inner) 0 0 var(--bar-inner); }
 .review-bar .review-split__toggle { border-radius: 0 var(--bar-inner) var(--bar-inner) 0; }
