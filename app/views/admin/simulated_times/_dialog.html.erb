@@ -2,7 +2,7 @@
     and built the same way: settings/_dialog). The menu item (data-turbo-frame="simulated_time", its href the real page) loads the panel
     (Admin::SimulatedTimesController#show) into the frame the first time it opens; nothing is fetched before. A change marks the frame, so closing
     the pop-up refreshes the page behind (modal_controller.js), and focus goes back to the gear. -%>
-<dialog id="simulated-time-dialog" class="modal modal--simtime on-light" aria-labelledby="simtime-title" closedby="any"
+<dialog id="simulated-time-dialog" class="dialog modal modal--simtime on-light" data-variant="sheet staff" aria-labelledby="simtime-title" closedby="any"
         data-controller="modal" data-modal-frame-value="simulated_time" data-modal-return-focus-value="summary"
         data-modal-discard-message-value="Close this and lose what you typed?"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">

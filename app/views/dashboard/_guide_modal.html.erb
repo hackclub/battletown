@@ -3,7 +3,7 @@
     (projects/_modal). It opens by itself. Two equal choices, side by side (stacked on a phone); closing it any other way (Escape, a click
     outside) counts as "No, I'll do it myself". The forms skip Turbo. "Yes, guide me" opens the guide in a new tab (Armand, 2026-12-08: it must not
     replace the dashboard) and the pop-up closes here. -%>
-<dialog class="modal modal--guide" aria-labelledby="guide-title" closedby="any"
+<dialog class="dialog modal modal--guide" data-variant="guide" aria-labelledby="guide-title" closedby="any"
         data-controller="modal" data-modal-auto-open-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
   <div class="modal__body guide">

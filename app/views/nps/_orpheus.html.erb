@@ -38,12 +38,12 @@
   <%# The pop-up: a real modal. The page behind is inert, focus stays inside, and it goes back to the number that was picked when it closes.
       Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. Only "Send"
       sends, and only with text in at least one box; every way of closing it ("Change", the X, Escape, a click outside) sends nothing. -%>
-  <dialog class="modal nps-sheet" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
+  <dialog class="dialog modal nps-sheet" data-variant="orpheus" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
           data-action="cancel->nps-orpheus#cancel close->nps-orpheus#closed pointerdown->nps-orpheus#backdropDown click->nps-orpheus#backdrop">
     <div class="nps-sheet__inner">
       <header class="nps-sheet__head">
         <h2 class="nps-sheet__title" id="nps-dialog-title" tabindex="-1" data-nps-orpheus-target="title"><%= copy["dialog_title"] %></h2>
-        <button type="button" class="nps-sheet__close" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
+        <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close nps-sheet__close" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </header>

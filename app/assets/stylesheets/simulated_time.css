@@ -9,30 +9,8 @@
 .account-menu__item--staff:hover { background: var(--color-admin-bg); color: var(--color-admin-ink); }
 
 /* The pop-up: the Settings sheet (settings.css .modal--settings), full screen on a phone and a centred sheet from 48rem. */
-.modal--simtime {
-  inline-size: 100vw;
-  max-inline-size: none;
-  block-size: 100dvh;
-  max-block-size: none;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--color-page);
-  box-shadow: none;
-  overflow: hidden;
-  --color-text-muted: var(--color-muted-on-light);
-}
-.modal--simtime[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
-.modal--simtime::backdrop { background: rgb(6 16 46 / 0.78); }
 .modal--simtime .btn--ghost { --btn-fg: var(--color-ink-blue); }
 .modal--simtime .simtime-sheet__head { background: linear-gradient(112deg, var(--color-admin) 0 64%, var(--color-admin-ink) 64%); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
-@media (min-width: 48rem) {
-  .modal--simtime { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-admin-border); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .modal--simtime[open] { animation: settings-in 0.2s ease-out; }
-}
-
 /* The panel (a page of its own, or the pop-up's frame). */
 .simtime-frame { display: grid; gap: var(--space-6); }
 .simtime-frame > * { margin: 0; }

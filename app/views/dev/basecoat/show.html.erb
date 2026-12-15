@@ -151,10 +151,11 @@
     </section>
   </section>
 
-  <dialog id="bc-dialog" class="dialog w-full sm:max-w-[425px]" aria-labelledby="bc-dialog-title" aria-describedby="bc-dialog-description">
-    <div>
-      <header>
-        <h2 id="bc-dialog-title">Rename your team</h2>
+  <dialog id="bc-dialog" class="dialog" aria-labelledby="bc-dialog-title" aria-describedby="bc-dialog-description">
+    <%# The site's dialog is the panel itself (docs/basecoat-port.md, "How to use dialog"): the content sits in one wrapper with its own padding. %>
+    <div class="grid gap-4 p-6">
+      <header class="grid gap-1">
+        <h2 id="bc-dialog-title" class="text-xl">Rename your team</h2>
         <p id="bc-dialog-description">Pick something your friends will recognize.</p>
       </header>
       <section>
@@ -165,11 +166,11 @@
           </div>
         </form>
       </section>
-      <footer>
+      <footer class="flex justify-end gap-2">
         <button type="button" class="btn" data-variant="outline" commandfor="bc-dialog" command="close">Cancel</button>
         <button type="button" class="btn" commandfor="bc-dialog" command="close">Save changes</button>
       </footer>
-      <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="Close dialog" commandfor="bc-dialog" command="close">
+      <button type="button" class="btn absolute top-3 right-3" data-variant="ghost" data-size="icon-sm" aria-label="Close dialog" commandfor="bc-dialog" command="close">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>

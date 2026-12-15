@@ -16,7 +16,31 @@
 @layer battletown {
   .basecoat .tabs [role="tab"] { font-family: var(--font-body); font-weight: 700; }
   /* Tabs: a pale pill list; the active tab is a flat white pill. */
-  .basecoat .tabs [role="tablist"]:not([data-variant="line"]) { background-color: var(--color-cool-ground); border-radius: var(--radius-lg); }
-  .basecoat .tabs [role="tab"][aria-selected="true"] { background-color: var(--color-surface); color: var(--color-text); border-color: transparent; box-shadow: none; }
+  .basecoat .tabs [role="tablist"]:not([data-variant="line"], [data-variant="pill"]) { background-color: var(--color-cool-ground); border-radius: var(--radius-lg); }
+  .basecoat .tabs [role="tablist"]:not([data-variant="pill"]) [role="tab"][aria-selected="true"] { background-color: var(--color-surface); color: var(--color-text); border-color: transparent; box-shadow: none; }
   .basecoat .tabs [role="tab"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+  /* pill, on the wrapper: tabs and panels stack as plain blocks (no flex column, no gap). */
+  .basecoat .tabs[data-variant="pill"] { display: block; gap: 0; }
+  .basecoat .tabs[data-variant="pill"] > [role="tabpanel"] { flex: revert; font-size: inherit; line-height: inherit; }
+  /* pill: the admin review page's tabs. A pink pill slides under the selected tab (it reads aria-selected, so the keys and clicks of the part move it).
+     Tabs are equal-width grid columns, so the pill needs only a count (--tab-n) and the CSS knows which of the two is selected. */
+  .basecoat .tabs > [role="tablist"][data-variant="pill"] {
+    isolation: isolate; --tab-pad: 0.25rem; --tab-radius: 1.25rem; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    inline-size: fit-content; block-size: auto; margin: 0 auto var(--space-4); padding: var(--tab-pad); gap: 0;
+    border-radius: var(--tab-radius); background: var(--color-surface); border: 1px solid var(--color-border); color: inherit;
+  }
+  .basecoat .tabs > [role="tablist"][data-variant="pill"]::before {
+    content: ""; z-index: 0; position: absolute; top: var(--tab-pad); bottom: var(--tab-pad); left: var(--tab-pad);
+    width: calc((100% - 2 * var(--tab-pad)) / var(--tab-n, 2)); transform: translateX(0);
+    border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: var(--color-primary); transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .basecoat .tabs > [role="tablist"][data-variant="pill"]:has([role="tab"]:nth-child(2)[aria-selected="true"])::before { transform: translateX(100%); }
+  .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"] {
+    position: relative; z-index: 1; display: block; gap: 0; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad));
+    background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s;
+  }
+  .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"][aria-selected="true"] { color: var(--color-surface); }
+  .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"]:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+  @media (prefers-reduced-motion: reduce) { .basecoat .tabs > [role="tablist"][data-variant="pill"]::before, .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"] { transition: none; } }
 }

@@ -13,7 +13,7 @@
     <button type="button" class="stage__quests-open" data-action="quest-sheet#open" aria-haspopup="dialog">
       Quests<span class="stage__quests-count" data-quest-count <%= "hidden" if active_count.zero? %>><%= active_count %></span>
     </button>
-    <dialog class="modal modal--goal modal--quests on-light" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
+    <dialog class="dialog modal modal--goal modal--quests on-light" data-variant="goal quests" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
       <div class="settings-sheet">
         <header class="settings-sheet__head">
           <h2 class="settings-sheet__title" id="quest-sheet-title">Today's quests</h2>
