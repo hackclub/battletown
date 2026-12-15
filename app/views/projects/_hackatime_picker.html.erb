@@ -91,8 +91,8 @@
         <fieldset class="multi__options" id="hackatime-options" aria-describedby="hackatime-projects-hint">
           <legend class="visually-hidden">Hackatime projects</legend>
           <% names.each_with_index do |name, index| %>
-            <label class="multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
-              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check", data: { action: "change->multi-select#count", label: name } %>
+            <label class="label multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
+              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check", data: { action: "change->multi-select#count", label: name } %>
               <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
             </label>
           <% end %>

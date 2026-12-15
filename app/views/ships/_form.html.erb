@@ -80,7 +80,7 @@
               <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://github.com/you/your-project", autocomplete: "off", data: { ship_form_target: "repo" } %>
             </div>
             <%= hidden_field_tag "confirm[readme]", "0", id: nil %>
-            <label class="option"><%= check_box_tag "confirm[readme]", "1", confirmations["readme"] == true, id: "confirm-readme", data: { ship_form_target: "confirm", key: "readme" } %><span>My README says how to run it</span></label>
+            <label class="label option"><%= check_box_tag "confirm[readme]", "1", confirmations["readme"] == true, class: "input", id: "confirm-readme", data: { ship_form_target: "confirm", key: "readme" } %><span>My README says how to run it</span></label>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="code" aria-live="polite"></ul>
           <% end %>
 
@@ -90,7 +90,7 @@
               <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://...", autocomplete: "off", data: { ship_form_target: "demo" } %>
             </div>
             <%= hidden_field_tag "confirm[playable]", "0", id: nil %>
-            <label class="option"><%= check_box_tag "confirm[playable]", "1", confirmations["playable"] == true, id: "confirm-playable", data: { ship_form_target: "confirm", key: "playable" } %><span>The playable link is updated with all of the changes I've made</span></label>
+            <label class="label option"><%= check_box_tag "confirm[playable]", "1", confirmations["playable"] == true, class: "input", id: "confirm-playable", data: { ship_form_target: "confirm", key: "playable" } %><span>The playable link is updated with all of the changes I've made</span></label>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="play" aria-live="polite"></ul>
           <% end %>
 
@@ -129,7 +129,7 @@
                 <% choices.each do |choice| %>
                   <% id = choice.quest.id %>
                   <span class="ship-chip" data-quest-chip="<%= id %>"<%= " hidden" unless ticked_quests.include?(id) %>>
-                    <%= check_box_tag "quest_ids[]", id, ticked_quests.include?(id), id: "quest-pick-#{id}", class: "visually-hidden", "aria-label": choice.quest.title, data: { ship_form_target: "quest", id: id } %>
+                    <%= check_box_tag "quest_ids[]", id, ticked_quests.include?(id), id: "quest-pick-#{id}", class: "input visually-hidden", "aria-label": choice.quest.title, data: { ship_form_target: "quest", id: id } %>
                     <span><%= choice.quest.title %></span><span class="ship-bonus"><%= "+#{quest_config.percent(choice.quest.difficulty)}%" %></span>
                     <button type="button" class="ship-chip__x" data-action="ship-form#dropQuest" data-id="<%= id %>" aria-label="Remove <%= choice.quest.title %>"><%= icon "close", size: 14 %></button>
                   </span>

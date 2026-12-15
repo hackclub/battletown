@@ -17,29 +17,29 @@
     <% unless option.active %><%= admin_badge("Archived", "badge--muted") %><% end %>
   </th>
   <td class="num admin-table__num" data-label="Extra coins">
-    <label for="<%= id %>-delta" class="visually-hidden">Extra coins for <%= option.label_was %></label>
+    <label class="label" for="<%= id %>-delta" class="visually-hidden">Extra coins for <%= option.label_was %></label>
     <%= number_field_tag "shop_option[coins_delta]", option.coins_delta, id: "#{id}-delta", form: form_id, class: "input", min: 0, max: ShopItem::COINS_MAX, step: 1, required: true %>
   </td>
   <td class="num admin-table__num" data-label="Extra cost (USD)">
-    <label for="<%= id %>-cost" class="visually-hidden">Extra cost to Hack Club in US dollars for <%= option.label_was %></label>
+    <label class="label" for="<%= id %>-cost" class="visually-hidden">Extra cost to Hack Club in US dollars for <%= option.label_was %></label>
     <%= text_field_tag "shop_option[extra_cost_usd]", option.extra_cost_usd, id: "#{id}-cost", form: form_id, class: "input", inputmode: "decimal", required: true, autocomplete: "off" %>
   </td>
   <td class="num admin-table__num" data-label="Extra coins before the sale">
-    <label for="<%= id %>-was" class="visually-hidden">Extra coins for <%= option.label_was %> before the sale (empty when not on sale)</label>
+    <label class="label" for="<%= id %>-was" class="visually-hidden">Extra coins for <%= option.label_was %> before the sale (empty when not on sale)</label>
     <%= number_field_tag "shop_option[was_coins_delta]", option.was_coins_delta, id: "#{id}-was", form: form_id, class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1 %>
   </td>
   <td data-label="Picture">
     <div class="admin-options__picture">
       <% if picture %><%= image_tag picture, alt: "", class: "admin-options__thumb", width: 48, height: 48 %><% end %>
-      <label for="<%= id %>-image" class="visually-hidden"><%= picture ? "Replace the picture of" : "Picture for" %> <%= option.label_was %></label>
+      <label class="label" for="<%= id %>-image" class="visually-hidden"><%= picture ? "Replace the picture of" : "Picture for" %> <%= option.label_was %></label>
       <%= file_field_tag "shop_option[image]", id: "#{id}-image", form: form_id, class: "admin-options__file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
       <% if picture %>
-        <label class="option"><%= check_box_tag "shop_option[remove_image]", "1", false, id: "#{id}-remove-image", form: form_id %> Remove<span class="visually-hidden"> the picture of <%= option.label_was %></span></label>
+        <label class="label option"><%= check_box_tag "shop_option[remove_image]", "1", false, class: "input", id: "#{id}-remove-image", form: form_id %> Remove<span class="visually-hidden"> the picture of <%= option.label_was %></span></label>
       <% end %>
     </div>
   </td>
   <td class="num admin-table__num" data-label="Position">
-    <label for="<%= id %>-position" class="visually-hidden">Position of <%= option.label_was %></label>
+    <label class="label" for="<%= id %>-position" class="visually-hidden">Position of <%= option.label_was %></label>
     <%= number_field_tag "shop_option[position]", option.position, id: "#{id}-position", form: form_id, class: "input", min: 0, max: ShopOption::POSITION_MAX, step: 1 %>
   </td>
   <td data-label="Used by"><%= used.zero? ? "No orders" : pluralize(used, "order") %></td>

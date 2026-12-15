@@ -35,7 +35,7 @@
       <p class="boosts__big">Paste your git link.</p>
       <p>Where is the code for <%= project.name %>? Paste its link from GitHub, GitLab, Codeberg or wherever you keep it.</p>
       <%= form_with url: commit_link_path, method: :post, local: true, class: "boosts__form", data: { turbo: false } do |form| %>
-        <%= form.label :repo_url, "Your project's git link" %>
+        <%= form.label :repo_url, "Your project's git link", class: "label" %>
         <%= form.url_field :repo_url, class: "input", required: true, maxlength: Project::URL_MAX, placeholder: "https://gitlab.com/you/your-repo", autocomplete: "off" %>
         <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
       <% end %>

@@ -54,21 +54,21 @@
       <% else %>
         <%= form_with model: @new_group, scope: :shop_option_group, url: admin_shop_option_groups_path(@item.key), method: :post, class: "admin-form stack" do |form| %>
           <div class="field">
-            <%= form.label :key, "Key", for: "new-group-key" %>
+            <%= form.label :key, "Key", for: "new-group-key", class: "label" %>
             <%= form.text_field :key, id: "new-group-key", class: "input", maxlength: ShopOptionGroup::KEY_MAX, required: true, pattern: "[a-z0-9_]{1,#{ShopOptionGroup::KEY_MAX}}",
                                 autocapitalize: "none", autocomplete: "off", spellcheck: false, "aria-describedby": "new-group-key-hint" %>
             <span id="new-group-key-hint" class="field__hint admin-form__hint">Lowercase letters, numbers and underscores, up to <%= ShopOptionGroup::KEY_MAX %>. Orders remember it, so it can never be changed. Example: <code>size</code>.</span>
           </div>
           <div class="field">
-            <%= form.label :label, "Name players see (up to #{ShopOptionGroup::LABEL_MAX} characters)", for: "new-group-label" %>
+            <%= form.label :label, "Name players see (up to #{ShopOptionGroup::LABEL_MAX} characters)", for: "new-group-label", class: "label" %>
             <%= form.text_field :label, id: "new-group-label", class: "input", maxlength: ShopOptionGroup::LABEL_MAX, required: true, autocomplete: "off" %>
           </div>
           <div class="field">
-            <label class="option"><%= form.check_box :required, id: "new-group-required", "aria-describedby": "new-group-required-hint" %> Players must choose one</label>
+            <label class="label option"><%= form.check_box :required, class: "input", id: "new-group-required", "aria-describedby": "new-group-required-hint" %> Players must choose one</label>
             <span id="new-group-required-hint" class="field__hint admin-form__hint">Leave it unticked and the group is optional: players can choose nothing.</span>
           </div>
           <div class="field">
-            <%= form.label :position, "Position (lower comes first)", for: "new-group-position" %>
+            <%= form.label :position, "Position (lower comes first)", for: "new-group-position", class: "label" %>
             <%= form.number_field :position, id: "new-group-position", class: "input", min: 0, max: ShopOptionGroup::POSITION_MAX, step: 1 %>
           </div>
           <div><%= form.submit "Add group", class: "btn btn--primary" %></div>

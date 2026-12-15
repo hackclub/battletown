@@ -58,7 +58,7 @@
         <% { doing_well: copy["doing_well_label"], improve: copy["improve_label"] }.each do |field, label| %>
           <div class="nps-sheet__field">
             <div class="nps-sheet__label-row">
-              <label for="nps_orpheus_<%= field %>"><%= label %></label>
+              <label class="label" for="nps_orpheus_<%= field %>"><%= label %></label>
               <span class="nps-sheet__count" id="nps_orpheus_<%= field %>_count" data-nps-orpheus-target="count" data-for="<%= field %>"><%= NpsResponse::TEXT_MAX %> left</span>
             </div>
             <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",

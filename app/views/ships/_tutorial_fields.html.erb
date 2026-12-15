@@ -14,12 +14,12 @@
     <%= tag.div(**error_box.call(true)) do %><p class="field__error" id="tutorial-answer-error" role="alert"><%= answer_error %></p><% end %>
   <% end %>
   <div class="tutorial-field__choices">
-  <%= f.label :based_on_tutorial, value: false, class: "option" do %>
-    <%= f.radio_button :based_on_tutorial, false, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
+  <%= f.label :based_on_tutorial, value: false, class: "label option" do %>
+    <%= f.radio_button :based_on_tutorial, false, class: "input", data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>No, it is my own idea</span>
   <% end %>
-  <%= f.label :based_on_tutorial, value: true, class: "option" do %>
-    <%= f.radio_button :based_on_tutorial, true, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
+  <%= f.label :based_on_tutorial, value: true, class: "label option" do %>
+    <%= f.radio_button :based_on_tutorial, true, class: "input", data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>Yes, I started from one</span>
   <% end %>
   </div>
@@ -39,7 +39,7 @@
       </div>
     <% end %>
     <div class="field">
-      <%= f.label :tutorial_url, "Link to the tutorial (optional)" %>
+      <%= f.label :tutorial_url, "Link to the tutorial (optional)", class: "label" %>
       <%= f.url_field :tutorial_url, class: "input", maxlength: Project::URL_MAX, placeholder: "#{Jams::URL}/...", autocomplete: "off", "aria-describedby": "tutorial-url-hint" %>
       <p class="field__hint" id="tutorial-url-hint">Where you found it, so the reviewer can compare. Must start with https://</p>
     </div>

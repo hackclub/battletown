@@ -32,8 +32,8 @@
         <% end %>
         <div class="feedback__scale">
           <% NpsResponse::ASKED_SCORES.each do |value| %>
-            <label class="feedback__choice">
-              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "feedback__radio" %>
+            <label class="label feedback__choice">
+              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input feedback__radio" %>
               <span class="feedback__number"><%= value %></span>
             </label>
           <% end %>
@@ -44,7 +44,7 @@
       <% { doing_well: @copy["doing_well_label"], improve: @copy["improve_label"] }.each do |field, label| %>
         <% error = @errors[field] %>
         <div class="field <%= "field--invalid" if error %>">
-          <label for="feedback_<%= field %>"><%= label %></label>
+          <label class="label" for="feedback_<%= field %>"><%= label %></label>
           <% if error %>
             <p class="field__error" id="feedback_<%= field %>_error"><%= error %></p>
           <% end %>

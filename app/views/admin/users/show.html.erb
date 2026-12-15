@@ -219,7 +219,7 @@
       <p class="small">Only staff see these. They can't be edited or deleted. Keep them short and factual: no phone numbers, addresses or other contact details.</p>
       <%= form_with url: admin_user_notes_path(user), method: :post, class: "admin-form stack" do |form| %>
         <div class="field">
-          <%= form.label :note, "Add a note" %>
+          <%= form.label :note, "Add a note", class: "label" %>
           <%= form.text_area :note, value: @note_draft, class: "textarea", rows: 3, maxlength: UserNote::BODY_MAX, required: true, "aria-describedby": "note-hint" %>
           <span id="note-hint" class="field__hint admin-form__hint">Up to <%= UserNote::BODY_MAX %> characters.</span>
         </div>

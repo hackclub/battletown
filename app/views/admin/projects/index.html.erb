@@ -22,24 +22,24 @@
 
     <%= form_with url: admin_projects_path, method: :get, class: "admin-form admin-form--inline", id: "project-filters" do |form| %>
       <div class="field">
-        <%= form.label :q, "Search name or repo link" %>
+        <%= form.label :q, "Search name or repo link", class: "label" %>
         <%= form.search_field :q, value: filters[:q], class: "input", maxlength: Admin::ProjectsController::SEARCH_MAX, autocomplete: "off" %>
       </div>
       <%= form.hidden_field :review, value: filters[:review] if filters[:review] %>
       <div class="field">
-        <%= form.label :shipped, "Has shipped" %>
+        <%= form.label :shipped, "Has shipped", class: "label" %>
         <%= form.select :shipped, [ [ "Any", "" ], [ "Yes", "yes" ], [ "No", "no" ] ], { selected: filters[:shipped].to_s }, class: "select" %>
       </div>
       <div class="field">
-        <%= form.label :waiting, "Ship waiting for review" %>
+        <%= form.label :waiting, "Ship waiting for review", class: "label" %>
         <%= form.select :waiting, [ [ "Any", "" ], [ "Yes", "yes" ], [ "No", "no" ] ], { selected: filters[:waiting].to_s }, class: "select" %>
       </div>
       <div class="field">
-        <%= form.label :linked, "Hackatime linked" %>
+        <%= form.label :linked, "Hackatime linked", class: "label" %>
         <%= form.select :linked, [ [ "Any", "" ], [ "Yes", "yes" ], [ "No", "no" ] ], { selected: filters[:linked].to_s }, class: "select" %>
       </div>
       <div class="field">
-        <%= form.label :sort, "Sort by" %>
+        <%= form.label :sort, "Sort by", class: "label" %>
         <%= form.select :sort, [ [ "Newest", "newest" ], [ "Oldest", "oldest" ], [ "Most hours", "hours" ] ], { selected: filters[:sort] }, class: "select" %>
       </div>
       <%= form.submit "Apply", name: nil, class: "btn btn--primary" %>

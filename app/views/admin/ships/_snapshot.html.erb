@@ -76,7 +76,7 @@
               <%= render "admin/ships/snapshot_tile", entry: entry, image: image, primary: at.zero?, live: live, chosen: chosen, types: image_types %>
             <% end %>
             <% if live && drop_position %>
-              <label class="snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
+              <label class="label snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
                 <input type="file" accept="<%= image_types %>" hidden data-position="<%= drop_position %>" data-action="inline-edit#upload">
                 <span><%= images.any? ? "+" : "Drop a screenshot here, or click" %></span>
               </label>
@@ -95,7 +95,7 @@
       <% end %>
 
       <section class="snapshot-section">
-        <h4 class="snapshot-section__label"><label for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
+        <h4 class="snapshot-section__label"><label class="label" for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
         <% if live %>
           <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "snapshot-inline snapshot-inline--area", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
         <% else %>

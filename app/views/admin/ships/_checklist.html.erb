@@ -103,7 +103,7 @@
           <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
             <p><%= blocker.message %><% blocker.links.each do |label, url| %> <%= link_to label, url, target: "_blank", rel: "noopener noreferrer" %><% end %></p>
             <% if blocker.overridable %>
-              <label for="override-<%= blocker.key %>">Reason to approve anyway</label>
+              <label class="label" for="override-<%= blocker.key %>">Reason to approve anyway</label>
               <% earlier = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approval_overrides[blocker.key.to_s].present? }.max_by(&:submitted_at) %>
               <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" value="<%= earlier&.approval_overrides&.dig(blocker.key.to_s) %>" data-action="input->review-checklist#save"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
               <% if earlier %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier.id } %>)</span><% end %>
@@ -124,18 +124,18 @@
       </div>
       <p class="hours-slider__ai small" role="alert" data-hours-slider-target="note" hidden></p>
       <div class="field" data-hours-slider-target="aiReason" <%= "hidden" unless limits.ai_raised? %>>
-        <label for="ship-ai-reason">What looked AI-generated</label>
+        <label class="label" for="ship-ai-reason">What looked AI-generated</label>
         <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
       </div>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" <%= "hidden" unless limits.cut? %>>
-        <label for="ship-approved-hours-reason">Deflation reason</label>
+        <label class="label" for="ship-approved-hours-reason">Deflation reason</label>
         <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="ship-approved-hours-reason" name="approved_hours_reason" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="800" value="<%= local_assigns[:form_values]&.dig(:approved_hours_reason).presence || (limits.cut? ? limits.reason : earlier_reason&.approved_hours_reason) %>" data-hours-slider-target="reasonInput" data-action="input->review-checklist#save input->hours-slider#edited"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
         <% if earlier_reason && !limits.cut? && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
       </div>
     </div>
     <div class="field">
-      <label for="ship-technical-features">Specific technical features</label>
+      <label class="label" for="ship-technical-features">Specific technical features</label>
       <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" data-char-limit-target="field" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     </div>
   </div>

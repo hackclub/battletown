@@ -24,21 +24,21 @@
           <%= hidden_field_tag :token, adjustment.token, id: nil %>
           <fieldset class="field">
             <legend>Direction</legend>
-            <label class="radio"><%= radio_button_tag :direction, "add", adjustment.direction != "subtract" %> Add time</label>
-            <label class="radio"><%= radio_button_tag :direction, "subtract", adjustment.direction == "subtract" %> Take time off</label>
+            <label class="label radio"><%= radio_button_tag :direction, "add", adjustment.direction != "subtract", class: "input" %> Add time</label>
+            <label class="label radio"><%= radio_button_tag :direction, "subtract", adjustment.direction == "subtract", class: "input" %> Take time off</label>
           </fieldset>
           <div class="field">
-            <%= form.label :date, "Date (their local date)" %>
+            <%= form.label :date, "Date (their local date)", class: "label" %>
             <%= form.date_field :date, value: adjustment.date, class: "input", required: true, "aria-describedby": "date-hint" %>
             <span id="date-hint" class="field__hint admin-form__hint">From <%= adjustment.first_date.iso8601 %> to <%= adjustment.last_date.iso8601 %>. Time zone: <%= @user.time_zone.presence || "UTC" %>.</span>
           </div>
           <div class="field">
-            <%= form.label :minutes, "Minutes" %>
+            <%= form.label :minutes, "Minutes", class: "label" %>
             <%= form.number_field :minutes, value: adjustment.minutes, class: "input", min: 1, max: max, step: 1, required: true, "aria-describedby": "minutes-hint" %>
             <span id="minutes-hint" class="field__hint admin-form__hint">1 to <%= number_with_delimiter(max) %> (24 hours at most). Taking time off can't go below zero for that day.</span>
           </div>
           <div class="field">
-            <%= form.label :reason, "Reason (#{AdminUsers::Adjustment::REASON_RANGE.min} to #{AdminUsers::Adjustment::REASON_RANGE.max} characters)" %>
+            <%= form.label :reason, "Reason (#{AdminUsers::Adjustment::REASON_RANGE.min} to #{AdminUsers::Adjustment::REASON_RANGE.max} characters)", class: "label" %>
             <%= form.text_area :reason, value: adjustment.reason, class: "textarea", rows: 3, minlength: AdminUsers::Adjustment::REASON_RANGE.min, maxlength: AdminUsers::Adjustment::REASON_RANGE.max, required: true, "aria-describedby": "reason-hint" %>
             <span id="reason-hint" class="field__hint admin-form__hint">Say what happened. It is saved with the ledger entry and in the audit trail. No names, emails or phone numbers.</span>
           </div>

@@ -71,7 +71,7 @@
 /* @import "./kinds/dialog.css"; held back by: .dialog */
 /* @import "./kinds/drawer.css"; held back by: .sheet, .drawer (its script also takes .sheet) */
 /* @import "./kinds/empty.css"; held back by: .empty */
-/* @import "./kinds/fields.css"; held back by: .input .textarea .select .field .fieldset .label, checkbox/radio/switch/range */
+@import "./kinds/fields.css";
 /* @import "./kinds/item.css"; held back by: .item */
 /* @import "./kinds/kbd.css"; held back by: .kbd */
 /* @import "./kinds/marker.css"; held back by: .marker */

@@ -10,8 +10,8 @@
     <p class="field__error" id="reviewer-notes-error" role="alert"><%= error %></p>
   <% end %>
   <% notes.checks.each_with_index do |label, index| %>
-    <label class="option" for="reviewer-note-<%= index %>">
-      <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), id: "reviewer-note-#{index}" %>
+    <label class="label option" for="reviewer-note-<%= index %>">
+      <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), class: "input", id: "reviewer-note-#{index}" %>
       <span><%= todo_html(label) %></span>
     </label>
   <% end %>

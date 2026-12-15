@@ -23,8 +23,8 @@
         <% note = params[:quest_notes].respond_to?(:key?) ? params[:quest_notes][id.to_s].to_s : saved_notes[id].to_s %>
         <% note_error = missing_ids.include?(id) %>
         <li class="quest-picker__item" data-controller="quest-note">
-          <label class="option quest-picker__label" for="quest-pick-<%= item.quest.id %>">
-            <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", data: { quest_note_target: "box", action: "change->quest-note#sync" }, "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
+          <label class="label option quest-picker__label" for="quest-pick-<%= item.quest.id %>">
+            <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), class: "input", id: "quest-pick-#{item.quest.id}", data: { quest_note_target: "box", action: "change->quest-note#sync" }, "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
             <span id="quest-pick-<%= item.quest.id %>-text" class="quest-picker__text">
               <span class="quest-picker__head"><strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %></span>
               <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %><%= " · Held for you" if item.held? %></span>
@@ -32,7 +32,7 @@
             </span>
           </label>
           <div class="field quest-picker__note" data-quest-note-target="detail" data-controller="char-count" data-char-count-max-value="<%= ShipQuest::NOTE_MAX %>">
-            <label for="quest-note-<%= id %>">What did you do for this quest?</label>
+            <label class="label" for="quest-note-<%= id %>">What did you do for this quest?</label>
             <% if note_error %>
               <%= tag.div(data: (id == missing_ids.first ? { controller: "focus-errors" } : {}), tabindex: (id == missing_ids.first ? "-1" : nil)) do %>
                 <p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or untick it.</p>

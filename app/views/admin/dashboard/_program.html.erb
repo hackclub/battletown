@@ -33,7 +33,7 @@
 <% boss = data.boss %>
 <div class="admin-boss">
   <% if boss.name %>
-    <label for="admin-boss-hp"><strong><%= boss.name %></strong> <span><%= number_with_delimiter(boss.hp_left) %> of <%= number_with_delimiter(boss.hp) %> HP left</span></label>
+    <label class="label" for="admin-boss-hp"><strong><%= boss.name %></strong> <span><%= number_with_delimiter(boss.hp_left) %> of <%= number_with_delimiter(boss.hp) %> HP left</span></label>
     <meter id="admin-boss-hp" class="admin-boss__meter" min="0" max="<%= boss.hp %>" value="<%= boss.hp_left %>" optimum="<%= boss.hp %>" low="<%= boss.hp / 4 %>"><%= boss.hp_left %> HP left</meter>
   <% else %>
     <strong>No boss is live</strong> <%= link_to "Start the chain", admin_bosses_path %>

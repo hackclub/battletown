@@ -9,11 +9,11 @@
 
     <%= form_with url: pick_list_admin_orders_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
       <div class="field">
-        <%= label_tag :pick_list_item, "Item" %>
+        <%= label_tag :pick_list_item, "Item", class: "label" %>
         <%= select_tag :item, options_for_select(@items.map { |item| [ item.name, item.key ] }, @item&.key), id: "pick_list_item", class: "select", include_blank: (@item ? false : "Choose an item") %>
       </div>
       <div class="field">
-        <%= label_tag :pick_list_status, "Orders" %>
+        <%= label_tag :pick_list_status, "Orders", class: "label" %>
         <%= select_tag :status, options_for_select([ [ "Not sent yet (requested and on hold)", "" ] ] + Order::STATUSES.map { |status| [ OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status), status ] }, @status),
                        id: "pick_list_status", class: "select" %>
       </div>

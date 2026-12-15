@@ -8,20 +8,20 @@
   <%= hidden_field_tag "#{prefix}[_destroy]", "0", id: nil, data: { message_variants_target: "destroy" } %>
   <div class="dm-variant__head">
     <div class="field dm-variant__label">
-      <label for="<%= dom %>-label">Label</label>
+      <label class="label" for="<%= dom %>-label">Label</label>
       <%= text_field_tag "#{prefix}[label]", variant.label, id: "#{dom}-label", class: "input", maxlength: 60, required: true, autocomplete: "off", placeholder: "default" %>
     </div>
     <div class="field dm-variant__weight">
-      <label for="<%= dom %>-weight">Weight</label>
+      <label class="label" for="<%= dom %>-weight">Weight</label>
       <%= number_field_tag "#{prefix}[weight]", variant.weight, id: "#{dom}-weight", class: "input", min: 1, step: 1, required: true %>
     </div>
     <div class="field dm-variant__active">
       <%= hidden_field_tag "#{prefix}[active]", "0", id: nil %>
-      <label class="option"><%= check_box_tag "#{prefix}[active]", "1", variant.active, id: "#{dom}-active" %> Active</label>
+      <label class="label option"><%= check_box_tag "#{prefix}[active]", "1", variant.active, class: "input", id: "#{dom}-active" %> Active</label>
     </div>
   </div>
   <div class="field">
-    <label for="<%= dom %>-body">Message text</label>
+    <label class="label" for="<%= dom %>-body">Message text</label>
     <%= text_area_tag "#{prefix}[body]", variant.body, id: "#{dom}-body", class: "textarea", rows: 4, maxlength: DmVariant::BODY_MAX, data: { message_editor_target: "body" },
           placeholder: "Nice work today, {name}!", "aria-describedby": "#{dom}-body-hint" %>
     <span id="<%= dom %>-body-hint" class="field__hint admin-form__hint">The message. With Block Kit pasted below, this is only the notification text and can be left empty.</span>
@@ -29,7 +29,7 @@
   <details class="dm-blocks"<%= " open" if variant.blocks_json.present? %>>
     <summary class="field__label">Block Kit</summary>
     <div class="field">
-      <label for="<%= dom %>-blocks" class="visually-hidden">Block Kit (JSON)</label>
+      <label class="label" for="<%= dom %>-blocks" class="visually-hidden">Block Kit (JSON)</label>
       <%= text_area_tag "#{prefix}[blocks_json]", variant.blocks_json, id: "#{dom}-blocks", class: "textarea dm-blocks__json", rows: 10, spellcheck: false, autocomplete: "off",
             autocapitalize: "none", data: { message_editor_target: "body" }, placeholder: '{"blocks": [...]}', "aria-describedby": "#{dom}-blocks-hint" %>
       <span id="<%= dom %>-blocks-hint" class="field__hint admin-form__hint">

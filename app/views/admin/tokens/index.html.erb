@@ -20,7 +20,7 @@
 
     <%= form_with url: admin_tokens_path, method: :post, class: "form-inline" do |form| %>
       <% if @error %><p class="alert alert--error" role="alert"><%= @error %></p><% end %>
-      <%= form.label :name, "What is it for?" %>
+      <%= form.label :name, "What is it for?", class: "label" %>
       <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
       <%= form.submit "Make a token", class: "btn btn--primary" %>
     <% end %>

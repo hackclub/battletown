@@ -70,19 +70,19 @@
 
     <% if item.requires_shipping %>
       <div class="field">
-        <%= label_tag "shop_item_blocked_countries_text", "Can't be sent to" %>
+        <%= label_tag "shop_item_blocked_countries_text", "Can't be sent to", class: "label" %>
         <%= text_field_tag "shop_item[blocked_countries_text]", item.blocked_countries_text, id: "shop_item_blocked_countries_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "blocked-hint" %>
         <span id="blocked-hint" class="field__hint admin-form__hint">Two-letter country codes, separated by spaces, for example <code>IN AE BR</code>: where no allowed store delivers it. Buyers with an address there don't see it. Everywhere else can order it.</span>
       </div>
       <div class="field">
-        <%= label_tag "shop_item_ships_to_text", "Only sent to (optional)" %>
+        <%= label_tag "shop_item_ships_to_text", "Only sent to (optional)", class: "label" %>
         <%= text_field_tag "shop_item[ships_to_text]", item.ships_to_text, id: "shop_item_ships_to_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "ships-to-hint" %>
         <span id="ships-to-hint" class="field__hint admin-form__hint">Only for an item meant for some countries alone (like a tablet sent in India in place of another): then nobody else sees it. Usually empty.</span>
       </div>
     <% end %>
 
     <div class="field">
-      <label class="option"><%= hidden_field_tag "shop_item[higher_value]", "0", id: nil %><%= check_box_tag "shop_item[higher_value]", "1", item.higher_value, id: "shop_item_higher_value", "aria-describedby": "higher-value-hint" %> Higher-value item</label>
+      <label class="label option"><%= hidden_field_tag "shop_item[higher_value]", "0", id: nil %><%= check_box_tag "shop_item[higher_value]", "1", item.higher_value, class: "input", id: "shop_item_higher_value", "aria-describedby": "higher-value-hint" %> Higher-value item</label>
       <span id="higher-value-hint" class="field__hint admin-form__hint">Priced at <%= number_to_currency(config.higher_value_cents_per_hour / 100.0) %> an approved hour instead of <%= number_to_currency(config.normal_cents_per_hour / 100.0) %>. It only changes the suggestion; the price changes when you use it.</span>
     </div>
 

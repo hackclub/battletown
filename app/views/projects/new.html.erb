@@ -22,7 +22,7 @@
           <% other_messages = (entries - [ name_entry ]).map(&:first) %>
           <%= render "projects/errors", record: @project, messages: other_messages if other_messages.any? %>
           <div class="field">
-            <%= f.label :name, "Project name" %>
+            <%= f.label :name, "Project name", class: "label" %>
             <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", autofocus: true,
                              "aria-invalid": (name_entry ? "true" : nil), "aria-describedby": [ (name_entry ? "project-name-error" : nil), "project-name-hint" ].compact.join(" ") %>
             <% if name_entry %><p class="field__error" id="project-name-error" role="alert"><%= name_entry.first %></p><% end %>

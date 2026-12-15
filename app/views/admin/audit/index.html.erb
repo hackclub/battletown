@@ -8,19 +8,19 @@
 
     <%= form_with url: admin_audit_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
       <div class="field">
-        <%= label_tag :event, "What happened" %>
+        <%= label_tag :event, "What happened", class: "label" %>
         <%= select_tag :event, options_for_select([ [ "Anything", "" ] ] + AdminAudit::ACTIONS.map { |name| [ name.tr("_", " ").sub("crew", "team").capitalize, name ] }, @action), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :actor_id, "Staff member" %>
+        <%= label_tag :actor_id, "Staff member", class: "label" %>
         <%= select_tag :actor_id, options_for_select([ [ "Anyone", "" ] ] + @staff.map { |staff| [ staff.display_name.presence || "Staff ##{staff.id}", staff.id ] }, @actor_id), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :from, "From (UTC date)" %>
+        <%= label_tag :from, "From (UTC date)", class: "label" %>
         <%= date_field_tag :from, @from&.to_date, class: "input" %>
       </div>
       <div class="field">
-        <%= label_tag :to, "To (UTC date)" %>
+        <%= label_tag :to, "To (UTC date)", class: "label" %>
         <%= date_field_tag :to, @to&.to_date, class: "input" %>
       </div>
       <%= button_tag "Filter", type: "submit", name: nil, class: "btn btn--primary" %>
