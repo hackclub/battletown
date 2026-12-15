@@ -12,7 +12,9 @@ class AddAutoSwitchToUsers < ActiveRecord::Migration[8.1]
     add_column :users, :active_project_chosen_at, :datetime
     add_column :users, :active_choice_unsynced, :boolean, default: false, null: false
     add_column :users, :auto_switched_at, :datetime
-    add_reference :users, :auto_switched_from_project, foreign_key: { to_table: :projects, on_delete: :nullify }, index: false
-    add_reference :users, :auto_switched_to_project, foreign_key: { to_table: :projects, on_delete: :nullify }, index: false
+    # Plain ids, no foreign keys: a project that is deleted just makes the notice find nothing (AutoSwitchNotice), and a user must never be
+    # touched by a project's deletion.
+    add_column :users, :auto_switched_from_project_id, :bigint
+    add_column :users, :auto_switched_to_project_id, :bigint
   end
 end

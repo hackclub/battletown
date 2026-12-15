@@ -1507,7 +1507,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_200000) do
   add_foreign_key "unified_airtable_pushes", "ships", on_delete: :cascade
   add_foreign_key "user_notes", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "user_notes", "users", on_delete: :cascade
-  add_foreign_key "users", "projects", column: "auto_switched_from_project_id", on_delete: :nullify
-  add_foreign_key "users", "projects", column: "auto_switched_to_project_id", on_delete: :nullify
   add_foreign_key "welcome_back_windows", "users", on_delete: :cascade
 end
