@@ -112,6 +112,9 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     end
     answer("name", "no")
     assert_todos [ NAME_TODO ]
+    assert_no_text "Shift+Return adds a line"
+    assert_selector "[data-review-checklist-target=noteHint]", visible: :hidden
+    assert_equal "What should they fix?", find("#review-bar-note", visible: :all)["aria-label"]
 
     row = find(".todo-list:not([hidden]) .todo-list__row textarea")
     row.set("")
