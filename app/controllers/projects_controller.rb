@@ -8,12 +8,40 @@ class ProjectsController < ApplicationController
 
   def index
     Hackatime::SyncNow.later(current_user) # fresh hours for the next look, in the background (the ship form syncs on the spot)
+    @overview = Projects::Overview.for(current_user)
     @live = current_user.projects.live.oldest_first.includes(:hackatime_links, :imported_ship)
     @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links, :imported_ship)
     @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
     load_picker
     @ships_by_project = ship_history(@live + @archived)
     @any_approved_ship = @ships_by_project.values.flatten.any?(&:status_approved?)
+  end
+
+  # A new project: a name, the Hackatime projects to count time from, or both. The page, and the same form inside the modal frame.
+  def new
+    @project = Project.new(user: current_user, kind: "undecided")
+    return if at_project_limit?
+
+    load_picker
+    @chosen = @options_ok && @options.one? ? @options : [] # a single candidate is pre-ticked: the tap on the button is the consent
+  end
+
+  def create
+    return render_new_failure(Project.new(user: current_user, kind: "undecided"), "You can have up to #{Project::MAX_PER_USER} projects. Delete one you no longer need to add another.") if at_project_limit?
+
+    name = project_fields[:name].to_s.squish
+    names = chosen_hackatime_names
+    return render_new_failure(Project.new(user: current_user, kind: "undecided", name: name.first(Project::NAME_RANGE.max)), "Give it a name or pick a Hackatime project.", names: names) if name.empty? && names.empty?
+
+    made = Projects::Create.call(user: current_user, attributes: { name: name }, hackatime_names: names)
+    if made.ok?
+      project = made.project.reload
+      track_event(:project_created, source: "new_project", project_kind: project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
+      notice = project.active? ? "Added #{project.display_name}." : "Added #{project.display_name}. It becomes your active project when you start coding on it."
+      redirect_to projects_path, notice: notice, status: :see_other
+    else
+      render_new_failure(made.project, nil, names: names)
+    end
   end
 
   def edit
@@ -81,9 +109,11 @@ class ProjectsController < ApplicationController
     redirect_to projects_path, notice: "#{@project.display_name} deleted.", status: :see_other
   end
 
+  # Their own choice: it holds against the automatic switch (Projects::AutoSwitch). `return_to` is "dashboard" or "projects" (the default).
   def activate
     if @project.make_active!
-      redirect_to projects_path, notice: "#{@project.display_name} is now your active project.", status: :see_other
+      current_user.record_active_choice!
+      redirect_to (params[:return_to] == "dashboard" ? dashboard_path : projects_path), notice: "#{@project.display_name} is now your active project.", status: :see_other
     else
       redirect_to projects_path, alert: "Unarchive #{@project.display_name} first to make it active.", status: :see_other
     end
@@ -100,6 +130,18 @@ class ProjectsController < ApplicationController
   end
 
   private
+
+  def at_project_limit? = current_user.projects.count >= Project::MAX_PER_USER
+
+  # The new-project form again, with what was typed and ticked, and the error beside it.
+  def render_new_failure(project, message, names: [])
+    project.errors.add(:base, message) if message
+    @project = project
+    @at_limit = at_project_limit?
+    @chosen = names
+    load_picker unless @at_limit
+    render :new, status: :unprocessable_content
+  end
 
   # The toast after saving the Hackatime projects: what was linked and what was unlinked.
   def link_notice(result)
@@ -125,6 +167,7 @@ class ProjectsController < ApplicationController
     @suggestions = @project.link_suggestions.pending.order(:id)
     load_picker(@project)
     @window = Ships::Window.call(@project)
+    @ships = ship_history([ @project ]).fetch(@project.id, [])
     @open_ships = @project.ships.open_now.order(:id).to_a
   end
 

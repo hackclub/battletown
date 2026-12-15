@@ -17,6 +17,7 @@ module Dev
 
     def create
       date = parse_date(params[:local_date])
+      started = Time.current
       minutes = params[:minutes].to_s.strip
       back = params[:return_to] == "dashboard" ? dashboard_path : dev_hours_path
       return redirect_to(back, alert: "Pick a date and a whole number of minutes.") unless date && minutes.match?(/\A\d{1,4}\z/)
@@ -24,12 +25,20 @@ module Dev
       result = Hours::Credit.call(user: current_user, seconds: minutes.to_i * 60, source: "manual", local_date: date,
                                   hackatime_project: hackatime_project_for(params), note: "Dev page", created_by: "dev:hours", idempotency_key: "manual:dev:#{SecureRandom.hex(8)}")
       note_mark(date, params[:mark_time])
+      auto_switch(started)
       redirect_to back, notice: result.capped? ? "That day is already at the daily cap." : "Added #{result.credited_seconds / 60} minutes."
     rescue Hours::Credit::Rejected => error
       redirect_to back, alert: "Not added: #{error.message}."
     end
 
     private
+
+    # Time added here counts as a sync that just ran, so Projects::AutoSwitch can be tried by hand. Real syncs hold off after a tap on Make
+    # active (see there); "fresh_sync" forgets that tap first so the switch can be seen without waiting 10 minutes.
+    def auto_switch(started)
+      current_user.update_columns(active_project_chosen_at: nil, active_choice_unsynced: false) if params[:fresh_sync] == "1"
+      Projects::AutoSwitch.safely(current_user, since: started, sources: %w[manual])
+    end
 
     # Demo path for the streak cooldown: "HH:MM" (the player's own clock on `date`) records when that day's coding reached the 15-minute mark,
     # as Hours::Marks would from Hackatime. Replaces any mark the day already has.

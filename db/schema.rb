@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1360,6 +1360,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
     t.datetime "loops_synced_at"
     t.string "first_name", limit: 100
     t.string "last_name", limit: 100
+    t.datetime "active_project_chosen_at"
+    t.boolean "active_choice_unsynced", default: false, null: false
+    t.datetime "auto_switched_at"
+    t.bigint "auto_switched_from_project_id"
+    t.bigint "auto_switched_to_project_id"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["loops_synced_at"], name: "index_users_on_loops_synced_at"
@@ -1502,5 +1507,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
   add_foreign_key "unified_airtable_pushes", "ships", on_delete: :cascade
   add_foreign_key "user_notes", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "user_notes", "users", on_delete: :cascade
+  add_foreign_key "users", "projects", column: "auto_switched_from_project_id", on_delete: :nullify
+  add_foreign_key "users", "projects", column: "auto_switched_to_project_id", on_delete: :nullify
   add_foreign_key "welcome_back_windows", "users", on_delete: :cascade
 end

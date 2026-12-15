@@ -40,3 +40,8 @@
 <%# Staff only: the "simulated time on your account" chip (StaffSimulation), so a screenshot is never mistaken for real data. -%>
 <% simulated = current_user.admin? && !turbo_frame_request? ? StaffSimulation.net_seconds(current_user) : 0 %>
 <%= render "admin/simulated_times/chip", seconds: simulated if simulated.positive? %>
+<%# The projects rework (ProjectVariants): the way from the dashboard to the projects page, in three versions; the entry agent moves this line to its place. -%>
+<%= render "dashboard/project_entries/#{project_variant(:entry)}" %>
+<%# Said once after the active project changed by itself (Projects::AutoSwitch), never from a Turbo Frame response. -%>
+<%= render "projects/auto_switch_toast", return_to: "dashboard" %>
+<%= render "projects/variant_bar", collapsed: true if project_variants_override? && !turbo_frame_request? %>

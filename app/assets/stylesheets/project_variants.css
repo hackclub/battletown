@@ -1,0 +1,36 @@
+/*
+ * The projects rework's version switch (ProjectVariants): a small staff bar fixed to the bottom of the window on the projects pages and the
+ * dashboard, only for development and admins. It reuses the staff look (.admin-only, staff.css). Collapsible to a tab; the dashboard starts
+ * collapsed so it never covers the bottom band. Deleted with the concern when a version is chosen.
+ */
+.variant-bar {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-inline-size: calc(100vw - var(--space-4));
+  padding: var(--space-1) var(--space-3);
+  border-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  font: 700 var(--text-sm) / 1.3 var(--font-body);
+}
+.variant-bar::before { display: none; } /* the staff tag is the tab's own words */
+.variant-bar__tab { cursor: pointer; padding: var(--space-1) 0; min-block-size: 1.75rem; display: flex; align-items: center; }
+.variant-bar[open] .variant-bar__tab { padding-block-end: var(--space-1); }
+.variant-bar__groups { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding-block: var(--space-1) var(--space-2); }
+.variant-bar__group { display: flex; align-items: center; gap: var(--space-1); }
+.variant-bar__label { margin-inline-end: var(--space-1); }
+.variant-bar__link {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--staff-border);
+  color: var(--staff-ink);
+  text-decoration: none;
+}
+.variant-bar__link:hover { background: var(--staff-bg); }
+.variant-bar__link--current { background: var(--staff-ink); border-color: var(--staff-ink); color: var(--staff-bg); }

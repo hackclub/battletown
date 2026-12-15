@@ -1,0 +1,15 @@
+<%# locals: (return_to: "projects") -%>
+<%# The one-time notice after Projects::AutoSwitch moved the active project on its own: said once, with a way back. The same markup as the layout's
+    flash toasts (toasts_controller.js shows it as a toast and keeps a button). Rendered from both dashboards and the projects page, never from a
+    Turbo Frame response. Calling auto_switch_notice_shown! makes the controller clear the stored notice after this response. -%>
+<% notice = (auto_switch_notice unless turbo_frame_request?) %>
+<% if notice %>
+  <% auto_switch_notice_shown! %>
+  <div class="toasts" data-controller="toasts">
+    <div class="flash flash--notice" role="status" data-toasts-target="message" data-toast-type="notice">Now on <%= notice.to.display_name %>, because you started coding on it.
+      <% if notice.from %>
+        <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn btn--sm", form_class: "flash__action" do %>Switch back<span class="visually-hidden"> to <%= notice.from.display_name %></span><% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

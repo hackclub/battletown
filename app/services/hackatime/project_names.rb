@@ -41,6 +41,8 @@ module Hackatime
       connection = @user.hackatime_connection
       return failed(:not_connected) if connection.nil? || connection.needs_reconnect?
 
+      return dev_result if Rails.env.development? && connection.access_token == Hca::DevFake::HACKATIME_TOKEN
+
       body = @client_factory.call(connection).get_json("/api/v1/authenticated/projects", start_date: window_start.iso8601(3),
                                                        end_date: Time.current.iso8601(3), include_archived: "true")
       projects = Array(body["projects"])
@@ -53,6 +55,15 @@ module Hackatime
     end
 
     private
+
+    # Development only, for the fake Hackatime link a dev login gets (Hca::DevFake): there is no Hackatime to ask, so the names are the Hackatime
+    # projects on the player's own ledger entries (the dev time page and the demo seed write them).
+    def dev_result
+      rows = HourEntry.where(user_id: @user.id).where.not(hackatime_project: nil).group(:hackatime_project).sum(:seconds)
+      projects = rows.map { |name, seconds| { "name" => name, "total_seconds" => seconds } }
+      names = usable(projects)
+      Result.new(ok: true, names: names, seconds: seconds_for(projects, names))
+    end
 
     # Hackatime's total_seconds for each kept name (the biggest when a name repeats); a project it gave no number for has none.
     def seconds_for(projects, names)

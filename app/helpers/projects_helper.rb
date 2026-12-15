@@ -1,6 +1,10 @@
 module ProjectsHelper
   FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
 
+  # The `data:` for any link to a project's edit page. Contract: every link to edit_project_path anywhere in the app passes
+  # `data: project_edit_link_data`; the edit agent makes it return `{ turbo_frame: "new_project" }` when the edit variant opens as a pop-up.
+  def project_edit_link_data = {}
+
   def project_kind_info(kind) = OnboardingsHelper::PROJECT_KINDS.fetch(kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided"))
 
   def project_kind_options = OnboardingsHelper::PROJECT_KINDS.map { |kind, info| [ "#{info[:emoji]} #{info[:name]}", kind ] }

@@ -1,0 +1,38 @@
+<% content_for :title, "New project" %>
+<%# A short form: a name, the Hackatime projects to count time from, or both. A full page, and the same form inside the modal frame (as projects/link). -%>
+<div class="container projects projects--narrow stack">
+  <%= project_modal_frame do %>
+  <div class="stack">
+    <header class="page-header modal__header">
+      <%= project_modal_heading("New project") %>
+    </header>
+
+    <% if @at_limit %>
+      <div class="<%= turbo_frame_request? ? "" : "card" %> stack">
+        <p>You have <%= Project::MAX_PER_USER %> projects, which is the most you can have. Archive or delete one to add another.</p>
+        <div class="projects-actions"><%= link_to "Back to your projects", projects_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
+      </div>
+    <% else %>
+      <div class="<%= turbo_frame_request? ? "" : "card" %>">
+        <%= form_with model: @project, scope: :project, url: projects_path, method: :post, class: "projects-form stack" do |f| %>
+          <%= render "projects/errors", record: @project %>
+          <div class="field">
+            <%= f.label :name, "Project name" %>
+            <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", "aria-describedby": "project-name-hint" %>
+            <p class="field__hint" id="project-name-hint">Leave it empty to use the Hackatime project's name.</p>
+          </div>
+
+          <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: [], chosen: @chosen, managed: false, later: true, retry_path: new_project_path,
+                     hint: "A project with no Hackatime project yet can be linked later, once you have coded on it." %>
+
+          <div class="projects-actions">
+            <%= button_tag "Add project", type: "submit", class: "btn btn--primary btn--lg" %>
+            <%= link_to "Cancel", projects_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% end %>
+</div>
+<%= render "projects/variant_bar" if project_variants_override? && !turbo_frame_request? %>
