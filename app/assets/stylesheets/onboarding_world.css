@@ -664,7 +664,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .onboarding-page .option-card__name { font-size: var(--text-sm); }
 }
 .prize-more { margin-top: var(--space-2); text-align: center; }
-.prize-more > .basecoat { margin-top: var(--space-3); text-align: left; }
+.prize-more > .choice-wrap { margin-top: var(--space-3); text-align: left; }
 .prize-more__toggle {
   display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
   color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
@@ -673,7 +673,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 /* Once the full list is open the link has done its job: it goes, and the rest of the prizes continue the grid. */
 .prize-more[open] > .prize-more__toggle { display: none; }
 .prize-more[open] { margin-top: var(--space-3); }
-.prize-more[open] > .basecoat { margin-top: 0; }
+.prize-more[open] > .choice-wrap { margin-top: 0; }
 @media (max-width: 39.99rem) { .prize-more[open] { margin-top: var(--space-2); } }
 .prize-more__toggle:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
 

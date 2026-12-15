@@ -1,6 +1,6 @@
 <%# Which project from the program to continue, newest first. Tapping a card picks it (no Continue button); the last button gives up the bonus. -%>
 <%= render layout: "onboardings/frame", locals: { step: "prize", title: "Awesome! Which project do you want to continue?", encouragement: "" } do %>
-  <div class="basecoat choice-wrap">
+  <div class="choice-wrap">
     <div class="ysws-ships">
       <% ships.each do |ship| %>
         <%= button_to ysws_route(program, :choose, ship), class: "option-card ysws-ship", form: { data: { turbo: false } } do %><%= render "ysws_imports/ship", ship: ship %><% end %>

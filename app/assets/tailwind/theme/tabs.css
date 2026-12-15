@@ -1,0 +1,22 @@
+/* Theme partial "tabs": pale pill list, flat white active pill. Imported by kinds/tabs.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.tabs), :where(.tabs) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.tabs) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.tabs) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.tabs) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.tabs) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.tabs, .tabs *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.tabs, .tabs *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.tabs) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.tabs) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  .basecoat .tabs [role="tab"] { font-family: var(--font-body); font-weight: 700; }
+  /* Tabs: a pale pill list; the active tab is a flat white pill. */
+  .basecoat .tabs [role="tablist"]:not([data-variant="line"]) { background-color: var(--color-cool-ground); border-radius: var(--radius-lg); }
+  .basecoat .tabs [role="tab"][aria-selected="true"] { background-color: var(--color-surface); color: var(--color-text); border-color: transparent; box-shadow: none; }
+  .basecoat .tabs [role="tab"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+}

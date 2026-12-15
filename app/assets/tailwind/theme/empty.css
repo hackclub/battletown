@@ -1,0 +1,18 @@
+/* Theme partial "empty": Basecoat's Vega look, only the display font on its heading. Imported by kinds/empty.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.empty), :where(.empty) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.empty) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.empty) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.empty) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.empty) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.empty, .empty *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.empty, .empty *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.empty) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.empty) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  .basecoat .empty :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+}

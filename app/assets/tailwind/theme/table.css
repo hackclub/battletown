@@ -1,0 +1,16 @@
+/* Theme partial "table": nothing of its own yet. Imported by kinds/table.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.table), :where(.table) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.table) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.table) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.table) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.table) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.table, .table *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.table, .table *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.table) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.table) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+/* Table: Basecoat's Vega look as it is; no Battletown rules yet. */

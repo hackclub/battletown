@@ -29,6 +29,12 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
+    <%# Tailwind + Basecoat (app/assets/tailwind/application.css). FIRST of the stylesheets: its cascade layers are declared before the
+        site's, so the site's own layers and unlayered CSS win every conflict, and a kind that is not switched on has no rules in it at
+        all. Tracked, so a Turbo visit between pages reloads when it changes. See docs/basecoat-port.md. %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= basecoat_kinds_meta %>
+
     <%= yield :head %>
 
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32">
@@ -40,7 +46,8 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body <%= tag.attributes(class: content_for(:body_class).presence) %>>
+  <%# .basecoat carries the Basecoat theme variables (theme/core.css); it is the whole body, so a part works anywhere without a wrapper. %>
+  <body <%= tag.attributes(class: [ "basecoat", content_for(:body_class).presence ].compact.join(" ")) %>>
     <a class="skip-link" href="#main">Skip to main content</a>
     <%# The one-time "Now on <project>" notice (projects/_auto_switch_toast): early, so the keyboard reaches it at once. %>
     <%= yield :auto_switch_toast %>

@@ -1,55 +1,87 @@
 /*
- * The Tailwind + Basecoat entry point. `bin/rails tailwindcss:build` (also run by assets:precompile) compiles it to
- * vendor/assets/builds/tailwind.css. That output is NOT under app/assets, so `stylesheet_link_tag :app` never links it:
- * only a layout or page that asks for `stylesheet_link_tag "tailwind"` loads it (today: layouts/basecoat, used by /dev/basecoat).
+ * The Tailwind + Basecoat entry for every site page. `bin/rails tailwindcss:build` (also run by assets:precompile) compiles it to
+ * vendor/assets/builds/tailwind.css, which the application layout links BEFORE the site's own stylesheets (see docs/basecoat-port.md).
+ * `<body class="basecoat">` carries the theme, so a Basecoat part dropped anywhere gets it with no wrapper.
  *
- * Why it is built this way (see also the theme file next to this one):
- *  - No preflight. Tailwind's reset restyles every bare element; the site has its own (application.css).
- *  - theme(inline): Tailwind's default theme (--color-*, --text-*, --radius-*, --font-*, --spacing) is inlined into the
- *    utilities instead of being emitted as :root variables, so nothing can overwrite the names tokens.css defines.
- *  - source(none) + explicit @source: Tailwind only reads the files listed below. Auto-detection would scan the whole
- *    app and emit utilities such as .container, .hidden and .flex, which already mean something on the site.
- *  - Own layer names (tw-*, bc-reset, basecoat, battletown), so nothing joins the site's reset/base/layout/components/utilities.
- *  - Basecoat's base/base.css is not imported (it styles *, html and body). The theme file supplies what it provided.
+ * THE RULE: loading this build changes no pixel and no behavior of any page that has no Basecoat part. How, in four layers:
+ *
+ *  1. Order. The tw-*, bc-reset, basecoat and battletown layers are declared first (this file is linked first), so the site's own
+ *     layers (reset, base, layout, components, utilities) and all unlayered page CSS win every conflict.
+ *  2. Kinds are opt-in, one line each. Basecoat's CSS and the site's own components.css share class names (.btn, .card, .badge,
+ *     .alert, .field, .input, .table, .progress, .toast, .empty ...). A Basecoat rule that loses a conflict still leaks every
+ *     property the site does not set (transition, cursor, white-space, height ...), so a kind whose class names the site already
+ *     uses is NOT imported here at all: no Basecoat rule exists for it on a site page, so none can leak. The kinds below the ON
+ *     line are the ones with no use anywhere in the site (checked in views, helpers, JS, controllers and CSS), so they are on and
+ *     a part of that kind works as Basecoat documents it. Everything else is listed, commented out, with the class that holds it
+ *     back. A kind is a bundle (kinds/<kind>.css: Basecoat's structure file, its Vega slice, theme/<kind>.css).
+ *     Switching a kind on is one line here plus the steps in docs/basecoat-port.md.
+ *  3. Scoped theme. Every house rule in theme/*.css starts with `.basecoat`, which is the whole body now, so a partial is
+ *     only imported for kinds that are on; theme/core.css sets custom properties only. The mini reset (preflight's job) is limited
+ *     to each kind's own roots, in the kind's partial. The broad reset in theme/standalone.css is for pages with no site CSS
+ *     (showcase.css) and is never built into this file.
+ *  4. Basecoat's script is gated the same way (app/javascript/basecoat_loader.js): a kind that is off never attaches to an element.
+ *
+ *  - No preflight. The site has its own reset (application.css).
+ *  - theme(inline): Tailwind's default theme is inlined into the utilities instead of being emitted as :root variables beyond the few
+ *    the rules use; tokens.css is unlayered and wins the names both define.
+ *  - UTILITIES. source(none) + an explicit @source list, below. Scanning the whole app would emit every utility word found in
+ *    any template, comment or sentence (.container, .hidden, .flex, .table, .block, .fixed ...), and the site already gives
+ *    those names a meaning (<section class="container">), so a utility would restyle an old page. Decision: a utility exists only for the files listed
+ *    under @source, which are files that have been ported to Basecoat parts; porting a file means adding it to that list.
+ *    test/integration/basecoat_test.rb fails when a built utility class is also a class the site's stylesheets define.
+ *  - Own layer names, so nothing joins the site's reset/base/layout/components/utilities layers. Basecoat's own `components`
+ *    layer is nested (basecoat.components).
+ *  - Basecoat's base/base.css is not imported (it styles *, html and body); theme/core.css and theme/standalone.css replace it.
  */
 @layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
 
 @import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
 @import "tailwindcss/utilities.css" layer(tw-utilities) source(none);
 
-/* Basecoat 1.3.0 (MIT), vendored unmodified: structure per component, then the Vega style pack. */
-@import "../../../vendor/basecoat/components/alert.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/badge.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/button.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/button-group.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/card.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/checkbox.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/dialog.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/dropdown-menu.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/empty.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/field.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/input.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/input-group.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/kbd.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/label.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/native-select.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/popover.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/progress.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/radio.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/select.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/skeleton.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/switch.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/table.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/tabs.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/textarea.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/toast.css" layer(basecoat);
-@import "../../../vendor/basecoat/components/tooltip.css" layer(basecoat);
-@import "../../../vendor/basecoat/styles/vega.css" layer(basecoat);
+/* Variable map. */
+@import "./theme/core.css";
 
-/* The Battletown theme: variable map, house rules, mini reset. Imported after the vendored files (imports come first). */
-@import "./battletown_theme.css";
+/* ---- Kinds that are ON: no class of theirs is used anywhere in the site. ---- */
+@import "./kinds/accordion.css";
+@import "./kinds/breadcrumb.css";
+@import "./kinds/button-group.css";
+@import "./kinds/carousel.css";
+@import "./kinds/code-block.css";
+@import "./kinds/dropdown-menu.css";
+@import "./kinds/input-otp.css";
+@import "./kinds/popover.css";
+@import "./kinds/skeleton.css";
+@import "./kinds/tooltip.css";
+@import "./kinds/trace.css";
 
-/* Where utilities are looked for. Add a directory here when another page opts in. */
-@source "../../views/dev/basecoat";
-@source "../../views/layouts/basecoat.html.erb";
+/* ---- Battletown's own parts (not Basecoat kinds), always on. ---- */
+@import "./theme/option-rows.css";
+
+/* ---- Kinds that are OFF until ported: uncomment the line when the legacy rules for the kind are gone. ---- */
+/* @import "./kinds/alert.css"; held back by: .alert */
+/* @import "./kinds/attachment.css"; held back by: .attachment */
+/* @import "./kinds/avatar.css"; held back by: .avatar */
+/* @import "./kinds/badge.css"; held back by: .badge */
+/* @import "./kinds/bubble.css"; held back by: .bubble */
+/* @import "./kinds/button.css"; held back by: .btn */
+/* @import "./kinds/card.css"; held back by: .card */
+/* @import "./kinds/chart.css"; held back by: .chart */
+/* @import "./kinds/combobox.css"; held back by: (unused by the site; held back with the popover-driven form controls) */
+/* @import "./kinds/command.css"; held back by: .command */
+/* @import "./kinds/dialog.css"; held back by: .dialog */
+/* @import "./kinds/drawer.css"; held back by: .sheet, .drawer (its script also takes .sheet) */
+/* @import "./kinds/empty.css"; held back by: .empty */
+/* @import "./kinds/fields.css"; held back by: .input .textarea .select .field .fieldset .label, checkbox/radio/switch/range */
+/* @import "./kinds/item.css"; held back by: .item */
+/* @import "./kinds/kbd.css"; held back by: .kbd */
+/* @import "./kinds/marker.css"; held back by: .marker */
+/* @import "./kinds/message.css"; held back by: .message */
+/* @import "./kinds/progress.css"; held back by: .progress */
+/* @import "./kinds/sheet.css"; held back by: .sheet */
+/* @import "./kinds/sidebar.css"; held back by: .sidebar */
+/* @import "./kinds/table.css"; held back by: .table */
+/* @import "./kinds/tabs.css"; held back by: .tabs */
+/* @import "./kinds/toast.css"; held back by: .toast, #toaster */
+
+/* Where utilities are looked for. Add a file here when it is ported to Basecoat parts. */
 @source "../../javascript/controllers/basecoat_toast_controller.js";

@@ -1,0 +1,21 @@
+/* Theme partial "popover": the popover surface and the menu-item tint every popover list shares. Imported by kinds/popover.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.popover), :where(.popover) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.popover) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.popover) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.popover) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.popover) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.popover, .popover *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.popover, .popover *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.popover) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.popover) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* Popovers (menus, selects, combobox lists): white, a hard offset shadow in a navy tint, zero blur. No border. */
+  .basecoat [data-popover] { background-color: var(--color-surface); color: var(--color-text); border: 0; box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent); }
+  /* Menu items: the slight blue tint on hover and keyboard focus, navy text, no ring. */
+  .basecoat :is([role="menuitem"], [role="option"]):is(:hover, :focus-visible, [aria-selected="true"], [data-active="true"]) { background-color: var(--accent); color: var(--color-navy); outline: none; }
+}

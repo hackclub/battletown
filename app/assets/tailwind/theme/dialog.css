@@ -1,0 +1,21 @@
+/* Theme partial "dialog": modal dialog. Imported by kinds/dialog.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.dialog), :where(.dialog) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.dialog) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.dialog) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.dialog) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.dialog) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.dialog, .dialog *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.dialog, .dialog *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.dialog) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.dialog) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* Dialogs: white, a hard offset shadow in a navy tint, zero blur. No border. */
+  .basecoat .dialog > div { background-color: var(--color-surface); color: var(--color-text); border: 0; box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent); border-radius: var(--radius-lg); }
+  .basecoat .dialog :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+  .basecoat .dialog::backdrop { background-color: color-mix(in srgb, var(--color-navy) 60%, transparent); backdrop-filter: none; }
+}

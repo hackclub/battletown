@@ -1,0 +1,54 @@
+/*
+ * The Tailwind + Basecoat build for /dev/basecoat (layouts/basecoat): a standalone page with NONE of the site's own CSS, so it gets
+ * every kind, the broad reset and the page ground. Output: vendor/assets/builds/showcase.css. The site build is application.css.
+ * Keep the kind list equal to kinds/ (test/integration/basecoat_test.rb checks it).
+ */
+@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
+
+@import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
+@import "tailwindcss/utilities.css" layer(tw-utilities) source(none);
+
+@import "./theme/core.css";
+@import "./theme/standalone.css";
+
+@import "./kinds/accordion.css";
+@import "./kinds/alert.css";
+@import "./kinds/attachment.css";
+@import "./kinds/avatar.css";
+@import "./kinds/badge.css";
+@import "./kinds/breadcrumb.css";
+@import "./kinds/bubble.css";
+@import "./kinds/button.css";
+@import "./kinds/button-group.css";
+@import "./kinds/card.css";
+@import "./kinds/carousel.css";
+@import "./kinds/chart.css";
+@import "./kinds/code-block.css";
+@import "./kinds/combobox.css";
+@import "./kinds/command.css";
+@import "./kinds/dialog.css";
+@import "./kinds/drawer.css";
+@import "./kinds/dropdown-menu.css";
+@import "./kinds/empty.css";
+@import "./kinds/fields.css";
+@import "./kinds/input-otp.css";
+@import "./kinds/item.css";
+@import "./kinds/kbd.css";
+@import "./kinds/marker.css";
+@import "./kinds/message.css";
+@import "./kinds/popover.css";
+@import "./kinds/progress.css";
+@import "./kinds/sheet.css";
+@import "./kinds/sidebar.css";
+@import "./kinds/skeleton.css";
+@import "./kinds/table.css";
+@import "./kinds/tabs.css";
+@import "./kinds/toast.css";
+@import "./kinds/tooltip.css";
+@import "./kinds/trace.css";
+
+@import "./theme/option-rows.css";
+
+@source "../../views/dev/basecoat";
+@source "../../views/layouts/basecoat.html.erb";
+@source "../../javascript/controllers/basecoat_toast_controller.js";

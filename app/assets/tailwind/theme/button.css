@@ -1,0 +1,43 @@
+/* Theme partial "button": the Battletown button: flat fill, own-color border, hard one-step darker hover. Imported by kinds/button.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.btn), :where(.btn) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.btn) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.btn) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.btn) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.btn) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.btn, .btn *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.btn, .btn *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.btn) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.btn) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  .basecoat .btn { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+
+  /* Buttons: flat fill, own-color border, no edge, no shadow, no movement. Hover and press are one step darker through an
+     inset fill (hard, zero blur), the same as components.css .btn. Focus: a ring on :focus-visible only. */
+  .basecoat .btn {
+    --btn-bg: var(--color-primary);
+    --btn-fg: var(--color-surface);
+    --btn-step: 0 0 0 999px rgb(0 0 0 / 0);
+    border-color: var(--btn-bg);
+    background-color: var(--btn-bg);
+    color: var(--btn-fg);
+    box-shadow: inset var(--btn-step);
+    --tw-ring-shadow: 0 0 transparent;
+    transition: none;
+  }
+  .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
+  .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }
+  .basecoat .btn[data-variant="destructive"] { --btn-bg: var(--color-danger); --btn-fg: var(--color-surface); }
+  .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
+  .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-fg: var(--color-ink-blue); }
+  .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-fg: var(--color-link); }
+  .basecoat .btn:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[aria-expanded="true"] { background-color: var(--btn-bg); color: var(--btn-fg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0.08); }
+  .basecoat .btn[data-variant="ghost"]:hover:not(:disabled), .basecoat .btn[data-variant="ghost"][aria-expanded="true"] { background-color: var(--accent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="link"]:hover:not(:disabled) { text-decoration: underline; --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.16); }
+  .basecoat .btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+}

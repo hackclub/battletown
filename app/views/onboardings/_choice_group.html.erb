@@ -1,7 +1,6 @@
 <%# locals: (name:, options:, layout: :rows, auto: true, input_data: {}, submit: true, multi: false) -%>
 <%# THE single-choice question of the onboarding: every step that asks "pick one" (age, prize, project kind, pace, editor) renders through here, on the
-    component library's option rows and picture cards (Basecoat, themed in app/assets/tailwind/battletown_theme.css; the `.basecoat` wrapper is in the
-    step frame). The `choice*` classes are hooks for scripts and tests only: no stylesheet targets them except the few onboarding additions. Native radios in one group (the browser keeps one pick, restores it on Back and
+    component library's option rows and picture cards (Basecoat's theme, app/assets/tailwind/theme/option-rows.css). The `choice*` classes are hooks for scripts and tests only: no stylesheet targets them except the few onboarding additions. Native radios in one group (the browser keeps one pick, restores it on Back and
     moves with the arrow keys); a pick shows only through :checked; with `auto` a pick holds for a beat and sends the form, so there is never a Continue.
     options: [{ value:, label:, id:, checked:, detail: (second line), apart: (the opt-out row), image: (cards), meta:, desc: (cards) }]
     layout: :rows (text options), :cards (the prize pictures) or :pills (many short answers in a wrapping row, the day picker's pill toggles; options may carry data:). %>
@@ -15,7 +14,7 @@
   <% end %>
 </div>
 <% else %>
-<div class="basecoat choice-wrap">
+<div class="choice-wrap">
 <div class="<%= layout == :cards ? "option-cards" : "option-list" %> choice-grid choice-grid--<%= layout %>">
   <% options.each do |option| %>
     <label class="<%= layout == :cards ? "option-card" : "option-row" %> choice<%= " choice--apart" if option[:apart] %><%= " option-row--check" if multi %>">

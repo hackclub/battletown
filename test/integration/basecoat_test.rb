@@ -1,9 +1,19 @@
 require "test_helper"
 
-# Tailwind + Basecoat (app/assets/tailwind/): built into vendor/assets/builds/tailwind.css, loaded only by layouts/basecoat
-# (/dev/basecoat, development only), never by `stylesheet_link_tag :app`. The theme maps Basecoat's variables onto tokens.css.
+# Tailwind + Basecoat (app/assets/tailwind/): the site build (application.css) is linked first on every page, <body class="basecoat">
+# carries the theme, and a kind is switched on by one import line there (docs/basecoat-port.md). The theme maps Basecoat's variables
+# onto tokens.css. /dev/basecoat has its own build (showcase.css) with every kind.
 class BasecoatTest < ActionDispatch::IntegrationTest
-  THEME = Rails.root.join("app/assets/tailwind/battletown_theme.css")
+  require Rails.root.join("lib/basecoat_vega").to_s
+
+  TAILWIND = Rails.root.join("app/assets/tailwind")
+  THEME = TAILWIND.join("theme")
+  THEME_FILES = Dir[TAILWIND.join("theme/*.css")].sort.freeze
+  ENTRY = TAILWIND.join("application.css")
+
+  def theme_css
+    THEME_FILES.map { |f| File.read(f) }.join("\n")
+  end
 
   def in_env(name)
     original = Rails.env
@@ -32,16 +42,57 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the Tailwind build is never linked by the site layout and its sources stay out of app/assets/stylesheets" do
+  test "every site page links the Tailwind build first and carries .basecoat on the body" do
     get root_path
-    assert_select "link[rel=stylesheet][href*=tailwind]", 0
-    assert_select "link[rel=stylesheet][href*=basecoat]", 0
+    hrefs = css_select("link[rel=stylesheet]").map { |link| link["href"] }
+    assert_match(/\A\/assets\/tailwind-[0-9a-f]+\.css\z/, hrefs.first)
+    assert_select "body.basecoat"
+    assert_select "meta[name=basecoat-kinds]"
     assert_empty Dir[Rails.root.join("app/assets/builds/*.css")], "build output in app/assets/builds would be linked on every page"
     assert_empty Dir[Rails.root.join("app/assets/stylesheets/*{tailwind,basecoat}*")]
+    assert Rails.application.assets.load_path.find("tailwind.css"), "run bin/rails tailwindcss:build"
+  end
+
+  test "the meta tag lists the kinds the entry file switches on, and every kind has a bundle" do
+    on = BasecoatHelper.kinds_on
+    assert_equal on.sort, on.uniq.sort
+    assert_empty on - BasecoatHelper.kinds_all, "a kind is imported that has no kinds/<kind>.css"
+    get root_path
+    assert_equal on.join(" "), css_select("meta[name=basecoat-kinds]").first["content"]
+    entry = ENTRY.read
+    # a kind is either imported or listed as held back, never missing
+    (BasecoatHelper.kinds_all - on).each { |kind| assert_includes entry, "kinds/#{kind}.css\"; held back by", "#{kind} is neither imported nor listed in application.css" }
+    showcase = TAILWIND.join("showcase.css").read
+    BasecoatHelper.kinds_all.each { |kind| assert_includes showcase, "./kinds/#{kind}.css" }
+  end
+
+  test "the per-kind slices are the vendored Vega pack, cut at its section comments" do
+    slices = BasecoatVega.slices(Rails.root)
+    assert_equal slices.keys.sort, Dir[TAILWIND.join("vega/*.css")].map { |f| File.basename(f, ".css") }.sort
+    slices.each { |name, text| assert_equal text, TAILWIND.join("vega/#{name}.css").read, "run bin/rails basecoat:split (#{name})" }
+  end
+
+  test "a kind that is on has no root class or attribute that the site's own stylesheets and templates use" do
+    site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
+    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover" }
+    BasecoatHelper.kinds_on.each do |kind|
+      root = roots.fetch(kind, kind)
+      # `this.popover` in a controller is a JS property, not a class
+      text = site_text.gsub("this.popover", "")
+      assert_no_match(/(?<![A-Za-z0-9_-])#{Regexp.escape(root)}(?![A-Za-z0-9_-])/, text, "kind #{kind} is on but the site already uses #{root}: switch it on only with docs/basecoat-port.md")
+    end
+  end
+
+  test "no utility class built into the site build is a class the site's stylesheets define" do
+    built = Rails.root.join("vendor/assets/builds/tailwind.css").read
+    utilities = built[/@layer tw-utilities\{(.*)\}\z/m, 1].to_s.gsub(/url\([^)]*\)|"[^"]*"/, "").scan(/\.([a-z][a-z0-9_-]*)/).flatten.uniq
+    site = Dir[Rails.root.join("app/assets/stylesheets/*.css")].map { |f| File.read(f) }.join("\n")
+    clash = utilities.select { |klass| site.match?(/\.#{Regexp.escape(klass)}(?![A-Za-z0-9_-])/) }
+    assert_empty clash, "utilities that restyle existing pages: #{clash.inspect}"
   end
 
   test "the theme points at tokens.css and copies no color" do
-    css = THEME.read
+    css = theme_css
     theme = css.gsub(%r{/\*.*?\*/}m, "").gsub(/url\('data:[^']*'\)/, "") # comments, and the data-URI icons that cannot read custom properties
     assert_empty theme.scan(/#\h{3,8}\b/), "use var(--color-...) tokens, not hex values"
     assert_empty theme.gsub(/rgb\(0 0 0 \/ [\d.]+\)/, "").scan(/\brgba?\(|\bhsla?\(|\boklch\(/) # black hover steps, as components.css has
@@ -54,7 +105,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
   end
 
   test "the house rules are in the theme: white on pink, flat fills, hard shadows only, no gradients" do
-    css = THEME.read.gsub(%r{/\*.*?\*/}m, "")
+    css = theme_css.gsub(%r{/\*.*?\*/}m, "")
     assert_match(/--primary:\s*var\(--color-primary\)/, css)
     assert_match(/--primary-foreground:\s*var\(--color-surface\)/, css)
     assert_equal "#ffffff", DesignSystem::Tokens.resolve("--color-surface")
@@ -69,7 +120,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "the chevron icon is drawn in the muted text color" do
     muted = DesignSystem::Tokens.resolve("--color-text-muted").delete("#")
-    assert_includes THEME.read, "stroke=\"%23#{muted}\""
+    assert_includes THEME.join("core.css").read, "stroke=\"%23#{muted}\""
   end
 
   test "the demo view uses no inline style or script, so the CSP keeps working" do

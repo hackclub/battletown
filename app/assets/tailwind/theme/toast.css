@@ -1,0 +1,23 @@
+/* Theme partial "toast": white toast with a colored edge. Imported by kinds/toast.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.toast, .toaster), :where(.toast, .toaster) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.toast, .toaster) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.toast, .toaster) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.toast, .toaster) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.toast, .toaster) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.toast, .toaster, .toast *, .toaster *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.toast, .toaster, .toast *, .toaster *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.toast, .toaster) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.toast, .toaster) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  .basecoat .toast h2 { font-family: var(--font-body); font-weight: 700; }
+  .basecoat .toast { background-color: var(--color-surface); color: var(--color-text); border: 0; box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent); }
+  .basecoat .toast[data-category="success"] { border-left: 0.375rem solid var(--color-success); }
+  .basecoat .toast[data-category="error"] { border-left: 0.375rem solid var(--color-danger); }
+  .basecoat .toast[data-category="info"] { border-left: 0.375rem solid var(--color-blue); }
+  .basecoat .toast[data-category="warning"] { border-left: 0.375rem solid var(--color-yellow-edge); }
+}

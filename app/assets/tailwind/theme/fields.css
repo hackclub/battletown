@@ -1,0 +1,43 @@
+/* Theme partial "fields": fields, checkbox, radio, switch. Imported by kinds/fields.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label), :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label, .input *, .textarea *, .select *, .field *, .fieldset *, .input-group *, .label *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label, .input *, .textarea *, .select *, .field *, .fieldset *, .input-group *, .label *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.input, .textarea, .select, .field, .fieldset, .input-group, .label) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* Fields: white, the 2px field border. No inset edge, no shadow. */
+  .basecoat :is(.input, .textarea, select.select),
+  .basecoat .field > :is(input:not([type="checkbox"], [type="radio"], [role="switch"]), textarea, select),
+  .basecoat .input-group {
+    border: 2px solid var(--color-field-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    box-shadow: none;
+    color: var(--color-text);
+  }
+  .basecoat :is(.input, .textarea, select.select, .field > :is(input, textarea, select)):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat :is(.input, .textarea, select.select, .field > :is(input, textarea, select))[aria-invalid="true"] { border-color: var(--color-danger); }
+
+  /* Checkbox, radio, switch: white box, pink when on, white check. */
+  .basecoat :is(input[type="checkbox"]:not([role="switch"]), input[type="radio"]) {
+    border: 2px solid var(--color-field-border);
+    background-color: var(--color-surface);
+    box-shadow: none;
+  }
+  .basecoat :is(input[type="checkbox"]:not([role="switch"]), input[type="radio"]):checked {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+  }
+  .basecoat input[role="switch"]:checked { background-color: var(--color-primary); }
+  .basecoat :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+}
