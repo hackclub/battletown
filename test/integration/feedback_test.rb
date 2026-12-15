@@ -307,4 +307,15 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_select "footer a[href='/feedback']", 0
   end
+
+  test "a send from the page stores the visit of the session, and a later send the same day leaves it" do
+    sign_in_as @user
+    get feedback_path, headers: browser_headers("Referer" => "https://slack.com/")
+    visit = AnalyticsVisit.find_by!(visit_key: session[:av])
+    post feedback_path, params: { nps: { score: "8", improve: "Faster pages." } }, headers: browser_headers
+    assert_equal visit.id, NpsResponse.sole.analytics_visit_id
+
+    post feedback_path, params: { nps: { score: "9", doing_well: "The bosses." } }, headers: browser_headers
+    assert_equal visit.id, NpsResponse.sole.analytics_visit_id
+  end
 end

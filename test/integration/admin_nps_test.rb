@@ -598,4 +598,61 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
       assert_select "a.admin-tile[href^=?]", admin_nps_path, 0
     end
   end
+
+  # --- where answers came from ---
+
+  def visit_for(user, at: 1.hour.ago, **tags) = AnalyticsVisit.create!(visit_key: SecureRandom.urlsafe_base64(16), user: user, started_at: at, **tags)
+
+  test "each card says where it was answered and where the person came from, a guess says so, and the view's tally counts them" do
+    ShortLink.create!(slug: "slack-dm", utm_source: "slack", utm_medium: "dm", utm_campaign: "launch", destination_path: "/")
+    stored = two_answers(@teen, "the bosses", nil, at: 3.hours.ago)
+    stored.update!(source: "strip", analytics_visit_id: visit_for(@teen, utm_source: "slack", utm_medium: "dm", utm_campaign: "launch", in_app: "slack").id)
+    guessed_user = User.create!(hca_uid: "nps-guess-#{SecureRandom.hex(3)}")
+    two_answers(guessed_user, nil, "more prizes", at: 2.hours.ago).update!(source: "link")
+    visit_for(guessed_user, at: 5.hours.ago, referrer_kind: "search")
+    nothing = User.create!(hca_uid: "nps-none-#{SecureRandom.hex(3)}")
+    two_answers(nothing, nil, "a dark mode", at: 1.hour.ago)
+    sign_in_admin
+
+    get admin_nps_path
+    assert_response :success
+    assert_select ".admin-nps__comment", 3
+    assert_select ".admin-nps__comment:nth-child(3) .admin-nps__origin" do # the oldest card: the stored visit
+      assert_select ".badge", text: "Phone strip"
+      assert_select ".badge", text: "Short link /slack-dm"
+      assert_select ".badge", text: "Slack browser"
+      assert_select ".admin-nps__guess", count: 0
+    end
+    assert_select ".admin-nps__comment:nth-child(2) .admin-nps__origin" do
+      assert_select ".badge", text: "Feedback page"
+      assert_select ".admin-nps__guess", text: "Probably via"
+      assert_select ".badge", text: "From search"
+    end
+    assert_select ".admin-nps__comment:nth-child(1) .admin-nps__origin .badge", count: 1 # answered on, and nothing else known
+
+    assert_select "#nps-origins"
+    assert_select "section[aria-labelledby=nps-origins] table", 2
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "Short link /slack-dm"
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "From search"
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "Unknown"
+    assert_select "section[aria-labelledby=nps-origins] .admin-dashboard__note", text: /1 of these/
+    assert_equal 0, NpsResponse.where.not(analytics_visit_id: nil).where.not(id: stored.id).count, "the guess is not stored"
+  end
+
+  test "the tally follows the chosen view" do
+    old = two_answers(@teen, "old", nil, at: 20.days.ago)
+    old.update!(source: "orpheus")
+    two_answers(User.create!(hca_uid: "nps-new-#{SecureRandom.hex(3)}"), nil, "new", at: 1.day.ago).update!(source: "link")
+    sign_in_admin
+
+    get admin_nps_path(view: "10d")
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "Feedback page"
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "Orpheus prompt", count: 0
+
+    get admin_nps_path
+    assert_select "section[aria-labelledby=nps-origins] th[scope=row]", text: "Orpheus prompt"
+
+    get admin_nps_path(view: "latest")
+    assert_response :success
+  end
 end

@@ -34,7 +34,7 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     { nps: { score: score }.merge(texts.compact), window: Nps::WindowToken.generate(user, window_date) }.merge(extra.except(:doing_well, :improve))
   end
 
-  def answer(user = @user, **options) = post(nps_responses_path, params: form(user, **options), headers: JSON_HEADERS)
+  def answer(user = @user, headers: {}, **options) = post(nps_responses_path, params: form(user, **options), headers: JSON_HEADERS.merge(headers))
 
   def with_forgery_protection
     original = ActionController::Base.allow_forgery_protection
@@ -362,5 +362,33 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     post nps_dismiss_path, headers: JSON_HEADERS
     assert_response :no_content
     assert_equal 0, Notification.where(kind: "nps_prompt").count
+  end
+
+  # --- where the answer was given from ---
+
+  test "an answer stores the visit the signed-in session already has, found and never started" do
+    sign_in_as @user
+    get "/dashboard", headers: browser_headers("Referer" => "https://www.google.com/")
+    visit = AnalyticsVisit.find_by!(visit_key: session[:av])
+
+    answer(@user, headers: browser_headers)
+    assert_response :created
+    assert_equal visit.id, NpsResponse.sole.analytics_visit_id
+    assert_equal 1, AnalyticsVisit.count
+  end
+
+  test "an answer from a request with no live visit, or from one that sent Do Not Track, stores none and starts none" do
+    sign_in_as @user
+    answer(@user)
+    assert_response :created
+    assert_nil NpsResponse.sole.analytics_visit_id
+    assert_equal 0, AnalyticsVisit.count
+
+    NpsResponse.delete_all
+    NpsState.find_by(user_id: @user.id).update!(last_answered_at: nil)
+    get "/dashboard", headers: browser_headers
+    assert_equal 1, AnalyticsVisit.count
+    post nps_responses_path, params: form(@user), headers: JSON_HEADERS.merge(browser_headers("DNT" => "1"))
+    assert_nil NpsResponse.sole.analytics_visit_id
   end
 end

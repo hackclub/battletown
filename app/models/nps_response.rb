@@ -33,6 +33,8 @@ class NpsResponse < ApplicationRecord
   TEXT_COLUMNS = %i[doing_well improve].freeze
 
   belongs_to :user
+  # The visit the answering request belonged to (Analytics::Controller#analytics_visit_if_any), nil for Slack DM answers and older entries.
+  belongs_to :analytics_visit, optional: true
   # The outbox row of the Airtable push (see Nps::AirtablePush); deleted by the database with the response.
   has_one :airtable_push, class_name: "NpsAirtablePush", dependent: nil
 

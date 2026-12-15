@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -630,6 +630,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
     t.date "answered_on", null: false
     t.datetime "text_added_at"
     t.datetime "text_written_at"
+    t.bigint "analytics_visit_id"
+    t.index ["analytics_visit_id"], name: "index_nps_responses_on_analytics_visit_id"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
     t.index ["user_id", "answered_on"], name: "index_nps_responses_on_user_id_and_answered_on", unique: true
@@ -1456,6 +1458,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
   add_foreign_key "notification_preferences", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
   add_foreign_key "nps_airtable_pushes", "nps_responses", on_delete: :cascade
+  add_foreign_key "nps_responses", "analytics_visits", on_delete: :nullify
   add_foreign_key "nps_responses", "users", on_delete: :cascade
   add_foreign_key "nps_states", "users", on_delete: :cascade
   add_foreign_key "order_addresses", "orders", on_delete: :cascade

@@ -19,7 +19,7 @@ class NpsResponsesController < ApplicationController
 
     answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
     result = Nps::Submit.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve],
-                              source: CHANNELS.include?(params[:source].to_s) ? params[:source].to_s : "orpheus", window_date: window)
+                              source: CHANNELS.include?(params[:source].to_s) ? params[:source].to_s : "orpheus", window_date: window, visit: analytics_visit_if_any)
     return reply_invalid(result.errors.first, INVALID_CODES.fetch(result.errors.first, "length")) if result.invalid?
 
     respond(result.saved? ? :created : :ok, result.saved? ? "created" : "already",
