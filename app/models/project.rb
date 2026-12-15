@@ -187,12 +187,18 @@ class Project < ApplicationRecord
   def normalize_fields
     self.name = name.to_s.squish
     self.idea = idea.to_s.strip.presence
-    self.repo_url = repo_url.to_s.strip.presence
-    self.demo_url = demo_url.to_s.strip.presence
+    self.repo_url = with_https(repo_url.to_s.strip.presence)
+    self.demo_url = with_https(demo_url.to_s.strip.presence)
     self.guide_key = guide_key.presence
     # The tutorial guard: what the player last said when shipping (nil = never asked). The link only means something with a "yes".
     self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
+
+  # A link typed without its scheme ("github.com/me/repo.git/", "www.my-game.com/play") is the link with https:// in front of it; anything that does not
+  # start like a web address (spaces, another scheme, no dot) is left as typed, and the validators below refuse it.
+  BARE_LINK = %r{\A(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{2,5})?(?:[/?#]\S*)?\z}i
+
+  def with_https(text) = text&.match?(BARE_LINK) ? "https://#{text}" : text
 
   # Input must be https and a link to a repository on any git host (GitHub, GitLab, Codeberg, a self-hosted one...). "www.", ".git", a trailing slash and a GitHub link's capitals are tidied (RepoUrl), anything else is refused.
   def repo_url_is_a_repo

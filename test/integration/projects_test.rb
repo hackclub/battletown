@@ -131,7 +131,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     patch project_path(@mine), params: project_params(name: "x" * 61)
     assert_response :unprocessable_content
     assert_equal "Moon Farm", @mine.reload.name
-    assert_select "h1", "Edit Moon Farm"
+    assert_select "h1", "Moon Farm" # the heading is the project's name, once
   end
 
   # --- active, archive, delete ---

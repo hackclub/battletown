@@ -68,7 +68,6 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "label[for=project_repo_url]", "Git link (you need one to ship)"
     assert_select "label[for=project_idea]", "What is this project? (optional)"
     assert_select "#project-idea-hint", /what you built in each ship is written when you ship/
-    assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
   end
 
   test "the name, the two links and the coding time are sections of the ship form" do
@@ -176,8 +175,8 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "a name too long on the edit page says one thing to fix" do
     patch project_path(@project), params: { project: details(name: "x" * 61) }
     assert_response :unprocessable_content
-    assert_select ".projects-errors .alert__title", "One thing to fix"
-    assert_select ".projects-errors li", /Name is too long/
+    assert_select "#project_name_error.field__error", /Name is too long/ # the error sits beside its field
+    assert_select "input#project_name[aria-invalid=true][aria-describedby=project_name_error]"
   end
 
   test "each project card labels its type" do
@@ -229,7 +228,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     other = make_project(@user, name: "Other", hackatime: "taken")
     patch project_path(@project), params: { project: details(repo_url: "https://gitlab.com/a"), hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "fresh" ] } }
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", /Git link should be a link to your repository/
+    assert_select "#project_repo_url_error", /Git link should be a link to your repository/
     assert_select "input[name='project[name]'][value='Space Farm 2']", 1, "what was typed is kept"
     assert_select "input[name='hackatime_link[hackatime_projects][]'][value=fresh]", 0 # no Hackatime connection: only the linked names are listed
     @project.reload
@@ -249,7 +248,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     boxes = css_select("input[name='hackatime_link[hackatime_projects][]']")
     assert_equal [ "space-farm", "alpha", "zeta" ], boxes.map { |box| box["value"] }
     assert_equal [ true, false, false ], boxes.map { |box| box["checked"].present? }
-    assert_select "#hackatime-rules-hint", /Unticking a project stops counting/
+    assert_select "#hackatime-rules-hint", 0 # the edit page leaves the notes about what counts to the ship page
   end
 
   # --- the ship page ---

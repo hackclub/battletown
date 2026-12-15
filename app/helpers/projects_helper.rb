@@ -2,8 +2,9 @@ module ProjectsHelper
   FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
 
   # The `data:` for any link to a project's edit page. Contract: every link to edit_project_path anywhere in the app passes
-  # `data: project_edit_link_data`; the edit agent makes it return `{ turbo_frame: "new_project" }` when the edit variant opens as a pop-up.
-  def project_edit_link_data = {}
+  # `data: project_edit_link_data`; it returns `{ turbo_frame: "new_project" }` when the edit page opens as a pop-up (version c), and `{}` otherwise.
+  # A page with such a link renders projects/_modal.
+  def project_edit_link_data = project_variant(:edit) == "c" ? { turbo_frame: "new_project" } : {}
 
   def project_kind_info(kind) = OnboardingsHelper::PROJECT_KINDS.fetch(kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided"))
 
@@ -99,5 +100,97 @@ module ProjectsHelper
     uri = URI.parse(path.to_s)
     uri.query = Rack::Utils.parse_nested_query(uri.query).merge("retried" => "1").to_query
     uri.to_s
+  end
+
+  # ---- The project edit page (app/views/projects/edits/, app/views/project_fields/) ----
+
+  # What the "Shipping" sentence says and where its one link goes. kind is one of :fix_ship, :continue_draft, :needs_hackatime, :ship, :view_ship, :no_time.
+  ShippingLine = Data.define(:kind, :text, :link_label, :path)
+  # The one next step of a project, as the projects page's cards name it (Projects::Overview): kind, label, and a path (field: the edit page's own row or tab for it).
+  EditStep = Data.define(:kind, :label, :path, :field)
+
+  EDIT_FIELD_LABELS = { "name" => "Name", "hackatime" => "Hackatime projects", "repo_url" => "Git link", "demo_url" => "Playable link", "about" => "About" }.freeze
+
+  # Where Cancel and a finished save go: the dashboard when the player came from it, else the projects page.
+  def project_edit_back_path = params[:from] == "dashboard" ? dashboard_path : projects_path
+
+  def project_edit_back_label = params[:from] == "dashboard" ? "Back to the dashboard" : "Back to your projects"
+
+  # The parameter that carries "came from the dashboard" through links and forms of the edit page.
+  def project_edit_from = params[:from] == "dashboard" ? { from: "dashboard" } : {}
+
+  def project_edit_return_to = params[:from] == "dashboard" ? "dashboard" : "projects"
+
+  # The error sentence of one field ("Git link should be a link to your repository ..."), or nil.
+  def project_field_error(project, attribute) = project_error_entries(project).find { |_, field| field == attribute }&.first
+
+  # The first error in the order the page shows them: :base (the Hackatime links) when there is one, else the first of `order` that has an error.
+  def project_first_error(project, order)
+    return :base if project.errors[:base].any?
+
+    order.find { |attribute| project.errors[attribute].any? }
+  end
+
+  # The tab (version c) that holds the first error: details (name, links), hackatime (a link that could not be made), more (type, idea).
+  def project_edit_tab(project)
+    return "details" if project.errors.attribute_names.intersect?(%i[name repo_url demo_url])
+    return "hackatime" if project.errors[:base].any?
+    return "more" if project.errors.attribute_names.intersect?(%i[kind idea])
+
+    "details"
+  end
+
+  # The one sentence about shipping under the form (or nil when there is nothing to say): a ship to fix, a draft to continue, a missing
+  # Hackatime project, coded time not in a ship yet, a ship waiting, or no time yet. Same order as the projects page's next step.
+  def project_shipping_line(project, ships:, open_ships:, window:)
+    return if project.status_archived? || Project.decision_ship(ships, "rejected")
+
+    if (fix = Project.decision_ship(ships, "changes_needed"))
+      ShippingLine.new(:fix_ship, "A reviewer asked for changes to a ship.", "Fix and ship again", new_project_ship_path(project, from: fix.id))
+    elsif (draft = open_ships.find(&:status_draft?))
+      ShippingLine.new(:continue_draft, "You have a draft ship.", "Continue the draft", edit_ship_path(draft))
+    elsif project.hackatime_links.none?
+      ShippingLine.new(:needs_hackatime, "It can't be shipped until a Hackatime project is linked.", nil, nil)
+    elsif open_ships.size < Ship::MAX_OPEN && !window.empty?
+      ShippingLine.new(:ship, "#{ship_hours(window.seconds)} coded that is not in a ship yet.", "Go to the ship page", new_project_ship_path(project))
+    elsif (waiting = open_ships.find(&:status_submitted?))
+      ShippingLine.new(:view_ship, "A ship is waiting for review.", "View the ship", ship_path(waiting))
+    elsif window.empty?
+      ShippingLine.new(:no_time, "No coded time to ship yet.", nil, nil)
+    end
+  end
+
+  # The next step of the project as the edit page's header offers it (version b): the line above when it is a ship step, else the first thing missing.
+  def project_edit_next_step(project, line, ships:)
+    return if project.status_archived? || Project.decision_ship(ships, "rejected")
+
+    case line&.kind
+    when :fix_ship, :continue_draft then EditStep.new(line.kind, line.link_label, line.path, nil)
+    when :needs_hackatime then EditStep.new(:link_hackatime, "Link a Hackatime project", nil, "hackatime")
+    else
+      if project.repo_url.blank?
+        EditStep.new(:add_git_link, "Add a git link", nil, "repo_url")
+      elsif line&.kind == :ship
+        EditStep.new(:ship, "Ship", line.path, nil)
+      elsif line&.kind == :view_ship
+        EditStep.new(:view_ship, line.link_label, line.path, nil)
+      end
+    end
+  end
+
+  # "Game" and the first line of the idea: what the About row shows. nil when neither is set.
+  def project_about_lines(project)
+    kind = project.kind == "undecided" ? nil : project_kind_info(project.kind)[:name]
+    [ kind, project.idea.to_s.lines.first&.squish.presence ].compact
+  end
+
+  # The names of the Hackatime projects linked to the project, from the links already loaded.
+  def project_linked_names(project) = project.hackatime_links.sort_by(&:id).map(&:hackatime_project)
+
+  # The clickable line of a folded part of the edit page: its words and a chevron (drawn with icon(), turned by CSS when the <details> is open).
+  def project_edit_summary(text, **options)
+    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), **options) do
+      safe_join([ tag.span(text, class: "edit-summary__text"), tag.span(icon("chevron-down", size: 20), class: "edit-summary__chevron", "data-icon-box": "") ])
+    end
   end
 end

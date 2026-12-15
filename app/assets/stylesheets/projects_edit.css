@@ -1,0 +1,38 @@
+/* The project edit page, three versions (app/views/projects/edits/_a|_b|_c): shared head, folds and quiet notes, then each version's own parts.
+   Reuses the card, field, badge and button components (components.css), the hairline rows of the ship form (ship_form.css) and the modal (projects.css).
+   Tokens only; hard edges; no new colors. */
+
+.edit > * { min-width: 0; }
+
+/* ---- The head: the project's name once, its state beside it. */
+.edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; }
+.edit-head__title { flex: 0 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.edit-head form { margin: 0; }
+
+/* ---- Folds: a native <details> whose line says what is behind it. */
+.edit-summary { justify-content: space-between; gap: var(--space-3); font-weight: 700; color: var(--color-ink-blue); border-radius: var(--radius-md); }
+.edit-summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.edit-summary__chevron { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.edit-summary__chevron .icon { display: block; }
+details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .edit-summary__chevron { transition: rotate 160ms ease; }
+}
+
+/* Under the card, quiet: one sentence, then folds on the page's own ground. */
+.edit-quiet { display: grid; gap: var(--space-2); }
+.edit-quiet > * { margin: 0; }
+.edit-shipping { color: var(--color-text); font-weight: 500; }
+.edit-shipping a { font-weight: 700; }
+.edit-fold { border-top: 1px solid var(--color-cream-edge); }
+.edit-fold__body { padding-block: var(--space-2) var(--space-4); }
+.edit-manage { display: grid; gap: var(--space-4); }
+.edit-manage__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.edit-manage__row > p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
+.edit-manage__row form { margin: 0; }
+.edit-external-form { display: none; }
+
+/* ---- Version a: the optional fields fold inside the form. */
+.edit--a .edit-card { --pad: var(--space-6); }
+.edit-more { border-top: 1px solid var(--color-cream-edge); }
+.edit-more__body { padding-block: var(--space-2) var(--space-1); }
