@@ -219,7 +219,7 @@ export default class extends Controller {
   dirty() {
     if (!this.frame) return false
     return Array.from(this.frame.querySelectorAll("input, textarea")).some((field) => {
-      if (field.type === "hidden" || field.type === "search") return false
+      if (field.type === "hidden" || field.type === "search" || field.hasAttribute("data-modal-ignore-dirty")) return false // a tab choice is not something typed
       if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
       return field.value !== field.defaultValue
     })

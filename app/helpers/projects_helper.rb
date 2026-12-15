@@ -152,7 +152,7 @@ module ProjectsHelper
     elsif project.hackatime_links.none?
       ShippingLine.new(:needs_hackatime, "It can't be shipped until a Hackatime project is linked.", nil, nil)
     elsif open_ships.size < Ship::MAX_OPEN && !window.empty?
-      ShippingLine.new(:ship, "#{ship_hours(window.seconds)} coded that is not in a ship yet.", "Go to the ship page", new_project_ship_path(project))
+      ShippingLine.new(:ship, "#{Dashboard::Duration.compact(window.seconds, pad: true)} not shipped yet.", "Go to the ship page", new_project_ship_path(project))
     elsif (waiting = open_ships.find(&:status_submitted?))
       ShippingLine.new(:view_ship, "A ship is waiting for review.", "View the ship", ship_path(waiting))
     elsif window.empty?
@@ -170,6 +170,8 @@ module ProjectsHelper
     else
       if project.repo_url.blank?
         EditStep.new(:add_git_link, "Add a git link", nil, "repo_url")
+      elsif project.demo_url.blank?
+        EditStep.new(:add_playable_link, "Add a playable link", nil, "demo_url")
       elsif line&.kind == :ship
         EditStep.new(:ship, "Ship", line.path, nil)
       elsif line&.kind == :view_ship

@@ -5,7 +5,7 @@
 <% names = project_linked_names(project) %>
 <% about = project_about_lines(project) %>
 <% empty = case field when "name" then project.name.blank? when "hackatime" then names.empty? when "repo_url" then project.repo_url.blank? when "demo_url" then project.demo_url.blank? else about.empty? end %>
-<%= turbo_frame_tag "field_#{field}", class: "edit-row" do %>
+<%= turbo_frame_tag "field_#{field}", class: "edit-row", data: { controller: "edit-row", edit_row_title: (saved ? "Edit #{project_saved_name(project)}" : nil), edit_row_saved: (saved || nil) } do %>
   <div class="edit-row__read">
     <div class="edit-row__text">
       <span class="ship-item__label"><%= label %></span>
@@ -15,7 +15,7 @@
           <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "chip-name") }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
         <% elsif field == "repo_url" || field == "demo_url" %>
           <% url = project.public_send(field) %>
-          <%= empty ? "Not added yet. Needed to ship." : url %>
+          <%= empty ? "Not added yet. Needed to ship." : safe_join(url.split(%r{(?<=/)}), tag.wbr) %>
         <% else %><%= empty ? "Not added yet" : safe_join(about.map { |line| tag.span(line, class: "edit-row__line") }) %>
         <% end %>
       </div>

@@ -13,9 +13,9 @@ export default class extends Controller {
   connect() {
     if (this.disabledValue) return this.lock()
     this.filterTarget.hidden = false
-    this.boxTarget.open = false
+    this.boxTarget.open = this.boxTarget.hasAttribute("data-multi-select-open") // the edit pages ask for the list to start open
     this.count()
-    this.outside = (event) => { if (!this.element.contains(event.target)) this.boxTarget.open = false }
+    this.outside = (event) => { if (!this.element.contains(event.target) && !this.boxTarget.hasAttribute("data-multi-select-open")) this.boxTarget.open = false } // a list that starts open stays open
     this.escape = (event) => {
       if (event.key === "Escape" && this.boxTarget.open) {
         // Only the dropdown closes: inside the Add a project dialog, Escape must not also close the dialog and throw the form away.
@@ -28,7 +28,8 @@ export default class extends Controller {
     }
     document.addEventListener("click", this.outside)
     this.element.addEventListener("keydown", this.escape)
-    this.boxTarget.addEventListener("toggle", () => { if (this.boxTarget.open) this.filterTarget.focus() })
+    this.summaryTarget.addEventListener("click", () => { this.userOpened = true })
+    this.boxTarget.addEventListener("toggle", () => { if (this.boxTarget.open && this.userOpened) this.filterTarget.focus(); this.userOpened = false }) // only a person opening it takes focus, not a list that starts open
   }
 
   disconnect() {

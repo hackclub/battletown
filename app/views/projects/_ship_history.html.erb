@@ -1,4 +1,4 @@
-<%# locals: (project:, ships:) -%>
+<%# locals: (project:, ships:, bare: false) -%>
 <%# A project's ship history: the latest ship, what a reviewer asked for, the rejected note, and the list of its ships. `ships` are the project's ships
     newest first, already loaded (ProjectsController#ship_history, or Projects::Overview::Row#ships): no query is made here. -%>
 <% rejected_ship = project_rejected_ship(ships) %>
@@ -31,8 +31,7 @@
         <%= link_to "See the rejected ship", ship_path(rejected_ship) unless rejected_ship.id == ships.first.id %>
       </p>
     <% end %>
-    <details class="project__ships-history">
-      <summary><%= pluralize(ships.size, "ship") %></summary>
+    <% list = capture do %>
       <ul class="project__ships-list">
         <% ships.first(ProjectsHelper::SHIP_HISTORY_LIMIT).each do |ship| %>
           <li>
@@ -45,6 +44,15 @@
       <% if ships.size > ProjectsHelper::SHIP_HISTORY_LIMIT %>
         <p class="project__ships-more">The newest <%= ProjectsHelper::SHIP_HISTORY_LIMIT %> of <%= ships.size %>.</p>
       <% end %>
-    </details>
+    <% end %>
+    <% if bare %>
+      <%# Inside a fold of its own (the edit page's "Ships (n)"): the list is shown open, with no second fold and no second count. -%>
+      <div class="project__ships-history"><%= list %></div>
+    <% else %>
+      <details class="project__ships-history">
+        <summary><%= pluralize(ships.size, "ship") %></summary>
+        <%= list %>
+      </details>
+    <% end %>
   <% end %>
 </div>

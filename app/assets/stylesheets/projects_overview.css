@@ -30,7 +30,7 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .ov-group > * + * { margin-block-start: var(--space-2); }
 .ov-group > .ov-hint { margin-block-start: var(--space-1); }
 /* A button on the white list card is the pale blue one (the flat secondary); on the pale blue of a selected or open row it is the cream one. */
-.ov-list .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-cool-ground); }
+.ov-list .btn:not(.btn--primary, .btn--ghost), .edit .btn:not(.btn--primary, .btn--ghost, .btn--danger), .edit-c .btn:not(.btn--primary, .btn--ghost, .btn--danger) { --btn-bg: var(--color-cool-ground); } /* the edit pages (projects_edit.css) use it too */
 .ov-row--b:has(.ov-radio:checked) .btn:not(.btn--primary, .btn--ghost), .ov-item:has(> details[open]) .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-bg); }
 /* A quiet (ghost) button's label hangs into the list's inset, so its text sits on the same edge as the names above it. */
 .ov-panel__foot > .btn:first-child { margin-inline-start: calc(-1 * var(--ov-ghost-px)); }

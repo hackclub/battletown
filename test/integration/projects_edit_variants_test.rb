@@ -40,7 +40,7 @@ class ProjectsEditVariantsTest < ActionDispatch::IntegrationTest
     test "version #{variant}: the active project says Active, an archived one says Archived" do
       @project.make_active!
       open_edit(variant)
-      assert_select ".badge--active", "Active project"
+      assert_select ".badge--active", "Active"
       assert_select "form.edit-head__activate", 0
       @project.archive!
       open_edit(variant)
@@ -100,7 +100,7 @@ class ProjectsEditVariantsTest < ActionDispatch::IntegrationTest
       assert_select "input#project_name[value=?][aria-invalid=true]", "x" * 61
       assert_select "#project_name_error", /Name is too long/
       assert_select "input#project_repo_url[value=?]", "https://github.com/octo/other"
-      assert_select "[data-controller=focus-errors] #project_name_error[role=alert]", 1
+      assert_select "input#project_name[autofocus][aria-describedby~=project_name_error]", 1
       assert_equal "Space Farm", @project.reload.name
     end
 
@@ -193,5 +193,44 @@ class ProjectsEditVariantsTest < ActionDispatch::IntegrationTest
     ENV.delete("ADMIN_HCA_UIDS")
     get edit_project_path(@project, edit: "c")
     assert_equal "a", variant_of
+  end
+
+  test "version b: a missing playable link is the header's step, and the repeated 'Needed to ship.' stays on the row only" do
+    @project.update_columns(demo_url: nil)
+    open_edit("b")
+    assert_select ".edit-head__step[data-turbo-frame=field_demo_url]", "Add a playable link"
+  end
+
+  test "ship history in the edit page's fold is one fold, with the list open and the count said once" do
+    insert_ship_sql!(raw_ship_values(@user, @project, status: "approved", approved_seconds: 3600, reviewed_at: "2026-11-11 12:00:00"))
+    open_edit("a")
+    assert_select ".edit-fold .project__ships-history"
+    assert_select ".edit-fold details", 0
+    assert_select ".edit-fold .project__ships-list li", 1
+    assert_select ".project__ships-latest a", /View/
+  end
+
+  test "version c: the shipping line is above the tabs once, the tab choice is not 'typed', and the Hackatime tab says when nothing is linked" do
+    @project.hackatime_links.destroy_all
+    open_edit("c")
+    assert_select ".edit-c__ship .edit-shipping", 1
+    assert_select ".edit-tabs__panel--more .edit-shipping", 0
+    assert_select "input.edit-tabs__input[data-modal-ignore-dirty]", 3
+    assert_select "label[for=edit-tab-hackatime] .edit-tabs__dot", 1
+    assert_select "label[for=edit-tab-hackatime] .visually-hidden", /nothing linked yet/
+    assert_select "form#edit-form button.btn--primary.btn--lg", "Save changes"
+  end
+
+  test "the time not yet shipped reads like the projects page, never in decimal hours" do
+    open_edit("a")
+    assert_no_match(/\d\.\d+ hours/, response.body[/class="edit-shipping".*?<\/p>/m].to_s)
+  end
+
+  test "the link labels say 'you need one to ship' only while that link is missing" do
+    open_edit("a")
+    assert_select "label[for=project_repo_url]", "Git link"
+    @project.update_columns(repo_url: nil)
+    open_edit("a")
+    assert_select "label[for=project_repo_url]", "Git link (you need one to ship)"
   end
 end

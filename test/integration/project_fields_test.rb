@@ -23,7 +23,7 @@ class ProjectFieldsTest < ActionDispatch::IntegrationTest
       get edit_project_field_path(@project, field), headers: frame_headers(field)
       assert_response :success
       assert_select "turbo-frame#field_#{field} form[action=?]", project_field_path(@project, field)
-      assert_select "turbo-frame#field_#{field} .btn--primary", 0
+      assert_select "turbo-frame#field_#{field} .btn--primary.btn--sm", 1 # the row's own Save
       get edit_project_field_path(@project, field)
       assert_select "h1", ProjectsHelper::EDIT_FIELD_LABELS.fetch(field)
       assert_select "a[href=?]", edit_project_path(@project)
@@ -79,7 +79,7 @@ class ProjectFieldsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "turbo-frame#field_name input#project_name[value=?][aria-invalid=true]", "x" * 61
     assert_select "turbo-frame#field_name #project_name_error", /Name is too long/
-    assert_select "[data-controller=focus-errors] #project_name_error[role=alert]"
+    assert_select "input#project_name[autofocus][aria-describedby~=project_name_error]"
     patch project_field_path(@project, "repo_url"), params: { project: { repo_url: "https://example.com/not-a-repo" } }, headers: frame_headers("repo_url", STREAM)
     assert_response :unprocessable_content
     assert_select "#project_repo_url_error", /Git link should be a link to your repository/

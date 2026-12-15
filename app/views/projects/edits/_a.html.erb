@@ -5,7 +5,7 @@
 <% order = %i[name repo_url demo_url kind idea] %>
 <% first_error = project_first_error(@project, order) %>
 <% more_open = @project.errors.attribute_names.intersect?(%i[kind idea]) %>
-<div class="container projects projects--narrow stack edit edit--a">
+<div class="container container--narrow projects projects--narrow stack edit edit--a">
   <p class="projects-back"><%= link_to project_edit_back_label, project_edit_back_path %></p>
   <header class="edit-head">
     <h1 class="edit-head__title"><%= project_saved_name(@project) %></h1>

@@ -90,6 +90,9 @@
 .multi__label { display: block; margin-bottom: var(--space-1); font-weight: 700; }
 .multi__box { position: relative; }
 .multi__summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
@@ -97,6 +100,7 @@
   border-radius: var(--radius-md);
   background: var(--color-bg);
 }
+.multi__summary::-webkit-details-marker { display: none; }
 .multi__summary::after { content: ""; flex: none; inline-size: 0.6rem; block-size: 0.6rem; border: solid currentcolor; border-width: 0 3px 3px 0; transform: translateY(-0.15rem) rotate(45deg); }
 .multi__box[open] > .multi__summary::after { transform: translateY(0.1rem) rotate(-135deg); }
 .multi__panel { margin-top: var(--space-2); padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
@@ -158,6 +162,7 @@
   color: var(--color-text);
   box-shadow: var(--shadow-md);
 }
+.modal:focus, .modal:focus-visible { outline: 0; } /* Safari puts focus on the dialog itself: no ring around the whole pop-up */
 .modal::backdrop { background: rgb(16 40 90 / 0.55); }
 .modal__body { display: block; padding: var(--space-6); }
 .modal__body[busy] { opacity: 0.7; }
