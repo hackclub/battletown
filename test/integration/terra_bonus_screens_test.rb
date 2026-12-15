@@ -153,7 +153,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     assert_equal 0, milestone_rows.count, "8 approved hours is below the line"
     Coins::Ledger.credit(user: @old, amount: 15, kind: "ysws_milestone", idempotency_key: YswsImport::Milestone.key(@old), reference: ship, note: "From Terra: 10 hours shipped", created_by: "ysws_milestone")
     get "/ships/#{ship.id}"
-    assert_select ".ship-result__line", text: "Plus 15#{N}coins from Terra, for reaching 10 approved hours."
+    assert_select ".ship-result__line", text: "Plus 15#{N}coins from Terra, for reaching 10#{N}approved#{N}hours."
     assert_equal 15, ship.reload.milestone_coins
     assert_not ship.coin_lines.key?(:milestone), "the approval message's lines do not include it"
   end
