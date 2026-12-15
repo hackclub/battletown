@@ -8,9 +8,14 @@
   top: auto;
   bottom: calc(100% + var(--space-2));
   max-block-size: min(36rem, var(--panel-room, calc(100dvh - 11rem))); /* --panel-room: the room above the button, set by project_switch_controller.js */
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
+/* Only the projects scroll; the heading, "Edit this project" and "All projects" stay in view whatever the room. */
+.account-menu--up .account-menu__items { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
+.project-switch__list { display: grid; gap: var(--space-1); flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.project-switch__list + .project-switch__rule, .project-switch__rule ~ .project-switch__item { flex: none; }
 .account-menu--up[open] .account-menu__panel { animation: project-entry-in 140ms ease-out; }
 @keyframes project-entry-in {
   from { opacity: 0; transform: translateY(var(--space-1)); }
@@ -20,8 +25,10 @@
 /* The band's name line, as the menu button: the name, v2's "this ship", a chevron (pointing up while closed, because the menu opens up; it turns when open). */
 .project-switch { --line: calc(var(--text-base) * 1.6); --lift: calc((var(--line) - var(--tap-size)) / 2); min-inline-size: 0; max-inline-size: 100%; }
 .stage--v2 .project-switch { --lift: 0px; }
-.project-switch > .project-switch__button { cursor: pointer; list-style: none; min-block-size: var(--tap-size); margin-block-start: var(--lift); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap) + var(--lift)); } /* a 44px target that leaves the older band's layout as it was (the name line is one text line high) */
+.project-switch > .project-switch__button { inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; padding-inline: var(--space-3); border-radius: var(--radius-sm); background: rgb(255 255 255 / 0.12); transition: background-color 120ms ease; cursor: pointer; list-style: none; min-block-size: var(--tap-size); margin-block-start: var(--lift); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap) + var(--lift)); } /* a 44px target that leaves the older band's layout as it was (the name line is one text line high) */
 .project-switch__button::-webkit-details-marker { display: none; }
+.project-switch__button:hover, .project-switch[open] > .project-switch__button { background: rgb(255 255 255 / 0.2); }
+.stage--v2 .project-switch > .project-switch__button { margin-inline: calc(var(--space-3) * -1) 0; } /* the name stays on the band's left edge, the tint hangs out */
 .project-switch__button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
 .project-switch .stage__edit-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .project-switch__chevron { flex: none; display: grid; place-items: center; inline-size: 1.25em; block-size: 1.25em; rotate: 180deg; transition: rotate 150ms ease; }
@@ -42,14 +49,26 @@
 .project-switch__rule { margin-block: var(--space-1); border-block-start: 2px solid var(--color-border); }
 
 /* ---- c: "All projects" at the far end of the name's line ---- */
-.project-line { --lift: calc((var(--text-base) * 1.6 - var(--tap-size)) / 2); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-3); inline-size: 100%; min-inline-size: 0; margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap)); }
-.project-line .stage__edit { flex: 1 1 8rem; justify-content: flex-start; min-block-size: var(--tap-size); margin-block: var(--lift); } /* a 44px target that takes one text line of room on the older band */
+/* The older band centers the name, so the line is three columns (a spacer, the name, the link at the end) and the name stays centered; the redesigned band puts the name
+   at the start and the link at the end. Under 480px the link drops to its own line below the name, so a long name never gets squeezed by it. */
+.project-line { --lift: calc((var(--text-base) * 1.6 - var(--tap-size)) / 2); display: grid; grid-template-columns: minmax(7.5rem, 1fr) auto minmax(7.5rem, 1fr); align-items: center; column-gap: var(--space-3); inline-size: 100%; min-inline-size: 0; margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap)); }
+.project-line .stage__edit { grid-column: 2; justify-content: center; min-inline-size: 0; min-block-size: var(--tap-size); margin-block: var(--lift); } /* a 44px target that takes one text line of room on the older band */
 .project-line .stage__edit-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.project-line__all { margin-block: var(--lift); flex: none; margin-inline: auto calc(var(--btn-px) * -1); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); } /* the label's own padding hangs out, so its text ends on the band's edge */
-.stage--v2 .project-line { --lift: 0px; margin-block-end: 0; }
-.project-line__count { font: 700 var(--text-sm) / 1 var(--font-body); opacity: 0.85; }
+.stage__edit [data-icon-box] { display: grid; place-items: center; flex: none; }
+.project-line__all { grid-column: 3; grid-row: 1; justify-self: end; margin-block: var(--lift); margin-inline-end: calc(var(--btn-px) * -1); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); transition: background-color 120ms ease; } /* the label's own padding hangs out, so its text ends on the band's edge */
+.project-line .project-line__all:hover:not(:disabled, [aria-disabled="true"]) { background: rgb(255 255 255 / 0.2); text-decoration: none; }
+.stage--v2 .project-line { --lift: 0px; grid-template-columns: minmax(0, 1fr) auto; margin-block-end: 0; }
+.stage--v2 .project-line .stage__edit { grid-column: 1; justify-content: flex-start; }
+.stage--v2 .project-line__all { grid-column: 2; }
+.project-line__count { font: 700 var(--text-sm) / 1 var(--font-body); }
+@media (max-width: 479px) {
+  .project-line, .stage--v2 .project-line { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .project-line .stage__edit, .project-line__all, .stage--v2 .project-line .stage__edit, .stage--v2 .project-line__all { grid-column: 1; }
+  .project-line__all { grid-row: 2; justify-self: center; margin-block: 0 var(--lift); margin-inline: 0; }
+  .stage--v2 .project-line__all { justify-self: start; margin-inline: calc(var(--btn-px) * -1) 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .account-menu--up[open] .account-menu__panel { animation: none; }
-  .project-switch__chevron, .project-switch__item { transition: none; }
+  .project-switch__chevron, .project-switch__item, .project-switch__button, .project-line__all { transition: none; }
 }

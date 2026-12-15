@@ -42,10 +42,10 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal 1, users(:new_user).projects.count
   end
 
-  test "no screen links to the Projects page for now; the page itself stays reachable by its address" do
+  test "the dashboard has a way into the Projects page (the entry version's link), a player page does not, and the page itself is reachable by its address" do
     sign_in_as @user
     get dashboard_path
-    assert_select "a[href='#{projects_path}']", 0
+    assert_select "a[href='#{projects_path}']", minimum: 1
     get player_path(@user.public_slug)
     assert_select "main a[href='#{projects_path}']", 0
     get projects_path

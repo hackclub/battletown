@@ -56,12 +56,12 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
         assert_select "summary .project-switch__chevron[data-icon-box] svg"
         assert_select "summary .stage__edit-note", text: "this ship", count: (v2 ? 1 : 0)
         assert_select ".account-menu__who", text: /Your projects/
-        assert_select "[role=menu] .project-switch__item--current[aria-current=true]", text: /Space Farm/ do
+        assert_select "[role=menu] .project-switch__item--current[role=menuitemradio][aria-checked=true]", text: /Space Farm/ do
           assert_select ".project-switch__check svg"
         end
         assert_select "form[action=?][method=post] input[name=_method][value=patch]", activate_project_path(dungeon, return_to: "dashboard")
-        assert_select "form button[role=menuitem]", text: "Pixel Dungeon"
-        assert_select "a[role=menuitem][href=?]", edit_project_path(farm, from: "dashboard"), text: "Edit Space Farm"
+        assert_select "form button[role=menuitemradio][aria-checked=false]", text: "Pixel Dungeon"
+        assert_select "a[role=menuitem][href=?]", edit_project_path(farm, from: "dashboard"), text: "Edit this project"
         assert_select "a[role=menuitem][href=?]", projects_path, text: "All projects"
       end
       assert_select "a.stage__edit", 0, "the plain edit link is gone: the menu holds it"
@@ -95,6 +95,7 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
         end
       end
       assert_select ".project-switch", 0
+      assert_select "a.stage__edit span[data-icon-box] svg.next-step__arrow"
     end
 
     test "c: one project shows no count on the #{layout} dashboard" do
@@ -204,16 +205,17 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
     assert_operator queries.call("c"), :<=, base + 1
   end
 
-  test "a: the footer carries Projects after Dashboard on other pages, only in version a" do
+  test "the footer carries Projects after Dashboard on other pages, in every version" do
     as_admin(@user)
     get settings_path(entry: "a")
     assert_select "nav[aria-label='Your account'] a[href=?]", projects_path, text: "Projects"
-    assert_includes response.body, "<!-- entry variant a -->"
     links = css_select("nav[aria-label='Your account'] a").map { |link| link.text.squish }
     assert_equal "Dashboard", links.first
     assert_equal "Projects", links.second
-    get settings_path(entry: "b")
-    assert_select "nav[aria-label='Your account'] a[href=?]", projects_path, 0
+    %w[b c].each do |letter|
+      get settings_path(entry: letter)
+      assert_select "nav[aria-label='Your account'] a[href=?]", projects_path, text: "Projects"
+    end
   end
 
   test "a: the Armoury's gear menu has Dashboard and then Projects" do
@@ -224,7 +226,15 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Dashboard Projects], items.first(2)
   end
 
-  test "a: someone still onboarding gets no Projects link in the footer" do
+  test "b: more live projects than the menu lists is said in the last item, and the edit item does not repeat the name" do
+    make_projects(*(1..8).map { |n| "Project #{n}" })
+    dashboard("b", v2: false)
+    assert_select "a[role=menuitem]", text: "All projects (8)"
+    assert_select ".project-switch__list .project-switch__item", 6
+    assert_select ".project-switch__list ~ a[role=menuitem]", 2
+  end
+
+  test "someone still onboarding gets no Projects link in the footer" do
     new_user = users(:new_user)
     as_admin(new_user)
     get root_path(entry: "a")
