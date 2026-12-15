@@ -36,7 +36,7 @@
   }
   .basecoat .tabs > [role="tablist"][data-variant="pill"]:has([role="tab"]:nth-child(2)[aria-selected="true"])::before { transform: translateX(100%); }
   .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"] {
-    position: relative; z-index: 1; display: block; gap: 0; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad));
+    position: relative; z-index: 1; display: block; gap: 0; flex: none; justify-content: normal; align-items: normal; text-wrap: wrap; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad));
     background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s;
   }
   .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"][aria-selected="true"] { color: var(--color-surface); }
