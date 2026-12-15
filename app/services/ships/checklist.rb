@@ -113,8 +113,8 @@ module Ships
     end
 
     def timeline_check
-      Check.new(key: "timeline", auto_source: "commits", question: "Are they committing regularly?",
-                fail: "Commit as you work, at least once every coding session, so the history shows the project growing and not one big upload")
+      Check.new(key: "timeline", auto_source: "commits", question: "Are they committing about once every hour?",
+                fail: "Commit as you work, about once every hour of coding, so the history shows the project growing and not one big upload")
     end
 
     def original_check
