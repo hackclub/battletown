@@ -10,7 +10,9 @@ import { Controller } from "@hotwired/stimulus"
 // Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
 // Reject sends it as the reason (the project can't be shipped again).
 const OPENINGS = { changes: "", reject: "Rejected:" }
-const NOTE_HINTS = { changes: "What should they fix? Shift+Return adds a line inside one to-do.", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+const NOTE_HINTS = { changes: "", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+// The note box keeps a spoken name for screen readers; for Changes needed the name is all there is, no visible hint.
+const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
@@ -543,8 +545,11 @@ export default class extends Controller {
         this.noteTarget.value = this.bullets(outcome, failed)
         this.offered = new Set(failed.map((item) => item.dataset.key))
       } else if (outcome === "changes") this.mergeTodos(failed)
-      if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
-      this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      if (this.hasNoteHintTarget) {
+        this.noteHintTarget.textContent = NOTE_HINTS[outcome]
+        this.noteHintTarget.hidden = !NOTE_HINTS[outcome]
+      }
+      this.noteTarget.setAttribute("aria-label", NOTE_LABELS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
