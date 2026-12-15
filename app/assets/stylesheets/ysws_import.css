@@ -69,3 +69,6 @@
 
 /* The Terra bonus line on the dashboard (ysws_imports/_milestone): the band's plain note, centered under the goal's own line like it. */
 .ysws-milestone { text-align: center; }
+/* It belongs to the goal line above it: pulled up to a small gap under it (the band's own gap is then the larger one below, before the next card), and a little wider than the band's padding so one line fits a phone. */
+.ysws-milestone { margin-block-start: calc(var(--space-1) - var(--next-gap)); margin-inline: calc(var(--space-2) * -1); }
+.ysws-milestone__part { white-space: nowrap; }

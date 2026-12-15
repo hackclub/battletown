@@ -9,5 +9,5 @@
     </div>
   </div>
   <div class="ysws-nevermind"><%= button_to "Nevermind, I want to start something new#{" (no bonus)" if program.bonus_coins.positive?}", ysws_route(program, :new), class: "btn", form: { data: { turbo: false } } %></div>
-  <p class="ysws-note">Your <%= ship_name %> hours don't carry over. Coding time counts from today.<%= " The #{pluralize(promise.coins, 'coin')} for #{promise.hours_needed} hours shipped here #{promise.coins == 1 ? 'is' : 'are'} yours either way." if promise %></p>
+  <p class="ysws-note">Your <%= ship_name %> hours don't carry over. Coding time counts from today.<%= " Whichever you pick, you get #{terra_coins_text(promise)} for shipping #{terra_hours_text(promise)} on Battletown." if promise %></p>
 <% end %>

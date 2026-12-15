@@ -11,6 +11,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
   include CoinsHelper
   include ShipsTestSupport
 
+  N = "\u00A0".freeze
   PROMISE = /15 coins|15 coin/
   HOUR = 3600
 
@@ -69,8 +70,8 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     Flipper.enable(:terra_bonus)
     list!(@new)
     screens = terra_screens(@new)
-    assert_includes screens[:projects], "You can continue a project you started in Terra, or start something new. Ship 10 hours here and you get 15 coins."
-    assert_includes screens[:pick], "Your Terra hours don't carry over. Coding time counts from today. The 15 coins for 10 hours shipped here are yours either way."
+    assert_includes screens[:projects], "You can continue a project you started in Terra, or start something new. Either way, ship 10#{N}hours on Battletown and you#{N}get#{N}15#{N}coins."
+    assert_includes screens[:pick], "Your Terra hours don't carry over. Coding time counts from today. Whichever you pick, you get 15#{N}coins for shipping 10#{N}hours on Battletown."
     assert_includes screens[:pick], "Nevermind, I want to start something new"
     assert_not_includes screens[:pick], "(no bonus)"
   end
@@ -81,8 +82,8 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     config = YswsImport::Milestone::Config.new(coins: 20, hours: 12)
     stub_method(YswsImport::Milestone::Config, :current, -> { config }) do
       screens = terra_screens(@new)
-      assert_includes screens[:projects], "Ship 12 hours here and you get 20 coins."
-      assert_includes screens[:pick], "The 20 coins for 12 hours shipped here are yours either way."
+      assert_includes screens[:projects], "Either way, ship 12#{N}hours on Battletown and you#{N}get#{N}20#{N}coins."
+      assert_includes screens[:pick], "Whichever you pick, you get 20#{N}coins for shipping 12#{N}hours on Battletown."
     end
   end
 
@@ -91,7 +92,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     list!(@old)
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-milestone .next-step__note", "From Terra: ship 10 hours here for 15 coins. 0 of 10 approved so far."
+    assert_select ".ysws-milestone .next-step__note", "From Terra: 0 of 10 hours approved, then 15#{N}coins."
   end
 
   test "dashboard, listed and unpaid with part of the hours: the line shows the progress" do
@@ -100,7 +101,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     with_partial_hours(4.5) do
       get "/dashboard"
-      assert_select ".ysws-milestone .next-step__note", "From Terra: ship 10 hours here for 15 coins. 4.5 of 10 approved so far."
+      assert_select ".ysws-milestone .next-step__note", "From Terra: 4.5 of 10 hours approved, then 15#{N}coins."
       assert_select ".ysws-milestone", 1
     end
   end
@@ -132,7 +133,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     list!(@old)
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".stage--v2 .ysws-milestone .next-step__note", /From Terra: ship 10 hours here for 15 coins\./
+    assert_select ".stage--v2 .ysws-milestone .next-step__note", /From Terra: 0 of 10 hours approved, then/
   ensure
     Flipper.disable(:dashboard_v2)
   end
@@ -152,7 +153,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     assert_equal 0, milestone_rows.count, "8 approved hours is below the line"
     Coins::Ledger.credit(user: @old, amount: 15, kind: "ysws_milestone", idempotency_key: YswsImport::Milestone.key(@old), reference: ship, note: "From Terra: 10 hours shipped", created_by: "ysws_milestone")
     get "/ships/#{ship.id}"
-    assert_select ".ship-result__line", text: "Plus 15 coins from Terra, for shipping 10 hours here."
+    assert_select ".ship-result__line", text: "Plus 15#{N}coins from Terra, for reaching 10 approved hours."
     assert_equal 15, ship.reload.milestone_coins
     assert_not ship.coin_lines.key?(:milestone), "the approval message's lines do not include it"
   end
@@ -169,7 +170,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     %w[projects pick].each do |name|
       get "/crescent/#{name}"
       assert_equal before[name], stable_body, "/crescent/#{name} changed"
-      assert_no_match(/Ship 10 hours|either way/, response.body)
+      assert_no_match(/Either way|Whichever you pick/, response.body)
     end
   end
 

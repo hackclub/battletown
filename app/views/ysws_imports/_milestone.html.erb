@@ -1,4 +1,4 @@
 <%# locals: (promise:) -%>
 <%# The Terra bonus line on the dashboard, for a player on Terra's list who has not been paid yet (YswsImport::Milestone::Promise.unpaid_for: nil with the flag off,
     for anyone not listed, and once paid). The same plain note line the band already uses ("Done for the day."): no new card, badge or style. Shown by dashboard/_next and dashboard/v2/_band. -%>
-<div class="next-step ysws-milestone"><p class="next-step__note">From Terra: <%= terra_offer_text(promise) %>. <%= terra_hours_done_text(promise) %> of <%= promise.hours_needed %> approved so far.</p></div>
+<div class="next-step ysws-milestone"><p class="next-step__note"><span class="ysws-milestone__part">From Terra: <%= terra_hours_done_text(promise) %> of <%= promise.hours_needed %> hours approved,</span> <span class="ysws-milestone__part">then <%= terra_coins_text(promise) %>.</span></p></div>
