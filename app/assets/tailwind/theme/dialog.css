@@ -2,7 +2,7 @@
 
 /* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
 @layer bc-reset {
-  :where(.dialog), :where(.dialog) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.dialog), :where(.dialog) :where(*, ::before, ::after) { box-sizing: border-box; border-color: currentColor; }
   :where(.dialog) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
   :where(.dialog) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
   :where(.dialog) :where(ul, ol, menu) { padding: 0; list-style: none; }
@@ -33,7 +33,7 @@
     opacity: 1; transition: none;
   }
   /* The page behind a pop-up does not scroll. */
-  html:has(.dialog:modal) { overflow: hidden; }
+  html:has(.dialog:modal) { overflow: hidden; animation: none; }
   .basecoat .dialog:focus, .basecoat .dialog:focus-visible { outline: 0 !important; } /* Safari puts focus on the dialog itself */
   .basecoat .dialog::backdrop { background: color-mix(in srgb, var(--color-ink-night) 78%, transparent); backdrop-filter: none; transition: none; }
   .basecoat .dialog :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }

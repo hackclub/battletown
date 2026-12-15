@@ -9,7 +9,6 @@
   :where(.tabs) :where(a) { color: inherit; text-decoration: inherit; }
   :where(.tabs, .tabs *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
   :where(.tabs, .tabs *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.tabs) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
   :where(.tabs) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
 }
 
