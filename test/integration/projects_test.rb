@@ -103,7 +103,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get projects_path
     assert_response :success
-    assert_select ".project__name", "Space Farm"
+    assert_select ".ov-name", "Space Farm"
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "PRIVATE-IDEA-XYZ"
     assert_not_includes response.body, "their-other"
@@ -143,8 +143,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert_equal [ other.id ], @user.projects.where(active: true).pluck(:id)
     get projects_path
-    assert_select ".badge--active", 1
-    assert_select ".project--active .project__name", "Website"
+    assert_select ".ov-active .ov-name", "Website" # the default version of the overview (a) puts the active project on top
   end
 
   test "archive, unarchive and archived projects cannot be made active" do
@@ -162,7 +161,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_select ".flash--alert", /Unarchive/
 
     get projects_path
-    assert_select "h2", "Archived"
+    assert_select "details.ov-archived summary", text: /Archived \(1\)/
     patch unarchive_project_path(@mine)
     assert @mine.reload.status_active?
   end
