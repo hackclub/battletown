@@ -20,7 +20,8 @@ class ProjectsController < ApplicationController
   # A new project: a name, the Hackatime projects to count time from, or both. The page, and the same form inside the modal frame.
   def new
     @project = Project.new(user: current_user, kind: "undecided")
-    return if at_project_limit?
+    @at_limit = at_project_limit?
+    return if @at_limit
 
     load_picker
     @chosen = @options_ok && @options.one? ? @options : [] # a single candidate is pre-ticked: the tap on the button is the consent
@@ -30,7 +31,7 @@ class ProjectsController < ApplicationController
     return render_new_failure(Project.new(user: current_user, kind: "undecided"), "You can have up to #{Project::MAX_PER_USER} projects. Delete one you no longer need to add another.") if at_project_limit?
 
     name = project_fields[:name].to_s.squish
-    names = chosen_hackatime_names
+    names = chosen_hackatime_names.reject(&:blank?)
     return render_new_failure(Project.new(user: current_user, kind: "undecided", name: name.first(Project::NAME_RANGE.max)), "Give it a name or pick a Hackatime project.", names: names) if name.empty? && names.empty?
 
     made = Projects::Create.call(user: current_user, attributes: { name: name }, hackatime_names: names)

@@ -7,7 +7,7 @@ module AutoSwitchNotice
   Notice = Data.define(:to, :from)
 
   included do
-    helper_method :auto_switch_notice
+    helper_method :auto_switch_notice, :auto_switch_notice_shown!
     after_action :clear_shown_auto_switch_notice
   end
 
