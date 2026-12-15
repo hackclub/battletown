@@ -517,6 +517,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.3rem; }
 /* The program landings' sign-in is a button_to (its own little form): it lays out like a plain button, so the button fills the bar. */
 .landing--lc[data-hero="voyage"] .lc-btn > form { display: contents; }
+.landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) { width: min(100%, 24rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.15rem/1.1 var(--font-display); }
 /* the two captions under the bar are one style: same size, weight and color */
 .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 1.06rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
@@ -590,6 +591,9 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-inline: 1em 0.9em; }
   .landing--lc[data-hero="voyage"] form.lc-bar .lc-btn .slab-btn__face { padding-block: 0; }
   .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.1em; }
+  /* No email box: a shorter bar, with the sticker fan pulled in to match so it still clears the "Free stickers!" tab. */
+  .landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) { width: 24em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) .lc-fan { font-size: 0.95em; right: 7em; }
   .landing--lc[data-hero="voyage"] .lc-hero__program span { display: block; } /* its own line, so it never runs over the fighter beside the words */
   .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.05em; right: 8.4em; }
   .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.04em; }

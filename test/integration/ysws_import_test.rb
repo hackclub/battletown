@@ -147,7 +147,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     visit = AnalyticsVisit.sole
     assert_equal %w[terra slack terra_continuation], [ visit.utm_source, visit.utm_medium, visit.utm_campaign ]
     assert_equal "terra", visit.referral_slug
-    assert_select ".lc-hero__lockup-name", "Terra"
+    assert_select ".lc-hero__lockup-logo[alt=?][width='1024'][height='524']", "Terra" # Terra's own logo, at its own proportions
     assert_select "input[name=via][value=terra]"
     assert_select "button", /Sign in with Hack Club/
   end
