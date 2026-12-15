@@ -349,6 +349,7 @@ Rails.application.routes.draw do
     resources :orders, only: %i[index show] do
       collection do
         post :export
+        post :send_to_theseus # send every waiting letter-mail order (the free sticker) to Theseus's batch queue and mark each fulfilled
         get :pick_list # counts per combination of choices for one item: a packing aid, no names
       end
       member do

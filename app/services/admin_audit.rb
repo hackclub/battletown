@@ -88,6 +88,7 @@ module AdminAudit
     order_address_revealed
     order_address_purged
     order_options_changed
+    orders_sent_to_theseus
   ].freeze
 
   # The boss chain at /admin/bosses: the picture library, the name list, the next-boss settings and "Start the chain". Ids, counts and field
