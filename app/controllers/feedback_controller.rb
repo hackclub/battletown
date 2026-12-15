@@ -26,7 +26,7 @@ class FeedbackController < ApplicationController
 
   def create
     answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
-    result = Nps::Feedback.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve])
+    result = Nps::Feedback.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve], visit: analytics_visit_if_any)
     if result.invalid?
       @values = { doing_well: answer[:doing_well].to_s, improve: answer[:improve].to_s, score: answer[:score].to_s }
       @errors = errors_by_field(result.errors.first, answer)

@@ -38,6 +38,12 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "user_notes.author_id" => "the staff member who wrote a private note; the note belongs to the person it is about (a cascading key)"
   }.freeze
 
+  # Foreign keys to another user-owned table that deliberately nullify: both rows still go with the person (each cascades from users), but the
+  # row must outlive the other one being purged on its own.
+  NULLIFY_BETWEEN_OWNED = {
+    "nps_responses.analytics_visit_id" => "an NPS answer remembers the visit it came from; a visit purged on its own (an exclusion refresh) must not delete the answer, and both cascade from users"
+  }.freeze
+
   # Tables that are not about a person: the Rails bookkeeping tables and the token ids of this very feature.
   EXEMPT_TABLES = %w[schema_migrations ar_internal_metadata privacy_request_tokens].freeze
 
@@ -65,6 +71,11 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     owned = app_tables.select { |table| user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade } }
     assert_includes owned, "notifications"
     app_tables.flat_map { |table| connection.foreign_keys(table) }.select { |fk| owned.include?(fk.to_table) }.each do |fk|
+      if NULLIFY_BETWEEN_OWNED.key?("#{fk.from_table}.#{fk.column}")
+        assert_equal :nullify, fk.on_delete
+        next
+      end
+
       assert_equal :cascade, fk.on_delete, "#{fk.from_table}.#{fk.column} references #{fk.to_table} (owned by a user) without ON DELETE CASCADE"
     end
   end

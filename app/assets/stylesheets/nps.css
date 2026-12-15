@@ -300,3 +300,10 @@
   .nps-orpheus__art { position: absolute; inset-block-start: calc(var(--nps-head) * -0.85); inset-inline-end: var(--space-4); z-index: 2; margin: 0; }
 }
 .feedback__signoff { margin: 0; font-family: var(--font-display); color: var(--color-text-muted); } /* the sign-off under the intro */
+
+/* Where an answer came from: chips in the card's meta line (the wrapper adds no box), and the two small tallies side by side. */
+.admin-nps__origin { display: contents; }
+.admin-nps__guess { color: var(--color-text-muted, inherit); font-style: italic; }
+.admin-nps__origins { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); align-items: start; }
+.admin-nps__meta .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.admin-nps__comment { grid-template-columns: minmax(0, 1fr); }

@@ -45,6 +45,15 @@ module Analytics
                                                             user: current_user, start: analytics_request.navigation?(controller_path))
     end
 
+    # The visit this request already belongs to, found and never started (for a record that wants to say where it was written from, like an NPS
+    # answer). nil when there is no live visit, for a bot, a prefetch or a Do Not Track request, while tracking is paused, and for excluded people.
+    def analytics_visit_if_any
+      return @analytics_visit if defined?(@analytics_visit)
+      return if analytics_request.ignorable? || Analytics.paused? || (current_user && Analytics.excluded?(current_user))
+
+      Analytics.safely("find_visit") { Visitor.new(session).find_or_start(analytics_request, entry_route: nil, user: current_user, start: false) }
+    end
+
     # After every action: a page the person got (HTML, not an error) opens the session's visit and counts the day.
     def analytics_note_navigation
       return unless analytics_request.navigation?(controller_path) && response.status < 400 && (response.redirect? || response.media_type == "text/html")

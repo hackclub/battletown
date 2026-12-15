@@ -1,0 +1,34 @@
+<%# locals: (tally:, view:) -%>
+<%# Where the answers of the chosen view were given and where those people came from (Nps::Origin.tally), counts only. -%>
+<section aria-labelledby="nps-origins">
+  <h2 id="nps-origins">Where answers came from</h2>
+  <p class="admin-dashboard__note">
+    The <%= pluralize(tally.total, "answer") %> counted in the view chosen at the top of the page, from Battletown's own records. "Came from" uses the visit stored with the answer<%= " and, for older answers, a guess: the person's latest visit in the day before (#{tally.guessed} of these)" if tally.guessed.positive? %>.
+  </p>
+  <% if tally.total.zero? %>
+    <p class="empty">No answers in this view.</p>
+  <% else %>
+    <div class="admin-nps__origins">
+      <% { "Answered on" => tally.answered, "Came from" => tally.came_from }.each do |heading, counts| %>
+        <%= table_region("#{heading} (counts)") do %>
+          <table class="table table--zebra admin-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= heading %></th>
+                <th scope="col" class="num admin-table__num">Answers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% counts.each do |label, count| %>
+                <tr>
+                  <th scope="row"><%= label %></th>
+                  <td class="num admin-table__num"><%= count %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

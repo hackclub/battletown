@@ -16,7 +16,9 @@ module Admin
     def index
       @view = VIEWS.include?(params[:view]) ? params[:view] : "all"
       load_scores
-      @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :score, :comment, :doing_well, :improve, :answered_at, :text_added_at)
+      @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :user_id, :score, :comment, :doing_well, :improve, :answered_at, :text_added_at, :source, :analytics_visit_id).to_a
+      @origins = Nps::Origin.for(@answers)
+      @origin_tally = Nps::Origin.tally(tally_scope)
       @retention_days = Nps::Config.current.comment_retention_days
       @cadence = Nps::AdminSummary.cadence
       @sync = Nps::AdminSummary.airtable
@@ -53,6 +55,20 @@ module Admin
     end
 
     private
+
+    # The entries behind the "where answers came from" tally: the same set the score figures count for the chosen view (measured people, entries
+    # with a score), read from Battletown's own table.
+    def tally_scope
+      scope = Nps::Stats.measured.select(:id, :user_id, :source, :answered_at, :analytics_visit_id)
+      case @view
+      when "10d" then scope.where(answered_at: (Time.current - Nps::Stats::RECENT_DAYS.days)..)
+      when "latest"
+        scope.where(answered_at: (Time.current - Nps::Stats::LATEST_DAYS.days)..).reorder(:user_id, answered_at: :desc, id: :desc)
+             .reselect("DISTINCT ON (nps_responses.user_id) nps_responses.id, nps_responses.user_id, nps_responses.source, nps_responses.answered_at, " \
+                       "nps_responses.analytics_visit_id")
+      else scope
+      end
+    end
 
     # The numbers come from the Unified YSWS DB (Nps::UnifiedStats, kept a few minutes by AdminCache, so a slow or failed read never holds the
     # page up and an old copy is served when Airtable is down). With no copy at all (no token, Airtable down on the first load) the page shows

@@ -19,6 +19,9 @@ module Nps
   # event. A change to an entry whose Airtable row exists (or is on its way) asks for that row to be updated (Nps::AirtablePush). An entry
   # with no score is never sent to Airtable; the answer that gives it its first score queues it.
   #
+  # `visit` is the analytics visit of the web request that carries the answer (nil when there is none: a job, a person who opted out).
+  # A new entry stores it; an entry that exists keeps the one it has and only takes this one when it has none (the first answer's visit stays).
+  #
   # The caller has already checked the score (1 to 10 or nil), cleaned the text (NpsResponse.clean_text) and kept each answer to TEXT_MAX.
   module DayEntry
     Result = Data.define(:status, :response, :errors) do
@@ -35,12 +38,12 @@ module Nps
 
     module_function
 
-    def write(user:, state:, score:, texts:, source:, window_date:, now:)
+    def write(user:, state:, score:, texts:, source:, window_date:, now:, visit: nil)
       day = Hours::Days.local_date(now, user)
       response = NpsResponse.find_by(user_id: user.id, answered_on: day)
       return invalid(INCOMPLETE_MESSAGE) unless complete?(response, score, texts)
 
-      result = response ? merge(response, score, texts, source, window_date, now) : create(user, day, score, texts, source, window_date, now)
+      result = response ? merge(response, score, texts, source, window_date, now, visit) : create(user, day, score, texts, source, window_date, now, visit)
       return result unless result.saved?
 
       if score
@@ -88,7 +91,7 @@ module Nps
     end
     private_class_method :joined_texts
 
-    def merge(response, score, texts, source, window_date, now)
+    def merge(response, score, texts, source, window_date, now, visit)
       joined = joined_texts(response, texts)
       return invalid(FULL_MESSAGE) unless joined
 
@@ -96,6 +99,7 @@ module Nps
       changes.merge!(text_written_at: now, text_added_at: now) if joined.any? { |column, text| text != response[column] }
       changes.merge!(score: score, source: source, prompt_window_date: window_date, answered_at: now) if score
       response.update!(changes)
+      keep_first_visit(response, visit)
       # An entry that had no score (feedback only, never pushed) has one now: it goes to Airtable as a new row, with the day's text too.
       AirtablePush.enqueue(response) if response.saved_change_to_score? && response.score_before_last_save.nil?
       AirtablePush.entry_changed(response, now: now) if response.saved_changes?
@@ -103,19 +107,26 @@ module Nps
     end
     private_class_method :merge
 
+    # The visit of the entry's first web answer stays; a later answer only fills it in when it is empty. A column write of its own, so it is
+    # not a change to the entry that Airtable needs to hear about.
+    def keep_first_visit(response, visit)
+      response.update_columns(analytics_visit_id: visit.id) if visit && response.analytics_visit_id.nil?
+    end
+    private_class_method :keep_first_visit
+
     # A savepoint, so a lost race on the unique day index does not poison the caller's transaction: the winner's entry is merged into.
-    def create(user, day, score, texts, source, window_date, now)
+    def create(user, day, score, texts, source, window_date, now, visit)
       response = NpsResponse.transaction(requires_new: true) do
         NpsResponse.create!(user: user, score: score, doing_well: texts[:doing_well], improve: texts[:improve], source: source, answered_at: now,
-                            answered_on: day, prompt_window_date: score ? window_date : day, text_written_at: (now if texts.values.any?))
+                            answered_on: day, prompt_window_date: score ? window_date : day, text_written_at: (now if texts.values.any?), analytics_visit_id: visit&.id)
       end
       Result.new(status: :created, response: response, errors: [])
     rescue ActiveRecord::RecordNotUnique
-      merge(NpsResponse.find_by!(user_id: user.id, answered_on: day), score, texts, source, window_date, now)
+      merge(NpsResponse.find_by!(user_id: user.id, answered_on: day), score, texts, source, window_date, now, visit)
     rescue ActiveRecord::RecordInvalid => error
       raise unless error.record.errors.of_kind?(:answered_on, :taken)
 
-      merge(NpsResponse.find_by!(user_id: user.id, answered_on: day), score, texts, source, window_date, now)
+      merge(NpsResponse.find_by!(user_id: user.id, answered_on: day), score, texts, source, window_date, now, visit)
     end
     private_class_method :create
 
