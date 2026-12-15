@@ -1,2 +1,6 @@
-<%# Stub: the entry agent replaces this file with dashboard entry version a and moves its render line. -%>
+<%# locals: (footer: false) -%>
+<%# Entry version a, "In the gear menu": a "Projects" item in the account menu (the gear on the dashboard and the Armoury, layouts/_account_menu) and the same link
+    among the footer's account links on every other page (layouts/_footer_account). The band's project-name line is left as it is. The menu item has the menu's
+    own look and role; the footer link is a plain link like its neighbors. -%>
 <!-- entry variant a -->
+<%= nav_link "Projects", projects_path, css: ("account-menu__item" unless footer), role: ("menuitem" unless footer) %>

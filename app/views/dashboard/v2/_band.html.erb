@@ -20,11 +20,15 @@
 
   <%# The band's top line: the active project's name and what the bar counts. It opens the project's edit page; saving there comes back here (from=dashboard). -%>
   <% if project %>
-    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
-      <span class="stage__edit-name"><%= project.name %></span>
-      <span class="stage__edit-note" aria-hidden="true">this ship</span>
-      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <% name_link = capture do %>
+      <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" }, data: project_edit_link_data do %>
+        <span class="stage__edit-name"><%= project.name %></span>
+        <span class="stage__edit-note" aria-hidden="true">this ship</span>
+        <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <% end %>
     <% end %>
+    <%# The projects rework (ProjectVariants, slot :entry): version b turns this line into a projects menu, version c adds an "All projects" link to it; a keeps it as it is. -%>
+    <%= %w[b c].include?(project_variant(:entry)) ? render("dashboard/project_entries/#{project_variant(:entry)}", project: project, line: name_link, note: true) : name_link %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
