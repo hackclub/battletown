@@ -6,7 +6,5 @@
 <% count = entry_live_project_count %>
 <div class="project-line">
   <%= line %>
-  <%= link_to projects_path, class: "btn btn--ghost btn--sm project-line__all" do %>
-    <span>All projects</span><% if count > 1 %><span class="project-line__count"><%= count %></span><% end %>
-  <% end %>
+  <%= render "dashboard/project_entries/all_link", count: count %>
 </div>

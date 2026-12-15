@@ -78,10 +78,22 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
       assert_select ".project-switch a[href=?]", projects_path
     end
 
-    test "b: with no project there is no menu, and the band shows what it does today, on the #{layout} dashboard" do
+    test "b: with no active project there is no menu, only the plain All projects link under the band's card, on the #{layout} dashboard" do
       dashboard("b", v2: v2)
       assert_select ".project-switch", 0
-      assert_select ".stage__next"
+      assert_select ".stage__next .project-none a.project-line__all[href=?]", projects_path, text: /All projects/
+      assert_select ".project-line__count", 0
+    end
+
+    test "b: no active project but two projects shows the count, on the #{layout} dashboard" do
+      make_projects("Space Farm", "Pixel Dungeon").each { |project| project.update_columns(active: false) }
+      dashboard("b", v2: v2)
+      assert_select ".project-none a.project-line__all .project-line__count", text: "2"
+    end
+
+    test "a: with no active project nothing is added to the band, on the #{layout} dashboard" do
+      dashboard("a", v2: v2)
+      assert_select ".project-none", 0
     end
 
     test "c: the name stays the edit link and All projects with the count sits beside it, on the #{layout} dashboard" do
@@ -105,10 +117,10 @@ class ProjectEntryVariantsTest < ActionDispatch::IntegrationTest
       assert_select ".project-line__count", 0
     end
 
-    test "c: no project shows no link on the #{layout} dashboard" do
+    test "c: with no active project the line is gone and the plain All projects link stands under the card, on the #{layout} dashboard" do
       dashboard("c", v2: v2)
       assert_select ".project-line", 0
-      assert_select ".project-line__all", 0
+      assert_select ".stage__next .project-none a.project-line__all[href=?]", projects_path, text: /All projects/
     end
 
     test "every dashboard renders the projects pop-up once, and a frame response carries none, on the #{layout} dashboard" do

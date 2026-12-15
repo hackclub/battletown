@@ -1,0 +1,5 @@
+<%# locals: (count:, css: "") -%>
+<%# The quiet "All projects" ghost link of entry versions b and c (c's line, and the no-active-project case of both). The count shows from two live projects. -%>
+<%= link_to projects_path, class: "btn btn--ghost btn--sm project-line__all #{css}".strip do %>
+  <span>All projects</span><% if count > 1 %><span class="project-line__count"><%= count %></span><% end %>
+<% end %>

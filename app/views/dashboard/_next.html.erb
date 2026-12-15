@@ -86,6 +86,8 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
+  <%# The projects rework (slot :entry), versions b and c: no active project, so the plain "All projects" link under the card. -%>
+  <%= render "dashboard/project_entries/none" if project.nil? && %w[b c].include?(project_variant(:entry)) %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
   <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>

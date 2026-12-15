@@ -73,6 +73,8 @@
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
     <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
   <% end %>
+  <%# The projects rework (slot :entry), versions b and c: no active project, so the plain "All projects" link under the card. -%>
+  <%= render "dashboard/project_entries/none" if project.nil? && %w[b c].include?(project_variant(:entry)) %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
   <%= render "dashboard/deflation_note", d: d if project %>
