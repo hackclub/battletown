@@ -19,8 +19,8 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures lift_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme]
-    before_action :refuse_while_held, only: %i[approve reject request_changes]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures lift_cutoff return_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme]
+    before_action :refuse_while_held, only: %i[approve reject request_changes lift_cutoff return_cutoff]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
@@ -122,20 +122,34 @@ module Admin
       end
     end
 
-    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and a waiting ship gets its hours back. A typed reason,
-    # audited with the ship, in one transaction with the change.
+    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and every waiting ship it changed gets its hours back (a ship it
+    # sent back stays in changes needed, its hours free again). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
+    # only after that transaction has committed.
     def lift_cutoff
       return head(:forbidden) if @ship.user_id == current_user.id
 
       reason = params[:reason].is_a?(String) ? params[:reason] : ""
       lifted = ActiveRecord::Base.transaction do
-        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason).tap do |count|
-          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, cutoffs: count, reason: reason.squish.first(200) }) if count.positive?
+        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason).tap do |found|
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, cutoffs: found.count, ships: found.moves.map { |move| move.ship.id }.join(","), reason: reason.squish.first(200) }) if found.count.positive?
         end
       end
-      redirect_to admin_ship_path(@ship), notice: (lifted.positive? ? "Cutoff undone. The ship counts all its hours again." : "There was no cutoff to undo.")
+      Ships::DoubleClaimFloor.announce(lifted)
+      redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
     rescue ArgumentError => error
       redirect_to admin_ship_path(@ship), alert: error.message
+    end
+
+    # (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY off) The ship has nothing left after the cutoff: send it back with the standard to-do.
+    def return_cutoff
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      returned = ActiveRecord::Base.transaction do
+        Ships::DoubleClaimFloor.return_empty!(@ship).tap do |done|
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_returned", subject: @ship, metadata: { ship_id: @ship.id }) if done
+        end
+      end
+      redirect_to admin_ship_path(@ship), notice: (returned ? "Sent back to the teen with the standard to-do." : "This ship was not waiting with nothing left, so nothing was changed.")
     end
 
     def approve
@@ -346,6 +360,18 @@ module Admin
     end
 
     def skipped_ids = Array(session[:skipped_ships]).grep(Integer)
+
+    # What Undo did, in words: how many ships got their hours back, and what happens to one that had been sent back.
+    def lift_notice(lifted)
+      return "There was no cutoff to undo." if lifted.count.zero?
+
+      restored = lifted.moves.count { |move| move.status == :restored }
+      returned = ShipCutoffChange.where(ship_id: @ship.id, outcome: "returned").where.not(restored_at: nil).exists?
+      note = +"Cutoff undone."
+      note << " #{restored} #{'ship'.pluralize(restored)} counted all #{restored == 1 ? 'its' : 'their'} hours again." if restored.positive?
+      note << " This ship stays in changes needed with its to-do, and the player's hours are free to ship again." if returned
+      note
+    end
 
     def holder_name(ship) = ship.claimed_by&.display_name.presence || "Another reviewer"
 

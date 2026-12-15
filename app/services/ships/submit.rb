@@ -116,7 +116,7 @@ module Ships
         announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
         Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
-        ShipsDoubleClaimFloorJob.perform_later(@ship.id) if HackatimeNameFloor.enabled? # another program may have counted this time already
+        queue_double_claim_check
       end
       @ship
     rescue ActiveRecord::RecordNotUnique
@@ -127,6 +127,14 @@ module Ships
     end
 
     private
+
+    # Another program may have counted this time already (flag `double_claim_floor`). A queue failure never errors a saved ship: the review page runs the same
+    # check when a reviewer opens it.
+    def queue_double_claim_check
+      ShipsDoubleClaimFloorJob.perform_later(@ship.id) if HackatimeNameFloor.enabled?
+    rescue StandardError => error
+      Rails.logger.error("double_claim_floor job not queued ship=#{@ship.id} error=#{error.class}")
+    end
 
     # Runs the block; a Refused is handed back instead of raised, so the details saved before it are not rolled back.
     def attempt

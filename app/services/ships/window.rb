@@ -96,12 +96,13 @@ module Ships
     end
 
     # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.
-    def entries(project, names, config, simulated, ships = nil)
+    def entries(project, names, config, simulated, ships = nil, floors: nil, recorded_until: nil)
       ships ||= relevant_ships(project)
       covered = covered_until(project, names, ships)
       holes = holes_in(names, ships)
-      floors = HackatimeNameFloor.counts_from(project.user_id, names) # another program already counted a name up to a date (flag double_claim_floor)
+      floors ||= HackatimeNameFloor.counts_from(project.user_id, names) # another program already counted a name up to a date (flag double_claim_floor)
       rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
+      rows = rows.where("hour_entries.recorded_at <= ?", recorded_until) if recorded_until
       rows = rows.without_staff_simulation unless simulated
       names.map do |name|
         scope = rows.where(hackatime_project: name)
@@ -115,6 +116,35 @@ module Ships
         cut = submitted_cut(project, name, covered[name], ships)
         cut ? after.or(scope.where(local_date: covered[name]).where("hour_entries.recorded_at > ?", cut)) : after
       end.reduce(:or)
+    end
+
+    # The time `ship` held when it was submitted, as { local date => seconds }, worked out again from the ledger by the very rules `call` used: the same names, the
+    # same coverage by the user's EARLIER ships (including the previous ship's last date, cut at its submit time), nothing recorded after the ship was submitted,
+    # and, when `floors` is given ({ name => first counted date }, {} for none), those cutoffs. Used by Ships::DoubleClaimFloor, which only rewrites a waiting ship
+    # when this reproduces the numbers the ship was frozen with. A ship that a cutoff already changed still counts with its ORIGINAL window for the ships after it
+    # (the ones on `ship_cutoff_changes`), because that is what they were submitted against. Nil for a ship with no names or no submit time.
+    def replay(ship, floors:, config: Ships::Config.current)
+      names = Array(ship.hackatime_projects)
+      return nil if names.empty? || ship.submitted_at.nil?
+
+      ships = replay_ships(ship)
+      entries(ship.project, names, config, true, ships, floors: floors, recorded_until: ship.submitted_at).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+    end
+
+    # `relevant_ships` as it stood when `ship` was submitted: only the user's EARLIER ships, a ship a cutoff changed at its original dates.
+    def replay_ships(ship)
+      kept = "status IN ('submitted', 'approved', 'rejected') OR hours_spent OR (status IN ('changes_needed', 'withdrawn') AND boss_id IS NOT NULL)"
+      changes = ShipCutoffChange.live.where(user_id: ship.user_id).index_by(&:ship_id)
+      earlier = Ship.where(user_id: ship.user_id).where.not(id: ship.id).where("submitted_at < ?", ship.submitted_at)
+      earlier.where(kept).or(earlier.where(id: changes.keys))
+             .pluck(:id, :project_id, :hackatime_projects, :window_start_date, :window_end_date, :submitted_at, :status, :hours_spent)
+             .map do |id, project_id, names, from, to, at, status, spent|
+        if (change = changes[id])
+          [ project_id, names, Date.iso8601(change.snapshot["window_start_date"]), Date.iso8601(change.snapshot["window_end_date"]), at, true ]
+        else
+          [ project_id, names, from, to, at, %w[submitted approved rejected].include?(status) || spent ]
+        end
+      end
     end
 
     # The moment the counting ships that end on `date` for `name` were last submitted: rows of that date recorded after it are in no ship. Nil when a ship
@@ -178,6 +208,6 @@ module Ships
                  hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze,
                  first_ship: first_ship) # no ship of this project counts yet: its coin deflation starts later
     end
-    private_class_method :entries, :submitted_cut, :relevant_ships, :covered_until, :holes_in, :subtract, :build
+    private_class_method :entries, :replay_ships, :submitted_cut, :relevant_ships, :covered_until, :holes_in, :subtract, :build
   end
 end

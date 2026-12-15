@@ -58,10 +58,15 @@
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
 <% Array(local_assigns[:cutoffs]).each do |cut| %>
-  <%# One calm line and an Undo button (the small button of the answered checks). The reason field opens only when Undo is pressed (the reveal controller). -%>
+  <%# One calm line and an Undo button (the small button of the answered checks). The reason field opens only when Undo is pressed (the reveal controller). What the
+      line says follows what happened to the ship (cut[:outcome]). When nothing is left and the ship is not sent back by itself, one button sends it. -%>
+  <% line = { "recomputed" => :double_claim_cutoff_line, "returned" => :double_claim_returned_line, "empty_pending" => :double_claim_empty_line, "unreproducible" => :double_claim_unreproducible_line }.fetch(cut[:outcome]) %>
   <div class="alert review-final__cutoff" role="note" data-controller="reveal">
     <div class="review-final__cutoff-line">
-      <p><%= Ships::DoubleClaimFloor.format_copy(Ships::Config.current.double_claim_cutoff_line, program: cut[:program], hours: (cut[:other_hours] ? Ships::Limits.format((cut[:other_hours].to_f * 3600).round) : "some"), date: Ships::DoubleClaimFloor.short_date(cut[:date]), new_hours: Ships::Limits.format(cut[:after].to_i), old_hours: Ships::Limits.format(cut[:before].to_i)) %></p>
+      <p><%= Ships::DoubleClaimFloor.format_copy(Ships::Config.current.public_send(line), program: cut[:program], hours: (cut[:other_hours] ? Ships::Limits.format((cut[:other_hours].to_f * 3600).round) : "some"), date: Ships::DoubleClaimFloor.short_date(cut[:date]), new_hours: Ships::Limits.format(cut[:after].to_i), old_hours: Ships::Limits.format(cut[:before].to_i)) %></p>
+      <% if cut[:outcome] == "empty_pending" && ship.status_submitted? %>
+        <%= button_to "Send it back", return_cutoff_admin_ship_path(ship), method: :patch, class: "btn btn--sm btn--primary", form: { class: "review-final__return" } %>
+      <% end %>
       <button type="button" class="btn btn--sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>" data-action="reveal#toggle">Undo</button>
     </div>
     <%= form_with url: lift_cutoff_admin_ship_path(ship), method: :patch, id: "cutoff-undo-#{ship.id}", class: "review-final__undo" do |undo| %>

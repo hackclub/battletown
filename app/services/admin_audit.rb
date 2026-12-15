@@ -72,6 +72,7 @@ module AdminAudit
     ship_approval_overridden
     ship_snapshot_edited
     ship_double_claim_cutoff_lifted
+    ship_double_claim_returned
   ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.

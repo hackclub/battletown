@@ -59,8 +59,8 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
                     @config.field(:hours) => hours, @config.field(:email) => PLAYER_EMAIL }.merge(fields) }
   end
 
-  def floor!(cutoff: D[8], name: "ToolTest", id: RECORD, user: @user, ship: nil)
-    HackatimeNameFloor.create!(user: user, hackatime_project: name, cutoff_date: cutoff, cutoff_source: "approved_at", source_record_id: id, program: "Tickets", other_hours: 13.9, ship_id: ship&.id)
+  def floor!(cutoff: D[8], name: "ToolTest", id: RECORD, user: @user)
+    HackatimeNameFloor.create!(user: user, hackatime_project: name, cutoff_date: cutoff, cutoff_source: "approved_at", source_record_id: id, program: "Tickets", other_hours: 13.9)
   end
 
   def run_check(approved: "2026-11-08") = (@answer = [ record(approved: approved) ]).then { Rails.cache.clear; Ships::DoubleClaimFloor.call(@ship.reload) }
@@ -73,7 +73,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal :off, Ships::DoubleClaimFloor.call(@ship).status
     assert_equal 3 * HOUR, @ship.reload.coded_seconds
     assert_equal 0, HackatimeNameFloor.count
-    floor!(cutoff: D[9], ship: @ship) # a stored row is ignored with the flag off
+    floor!(cutoff: D[9]) # a stored row is ignored with the flag off
     assert_equal 0, Ships::Window.call(@project).seconds - 0 # the ship covers all three days
     other = make_project(@admin, name: "Other", hackatime: "other")
     code(@admin, D[8], HOUR, hackatime: "other")
@@ -111,7 +111,9 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal HOUR, boss_seconds, "boss damage is derived from the ship, so it follows"
     assert_equal "submitted", @ship.status
     floor = HackatimeNameFloor.sole
-    assert_equal [ "ToolTest", D[8], "Tickets", 3 * HOUR, HOUR ], [ floor.hackatime_project, floor.cutoff_date, floor.program, floor.seconds_before, floor.seconds_after ]
+    assert_equal [ "ToolTest", D[8], "Tickets" ], [ floor.hackatime_project, floor.cutoff_date, floor.program ]
+    change = ShipCutoffChange.sole
+    assert_equal [ "recomputed", 3 * HOUR, HOUR ], [ change.outcome, change.seconds_before, change.seconds_after ]
 
     Rails.cache.clear
     assert_empty Ships::ApprovalBlockers.call(@ship), "the record is before the new window, so it blocks nothing"
@@ -156,7 +158,8 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert Ships::DoubleClaimFloor.returned?(@ship)
 
     # Undone by staff: no longer the cutoff's return, so the ordinary page is back.
-    HackatimeNameFloor.standing.update_all(lifted_at: Time.current, lifted_reason: "Not the same work")
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Not the same work")
+    assert_not Ships::DoubleClaimFloor.returned?(@ship)
     get ship_path(@ship)
     assert_select ".ship-result", text: /A reviewer asked for this/
     assert_select "a", text: "Fix and ship again"
@@ -273,8 +276,231 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_match(/hackatime_name_floors/, before)
     sum = ->(sql) { ApplicationRecord.connection.select_value(sql).to_i }
     all = sum.call(before.sub("SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects FROM per_project", "SELECT COALESCE(SUM(seconds), 0)::bigint FROM per_project"))
-    floor!(cutoff: D[8], ship: @ship)
+    floor!(cutoff: D[8])
     cut = sum.call(Bosses::Preview.sql_for(Ships::Config.current, Hours::Config.current).sub("SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects FROM per_project", "SELECT COALESCE(SUM(seconds), 0)::bigint FROM per_project"))
     assert_equal [ 3 * HOUR, HOUR ], [ all, cut ]
+  end
+
+  # --- round 2 ---
+
+  # A second waiting ship of the same project (two are allowed): the late hour on Nov 9 and Nov 10, after the first ship was sent.
+  def second_ship_on_same_name
+    code(@user, D[9], HOUR, hackatime: "ToolTest")
+    code(@user, D[10], HOUR, hackatime: "ToolTest")
+    Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing"), submit: true)
+  end
+
+  test "A: a record with no approval date sets no cutoff, even though its created time is inside the window" do
+    @answer = [ record(approved: nil) ]
+    assert_equal :none, Ships::DoubleClaimFloor.call(@ship).status
+    assert_equal [ 3 * HOUR, 0 ], [ @ship.reload.coded_seconds, HackatimeNameFloor.count ]
+    assert_equal [ "double_claim" ], Ships::ApprovalBlockers.call(@ship).map(&:key), "the reviewer's own blocker stands"
+  end
+
+  test "B: two waiting ships of one person, one record: both are recomputed, both show the note, one Undo restores both" do
+    second = second_ship_on_same_name
+    assert_equal 2, Ship.where(user: @user, status: "submitted").count
+    assert_equal [ 3 * HOUR, 2 * HOUR ], [ @ship.reload.coded_seconds, second.reload.coded_seconds ]
+    assert_equal :returned, run_check(approved: "2026-11-10").status, "every day of the first ship is on or before the cutoff"
+    assert_equal [ "changes_needed", "changes_needed" ], [ @ship.reload.status, second.reload.status ]
+    assert_equal 2, ShipCutoffChange.live.count
+    assert_equal 1, HackatimeNameFloor.count, "one record, one name, one row"
+
+    result = Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game")
+    assert_equal 1, result.count
+    assert_equal 0, ShipCutoffChange.live.count
+    assert_equal "changes_needed", second.reload.status, "a returned ship stays in changes needed, its hours are free"
+    assert_equal "changes_needed", @ship.reload.status
+  end
+
+  test "B: the second ship is recomputed when only the first one triggers the check" do
+    second = second_ship_on_same_name
+    run_check(approved: "2026-11-08")
+    assert_equal HOUR, @ship.reload.coded_seconds
+    assert_equal 2 * HOUR, second.reload.coded_seconds, "the second ship is after the cutoff and keeps its hours"
+    assert_empty ShipCutoffChange.live.where(ship_id: second.id), "an untouched ship has no change row"
+  end
+
+  test "C: the stored cutoff follows the record's approval date and never touches an approved ship" do
+    run_check(approved: "2026-11-08")
+    assert_equal HOUR, @ship.reload.coded_seconds
+    run_check(approved: "2026-11-09")
+    assert_equal D[9], HackatimeNameFloor.sole.cutoff_date, "the row follows the record"
+    assert_equal [ "changes_needed", 0 ], [ @ship.reload.status, ShipCutoffChange.sole.seconds_after ]
+    assert_equal 1, HackatimeNameFloor.count
+  end
+
+  test "C: an approved ship is never rewritten" do
+    @ship.update_columns(status: "approved", approved_seconds: 3 * HOUR, reviewer_id: @admin.id, reviewed_at: Time.current)
+    assert_equal :skipped, run_check(approved: "2026-11-08").status
+    assert_equal 3 * HOUR, @ship.reload.coded_seconds
+  end
+
+  test "D: hours recorded after the ship was sent do not change the recomputed numbers" do
+    code(@user, D[9], HOUR, hackatime: "ToolTest") # a later sync of the same day
+    run_check(approved: "2026-11-08")
+    assert_equal HOUR, @ship.reload.coded_seconds
+  end
+
+  test "D: a ship whose stored numbers cannot be reproduced is left alone and the reviewer blocker stands" do
+    @ship.update_columns(coded_seconds: 5 * HOUR, daily_seconds: { "2026-11-07" => 5 * HOUR })
+    result = run_check(approved: "2026-11-08")
+    assert_equal [ 5 * HOUR, D[7] ], [ @ship.reload.coded_seconds, @ship.window_start_date ]
+    assert_equal :unreproducible, result.status
+    assert_equal "unreproducible", ShipCutoffChange.sole.outcome
+    sign_in_admin
+    get admin_ship_path(@ship)
+    assert_select ".review-final__cutoff p", text: /could not be recalculated automatically/
+  end
+
+  test "D: a negative adjustment before the ship was sent is replayed exactly, and a floored name still reproduces" do
+    HourEntry.create!(user: @user, local_date: D[9], seconds: -1800, source: "adjustment", note: "test", hackatime_project: "ToolTest", idempotency_key: SecureRandom.hex(8), recorded_at: 1.minute.ago)
+    @ship.update_columns(submitted_at: Time.current)
+    replayed = Ships::Window.replay(@ship, floors: {})
+    assert_equal 3 * HOUR - 1800, replayed.values.sum
+    assert_equal HOUR - 1800, Ships::Window.replay(@ship, floors: { "ToolTest" => D[9] }).values.sum, "the floored day keeps its net of the adjustment"
+  end
+
+  test "D: the previous ship's last date is cut at its submit time in the replay" do
+    code(@user, D[9], HOUR, hackatime: "ToolTest") # recorded after the first ship was sent
+    code(@user, D[10], HOUR, hackatime: "ToolTest")
+    second = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing"), submit: true)
+    assert_equal second.daily_seconds_by_date, Ships::Window.replay(second, floors: {}), "the replay reproduces what the window froze"
+    assert_equal @ship.daily_seconds_by_date, Ships::Window.replay(@ship, floors: {})
+  end
+
+  test "E: a ship whose boss has fallen keeps its boss accounting when it is recomputed and when it is returned" do
+    Boss.where(id: @ship.boss_id).update_all(defeated_at: Time.current, ended_at: Time.current)
+    defeated_at = Boss.find(@ship.boss_id).defeated_at
+    hit = @ship.reload.boss_hit_seconds
+    run_check(approved: "2026-11-08")
+    @ship.reload
+    assert_equal [ HOUR, hit ], [ @ship.coded_seconds, [ @ship.boss_hit_seconds, hit ].max ]
+    assert_operator @ship.boss_hit_seconds, :<=, hit
+    assert_equal defeated_at.to_i, Boss.find(@ship.boss_id).defeated_at.to_i
+
+    Rails.cache.clear
+    @answer = [ record(approved: "2026-11-09") ]
+    assert_equal :returned, Ships::DoubleClaimFloor.call(@ship.reload).status
+    assert @ship.reload.boss_counted, "the fallen boss's hours stay spent on it"
+    assert_equal defeated_at.to_i, Boss.find(@ship.boss_id).defeated_at.to_i
+  end
+
+  test "E: a live boss loses the hit when the ship is returned, and Undo recomputes the hit" do
+    run_check(approved: "2026-11-09")
+    assert_not @ship.reload.boss_counted
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game")
+    assert_equal 3 * HOUR, Ships::Window.call(@project).seconds, "the hours are free again"
+  end
+
+  test "F: the lift runs inside one transaction and announces afterwards; Undo is refused while another reviewer holds the claim" do
+    run_check(approved: "2026-11-08")
+    sign_in_admin
+    holder = User.create!(hca_uid: "holder-#{SecureRandom.hex(3)}")
+    @ship.update_columns(claimed_by_id: holder.id, claimed_at: Time.current)
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
+    assert_response :unprocessable_content
+    assert_equal HOUR, @ship.reload.coded_seconds, "nothing changed"
+    assert_equal 1, ShipCutoffChange.live.count
+  end
+
+  test "F: Undo on a ship returned empty says what the reviewer gets" do
+    run_check(approved: "2026-11-09")
+    sign_in_admin
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
+    follow_redirect!
+    assert_match(/stays in changes needed/, flash[:notice].to_s + response.body)
+    assert_equal "changes_needed", @ship.reload.status
+    assert_not Ships::DoubleClaimFloor.returned?(@ship)
+  end
+
+  test "G: with the flag off the boss query never mentions the floor table, and a missing table does not raise" do
+    Flipper.disable(:double_claim_floor)
+    assert_no_match(/hackatime_name_floors/, Bosses::Preview.sql_for(Ships::Config.current, Hours::Config.current))
+    Flipper.enable(:double_claim_floor)
+    stub_method(HackatimeNameFloor, :table_ready?, ->(*) { false }) do
+      assert_equal({}, HackatimeNameFloor.counts_from(@user.id, [ "ToolTest" ]))
+      assert_no_match(/hackatime_name_floors/, Bosses::Preview.sql_for(Ships::Config.current, Hours::Config.current))
+      assert_equal :off, Ships::DoubleClaimFloor.call(@ship).status
+    end
+  end
+
+  test "G: a queue failure never errors the submit" do
+    other = make_project(@admin, name: "Other", hackatime: "other")
+    code(@admin, D[8], HOUR, hackatime: "other")
+    stub_method(ShipsDoubleClaimFloorJob, :perform_later, ->(*) { raise "queue down" }) do
+      ship = Ships::Submit.call(project: other, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/other", demo_url: "https://example.com/other"), submit: true)
+      assert ship.status_submitted?
+    end
+  end
+
+  test "H: the dry run leaves no verdict in the cache" do
+    @answer = [ record ]
+    Rails.cache.clear
+    plan = Ships::DoubleClaimFloor.plan(@ship)
+    assert_equal [ 3 * HOUR, HOUR, true ], [ plan[:before], plan[:after], plan[:reproducible] ]
+    @answer = []
+    assert_equal :none, Ships::DoubleClaimFloor.call(@ship).status, "a cached verdict from the dry run would still say there is a record"
+  end
+
+  test "I: with automatic return off, an emptied ship waits and the reviewer sends it back with one button" do
+    stub_const_auto_return(false) do
+      assert_equal :empty_pending, run_check(approved: "2026-11-09").status
+      assert_equal "submitted", @ship.reload.status
+      sign_in_admin
+      get admin_ship_path(@ship)
+      assert_select ".review-final__return button, .review-final__return input[type=submit]", minimum: 1
+      patch return_cutoff_admin_ship_path(@ship)
+      assert_equal "changes_needed", @ship.reload.status
+      assert Ships::DoubleClaimFloor.returned?(@ship)
+    end
+  end
+
+  test "I: with automatic return on, the same case returns the ship by itself" do
+    assert_equal :returned, run_check(approved: "2026-11-09").status
+    assert_equal "changes_needed", @ship.reload.status
+  end
+
+  test "J: hours a cutoff leaves out are their own stage, and the stages add up" do
+    run_check(approved: "2026-11-08")
+    stages = Hours::Stages.call
+    assert_operator stages.elsewhere, :>=, 2 * HOUR
+    assert_equal 0, Hours::Stages.call.elsewhere - stages.elsewhere
+  end
+
+  test "K: the approval date is a plain calendar date, so the cutoff is exactly that day" do
+    assert_equal D[8], Ships::DoubleClaimFloor.cutoff_date(Struct.new(:approved_at).new("2026-11-08"))
+    assert_nil Ships::DoubleClaimFloor.cutoff_date(Struct.new(:approved_at).new(nil))
+  end
+
+  test "approving a number above the new total fails cleanly, and the controller says so" do
+    run_check(approved: "2026-11-08")
+    sign_in_admin
+    patch approve_admin_ship_path(@ship), params: { approved_hours: "3" }
+    assert_response :unprocessable_content
+    assert_equal "submitted", @ship.reload.status
+    assert_match(/hours coded/, response.body)
+  end
+
+  test "the page fallback and the job racing each other change nothing more" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    after = @ship.reload.attributes.slice("coded_seconds", "daily_seconds", "window_start_date")
+    Rails.cache.clear
+    ShipsDoubleClaimFloorJob.perform_now(@ship.id)
+    assert_equal after, @ship.reload.attributes.slice("coded_seconds", "daily_seconds", "window_start_date")
+    assert_equal 1, HackatimeNameFloor.count
+    assert_equal 1, ShipCutoffChange.count
+  end
+
+  def stub_const_auto_return(value)
+    old = Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY
+    Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
+    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, value)
+    yield
+  ensure
+    Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
+    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, old)
   end
 end

@@ -208,7 +208,8 @@
 .review-final__cutoff { --cut-inner: 0.75rem; --cut-pad: var(--space-2); --cut-r: calc(var(--cut-inner) + var(--cut-pad)); padding: var(--cut-pad); border-radius: var(--cut-r); display: grid; gap: var(--cut-pad); }
 .review-final__cutoff-line { display: flex; align-items: center; gap: var(--cut-pad); }
 .review-final__cutoff-line p { flex: 1 1 auto; min-width: 0; margin: 0; }
-.review-final__cutoff-line .btn { flex: none; }
+.review-final__cutoff-line .btn, .review-final__return { flex: none; }
+.review-final__return { margin: 0; }
 .review-final__undo { display: none; gap: var(--space-2); margin: 0; }
 .review-final__cutoff[data-open] .review-final__undo { display: grid; }
 .review-final__undo-row { display: flex; gap: var(--cut-pad); align-items: stretch; }

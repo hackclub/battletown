@@ -60,7 +60,7 @@ module Loops
       return halt!(:not_configured) unless @config.configured?
       return halt!(nil) unless @client || Airtable::Client.token?
 
-      with_lock { drain }
+      HackatimeNameFloor.reading_flag_once { with_lock { drain } } # one Flipper read for the whole run, not one per window
       log_run
       @tally
     rescue StandardError => error

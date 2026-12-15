@@ -53,7 +53,7 @@ namespace :unified do
     puts "unified:audit_double_claims ships=#{totals.values.sum} clear=#{totals[:clear]} possible_double_claims=#{totals[:possible]} not_checked=#{totals[:not_checked]}"
   end
 
-  desc "Finds ships another program already counted (the same code URL or playable link) and moves their hours (Ships::DoubleClaimFloor). DRY RUN unless APPLY=1: a dry run only prints, per waiting or changes-needed ship, the record ids, program, cutoff date and the hours before and after; no names or emails; it writes nothing. APPLY=1 stores the cutoffs, rewrites waiting ships and returns the ones with nothing left, and needs the Flipper flag double_claim_floor on."
+  desc "Finds ships another program already counted (the same code URL or playable link) and moves their hours (Ships::DoubleClaimFloor). DRY RUN unless APPLY=1: a dry run reads Unified fresh (it leaves no verdict in the cache for APPLY to reuse) and only prints, per waiting or changes-needed ship, the record ids, program, cutoff date and the hours before and after; no names or emails; it writes nothing. APPLY=1 stores the cutoffs, rewrites waiting ships and returns the ones with nothing left, and needs the Flipper flag double_claim_floor on."
   task apply_double_claim_cutoffs: :environment do
     apply = ENV["APPLY"] == "1"
     config = Airtable::UnifiedLookupConfig.current
@@ -70,7 +70,10 @@ namespace :unified do
         next unless plan
 
         records = plan[:claims].map { |id, program, date, hours| "#{id} #{program} #{date.iso8601}#{" #{hours} h" if hours}" }.join("; ")
-        puts "ship #{ship.id} #{ship.status}: #{records}; #{Ships::Limits.format(plan[:before])} h -> #{Ships::Limits.format(plan[:after])} h#{' (nothing left: returned for changes)' if plan[:after].zero? && ship.status_submitted?}"
+        note = if !plan[:reproducible] then " (its hours cannot be recalculated exactly: it would be left as it is)"
+        elsif plan[:after].zero? && ship.status_submitted? then (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY ? " (nothing left: returned for changes)" : " (nothing left: a reviewer sends it back)")
+        end
+        puts "ship #{ship.id} #{ship.status}: #{records}; #{Ships::Limits.format(plan[:before])} h -> #{Ships::Limits.format(plan[:after])} h#{note}"
       end
       sleep(config.min_interval) if config.min_interval.positive?
     end

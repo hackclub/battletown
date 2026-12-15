@@ -4,7 +4,8 @@ module Ships
   # Tunables from config/game.yml under `ships:`. Read through `Ships::Config.current`; every value is converted
   # once into integer seconds (the hours are decimals in the file, never floats at run time).
   Config = Data.define(:step_seconds, :changes_needed_reasons, :reject_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
-                     :tutorial_rejection_reason, :double_claim_todo, :double_claim_cutoff_line) do
+                     :tutorial_rejection_reason, :double_claim_todo, :double_claim_cutoff_line, :double_claim_returned_line,
+                     :double_claim_empty_line, :double_claim_unreproducible_line) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game).fetch(:ships))
     end
@@ -42,7 +43,8 @@ module Ships
       new(step_seconds: step, changes_needed_reasons: reasons.freeze, reject_reasons: reject_reasons.freeze, reminder_seconds: reminders.freeze,
           project_time_from: date(raw[:project_time_from], "ships.project_time_from"), tutorial_own_min_chars: own_min,
           tutorial_rejection_reason: tutorial_reason, double_claim_todo: copy(raw, :double_claim_todo, Ship::REASON_MAX),
-          double_claim_cutoff_line: copy(raw, :double_claim_cutoff_line, 400))
+          double_claim_cutoff_line: copy(raw, :double_claim_cutoff_line, 400), double_claim_returned_line: copy(raw, :double_claim_returned_line, 400),
+          double_claim_empty_line: copy(raw, :double_claim_empty_line, 400), double_claim_unreproducible_line: copy(raw, :double_claim_unreproducible_line, 400))
     end
 
     # A draft text from the file with {placeholders}; blank or too long is a mistake in the file.

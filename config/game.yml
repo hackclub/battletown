@@ -207,6 +207,11 @@ shared:
     # reviewer reads when part of it was left out. {program}, {hours}, {date}, {old_hours} and {new_hours} are filled in. The to-do is at most 1000 characters.
     double_claim_todo: "The hours on this ship were already counted in {program} ({hours} hours approved {date}). The same hours can't count in two programs, so they won't count here. Keep building and ship again once you've added new work"
     double_claim_cutoff_line: "{hours} h were approved in {program} on {date} for the same repository or link. Time up to {date} is left out, so this ship counts {new_hours} h (was {old_hours} h)."
+    # The same note for the other things that can have happened to the ship (DRAFT copy for Armand): sent back with nothing left, waiting for a reviewer to send it back,
+    # and hours that could not be recalculated by themselves.
+    double_claim_returned_line: "{hours} h were approved in {program} on {date} for the same repository or link, and none of this ship's hours are left, so it was sent back. Undo frees the hours but leaves the ship in changes needed with its to-do."
+    double_claim_empty_line: "{hours} h were approved in {program} on {date} for the same repository or link, and none of this ship's {old_hours} h are left."
+    double_claim_unreproducible_line: "{hours} h were approved in {program} on {date} for the same repository or link, but this ship's hours could not be recalculated automatically, so they are unchanged. Check the time up to {date} yourself."
     # Quick reasons offered to a reviewer when rejecting. A rejection is final (the project can never be shipped again), so none of these
     # promises a re-ship; free text (up to 1000 characters in all) can be added.
     reject_reasons:
