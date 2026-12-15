@@ -1,0 +1,16 @@
+<%# locals: (project:) -%>
+<%# "Delete project", folded, set apart from the rows above. One line says what it does, or why it can't. -%>
+<% name = project_saved_name(project) %>
+<details class="edit-fold">
+  <%= project_edit_summary "Delete project" %>
+  <div class="edit-fold__body edit-manage">
+    <div class="edit-manage__row">
+      <% if project.deletable? %>
+        <p>Removes <%= name %> and its Hackatime links for good.</p>
+        <%= button_to "Delete project", project_path(project), method: :delete, class: "btn btn--danger", form: { data: { turbo_confirm: "Delete #{name}? This can't be undone." } } %>
+      <% else %>
+        <p>Can't be deleted, because it has a ship waiting or approved.</p>
+      <% end %>
+    </div>
+  </div>
+</details>

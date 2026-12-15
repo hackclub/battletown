@@ -97,11 +97,11 @@ module Profiles
 
     # --- projects ---
 
-    # Their live (not archived) projects, newest first, at most PROJECT_LIMIT. A project's ship count and latest status only
+    # Their projects, newest first, at most PROJECT_LIMIT. A project's ship count and latest status only
     # count ships that were handed in (submitted or approved): drafts are private, and a "needs changes" is not for others.
     def projects
       @projects ||= begin
-        rows = Project.live.where(user_id: user.id).newest_first.limit(PROJECT_LIMIT).pluck(:id, :name, :kind, :repo_url, :demo_url)
+        rows = Project.where(user_id: user.id).newest_first.limit(PROJECT_LIMIT).pluck(:id, :name, :kind, :repo_url, :demo_url)
         ids = rows.map(&:first)
         counts = Ship.where(project_id: ids, status: Ship::WINDOW_STATUSES).group(:project_id).count
         latest = latest_status_by_project(ids)

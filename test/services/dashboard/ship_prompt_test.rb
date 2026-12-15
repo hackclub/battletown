@@ -66,7 +66,6 @@ class Dashboard::ShipPromptTest < ActiveSupport::TestCase
     other = make_project(@user, name: "Old Name", hackatime: "other-name")
     code(@user, TODAY - 9, 3600, hackatime: "other-name")
     ship = submit_ship(other)
-    other.update_columns(status: "archived")
     Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
     ship.reload.update_columns(boss_counted: true, hackatime_projects: [ "space-farm" ])
     result = prompt

@@ -42,6 +42,8 @@
 
   <body <%= tag.attributes(class: content_for(:body_class).presence) %>>
     <a class="skip-link" href="#main">Skip to main content</a>
+    <%# The one-time "Now on <project>" notice (projects/_auto_switch_toast): early, so the keyboard reaches it at once. %>
+    <%= yield :auto_switch_toast %>
 
     <%# There is no site header: every page is its own top. A page can leave out the footer (content_for :hide_footer): onboarding
         does, so its progress strip is the end of the page, and so do the dashboard and the Armoury. The signed-in links (Dashboard, Armoury, Settings, Sign out, and Admin for staff) are in

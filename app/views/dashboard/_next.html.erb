@@ -24,12 +24,9 @@
 
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
+  <%# The band's top line: the active project's name, one quiet line. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
-    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
-      <span class="stage__edit-name"><%= project.name %></span>
-      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <% end %>
+    <%= render "dashboard/project_entries/menu", project: project %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
@@ -82,6 +79,8 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
+  <%# No active project: the plain "All projects" link under the card. -%>
+  <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
   <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>

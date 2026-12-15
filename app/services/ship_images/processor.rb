@@ -21,11 +21,19 @@ module ShipImages
     LOADERS = { jpeg: :jpegload, png: :pngload, webp: :webpload, gif: :gifload }.freeze
     HEAD_BYTES = 16
 
-    def call(upload, config: Config.current)
+    # The small rendition is a 4:3 cover crop, the shape of the project tiles (64x48, 80x60, 128x96 CSS pixels): 384x288, so every tile has at least 3x the pixels
+    # and the browser does no cropping. Cropped the way the tile's CSS does (object-fit: cover; object-position: top): the full width of a tall picture from its
+    # top, the middle of a wide one. Never scaled up: a source smaller than that is cropped to 4:3 at the largest size that fits.
+    THUMB_WIDTH_PX = 384
+    THUMB_HEIGHT_PX = 288
+    THUMB_QUALITY = 78
+
+    # `thumbnail: true` also makes the small rendition (Processed#thumb), from the finished WebP. Only ship screenshots ask for it.
+    def call(upload, config: Config.current, thumbnail: false)
       path = path_of(upload)
       check_size!(path, config)
       loader = LOADERS.fetch(sniff(path)) { raise Rejected, "That doesn't look like a PNG, JPEG, WebP or GIF picture. SVG and HEIC aren't supported: take a screenshot or export a PNG instead." }
-      encode(path, loader, config)
+      encode(path, loader, config, thumbnail: thumbnail)
     rescue Vips::Error => error
       Rails.logger.info("ShipImages: could not read an upload (#{error.class})")
       raise Rejected, "We couldn't read that picture. It may be damaged: try saving it again as a PNG or JPEG."
@@ -58,7 +66,7 @@ module ShipImages
       nil
     end
 
-    def encode(path, loader, config)
+    def encode(path, loader, config, thumbnail: false)
       # Sequential access streams the pixels, so a large picture is never held whole. fail_on: :error makes a truncated
       # or corrupt file an error instead of a half-grey picture. A GIF or WebP loads its first frame only.
       image = Vips::Image.public_send(loader, path, access: :sequential, fail_on: :error)
@@ -67,7 +75,21 @@ module ShipImages
       buffer = strip_metadata_chunks(scaled.webpsave_buffer(Q: config.webp_quality, strip: true))
       raise Rejected, "That picture is still too big after shrinking it. Try a smaller one." if buffer.bytesize > config.max_upload_bytes
 
-      describe(buffer)
+      processed = describe(buffer)
+      # From the finished WebP, not the streaming pipeline (which can be read once, and a corrupt upload must keep failing the way it always has).
+      thumbnail ? processed.with(thumb: thumbnail(buffer)) : processed
+    end
+
+    # The small rendition of a stored picture's WebP bytes (for a picture that has none yet, or one carried to another ship). Raises Vips::Error on bytes
+    # libvips cannot read.
+    def thumbnail(webp_bytes) = thumbnail_from_image(Vips::Image.webpload_buffer(webp_bytes))
+
+    def thumbnail_from_image(image)
+      crop_width = [ image.width, (image.height * THUMB_WIDTH_PX / THUMB_HEIGHT_PX.to_f).floor ].min
+      crop_height = [ image.height, (image.width * THUMB_HEIGHT_PX / THUMB_WIDTH_PX.to_f).floor ].min
+      cropped = image.crop((image.width - crop_width) / 2, 0, [ crop_width, 1 ].max, [ crop_height, 1 ].max)
+      small = without_metadata(cropped.thumbnail_image(THUMB_WIDTH_PX, height: THUMB_HEIGHT_PX, size: :down))
+      strip_metadata_chunks(small.webpsave_buffer(Q: THUMB_QUALITY, strip: true))
     end
 
     # The fields libvips must keep to describe the pixels; every other field (EXIF, GPS, XMP, ICC, orientation, ...) goes.

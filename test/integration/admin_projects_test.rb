@@ -224,19 +224,6 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 3
   end
 
-  test "filters by active or archived" do
-    archived = more_projects(1).first
-    archived.update!(name: "Old one")
-    archived.archive!
-    sign_in_admin
-    get "/admin/projects", params: { status: "archived" }
-    assert_equal [ "Old one" ], queue_names
-    get "/admin/projects", params: { status: "active" }
-    assert_not_includes queue_names.join, "Old one"
-    get "/admin/projects", params: { status: "bogus" }
-    assert_select "tbody tr", 2
-  end
-
   test "filters by has shipped and by linked Hackatime" do
     shipped = @project
     code(@teen, D[9], HOUR)
@@ -639,7 +626,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
       %w[SECRETREASON Flagged flagged Inappropriate].each { |word| assert_not_includes response.body, word, "#{path} shows #{word}" }
     end
     assert_nothing_raised { submit_ship(@project) }
-    patch "/projects/#{@project.id}", params: { project: { name: "Renamed", review_status: "ok" } }
+    patch "/projects/#{@project.id}/fields/name", params: { project: { name: "Renamed", review_status: "ok" } }
     assert_equal "Renamed", @project.reload.name
     assert_equal "flagged", @project.review_status, "the teen cannot set the review state through the form"
   end

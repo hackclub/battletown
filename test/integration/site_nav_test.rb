@@ -69,7 +69,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     sign_in_as users(:onboarded)
     get settings_path
     assert_select "footer nav[aria-label='Your account']", 1
-    assert_equal [ "Dashboard", "Armoury", "Settings", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links
     assert_select "footer a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     assert_select "footer a[href='#{shop_path}']", text: "Armoury", count: 1
     assert_select "footer a[href='#{settings_path}']", text: "Settings", count: 1
@@ -85,7 +85,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     [ settings_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
       get path
       assert_response :success, path
-      assert_equal [ "Dashboard", "Armoury", "Settings", "Sign out" ], footer_links, path
+      assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links, path
     end
   end
 
@@ -96,7 +96,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_not_includes footer_links, "Your orders"
     place_order(me)
     get settings_path
-    assert_equal [ "Dashboard", "Armoury", "Your orders", "Settings", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Your orders", "Settings", "Sign out" ], footer_links
     assert_select "footer a[href='#{your_orders_path}']:not([data-turbo-frame])", text: "Your orders", count: 1, message: "the orders pop-up on the dashboard"
   end
 
@@ -141,7 +141,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     make_admin(me)
     sign_in_as me
     get settings_path
-    assert_equal [ "Dashboard", "Armoury", "Settings", "Admin", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Admin", "Sign out" ], footer_links
     assert_select "footer .admin-only a[href='#{admin_root_path}']", text: "Admin", count: 1
     get admin_root_path
     assert_select "footer a[aria-current=page]", text: "Admin"
@@ -190,7 +190,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select ".shop-hud .stage__coins a", 0, "the coin tag is plain information, not a link"
     assert_select ".shop-hud a.shop-hud__back[href='#{dashboard_path}']", 1
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
-    assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     assert_select "footer", 0
   end
@@ -202,7 +202,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_equal [ "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
     get shop_path
-    assert_equal [ "Dashboard", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
   end
 
   test "Your orders is in the gear menu only once the player has an order" do
@@ -214,7 +214,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     end
     place_order(me)
     get shop_path
-    assert_equal [ "Dashboard", "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Your orders", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
     get dashboard_path
     assert_equal [ "Your orders", "Settings", "Sign out" ], menu_items

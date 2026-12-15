@@ -1,0 +1,14 @@
+<%# locals: (picture:, size: :sm, project: nil) -%>
+<%# A project's picture, the screenshot the player already submitted (Projects::Pictures). One tile for every page: the ship screenshot's own thumbnail look (.ship-images__thumb)
+    at a fixed size (sm 64x48, md 80x60, lg 128x96: the width and height attributes are the size, so nothing shifts), decorative because the project's name is beside it.
+    The file is the small 4:3 rendition (384x288), cropped like the tile, so the browser does no cropping.
+    With a `project` the tile is a click and tap shortcut to that project's page, the same link as its name next to it: aria-hidden and out of the tab order (the name is the
+    one real link), so no screen reader hears a second one. It sits OUTSIDE any radio label: a tap on it can never change the active project. With no picture nothing is drawn:
+    callers render this only for a row that has one. -%>
+<% width, height = { sm: [ 64, 48 ], md: [ 80, 60 ], lg: [ 128, 96 ] }.fetch(size) %>
+<% tile = image_tag(picture.path, alt: "", width: width, height: height, class: "ship-images__thumb", loading: "lazy", decoding: "async") %>
+<% if project %>
+  <%= link_to tile, edit_project_path(project), class: "project-pic project-pic--#{size} project-pic--link", tabindex: -1, aria: { hidden: true } %>
+<% else %>
+  <span class="project-pic project-pic--<%= size %>" aria-hidden="true"><%= tile %></span>
+<% end %>

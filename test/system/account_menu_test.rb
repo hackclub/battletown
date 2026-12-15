@@ -20,6 +20,9 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
+  # The dashboard's gear: its way to the projects page is the project name in the band, so "Projects" is not in the menu.
+  ITEMS = [ "Settings", "Sign out" ].freeze
+
   def button = find("summary[aria-label='Settings and account menu']")
 
   def menu_open? = page.evaluate_script("document.querySelector('.account-menu').open")
@@ -82,11 +85,11 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_selector ".account-menu__button[aria-expanded='false']"
   end
 
-  test "Enter and Space open it and land on Settings; Escape closes it and puts focus back on the button" do
+  test "Enter and Space open it and land on the first item; Escape closes it and puts focus back on the button" do
     button.send_keys(:enter)
     assert_selector ".account-menu__panel", visible: :visible
     assert_selector ".account-menu__button[aria-expanded='true']"
-    assert_focus "Settings", "a keyboard open moves into the menu"
+    assert_focus ITEMS.first, "a keyboard open moves into the menu"
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     assert_selector ".account-menu__button[aria-expanded='false']"
@@ -94,9 +97,9 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
     button.send_keys(:space)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_focus "Settings"
+    assert_focus ITEMS.first
     press(:arrow_down)
-    assert_equal "Sign out", focused_text
+    assert_equal ITEMS.second, focused_text
     # Escape from an item closes it too, and focus goes back to the button.
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
@@ -105,8 +108,8 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   test "Enter on Sign out signs out, as Space does" do
     button.send_keys(:enter)
-    assert_focus "Settings"
-    press(:arrow_up) # from Settings, wraps to Sign out
+    assert_focus ITEMS.first
+    press(:arrow_up) # from the first item, wraps to Sign out
     assert_focus "Sign out"
     press(:enter)
     # The form is sent and the signed-out page loads: more than Capybara's default wait on a loaded runner.
@@ -116,20 +119,22 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
   test "a mouse click opens it without moving focus into it" do
     button.click
     assert_selector ".account-menu__panel", visible: :visible
-    assert_not_equal "Settings", focused_text
+    assert_not_equal ITEMS.first, focused_text
   end
 
-  test "Tab walks Settings then Sign out, and tabbing out of the menu closes it; the arrow keys, Home and End move between items" do
+  test "Tab walks the items in order, and tabbing out of the menu closes it; the arrow keys, Home and End move between items" do
     button.send_keys(:enter)
-    assert_focus "Settings"
-    press(:tab)
-    assert_equal "Sign out", focused_text
+    assert_focus ITEMS.first
+    ITEMS.drop(1).each do |item|
+      press(:tab)
+      assert_equal item, focused_text
+    end
     press(:arrow_down)
-    assert_equal "Settings", focused_text, "wraps round"
+    assert_equal ITEMS.first, focused_text, "wraps round"
     press(:arrow_up)
     assert_equal "Sign out", focused_text
     press(:home)
-    assert_equal "Settings", focused_text
+    assert_equal ITEMS.first, focused_text
     press(:end)
     assert_equal "Sign out", focused_text
     press(:tab)
@@ -144,10 +149,10 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_no_selector ".account-menu__panel", visible: :visible
   end
 
-  test "ArrowDown on the closed button opens it and lands on Settings; ArrowUp lands on Sign out" do
+  test "ArrowDown on the closed button opens it and lands on the first item; ArrowUp lands on Sign out" do
     button.send_keys(:arrow_down)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_focus "Settings"
+    assert_focus ITEMS.first
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     button.send_keys(:arrow_up)

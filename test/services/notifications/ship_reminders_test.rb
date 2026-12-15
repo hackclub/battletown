@@ -141,9 +141,9 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     assert_equal [ other.id ], rows.pluck(:subject_id)
   end
 
-  test "archived projects and projects without a linked Hackatime project are skipped" do
+  test "projects without a linked Hackatime project are skipped" do
     code(@user, D[7], 6 * HOUR)
-    @project.update!(status: "archived", active: false)
+    @project.hackatime_links.destroy_all
     make_project(@user, name: "No link", hackatime: nil)
     result = scan
     assert_equal 0, result.scanned

@@ -170,21 +170,25 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "submitted", theirs.reload.status
 
-    get projects_path
+    get edit_project_path(@project)
     assert_select ".project__ships-latest", 1
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "/ships/#{theirs.id}\""
+    get projects_path
+    assert_not_includes response.body, "Secret Plans"
+    assert_not_includes response.body, "/ships/#{theirs.id}\""
+    get edit_project_path(@theirs)
+    assert_response :not_found
   end
 
   # --- the form ---
 
-  test "a project card has a Ship action" do
+  test "a project row has a Ship action" do
+    three_hours
+    @project.update!(repo_url: REPO)
     sign_in_as @user
     get projects_path
     assert_select "a[href=?]", new_project_ship_path(@project), text: "Ship"
-    @project.archive!
-    get projects_path
-    assert_select "a[href=?]", new_project_ship_path(@project), 0
   end
 
   test "the footer account links have no Ships link on any signed-in page" do
@@ -461,8 +465,11 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
 
     get projects_path
+    assert_select ".ov-fact", "Changes needed"
+    assert_select "a[href=?]", new_project_ship_path(@project, from: ship.id), text: /Fix and ship again/
+    get edit_project_path(@project)
     assert_select ".project__ships-latest .badge", "Changes needed"
-    card = card_for("Space Farm")
+    card = edit_card
     assert_select card, ".project__ships-todos li", text: /The demo link does not open: please check it/
     assert_select card, "a[href=?]", new_project_ship_path(@project, from: ship.id), text: /Fix and ship again/
     get ship_path(ship)
@@ -490,7 +497,8 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
   # --- the ship history on the projects page (there is no ships list) ---
 
-  def card_for(name) = css_select("li.project").find { |card| card.at_css(".project__name").text == name }
+  # The project's own page holds its ship history ("Ships (n)"): the whole page of the last request, as one element to search in.
+  def edit_card = css_select("div.edit").first
 
   def count_queries
     count = 0
@@ -525,11 +533,15 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get projects_path
     assert_response :success
+    assert_not_includes response.body, ship_path(theirs)
 
-    card = card_for("Space Farm")
+    get edit_project_path(@project)
+    assert_response :success
+
+    card = edit_card
     assert_select card, ".project__ships-latest .badge", "Waiting for review"
     assert_select card, ".project__ships-latest a[href=?]", ship_path(ships.last)
-    assert_select card, "details.project__ships-history > summary", "6 ships"
+    assert_select card, "details.edit-fold > summary .edit-summary__text", "Ships (6)"
     assert_select card, ".project__ships-list li", 5
     rows = card.css(".project__ships-list li")
     assert_equal [ "Waiting for review", "Approved", "Withdrawn", "Changes needed", "Changes needed" ], rows.map { |row| row.at_css(".badge").text }
@@ -539,8 +551,9 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_match(/Nov 10\b/, rows.first.at_css("a").text)
     assert_select card, ".project__ships-more", "The newest 5 of 6."
 
-    assert_select card_for("Fresh Idea"), ".project__ships-none", "No ships yet."
-    assert_select card_for("Fresh Idea"), ".project__ships-history", 0
+    get edit_project_path(empty)
+    assert_select ".project__ships", 0, "a project with no ships has no ship history on its page"
+    get projects_path
 
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, ship_path(theirs)
@@ -555,18 +568,18 @@ class ShipsTest < ActionDispatch::IntegrationTest
     @project.update!(name: "<b>Bold</b> Farm")
     sign_in_as @user
 
-    get projects_path
-    card = card_for("<b>Bold</b> Farm")
+    get edit_project_path(@project)
+    card = edit_card
     assert_select card, ".project__ships-fix a[href=?]", new_project_ship_path(@project, from: ship.id), 1
     assert_select card, ".project__ships-todos li", text: /x{300}/ # every to-do shown whole, not cut to a line
     assert_select card, ".project__ships-fix .visually-hidden", text: /ship of <b>Bold<\/b> Farm/
     assert_select card, "b", 0, "the name is escaped, not rendered as markup"
 
     again = submit_ship(@project, description: "Fixed it")
-    get projects_path
-    assert_select card_for("<b>Bold</b> Farm"), ".project__ships-fix", 0
-    assert_select card_for("<b>Bold</b> Farm"), ".project__ships-latest .badge", "Waiting for review"
-    assert_select card_for("<b>Bold</b> Farm"), "a[href=?]", ship_path(again)
+    get edit_project_path(@project)
+    assert_select edit_card, ".project__ships-fix", 0
+    assert_select edit_card, ".project__ships-latest .badge", "Waiting for review"
+    assert_select edit_card, "a[href=?]", ship_path(again)
   end
 
   test "an unverified user with an approved ship sees the unlock note on the projects page, a verified one or one with no approval does not" do
@@ -586,21 +599,20 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-note", 0
   end
 
-  test "a project with one ship says so without a more-ships note, and archived projects keep their history" do
+  test "a project with one ship says so without a more-ships note, and a withdrawn ship keeps its history" do
     three_hours
     ship = submit_ship(@project)
     sign_in_as @user
-    get projects_path
-    card = card_for("Space Farm")
-    assert_select card, "details.project__ships-history > summary", "1 ship"
+    get edit_project_path(@project)
+    card = edit_card
+    assert_select card, "details.edit-fold > summary .edit-summary__text", "Ships (1)"
     assert_select card, ".project__ships-list li", 1
     assert_select card, ".project__ships-more", 0
 
     Ships::Withdraw.call(ship: ship)
-    @project.archive!
-    get projects_path
-    assert_select "ul.project-list--archived li.project .project__ships-latest .badge", "Withdrawn"
-    assert_select "ul.project-list--archived li.project a[href=?]", ship_path(ship)
+    get edit_project_path(@project)
+    assert_select ".project__ships-latest .badge", "Withdrawn"
+    assert_select ".project__ships-latest a[href=?]", ship_path(ship)
   end
 
   test "the projects page runs the same number of queries however many ships and projects there are" do
@@ -614,9 +626,8 @@ class ShipsTest < ActionDispatch::IntegrationTest
     ships_on_two_more_projects
     more = count_queries { get projects_path }
     assert_response :success
-    assert_select "li.project", 3
-    assert_select ".project__ships-list li", minimum: 8
-    assert_equal one, more
+    assert_select "li.ov-row, section.ov-active", 3
+    assert_equal one + 6, more, "each extra project costs the same three window queries, and its ships cost none"
   end
 
   # A second and third project with several finished ships each, on top of the first one's waiting ship.
@@ -662,7 +673,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert Project.exists?(@project.id)
     follow_redirect!
-    assert_select ".flash--alert", text: /Archive it instead/
+    assert_select ".flash--alert", text: /has a ship waiting or approved, so it can't be deleted\./
   end
 
   test "pages carry no inline styles or scripts" do
@@ -687,7 +698,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get ship_path(ship)
     assert_select "dt", "Submitted"
     assert_select "dd", "Nov 9, 2026"
-    get projects_path
+    get edit_project_path(@project)
     assert_select ".project__ships-list a", text: /Nov 9\b/
   end
 

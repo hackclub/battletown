@@ -111,14 +111,14 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       assert_equal 0, @project.hackatime_links.count
     end
 
-    test "edit page: #{state} shows the dropdown switched off, and saving still works" do
+    test "edit page, Hackatime row: #{state} shows the dropdown switched off, and saving another row still works" do
       hackatime_is(state)
-      get edit_project_path(@project)
+      get edit_project_field_path(@project, "hackatime"), headers: { "Turbo-Frame" => "field_hackatime" }
       assert_response :success
       assert_dropdown_off(state)
-      assert_select "a[href=?]", edit_project_path(@project, retried: 1), text: "Try again" if state == :unavailable
-      patch project_path(@project), params: { project: { name: "Space Farm 2", kind: "game" }, hackatime_link: { managed: "1" } }
-      assert_redirected_to projects_path
+      assert_select "a[href=?]", edit_project_field_path(@project, "hackatime", retried: 1), text: "Try again" if state == :unavailable
+      patch project_field_path(@project, "name"), params: { project: { name: "Space Farm 2" } }
+      assert_redirected_to edit_project_path(@project)
       assert_equal "Space Farm 2", @project.reload.name
     end
 
@@ -197,16 +197,16 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "edit page: with projects linked and Hackatime not answering, the linked ones stay in the dropdown with the reason under it" do
     linked = make_project(@user, name: "Linked", hackatime: "space-farm")
     hackatime_is(:unavailable)
-    get edit_project_path(linked)
+    get edit_project_field_path(linked, "hackatime"), headers: { "Turbo-Frame" => "field_hackatime" }
     assert_dropdown_on
     assert_select "input[name='hackatime_link[hackatime_projects][]'][value=space-farm][checked]", 1
     assert_select "#hackatime-projects-reason", /didn't answer just now.*Only the projects already linked are shown/m
-    assert_select "#hackatime-projects-reason a[href=?]", edit_project_path(linked, retried: 1), text: "Try again"
+    assert_select "#hackatime-projects-reason a[href=?]", edit_project_field_path(linked, "hackatime", retried: 1), text: "Try again"
   end
 
   test "edit page: connected with projects, the dropdown is on" do
     hackatime_is(:ready, names: [ "alpha", "beta" ])
-    get edit_project_path(@project)
+    get edit_project_field_path(@project, "hackatime"), headers: { "Turbo-Frame" => "field_hackatime" }
     assert_dropdown_on
     assert_select "#hackatime-projects-reason", 0
   end
@@ -226,12 +226,9 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
 
   # --- the server still takes the old typed param ---
 
-  test "an old form's typed hackatime_link[hackatime_project] still links on link, edit save and ship details" do
+  test "an old form's typed hackatime_link[hackatime_project] still links on link and ship details" do
     patch link_projects_path, params: { hackatime_link: { hackatime_project: "old-new" } }
     assert_equal [ "old-new" ], @user.projects.find_by!(name: "old-new").hackatime_project_names
-
-    patch project_path(@project), params: { project: { name: "Space Farm", kind: "game" }, hackatime_link: { hackatime_project: "old-edit" } }
-    assert_equal [ "old-edit" ], @project.reload.hackatime_project_names
 
     other = make_project(@user, name: "Third", hackatime: nil)
     post project_ships_path(other), params: { ship_action: "details", project: { name: "Third", kind: "game" }, hackatime_link: { hackatime_project: "old-ship" } }

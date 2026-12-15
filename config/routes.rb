@@ -54,19 +54,20 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: %i[show new create] do
+  patch "projects/active", to: "active_projects#update", as: :active_projects # the "Active project" radio group on the projects page; before the :id routes so "active" is not read as an id
+  resources :projects, except: %i[show update] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
       patch :link, action: :save_link
     end
     member do
       patch :activate
-      patch :archive
-      patch :unarchive
       get :link # the short page: just the name and the Hackatime project
       patch :link, action: :save_link
     end
     resources :hackatime_links, only: %i[create destroy]
+    # The edit page: one field (or the Hackatime list) read, changed and saved alone, inside its own Turbo Frame (ProjectFieldsController).
+    resources :fields, controller: "project_fields", param: :field, only: %i[show edit update], constraints: { field: /name|hackatime|repo_url|demo_url|about/ }, format: false
     resources :ships, only: %i[new create]
     get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do

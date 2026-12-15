@@ -6,7 +6,7 @@ module Hours
   #   pending    coded_seconds of ships still waiting for a review (submitted), plus those of a ship sent back for changes after its boss had
   #              fallen (changes_needed with hours_spent: Ships::Window keeps that window spoken for, so the time is neither free nor cut).
   #              Any other changes_needed ship gave its window back (Ships::Window), so its hours are unshipped again, not pending.
-  #   unshipped  the time Ships::Window would put on a ship from each active (not archived) linked project right now. Bosses::Preview
+  #   unshipped  the time Ships::Window would put on a ship from each linked project right now. Bosses::Preview
   #              runs the same rules as one SQL aggregate (its parity test pins it to Ships::Window); here it runs without the boss bar's
   #              exceptions, so a project with a ship waiting still counts the hours coded after that ship.
   #   cut        not a stage: claimed time a review did not approve. `deflated` is coded minus approved on approved ships, `rejected`

@@ -184,11 +184,11 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Armoury, Settings and Sign out" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Projects, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
     get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
-    assert_equal %w[Dashboard Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
+    assert_equal %w[Dashboard Projects Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 
@@ -212,7 +212,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 33, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
+    assert_operator count, :<=, 35, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---

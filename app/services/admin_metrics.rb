@@ -1,7 +1,7 @@
 # Aggregate engagement metrics for /admin and /admin/metrics: counts and sums only, never a name, email, Slack id or uid.
 #
 # DAILY ACTIVE PEOPLE (the headline number on /admin, in the daily and weekly tables, and the hourly snapshot's people.active) is ONE definition.
-# A person is active on a date when their net HACKATIME-sourced ledger seconds that date, on Hackatime projects LINKED to one of their live (not archived)
+# A person is active on a date when their net HACKATIME-sourced ledger seconds that date, on Hackatime projects LINKED to one of their
 # Battletown projects, reach `admin.dau_min_coded_seconds` (config/game.yml: 15 minutes). Visits do NOT make anyone active in the headline.
 # Time on a Hackatime project that is not linked to a Battletown project is in the ledger (Hours::Sync credits every project Hackatime reports)
 # but is NOT activity here; nor are manual credits, staff adjustments or simulated hours (source other than "hackatime").
@@ -96,7 +96,7 @@ class AdminMetrics
          AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
          AND users.onboarded_at IS NOT NULL
          AND EXISTS (SELECT 1 FROM hackatime_links
-                     JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+                     JOIN projects ON projects.id = hackatime_links.project_id
                      WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project)
          AND #{MEASURED}
        GROUP BY hour_entries.user_id, hour_entries.local_date
@@ -183,7 +183,7 @@ class AdminMetrics
           AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
           AND users.onboarded_at IS NOT NULL AND users.onboarded_at <= CAST(:cutoff AS timestamp)
           AND EXISTS (SELECT 1 FROM hackatime_links
-                      JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+                      JOIN projects ON projects.id = hackatime_links.project_id
                       WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project
                         AND hackatime_links.created_at <= CAST(:cutoff AS timestamp))
           AND #{MEASURED}

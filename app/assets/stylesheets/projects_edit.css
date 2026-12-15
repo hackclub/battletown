@@ -1,0 +1,65 @@
+/* The project edit page (app/views/projects/edit.html.erb, projects/edits, project_fields): the head, folds and quiet notes, then the rows.
+   Reuses the card, field, badge and button components (components.css), the hairline rows of the ship form (ship_form.css) and the modal (projects.css).
+   Tokens only; hard edges; no new colors. */
+
+.edit > * { min-width: 0; }
+
+/* ---- The head: the project's name once, its state beside it. */
+.edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; }
+.edit-head .modal__title, .edit-head__title { flex: 0 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.edit-head form { margin: 0; }
+
+/* ---- Folds: a native <details> whose line says what is behind it. */
+.edit-summary { justify-content: space-between; gap: var(--space-3); font-weight: 700; color: var(--color-ink-blue); border-radius: var(--radius-md); }
+.edit-summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.edit-summary__chevron { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.edit-summary__chevron .icon { display: block; }
+details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .edit-summary__chevron { transition: rotate 160ms ease; }
+}
+
+/* Under the card, quiet: one sentence, then folds on the page's own ground. */
+.edit-quiet { display: grid; gap: var(--space-2); }
+.edit-quiet > * { margin: 0; }
+.edit-shipping { color: var(--color-text); font-weight: 500; }
+.edit-shipping a { font-weight: 700; }
+.edit-fold { border-top: 1px solid var(--color-cream-edge); }
+.edit-fold__body { padding-block: var(--space-2) var(--space-4); }
+.edit-manage { display: grid; gap: var(--space-4); }
+.edit-manage__row + .edit-manage__row { padding-block-start: var(--space-5); border-top: 1px solid var(--color-cream-edge); }
+.edit-manage__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.edit-manage__row > p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
+.edit-manage__row form { margin: 0; }
+
+/* ---- A card of rows, each read first. A row is a Turbo Frame: read, or open with its field. */
+.edit-head__step { flex: 1 1 100%; }
+@media (min-width: 40rem) { .edit-head__step { flex: 0 0 auto; margin-inline-start: auto; } }
+.edit-rows { --pad: var(--space-6); display: grid; padding-block: var(--space-2); }
+.edit-row { display: block; padding-block: var(--space-3); }
+.edit-row + .edit-row { border-top: 1px solid var(--color-cream-edge); }
+.edit-row__read { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-block-size: 3rem; }
+.edit-row__text { display: grid; gap: var(--space-1); min-width: 0; }
+.edit-row__value { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.edit-row__value--empty { color: var(--color-text-muted); font-weight: 500; }
+.edit-row__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.edit-row__line { display: block; }
+.edit-row__line:first-child:not(:last-child) { color: var(--color-text-muted); font-size: var(--text-sm); }
+.edit-row__button { flex: none; }
+.edit-row__saved { margin-block-start: var(--space-1); }
+.edit-row__saved [data-icon-box] { display: grid; place-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .edit-row__saved { animation: edit-saved-out 200ms ease 3s forwards; }
+  @keyframes edit-saved-out { to { opacity: 0; } }
+}
+/* An open row is a tinted panel inside the card, its corners the card's less the gap between them. */
+.edit-row:has(.edit-row__panel) { padding-block: var(--space-2); border-top: 0; }
+.edit-row:has(.edit-row__panel) + .edit-row { border-top: 0; }
+.edit-row__panel { --radius: var(--radius-lg); --gap: var(--space-4); padding: var(--space-4); border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius) - var(--gap))); background: var(--color-cool-ground); }
+.edit-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* The ship history's "View" link is a finger wide. */
+.edit-fold .project__ships-latest a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); }
+
+/* While a row is open for editing its Save is the one pink button: the header's next step steps back to the ordinary pale blue secondary. */
+.edit:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }

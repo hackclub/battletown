@@ -84,7 +84,7 @@ class ShipTwoOutcomesTest < ActionDispatch::IntegrationTest
     get ship_path(ship)
     assert_select ".ship-result--changes li br", 1
     assert_select ".ship-result--changes li", text: /Make the demo link open the game\s*and say which browser/
-    get projects_path
+    get edit_project_path(@project)
     assert_select "li br", minimum: 1
     assert_select "li", text: /Make the demo link open the game\s*and say which browser/
     get new_project_ship_path(@project, from: ship.id)
@@ -113,6 +113,9 @@ class ShipTwoOutcomesTest < ActionDispatch::IntegrationTest
     assert_equal 1, @project.ships.where.not(status: "draft").count
 
     get projects_path
+    assert_select ".ov-row", text: /Rejected/
+    assert_select "a[href=?]", new_project_ship_path(@project), count: 0
+    get edit_project_path(@project)
     assert_select ".project__ships-closed", text: /Rejected/
     assert_select "a[href=?]", new_project_ship_path(@project), count: 0
 

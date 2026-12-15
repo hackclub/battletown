@@ -33,6 +33,7 @@ export default class extends Controller {
 
   async swap() {
     const section = this.element.closest(".stage__next")
+    if (section && section.querySelector(".project-switch[open]")) return // the projects menu is open: leave it be, the next tick swaps once it is closed
     const response = await fetch(this.pageUrlValue, { headers: { Accept: "text/html", "X-Background-Request": "1" }, credentials: "same-origin" })
     if (!response.ok || response.redirected || !section || !section.isConnected) return
     const page = new DOMParser().parseFromString(await response.text(), "text/html")

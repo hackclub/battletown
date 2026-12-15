@@ -317,6 +317,15 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_no_match(/probe-moonbase/, AnalyticsEvent.pluck(:props).to_json)
   end
 
+  test "a project made from the new project form records project_created with source new_project, never the name" do
+    sign_in_returning(users(:onboarded))
+    AnalyticsEvent.delete_all
+
+    post projects_path, params: { project: { name: "Probe Moonbase" } }, headers: browser_headers
+    assert_fired_once(:project_created, source: "new_project", project_kind: "undecided", nth: "1")
+    assert_no_match(/Probe Moonbase/, AnalyticsEvent.pluck(:props).to_json)
+  end
+
   test "a project_linked event carries the method and no Hackatime project name, for every way a link is made" do
     user = users(:onboarded)
     project = user.projects.create!(name: "Space", kind: "game")

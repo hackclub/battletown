@@ -1,47 +1,22 @@
-<% content_for :title, "Edit project" %>
-<div class="container projects projects--narrow stack stack--lg">
-  <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
-  <header class="page-header">
-    <p class="eyebrow">Edit project</p>
-    <h1>Edit <%= project_saved_name(@project) %></h1>
-  </header>
+<%# The project edit page, "Read first, change one thing at a time": one card of rows, each a label, the current value and one button. A button swaps its row, in
+    place, for its field with Save and Cancel (ProjectFieldsController). No page-level Save: the page's one primary button is the project's next step. -%>
+<% content_for :title, "Edit #{project_saved_name(@project)}" %>
+<div class="container container--narrow projects projects--narrow stack edit">
+  <p class="projects-back"><%= link_to project_edit_back_label, project_edit_back_path %></p>
+  <div id="edit-status" class="visually-hidden" role="status" aria-live="polite"></div>
+  <%= render "projects/edits/head", project: @project, ships: @ships, open_ships: @open_ships, window: @window %>
 
   <%= render "projects/suggestions", suggestions: @suggestions %>
 
-  <section class="card" aria-labelledby="details-heading">
-    <h2 id="details-heading" class="card__title">Details</h2>
-    <%= render "projects/form", project: @project %>
+  <section class="card edit-rows" aria-label="Project details">
+    <% ProjectFieldsController::FIELDS.each do |field| %>
+      <%= render "project_fields/row", project: @project, field: field %>
+    <% end %>
   </section>
 
-  <section class="card stack" aria-labelledby="shipping-heading">
-    <h2 id="shipping-heading" class="card__title">Shipping</h2>
-    <% @open_ships.each do |open_ship| %>
-      <p>This project has a <%= open_ship.status_draft? ? "draft ship" : "ship waiting for review" %>.</p>
-      <p><%= link_to (open_ship.status_draft? ? "Continue draft" : "View the ship"), (open_ship.status_draft? ? edit_ship_path(open_ship) : ship_path(open_ship)), class: "btn" %></p>
-    <% end %>
-    <% if @open_ships.none? { |open_ship| open_ship.status_draft? } && @open_ships.size < Ship::MAX_OPEN %>
-      <% if @project.hackatime_links.none? %>
-        <p>Coding still counts, it just can't be shipped until a Hackatime project is linked. Tick one above and save.</p>
-      <% elsif @window.empty? %>
-        <p>No coded time to ship yet. Keep coding and it shows up here.</p>
-      <% else %>
-        <p>You've coded <%= ship_hours(@window.seconds) %> on this project that is not in a ship yet.</p>
-      <% end %>
-      <p><%= link_to "Go to the ship page", new_project_ship_path(@project), class: "btn" %></p>
-    <% end %>
-    <p class="muted">What you built this time<%= " and your screenshots" if feature?(:ship_screenshots) %> <%= feature?(:ship_screenshots) ? "are" : "is" %> written on the ship page, because a ship needs coded time first. The ship page shows these same details, so you can fix them there too.</p>
-  </section>
-
-  <section class="card stack" aria-labelledby="manage-heading">
-    <h2 id="manage-heading" class="card__title">Manage</h2>
-    <p class="muted">Archiving hides a project without losing anything. Deleting removes it and its Hackatime links for good.</p>
-    <div class="projects-actions">
-      <% if @project.status_active? %>
-        <%= button_to "Archive", archive_project_path(@project), method: :patch, class: "btn" %>
-      <% else %>
-        <%= button_to "Unarchive", unarchive_project_path(@project), method: :patch, class: "btn" %>
-      <% end %>
-      <%= button_to "Delete project", project_path(@project), method: :delete, class: "btn btn--danger projects-delete", form: { data: { turbo_confirm: "Delete #{project_saved_name(@project)}? This can't be undone." } } %>
-    </div>
-  </section>
+  <div class="edit-quiet">
+    <%= render "projects/edits/shipping_note", project: @project, ships: @ships, open_ships: @open_ships, window: @window %>
+    <%= render "projects/edits/ships", project: @project, ships: @ships %>
+    <%= render "projects/edits/manage", project: @project %>
+  </div>
 </div>

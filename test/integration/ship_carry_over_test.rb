@@ -141,6 +141,8 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_select ".stage a[href=?]", ship_path(ship), text: /See the rejected ship/
 
     get projects_path
+    assert_select ".ov-row", text: /Rejected/
+    get edit_project_path(@project)
     assert_select ".project__ships-latest a[href=?]", ship_path(ship)
     assert_select ".project__ships-closed", text: /can't be shipped again/
   end

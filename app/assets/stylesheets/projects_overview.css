@@ -1,0 +1,92 @@
+/* The projects page (app/views/projects/index.html.erb, projects/overviews). Tokens only; cards, badges, buttons and chips come from components.css and
+   projects.css. A list is one card (--radius, --pad); a row inside it takes the concentric radius, so its hover and selected tints follow the card's corner. */
+
+.ov-icon { display: inline-grid; place-items: center; flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.ov-save { margin: 0; }
+
+/* A project's name (a link to its page) and its one fact. The name is the body font, bold; only headings and buttons use the display font. */
+.ov-name { display: inline-flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-text); font-family: var(--font-body); font-size: inherit; font-weight: 700; line-height: var(--leading-tight); letter-spacing: 0; text-decoration: none; overflow-wrap: anywhere; }
+a.ov-name { display: block; min-block-size: 0; padding: 0.7rem var(--space-1); margin-inline: calc(-1 * var(--space-1)); border-radius: var(--radius-sm); }
+a.ov-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 0; }
+/* The chevron after a name says it is a link. Its own rounded box, muted, set on the first line's middle; it rides with the name's last characters (no-wrap) so it
+   never sits on a line alone. A right chevron is the down chevron turned a quarter. */
+.ov-name__end { white-space: nowrap; }
+.ov-name__go { display: inline-grid; place-items: center; inline-size: 1em; block-size: 1em; margin-inline-start: 0.125em; vertical-align: -0.15em; color: var(--color-text-muted); rotate: -90deg; }
+.ov-name__go .icon { inline-size: 100%; block-size: 100%; }
+.ov-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-inline-size: 0; }
+.ov-hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+.ov-fact { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+
+/* The list card: one card, its rows inside. */
+.ov-list { --radius: var(--radius-lg); --pad: var(--space-2); --ov-x: var(--space-4); --ov-ghost-px: calc(1.25em + 2px); --ov-r: max(var(--radius-sm), calc(var(--radius) - var(--pad))); min-inline-size: 0; margin: 0; padding: var(--pad); border-radius: var(--radius); }
+.ov-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.ov-group > * + * { margin-block-start: var(--space-2); }
+.ov-group > .ov-hint { margin-block-start: var(--space-1); }
+/* A button on the white list card is the pale blue one (the flat secondary); on the pale blue of a selected or open row it is the cream one. */
+.ov-list .btn:not(.btn--primary, .btn--ghost), .edit .btn:not(.btn--primary, .btn--ghost, .btn--danger) { --btn-bg: var(--color-cool-ground); } /* the edit pages (projects_edit.css) use it too */
+.ov-row:has(.ov-radio:checked) .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-bg); }
+.ov-rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.ov-row { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: var(--tap-size); padding: var(--space-1) var(--ov-x); border-radius: var(--ov-r); }
+.ov-row__main { flex: 1 1 8rem; display: grid; justify-items: start; min-inline-size: 0; }
+.ov-row__actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
+
+/* A radio per row. The label is the whole left cell of the row (the name is a link outside it, so the two targets never overlap). */
+.ov-legend { float: none; padding: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.ov-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pick main actions"; align-items: center; column-gap: var(--space-1); padding-inline: 0 var(--ov-x); }
+.ov-row--plain { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main actions"; padding-inline-start: var(--ov-x); }
+.ov-row > .ov-pick { grid-area: pick; }
+.ov-row > .ov-row__main { grid-area: main; }
+.ov-row > .ov-row__actions { grid-area: actions; }
+.ov-pick { display: grid; place-items: center; align-self: stretch; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); border-radius: inherit; cursor: pointer; }
+.ov-pick--none { cursor: default; }
+.ov-radio { cursor: pointer; }
+.ov-radio:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ov-row:has(.ov-radio:checked) { background: var(--color-cool-ground); }
+.ov-row:has(.ov-radio:checked) .ov-name { font-weight: 700; }
+.ov-row:has(.ov-pick:hover):not(:has(.ov-radio:checked)) { background: var(--color-surface-raised); }
+@media (max-width: 30rem) {
+  .ov-row { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pick main" ". actions"; align-items: center; justify-items: stretch; }
+  .ov-row--plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "actions"; }
+  .ov-row > .ov-row__actions { justify-content: flex-start; padding-block-end: var(--space-1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ov-row { transition: background-color 120ms ease; }
+}
+
+/* A name in a row is a link a finger tall (its own padding makes the height), so a one-line name is 44px tall and a name that wraps only gains a little. The fact follows the link's box, so the focus ring never touches it. */
+.ov-row__main a.ov-name { padding-block: max(var(--space-1), calc((var(--tap-size) - 1lh) / 2)); }
+
+/* A project's picture (projects/_picture): the screenshot the player already submitted, in the ship screenshot's own thumbnail look (.ship-images__thumb: 2px border,
+   small radius, top-aligned crop so a tall phone screenshot keeps its top). Drawn only for a project that has one; a project without draws nothing and takes no room.
+   Its radius is --radius-sm, which is what a tile 16px in from a 20px row corner works out to (max(radius-sm, 20 - 16)). */
+.project-pic { display: block; flex: none; inline-size: var(--pic-w, 4rem); line-height: 0; }
+.project-pic--sm { --pic-w: 4rem; }
+.project-pic--md { --pic-w: 5rem; }
+.project-pic--lg { --pic-w: 8rem; }
+.project-pic .ship-images__thumb { inline-size: 100%; max-inline-size: none; block-size: auto; }
+.edit-head > .project-pic { align-self: center; }
+
+/* In a list, the picture stands at the trailing end of its row, after the buttons. A list reserves that column (.ov-list--pics) only when one of its projects has a picture,
+   so names keep one left edge, buttons keep one right edge, and a project with none leaves its column empty rather than a hole at the front. A list with no picture at all is as it was. */
+.ov-list--pics { --ov-pic: 4rem; }
+.ov-list--pics .ov-row { position: relative; min-block-size: calc(var(--ov-pic) * 0.75 + var(--space-2)); padding-inline-end: calc(var(--ov-x) + var(--ov-pic) + var(--space-3)); }
+.ov-row__pic { position: absolute; inset-inline-end: var(--ov-x); inset-block-start: 50%; translate: 0 -50%; }
+@media (max-width: 30rem) {
+  /* A stacked row (buttons under the text): the picture rides the top, beside the name, and only the text of a row that HAS a picture gives way to it
+     (a row without one keeps its full width; names still share one left edge). */
+  .ov-list--pics .ov-row { padding-inline-end: var(--ov-x); }
+  .ov-list--pics .ov-row--has-pic > .ov-row__main { padding-inline-end: calc(var(--ov-pic) + var(--space-3)); }
+  .ov-list--pics .ov-row > .ov-row__pic { inset-block-start: var(--space-2); translate: none; }
+}
+
+/* The picture as a click and tap shortcut to its project (projects/_picture with a project): a pointer, and the row's own small tint on hover, 120ms. Not a tab stop. */
+.project-pic--link { cursor: pointer; }
+.project-pic--link .ship-images__thumb { transition: opacity 120ms ease; }
+@media (hover: hover) { .project-pic--link:hover .ship-images__thumb { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .project-pic--link .ship-images__thumb { transition: none; } }
+
+/* A page header's picture (the edit page): beside the name, a little smaller on a phone so the name and its state badge keep their line. */
+@media (max-width: 30rem) { .edit-head > .project-pic { --pic-w: 3.5rem; } }
+

@@ -105,4 +105,23 @@ class ShipImageTest < ActiveSupport::TestCase
     assert_equal 0, ShipImage.count
     assert User.exists?(other.id)
   end
+
+  # --- the small rendition ---
+
+  test "lists never load the picture's bytes or its small rendition" do
+    create_image.update_columns(thumb: webp_bytes(4, 2))
+    row = ShipImage.without_content.find_by!(ship_id: @ship.id)
+    assert_raises(ActiveModel::MissingAttributeError) { row.content }
+    assert_raises(ActiveModel::MissingAttributeError) { row.thumb }
+    assert_raises(ActiveModel::MissingAttributeError) { @ship.images.first.thumb }
+    assert_equal webp_bytes(4, 2).b, row.thumb_bytes.b
+  end
+
+  test "a row with no rendition makes and keeps one from its stored picture" do
+    image = create_image
+    row = ShipImage.without_content.find(image.id)
+    made = row.thumb_bytes
+    assert_equal "WEBP", made.byteslice(8, 4)
+    assert_equal made.b, ShipImage.where(id: image.id).pick(:thumb).b
+  end
 end

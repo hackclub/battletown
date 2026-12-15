@@ -1,0 +1,16 @@
+<%# locals: (empty: false) -%>
+<%# The heading of the projects page: the title, one line on what "active" means (only when there is a choice, two or more
+    live projects), and New project (a pop-up; the link is the real page without JavaScript). At the project limit the button is one plain line under the
+    title instead. With no projects at all the card below carries the one button. -%>
+<header class="page-header projects-header">
+  <div class="projects-header__text">
+    <h1>Your projects</h1>
+    <% if !empty && overview_choice?(@overview) %><p class="lead">Your active project is the one your dashboard follows.</p><% end %>
+    <% if !empty && !@overview.can_add? %>
+      <p class="projects-limit muted">You have <%= Project::MAX_PER_USER %> projects, the most you can have. To add another, open a project and delete it.</p>
+    <% end %>
+  </div>
+  <% if !empty && @overview.can_add? %>
+    <%= render "projects/overviews/new_project_button", primary: false %>
+  <% end %>
+</header>

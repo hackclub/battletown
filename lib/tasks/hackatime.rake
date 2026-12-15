@@ -22,7 +22,9 @@ namespace :hackatime do
       counts = Hash.new(0)
       credited = Hours::Sync::Summary.empty
       users.find_each do |user|
+        started = Time.current
         credited += Hours::Sync.call(user, source: source)
+        Projects::AutoSwitch.safely(user, since: started) # the project they started coding on becomes the active one
         Dms::AfterSync.call(user)
         counts[:synced] += 1
       rescue Hackatime::Client::AuthError

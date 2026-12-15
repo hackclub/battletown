@@ -54,7 +54,7 @@ class ProjectTest < ActiveSupport::TestCase
       assert project.valid?, input
       assert_equal expected, project.repo_url
     end
-    [ "http://github.com/octo/cat", "github.com/octo/cat", "https://gitlab.com/octo", "http://gitlab.com/octo/cat", "https://user@gitlab.com/octo/cat", "https://github.com/octo",
+    [ "http://github.com/octo/cat", "github.com", "my repo", "https://gitlab.com/octo", "http://gitlab.com/octo/cat", "https://user@gitlab.com/octo/cat", "https://github.com/octo",
       "https://github.com/octo/cat/tree/main", "https://github.com/octo/cat?x=1", "https://github.com/octo/..",
       "javascript:alert(1)", "https://github.com/octo/cat dog",
       "https://github.com/#{'a' * 300}/cat" ].each do |bad|
@@ -63,10 +63,28 @@ class ProjectTest < ActiveSupport::TestCase
     assert_nil build(repo_url: "").tap(&:valid?).repo_url
   end
 
+  test "a link typed without https:// is the same link with it, and anything that is not a web address is still refused" do
+    { "github.com/octo/cat" => "https://github.com/octo/cat", " GitHub.com/Octo/Cat.git/ " => "https://github.com/octo/cat", "www.github.com/octo/cat" => "https://github.com/octo/cat",
+      "gitlab.com/octo/group/cat" => "https://gitlab.com/octo/group/cat" }.each do |typed, tidy|
+      project = build(repo_url: typed).tap(&:valid?)
+      assert_equal tidy, project.repo_url, typed
+      assert_empty project.errors[:repo_url], typed
+    end
+    { "example.com" => "https://example.com", "Play.Example.com/Game?level=1" => "https://play.example.com/Game?level=1" }.each do |typed, tidy|
+      project = build(demo_url: typed).tap(&:valid?)
+      assert_equal tidy, project.demo_url, typed
+      assert_empty project.errors[:demo_url], typed
+    end
+    [ "javascript:alert(document.domain)", "mailto:me@example.com", "ftp://example.com/x", "http://example.com", "not a link", "localhost:3000", "example.com/a b" ].each do |bad|
+      assert_not build(demo_url: bad).valid?, bad
+      assert_not build(repo_url: bad).valid?, bad
+    end
+  end
+
   test "demo_url must be an https link and is limited to 300 characters" do
     assert build(demo_url: "https://Example.com/play?level=1#top").tap(&:valid?).valid?
     assert_equal "https://example.com/play", build(demo_url: "https://EXAMPLE.com/play").tap(&:valid?).demo_url
-    [ "http://example.com", "ftp://example.com", "javascript:alert(1)", "https://", "https://example", "example.com",
+    [ "http://example.com", "ftp://example.com", "javascript:alert(1)", "https://", "https://example", "example", "play my game",
       "https://user:pw@example.com", "https://exa mple.com", "https://example.com/#{'a' * 300}" ].each do |bad|
       assert_not build(demo_url: bad).valid?, bad
     end
@@ -89,31 +107,38 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not first.reload.active?
   end
 
-  test "archived projects cannot be activated and archiving the active one promotes another" do
-    first = Project.create!(user: @user, name: "First")
-    second = Project.create!(user: @user, name: "Second")
-    first.archive!
-    assert first.reload.status_archived?
-    assert_not first.active?
-    assert second.reload.active?, "the newest remaining live project takes over"
-    assert_not first.make_active!
-    assert_not first.reload.active?
-  end
-
-  test "archiving the last live project leaves nothing active and unarchiving restores it" do
-    only = Project.create!(user: @user, name: "Only")
-    only.archive!
-    assert_nil @user.active_project
-    only.unarchive!
-    assert only.reload.active?
-  end
-
   test "discard! deletes the project and hands the active flag on" do
     first = Project.create!(user: @user, name: "First")
     second = Project.create!(user: @user, name: "Second")
     first.discard!
     assert_not Project.exists?(first.id)
     assert second.reload.active?
+  end
+
+  test "deleting a project that is not active never changes which one is active" do
+    active = Project.create!(user: @user, name: "Active")
+    other = Project.create!(user: @user, name: "Other")
+    third = Project.create!(user: @user, name: "Third")
+    other.discard!
+    assert active.reload.active?
+    assert_not third.reload.active?
+    third.discard!
+    assert active.reload.active?
+    assert_equal [ active.id ], @user.projects.where(active: true).pluck(:id)
+  end
+
+  test "an old copy of a project cannot move the active flag: the database says who is active" do
+    first = Project.create!(user: @user, name: "First")
+    second = Project.create!(user: @user, name: "Second")
+    old_first = Project.find(first.id) # loaded while it was the active one
+    second.make_active!
+    old_first.discard!
+    assert second.reload.active?, "the project switched to after the old copy was loaded stays active"
+    third = Project.create!(user: @user, name: "Third")
+    old_third = Project.find(third.id) # loaded while it was not active
+    third.make_active!
+    old_third.discard!
+    assert second.reload.active?, "the newest remaining project takes over from the active one"
   end
 
   test "default_name uses the first sentence of the idea, else the kind" do
@@ -146,13 +171,6 @@ class ProjectTest < ActiveSupport::TestCase
     %w[https://gitlab.com/a/b https://gitlab.com/Team/Sub/Cat https://git.sr.ht/~a/b].each { |good| project.update_columns(repo_url: good) }
     project.update_columns(repo_url: "https://github.com/a/b", demo_url: "https://x.com/y?z=1", guide_key: "sd", idea: "x" * 500)
     Project::KINDS.each { |kind| project.update_columns(kind: kind) }
-  end
-
-  test "an archived project cannot be flagged active even through raw SQL" do
-    project = Project.create!(user: @user, name: "Raw")
-    assert_rejected project, status: "archived"
-    project.update_columns(active: false, status: "archived")
-    assert_rejected project, active: true
   end
 
   test "the database allows only one active project per user" do

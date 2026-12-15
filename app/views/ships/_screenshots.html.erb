@@ -1,4 +1,4 @@
-<%# The screenshots on a ship (flag `ship_screenshots`). Only the owner's ship page and the staff review page render this; nothing else embeds them.
+<%# The screenshots on a ship (flag `ship_screenshots`). Only the owner's ship page and the staff review page render this; the projects pages show the first one as a small thumbnail (Projects::Pictures).
     Locals: ship, staff (true on the review page: adds the remove button) %>
 <% images = ship.images.to_a %>
 <% if images.any? %>

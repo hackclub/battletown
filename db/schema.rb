@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -937,6 +937,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.boolean "staff_added", default: false, null: false
     t.boolean "staff_removed", default: false, null: false
     t.integer "staff_position"
+    t.binary "thumb"
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
     t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_ship_images_on_user_id"
@@ -1362,6 +1363,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.datetime "loops_synced_at"
     t.string "first_name", limit: 100
     t.string "last_name", limit: 100
+    t.datetime "active_project_chosen_at"
+    t.boolean "active_choice_unsynced", default: false, null: false
+    t.datetime "auto_switched_at"
+    t.bigint "auto_switched_from_project_id"
+    t.bigint "auto_switched_to_project_id"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["loops_synced_at"], name: "index_users_on_loops_synced_at"

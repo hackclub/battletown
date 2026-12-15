@@ -264,7 +264,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
                    "a new CSRF exemption needs its own explicit security test"
 
       protected_routes.each do |verb, path, _controller, _route|
-        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24, starts_on: "2026-11-13")
+        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24, starts_on: "2026-11-13", field: "name") # field: a project field row's route accepts only its five names
         process(verb.downcase.to_sym, url)
         assert_response :unprocessable_content, "#{verb} #{url} must reject a missing CSRF token"
       end

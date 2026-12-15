@@ -40,7 +40,7 @@ shared:
   # The staff metrics (AdminMetrics), read through AdminMetrics::Config.
   admin:
     # The HEADLINE daily active people (/admin, /admin/metrics, the hourly snapshot's people.active): a person is active on a day when their
-    # Hackatime time that day on projects linked to one of their live (not archived) Battletown projects adds up to at least this many seconds:
+    # Hackatime time that day on projects linked to one of their Battletown projects adds up to at least this many seconds:
     # 15 minutes. It intentionally equals the streak's 15 minutes today (streaks.quick_minutes), but is its own number, so tuning the streak
     # rule never moves the daily active people. Manual credits, staff adjustments and visits do not count. A positive whole number of seconds,
     # at most one day.
