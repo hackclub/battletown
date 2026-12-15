@@ -1,0 +1,62 @@
+<% rate = docs_game.coins_per_hour %>
+<% low = docs_low_rate %>
+<% fall_from = docs_game.deflation_start_for(false) %>
+<% fall_to = docs_game.deflation_full_for(false) %>
+<h2 id="rate">The rate</h2>
+<p>One approved hour is worth <%= rate %> coins. Coins come only from hours a reviewer has approved, so coding earns nothing until you ship.</p>
+<p>Prices in the Armoury are in coins. To see what a prize costs in time, divide by <%= rate %>: a prize at <%= rate * 10 %> coins is about 10 hours of approved coding.</p>
+
+<h2 id="ship-often">Why shipping often pays</h2>
+<p>The rate depends on how long you have coded since your last ship. Up to <%= docs_hours(fall_from) %>, every hour earns the full <%= rate %> coins.</p>
+<p>From <%= docs_hours(fall_from) %> to <%= docs_hours(fall_to) %> the rate slides down from <%= rate %> to <%= low %>. Every hour after that earns <%= low %> coins, until you ship. Shipping sets it back to <%= rate %>.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Coins for each hour, by how long since your last ship">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Hours since your last ship</th><th scope="col">Coins for each hour</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Up to <%= docs_hours(fall_from) %></td><td><%= rate %></td></tr>
+      <tr><td><%= docs_hours(fall_from) %> to <%= docs_hours(fall_to) %></td><td>Sliding from <%= rate %> to <%= low %></td></tr>
+      <tr><td>Past <%= docs_hours(fall_to) %></td><td><%= low %></td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The first ship of a project gets more room, because a first version takes longer: the rate holds until <%= docs_hours(docs_game.deflation_start_for(true)) %> and reaches <%= low %> at <%= docs_hours(docs_game.deflation_full_for(true)) %>.</p>
+<p>This only changes coins. The damage your hours do to the boss stays the same however long you wait.</p>
+
+<h2 id="bonuses">Bonuses</h2>
+<p>Three bonuses add coins on top of the base rate. Each one is a percentage of your base coins, and they add together.</p>
+<ul>
+  <li><strong>Streak:</strong> <%= docs_percent(docs_game.ramp_bps.first) %> on day one of a streak, rising to <%= docs_percent(docs_game.ramp_bps.last) %> by day <%= docs_game.ramp_bps.size %>.</li>
+  <li><strong>Team:</strong> <%= docs_percent(docs_team.bonus_bps) %> on days when you and a teammate both coded.</li>
+  <li><strong>Quests:</strong> <%= docs_quests.difficulties.values.map { |percent| "#{percent}%" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %> for each quest a reviewer confirms, on the first <%= docs_quests.bonus_hours_cap %> approved hours of the ship.</li>
+</ul>
+<p>Together the bonuses can add at most <%= docs_percent(docs_game.max_total_bonus_bps) %>. <%= docs_link "Streaks, teams and quests", "boosts" %> explains how to earn each one.</p>
+
+<h2 id="example">An example</h2>
+<% hours = 4 %>
+<% base = hours * rate %>
+<% streak_bps = docs_game.ramp_bps[7] || docs_game.ramp_bps.last %>
+<% quest_percent = docs_quests.percent("medium") %>
+<% streak = base * streak_bps / 10_000 %>
+<% team = base * docs_team.bonus_bps / 10_000 %>
+<% quest = base * quest_percent / 100 %>
+<p>You ship <%= hours %> hours, all coded on day 8 of a streak. A teammate coded that day too, and you did a medium quest. The reviewer approves all <%= hours %> hours and confirms the quest.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="An example of the coins for one ship">
+  <table class="table">
+    <tbody>
+      <tr><th scope="row">Base: <%= hours %> hours at <%= rate %> coins</th><td class="num"><%= base %></td></tr>
+      <tr><th scope="row">Streak, day 8: <%= docs_percent(streak_bps) %></th><td class="num">+<%= streak %></td></tr>
+      <tr><th scope="row">Team: <%= docs_percent(docs_team.bonus_bps) %></th><td class="num">+<%= team %></td></tr>
+      <tr><th scope="row">Medium quest: <%= quest_percent %>%</th><td class="num">+<%= quest %></td></tr>
+      <tr><th scope="row">Total</th><td class="num"><strong><%= base + streak + team + quest %> coins</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Coins are whole numbers. The base is rounded to the nearest coin, and each bonus is rounded down.</p>
+
+<h2 id="paid">When coins arrive</h2>
+<p>Base coins, the streak bonus and the quest bonus arrive the moment your ship is approved. The team bonus is paid a little later, as its own line.</p>
+<%= docs_shot "ship-approved" %>
+<p>A day's streak bonus is settled <%= docs_hours(docs_game.grace_seconds) %> after midnight your time. If a ship is approved before one of its days has settled, that day's hours earn no streak bonus, and it is not added later. The ship's page says so when it happens.</p>
+<p>Coins you have earned are saved even before you can spend them. Spending opens once Hack Club has verified your identity. <%= docs_link "The Armoury", "armoury", "verify" %> has the details.</p>

@@ -1,0 +1,44 @@
+<p>This page gathers the rules from the rest of the docs. Each one links to the page that explains it.</p>
+
+<h2 id="you">You</h2>
+<ul>
+  <li>You are 13 to 18 years old.</li>
+  <li>Your Hack Club account has your real first and last name. A preferred name is fine.</li>
+  <li>You verify your identity with Hack Club before you spend coins. (<%= docs_link "The Armoury", "armoury", "verify" %>)</li>
+  <li>You follow <%= link_to "Hack Club's code of conduct", "https://hackclub.com/conduct", rel: "noopener noreferrer" %>.</li>
+</ul>
+
+<h2 id="time">Your time</h2>
+<ul>
+  <li>Only time tracked with Hackatime counts, and only on projects you linked to Battletown. (<%= docs_link "What counts as coding time", "coding-time", "linked" %>)</li>
+  <li>Only time from the day you signed up counts, up to <%= docs_hours(Hours::Config.current.daily_cap_seconds) %> a day.</li>
+  <li>Log only time you really spent. Never add extra hours.</li>
+  <li>Reading docs and watching videos does not count.</li>
+  <li>Art counts for at most <%= Ships::Limits::ART_CAP_PERCENT %>% of your approved hours. (<%= docs_link "Art and Lapse", "coding-time", "art" %>)</li>
+  <li>AI coding time counts at a third, and at most a third of a project can be AI. (<%= docs_link "AI", "coding-time", "ai" %>)</li>
+  <li>The same time can count for only one Hack Club program. (<%= docs_link "Other programs", "shipped-project", "other-programs" %>)</li>
+</ul>
+
+<h2 id="project">Your project</h2>
+<ul>
+  <li>It is your own work: not a fork, a template, a copy, or a tutorial followed as written. (<%= docs_link "Your own work", "shipped-project", "own-work" %>)</li>
+  <li>It is software. Hardware projects are not supported in Battletown.</li>
+  <li>It is not school work, and it is not work you are paid for.</li>
+  <li>It has a playable link that runs for anyone in under two minutes. (<%= docs_link "A playable link", "shipped-project", "playable" %>)</li>
+  <li>Its code is in a public repository with a README. (<%= docs_link "Your code", "shipped-project", "code" %>)</li>
+  <li>You commit about once every hour you code. (<%= docs_link "Commit about once an hour", "daily-bar", "commits" %>)</li>
+  <li>Each ship has a screenshot of the project running.</li>
+</ul>
+
+<h2 id="conduct">Playing fair</h2>
+<ul>
+  <li>Reviewers can lower your hours, never raise them, and they say why. (<%= docs_link "When hours are lowered", "review", "lowered" %>)</li>
+  <li>All final decisions about a ship are up to the reviewer.</li>
+  <li>A rejected project cannot be shipped again. (<%= docs_link "Rejected", "review", "rejected" %>)</li>
+  <li>Faking time, or shipping work that is not yours, is fraud. Hack Club's code of conduct says not to attempt to defraud Hack Club, and that covers every program.</li>
+  <li>You are responsible for customs and import duties on your prizes. (<%= docs_link "Ordering", "armoury", "ordering" %>)</li>
+  <% if (sale_end = docs_sale_end) %>
+    <li>The sale ends on <%= sale_end %>. Ship before then to buy at the sale price. (<%= docs_link "The sale", "armoury", "sale" %>)</li>
+  <% end %>
+</ul>
+<p>Hack Club's own rules sit under these. They are in <%= link_to "Hack Club's terms and privacy policy", Legal::URL, rel: "noopener noreferrer" %> and the handbook page <%= link_to "What makes a project shipped", "https://docs.hackclub.com/handbook/quality-and-integrity/what-makes-a-project-shipped", rel: "noopener noreferrer" %>.</p>

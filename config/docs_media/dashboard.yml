@@ -1,0 +1,50 @@
+bar-fills:
+  kind: video
+  width: 760
+  height: 304
+  alt: "Screen recording: the progress bar fills through a session, from 8 minutes coded, past the Streak mark, to a pink due Commit mark, a gold Commit mark after a commit, and finally the Ship mark at 4 hours 30 minutes with the Ship button under the bar."
+boss-hit:
+  kind: video
+  width: 1280
+  height: 620
+  alt: "Screen recording: the boss's health bar drops, with fighter circles around it, when other players' ships land on the boss."
+commit-due:
+  kind: shot
+  width: 1520
+  height: 336
+  alt: "The progress bar at 1 hour 5 minutes: the Commit mark at 1 hour has turned pink and says due, because an hour has passed with no commit found."
+commit-popup:
+  kind: shot
+  width: 1120
+  height: 818
+  alt: "The Commit pop-up for a player whose commits cannot be seen yet: three steps (Connect GitHub, Pick your repo, Commit), a Connect GitHub button and an I don't use GitHub choice underneath."
+daily-goal:
+  kind: shot
+  width: 1600
+  height: 1838
+  alt: "The Your pace pop-up that opens from the week strip: the weeks to the end of the program, the pace chart and a slider to choose how long to code each day."
+dashboard-overview:
+  kind: shot
+  width: 1400
+  height: 875
+  alt: "The whole dashboard part-way through a day: coins and the week strip on top, the streak, the boss with its health bar and the team around it, today's three quests on the right and the progress bar along the bottom."
+quest-set-active:
+  kind: video
+  width: 380
+  height: 296
+  alt: "Screen recording: pressing Set active on the easy quest and then on the hard quest, each row switching to its active look."
+ship-prompt:
+  kind: shot
+  width: 1176
+  height: 1018
+  alt: "The Time to ship pop-up for Space Farm, with the line about the coding since the last ship, two reward cards (about how many coins once approved and about how many HP off the boss when you ship) and a pink Ship button."
+streak-freeze:
+  kind: shot
+  width: 1120
+  height: 1094
+  alt: "The streak pop-up on day 4: a gold bar towards the next streak days, today's bonus of 6.7%, the line that today has counted and a green badge saying 1 freeze ready, with a sentence about how a freeze saves a streak."
+team-members:
+  kind: shot
+  width: 1120
+  height: 1590
+  alt: "The team pop-up for a team of three: Sam (you), Maya and Kai, a badge saying 3 of 5 people, the line about earning +5% on days you and a teammate both code, and the team's invite link."

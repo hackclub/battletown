@@ -1,0 +1,86 @@
+<h2 id="definition">Hack Club's definition</h2>
+<p>Every Hack Club program uses the same test for a shipped project. A shipped project:</p>
+<ul class="docs__checks">
+  <li>Works, as a first version, even if it is not complete yet.</li>
+  <li>Has its full code published where anyone can read it.</li>
+  <li>Can be tried by someone with very little technical knowledge.</li>
+  <li>Takes less than two minutes to set up.</li>
+  <li>Can be reproduced from what you published.</li>
+</ul>
+<p>The full text is in Hack Club's handbook, under <%= link_to "What makes a project shipped", "https://docs.hackclub.com/handbook/quality-and-integrity/what-makes-a-project-shipped", rel: "noopener noreferrer" %>. Battletown reviewers follow it, and this page says how it applies here.</p>
+
+<h2 id="playable">A playable link</h2>
+<p>Your playable link is where a reviewer, or anyone else, tries your project. It has to open and run for a stranger with nothing else set up.</p>
+<p>These do not count as a playable link:</p>
+<ul class="docs__checks docs__crosses">
+  <li>A link to the source code, or a release that holds only source code.</li>
+  <li>Anything the person has to compile or build before they can run it.</li>
+  <li>A video of the project, for software and games.</li>
+  <li>A notebook on a site such as Colab.</li>
+  <li>A site that needs a login you have not given, or one that takes more than about 30 seconds to wake up.</li>
+</ul>
+<p>Test it the way a reviewer will: open the link in a private window, or download your release into an empty folder on another computer, and time how long it takes to get running.</p>
+
+<h2 id="by-type">By project type</h2>
+<p>What "playable" means depends on what you built.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="The playable link each kind of project needs">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">You built</th><th scope="col">Your playable link is</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">A website or web app</th><td>The live site, on a host that stays up, such as GitHub Pages or Vercel.</td></tr>
+      <tr><th scope="row">A game that runs in the browser</th><td>The page where it plays, such as itch.io or GitHub Pages.</td></tr>
+      <tr><th scope="row">A game you download</th><td>A build for Windows, Mac or Linux, on itch.io or as a GitHub release. Not the project files.</td></tr>
+      <tr><th scope="row">A desktop app</th><td>A release with an installer or an executable file, or a listing in an app store.</td></tr>
+      <tr><th scope="row">A command-line tool</th><td>A package on PyPI, npm or crates.io, or a built executable. A release that is only the script is not enough.</td></tr>
+      <tr><th scope="row">A library</th><td>The published package, with docs for what it does.</td></tr>
+      <tr><th scope="row">A mobile app</th><td>A store listing, a TestFlight link, or a signed APK with steps to install it.</td></tr>
+      <tr><th scope="row">A browser extension</th><td>Its page in the Chrome or Firefox store.</td></tr>
+      <tr><th scope="row">A bot</th><td>An invite link that works, plus a server where it can be tried.</td></tr>
+      <tr><th scope="row">A Roblox game</th><td>The published game, open to all ages, with a short video of it. The code still goes in a public repository with regular commits.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>If your download needs an extra step, such as allowing an unsigned app on a Mac, put that step in your README.</p>
+
+<h2 id="code">Your code</h2>
+<p>Your code link is a public repository that holds the whole project as normal files. For a Godot or Unity game, that means the project folder with its scenes and scripts, not a zip and not only the exported build.</p>
+<p>The commit history should show the project growing, about one commit for every hour you coded. One big upload at the end is the most common reason a ship comes back.</p>
+<p>GitHub is easiest because Battletown can read your commits there. Other git hosts are allowed.</p>
+
+<h2 id="readme">Your README</h2>
+<p>A README is the first thing a reviewer reads. It needs three things:</p>
+<ul class="docs__checks">
+  <li>What the project is.</li>
+  <li>How to run or play it.</li>
+  <li>The link to where anyone can try it.</li>
+</ul>
+<p>Short is fine. Check that every file and command it mentions really exists.</p>
+
+<h2 id="screenshots">Screenshots</h2>
+<p>A screenshot shows your project running: the game being played, the site open, the tool printing its output. A logo, a title card or a thumbnail is not a screenshot.</p>
+<p>It has to be a still image, not a video or a GIF. Each time you ship, add a new one that shows the project as it is now.</p>
+
+<h2 id="own-work">Your own work</h2>
+<p>You can build anything that you coded yourself. A fork, a template or a copy of someone else's project cannot be shipped.</p>
+<p>Starting from a tutorial or a jam is fine, and saying so is never held against you. Make it yours first: add your own features, your own design or your own idea. A tutorial followed exactly as written cannot be shipped.</p>
+<p>AI can help, but at most a third of the project can be AI. <%= docs_link "What counts as coding time", "coding-time", "ai" %> has the rule.</p>
+
+<h2 id="other-programs">Other programs</h2>
+<p>The same hours can count for only one Hack Club program. Shipping the same work to two programs is called double dipping, and it gets the ship rejected.</p>
+<p>You can keep building a project that you shipped to another program before. Battletown counts only the time you code on it after you join, and reviewers check Hack Club's records to make sure no hour is paid for twice.</p>
+
+<h2 id="checklist">Before you ship</h2>
+<p>Run through this list. Most ships that come back missed one of these.</p>
+<ul class="docs__checks">
+  <li>The playable link opens and runs for someone who has nothing installed.</li>
+  <li>The playable link has everything you are shipping in it.</li>
+  <li>The repository is public and holds the whole project.</li>
+  <li>You committed about once for every hour you coded.</li>
+  <li>The README says what the project is and how to run it, and links to where to try it.</li>
+  <li>The screenshot is new and shows the project running.</li>
+  <li>Your description says what you built in these hours.</li>
+  <li>Any quest on the ship is really in the build, and you said where.</li>
+  <li>Your Hack Club account has your real first and last name on it. A preferred name is fine. A handle is not.</li>
+</ul>

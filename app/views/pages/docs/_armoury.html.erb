@@ -1,0 +1,53 @@
+<% rate = docs_game.coins_per_hour %>
+<h2 id="goal">Your goal prize</h2>
+<p>The Armoury is Battletown's shop. The prize you picked when you signed up is your goal, and your dashboard shows how close your coins are to it.</p>
+<p>The goal is only a target. You can change it, and your coins can buy anything in the <%= link_to "Armoury", shop_path %>.</p>
+
+<h2 id="prices">Prices</h2>
+<p>Every prize has a price in coins. One approved hour earns <%= rate %> coins before bonuses, so a prize at <%= rate * 10 %> coins is about 10 hours of coding.</p>
+<p>Prices can change. The price you pay is the one shown when you place the order.</p>
+
+<h2 id="sale">The sale</h2>
+<% if (sale_end = docs_sale_end) %>
+  <p>Prizes in the Armoury are on sale until Battletown ends on <%= sale_end %>. A prize on sale shows its old price crossed out next to the lower one.</p>
+  <%= docs_shot "armoury-sale" %>
+  <p>To buy at the sale price, ship before <%= sale_end %>. Coins only come from ships, so hours you have not shipped by then cannot be spent at the sale price.</p>
+  <p>Do not leave it to the last day. A ship has to be reviewed before its coins arrive, and one that comes back with to-dos takes longer.</p>
+<% else %>
+  <p>There is no sale on right now. When there is one, a prize on sale shows its old price crossed out next to the lower one, and the Armoury says when the sale ends.</p>
+<% end %>
+
+<h2 id="verify">Verify before you spend</h2>
+<p>You can earn coins from your first ship. To spend them, Hack Club has to verify who you are, once, at <%= link_to "auth.hackclub.com", "https://auth.hackclub.com", rel: "noopener noreferrer" %>.</p>
+<%= docs_shot "coins-locked" %>
+<p>Until then your coins are saved and you keep earning them. Coding and shipping are never blocked.</p>
+
+<h2 id="ordering">Ordering</h2>
+<ol class="docs__steps">
+  <li>Open a prize and pick its options, such as a color or a size.</li>
+  <li>Choose the address it goes to. Addresses come from your Hack Club account.</li>
+  <li>Place the order. The coins leave your balance right away.</li>
+</ol>
+<%= docs_shot "armoury-item" %>
+<p>You can have up to <%= Orders::Config.current.max_open_requested %> orders waiting at a time.</p>
+<p>The model or variant you receive may be different from the one you picked, depending on what is available where you live.</p>
+<p>You are responsible for any customs or import duties on a prize. Hack Club cannot pay them.</p>
+
+<h2 id="orders">After you order</h2>
+<p>Your orders page shows where each order is.</p>
+<%= docs_shot "orders" %>
+<ul>
+  <li><strong>Requested:</strong> the team has your order and will get to it soon. You can still cancel it or change its options.</li>
+  <li><strong>Shipped:</strong> your order is on its way.</li>
+  <li><strong>Handed over:</strong> it has arrived, or the code or grant has been sent to you.</li>
+</ul>
+<p>If you cancel an order, or the team has to cancel or refund one, the coins come back to you.</p>
+
+<h2 id="regions">Where prizes ship</h2>
+<p>Set "Ship to" in the Armoury to your country. It shows the prizes that can reach you, because some cannot be sent to some countries.</p>
+<p>Where it can, the team buys your prize from a store in your own region. Stickers are sent from the United States as letter mail.</p>
+<p>If a store turns out not to deliver to you, the order is canceled and your coins are returned.</p>
+
+<h2 id="grants">Grants</h2>
+<p>Some prizes are grants: money toward something you buy yourself, such as a laptop or a domain name. A grant is the amount named on it, not the whole item.</p>
+<p>Grants stack. Order the same grant again to put more toward the same thing.</p>

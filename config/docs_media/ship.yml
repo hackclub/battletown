@@ -1,0 +1,95 @@
+armoury-item:
+  kind: shot
+  width: 1280
+  height: 1960
+  alt: "A prize's page in the Armoury: its picture and description, a Your coins table (price, what you have, what is left after), a note about how ordering works, and a Place order button."
+armoury-sale:
+  kind: shot
+  width: 1280
+  height: 1288
+  alt: "The Armoury while a sale runs: a Sale banner saying lower prices last until December 31, and the first row of prizes with their old prices crossed out beside the new ones."
+coins-locked:
+  kind: shot
+  width: 1280
+  height: 1057
+  alt: "The lower half of a prize page for a player who has not verified their identity: the Your coins table, a Coins locked until you verify your identity label, and a Place order button that is switched off."
+hackatime-link:
+  kind: shot
+  width: 1280
+  height: 1180
+  alt: "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-farm ticked), a line saying which are chosen, and Save and Cancel buttons."
+onboarding-pledge:
+  kind: shot
+  width: 1280
+  height: 1100
+  alt: "The pledge at the end of sign-up. Here's your plan: I'll code 30 minutes a day in the morning, and get my 3D printing credits by December 19. I'll follow the rules. Below it, a Sign up with Hack Club button."
+onboarding-prize:
+  kind: shot
+  width: 1280
+  height: 1735
+  alt: "The prize step of onboarding: a grid of prizes, each with the hours of coding it takes to earn it, to pick from before signing up."
+orders:
+  kind: shot
+  width: 1280
+  height: 1096
+  alt: "The Your orders pop-up: your coin count, then each order with its prize, price, order date and status, one still Requested with a Cancel order button and one Shipped."
+projects-list:
+  kind: shot
+  width: 1280
+  height: 1455
+  alt: "The Projects page: your projects in a list, the active one (Moon Garden) selected and marked with a Ship button, then states: waiting for review, Fix and ship again after changes were asked for, Rejected, and Continue the draft."
+ship-approved:
+  kind: shot
+  width: 1400
+  height: 622
+  alt: "An approved ship's page with the result line: 7 hours approved, 70 base coins plus 4 streak bonus coins, 74 coins in all."
+ship-approved-lowered:
+  kind: shot
+  width: 1400
+  height: 788
+  alt: "An approved ship where the reviewer approved 2 of the 3 hours coded; the page says so and gives the reviewer's reason about code taken from the tutorial."
+ship-changes-needed:
+  kind: shot
+  width: 1400
+  height: 1062
+  alt: "A ship's page after a reviewer asked for changes: two to-dos from the reviewer, a line saying the hours are still the player's, and a Fix and ship again button."
+ship-form-fill:
+  kind: video
+  width: 700
+  height: 900
+  alt: "Screen recording: filling in the ship form. The description is typed, a screenshot is added and its box ticked, the code link is typed and the README box ticked, the playable link is typed and its box ticked, and the tutorial question is answered No. The items move from Not done to Done and the Submit button turns pink."
+ship-link-checks:
+  kind: shot
+  width: 1280
+  height: 1068
+  alt: "The code and playable-link parts of the ship form with live checks: the repository is public, has a README and has commits (ticks), while the README not having the playable link and the playable link not opening are marked as problems."
+ship-quests:
+  kind: shot
+  width: 1280
+  height: 1857
+  alt: "Two quests attached to a ship: an empty box for each (What did you do for Weather report? +10%, and the Fortune cookie one, +15%) in the Not done list, and the quests shown as chips in the Done list."
+ship-rejected:
+  kind: shot
+  width: 1400
+  height: 819
+  alt: "A rejected ship's page: the reviewer's reason, and a note that the project can't be shipped again and no coins were paid."
+ship-tutorial:
+  kind: shot
+  width: 1280
+  height: 1275
+  alt: "The tutorial question on the ship form answered Yes, I started from one, with the box asking what you changed or added to make it your own, filled in, and its hint about the minimum length."
+ship-waiting:
+  kind: shot
+  width: 1400
+  height: 1257
+  alt: "A ship's page while it waits for review: a yellow note says it is waiting and that hours logged from now go into the next ship, above what was sent and its screenshot."
+sticker-claim:
+  kind: shot
+  width: 1280
+  height: 1546
+  alt: "The free sticker claim page: the sticker's picture, its name, a Posted to you tag and a line saying it is a welcome sticker, one per person."
+sticker-progress:
+  kind: shot
+  width: 513
+  height: 128
+  alt: "The free sticker progress bar on the dashboard: Free sticker, 6 of 15 min, with a bar a third full."

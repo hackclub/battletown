@@ -1,0 +1,47 @@
+<%# The GitHub walk-through, taken from the Playground guide's set-up step (its words, recording, screenshots and commands), with
+    Godot swapped for "your project". The computer picker shows one computer's way to a terminal at a time (docs.css, :has). -%>
+<h2 id="repository">Make a GitHub repository</h2>
+<p>GitHub is a website that allows anyone to share their code, and keep it safe.</p>
+<p>Open <%= link_to "github.com/new", "https://github.com/new", rel: "noopener noreferrer" %> to create a new repository, name it, and make it public. Don't add a license or gitignore, as this will make the next step harder. You can add one later!</p>
+<%= docs_video "github-new-repo" %>
+
+<h2 id="sync">Sync your project with the GitHub repo you just made</h2>
+<fieldset class="docs__os" data-controller="docs-os">
+  <legend class="docs__os-legend">Your computer</legend>
+  <div class="toggle-group">
+    <% [ [ "macos", "macOS" ], [ "windows", "Windows" ], [ "linux", "Linux" ] ].each_with_index do |(value, label), index| %>
+      <span class="toggle">
+        <%= radio_button_tag "docs-os", value, index.zero?, id: "docs-os-#{value}", class: "toggle__input", data: { docs_os_target: "choice" } %>
+        <label for="docs-os-<%= value %>" class="toggle__label"><%= label %></label>
+      </span>
+    <% end %>
+  </div>
+</fieldset>
+<div data-os="macos">
+  <p>Open your project folder in the terminal. You can do that by navigating to your project folder in Finder, right clicking on it in the path bar and selecting "Open in Terminal".</p>
+  <%= docs_shot "terminal-mac-path-bar" %>
+  <%= docs_shot "terminal-mac-open" %>
+</div>
+<div data-os="windows">
+  <p>Open your project folder in the terminal. You can do that by navigating to your project folder in the file explorer, holding down Shift, right clicking to open a context menu, and then clicking "Open in Terminal".</p>
+  <%= docs_shot "terminal-windows-open" %>
+</div>
+<div data-os="linux">
+  <p>Open your project folder in the terminal. You can do that by right clicking the folder in your file manager and choosing "Open in Terminal".</p>
+</div>
+<p>In the terminal, run</p>
+<%= docs_code "git-init" %>
+<p>Go to the GitHub repository you created in the browser earlier and copy the link, replace <code>&lt;your-github-repository-link&gt;</code> with your link, and then run it</p>
+<%= docs_code "git-remote" %>
+<p>Your whole project is now on GitHub as normal files, where a reviewer can read it.</p>
+
+<h2 id="commit">Be sure to commit regularly</h2>
+<p>About once every hour you code, run these in the same terminal. Change <code>things-added</code> to a few words that say what you did.</p>
+<%= docs_code "git-commit" %>
+<p>Small, messy commits are fine. <%= docs_link "Your day in Battletown", "daily-bar", "commits" %> says why the history matters.</p>
+
+<h2 id="connect">Connect GitHub to Battletown</h2>
+<p>Connect GitHub and pick your project's repository, and your commits are found for you: each commit mark on the bar ticks itself.</p>
+<p>The first time a commit is due, the pop-up walks you through it: connect GitHub, pick your repository, commit.</p>
+<%= docs_shot "commit-popup" %>
+<p>You do not have to use GitHub. Choose "I don't use GitHub", paste the link to your code on any git host, and press "I've committed" each time you commit.</p>

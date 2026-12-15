@@ -1,0 +1,22 @@
+<h2 id="bar">The progress bar</h2>
+<p>The bar on your <%= link_to "dashboard", dashboard_path %> shows how long you have coded since your last ship. It fills as Hackatime reports your time.</p>
+<%= docs_video "bar-fills" %>
+<p>The marks along it are the things to do on the way: your streak at <%= docs_minutes(docs_game.quick_seconds) %>, a commit at 1, 2 and 3 hours, and a ship at 4 hours 30 minutes.</p>
+<p>Below the bar there is always one next step. You never have to work out what to do: read that line and do it.</p>
+
+<h2 id="commits">Commit about once an hour</h2>
+<p>A commit saves a snapshot of your code. When you reach a commit mark, the dashboard asks you to commit what you have.</p>
+<%= docs_shot "commit-due" %>
+<p>Reviewers read your commit history to see the project being built over time. A project that arrives in one big upload gets sent back, even when the code is good.</p>
+<p>So commit as you work, and never save it all for the end. Small, messy commits are fine. The history is there to tell the story, not to look tidy.</p>
+
+<h2 id="how-to-commit">How to commit</h2>
+<p>A commit is three commands in your project's terminal: add, commit with a few words that say what changed, and push.</p>
+<%= docs_code "git-commit" %>
+<p>New to git? <%= docs_link "Your code on GitHub", "github" %> starts from making the repository.</p>
+<p>With GitHub connected, Battletown finds the commit and ticks the mark for you. On another git host, press "I've committed" after each commit.</p>
+
+<h2 id="goal">Your daily goal</h2>
+<p>When you signed up, you chose how long to code each day. The dashboard shows how far along you are today and the date that pace gets you your prize.</p>
+<%= docs_shot "daily-goal" %>
+<p>You can move the goal up or down at any time from the dashboard. Whatever your goal is, <%= docs_minutes(docs_game.quick_seconds) %> of coding is enough to keep your streak.</p>

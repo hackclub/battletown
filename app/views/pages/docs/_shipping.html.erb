@@ -1,0 +1,45 @@
+<% ship_mark = "4 hours 30 minutes" %>
+<h2 id="when">When to ship</h2>
+<p>A ship sends the hours you have coded since your last ship to a reviewer, along with the project as it is now. Your project does not need to be finished or polished. It needs to work.</p>
+<p>The dashboard asks you to ship once you have coded <%= ship_mark %> since your last ship. That is a good size: big enough to show something new, small enough to review quickly.</p>
+<%= docs_shot "ship-prompt" %>
+<p>There is no minimum. You can ship from your project's page whenever you have coded time on it.</p>
+<p>Past <%= docs_hours(docs_game.deflation_start_seconds) %> without shipping, the dashboard tells you to ship now, because extra hours start to earn fewer coins. <%= docs_link "Coins", "coins", "ship-often" %> has the numbers.</p>
+
+<h2 id="form">The ship form</h2>
+<p>The form lists what is left to do at the top and what is done below it. It saves as you type, and the button to submit lights up when nothing is left.</p>
+<%= docs_video "ship-form-fill" %>
+<ol class="docs__steps">
+  <li><strong>What did you build this time?</strong> A few sentences. Say what people can do in it and what is new since your last ship.</li>
+  <li><strong>Screenshots of your project running.</strong> One to five. Leave out your face, your address, passwords and anyone else's personal information.</li>
+  <li><strong>Your code.</strong> A link to your public repository, on GitHub or another git host. You tick that your README says how to run the project.</li>
+  <li><strong>A link to play it.</strong> Where anyone can try your project. You tick that the link has all of the changes you are shipping.</li>
+  <li><strong>Did a tutorial, guide, jam or template help?</strong> If yes, say in at least <%= docs_ship_config.tutorial_own_min_chars %> characters what you changed or added to make it your own.</li>
+  <li><strong>Quests.</strong> If you add a quest to the ship, say in a line or two what you did for it.</li>
+</ol>
+<p><%= docs_link "What counts as a shipped project", "shipped-project" %> explains what a good playable link, repository, README and screenshot look like.</p>
+<%= docs_shot "ship-tutorial" %>
+<%= docs_shot "ship-quests" %>
+
+<h2 id="checks">Link checks</h2>
+<p>While you fill in the form, Battletown tries your links the way a reviewer would. A check that fails tells you what to fix before a person ever sees it.</p>
+<%= docs_shot "ship-link-checks" %>
+<p>Three of the checks hold the submit button until they pass:</p>
+<ul class="docs__checks">
+  <li>Your repository is public.</li>
+  <li>Your repository has a README.</li>
+  <li>Your playable link loads.</li>
+</ul>
+<p>Two more are warnings only: that your README has your playable link in it, and that you have made new commits since your last ship.</p>
+
+<h2 id="after">After you submit</h2>
+<p>Your hours hit the boss the moment you submit. Then the ship waits for a reviewer, and its page shows how long reviews are taking.</p>
+<%= docs_shot "ship-waiting" %>
+<p>Keep coding while you wait. Hours you code from now on go into your next ship, and a project can have two ships waiting at once.</p>
+<p>What you sent is frozen. To change it, withdraw the ship and send it again: withdrawing frees its hours for your next ship. A ship that helped defeat a boss cannot be withdrawn.</p>
+<p>You get a Slack message when the review is done. <%= docs_link "Review", "review" %> covers what can happen.</p>
+
+<h2 id="again">Shipping the same project again</h2>
+<p>Shipping is not a one-time thing. Keep building the same project and ship it again and again: each ship covers only the hours since the one before.</p>
+<p>Every ship needs something new to show: say what changed, update your playable link, and add a new screenshot of the project as it is now.</p>
+<p>You can also start another project at any time. Each project has its own ships.</p>
