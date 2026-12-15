@@ -11,7 +11,10 @@
 <%# The progress strip (bar, logo, sign in) is the top of the page, and there is no footer. %>
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
-<%# The component library (Basecoat, themed in app/assets/tailwind/theme/) is on every page now: the application layout links its build first, so there is nothing to load here. %>
+<%# The component library (Basecoat, themed in app/assets/tailwind/theme/) is on every page now: the application layout links its build first.
+    This page also keeps the whole-library CSS it has always had (onboarding_legacy.css: a frozen leak, see its header), tracked, so a visit from
+    a page without it is a full load and the sheet sits BEFORE the site's own sheets, as before. %>
+<% content_for :head, stylesheet_link_tag("onboarding_legacy", "data-turbo-track": "reload") %>
 <%# Turbo keeps no copy of an onboarding page, so Back re-asks the server, which sends anyone who has finished to the dashboard. %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 

@@ -1,6 +1,5 @@
 # tailwindcss-rails builds app/assets/tailwind/application.css into app/assets/builds/tailwind.css. Here its build and watch
-# tasks are replaced so the output goes to vendor/assets/builds/ instead, and a second entry (showcase.css, for /dev/basecoat) is
-# built too. Everything under app/assets/**/*.css that sits in app/assets/stylesheets is linked on EVERY page by
+# tasks are replaced so the output goes to vendor/assets/builds/ instead, and two more entries are built too (showcase.css for /dev/basecoat, onboarding_legacy.css for the onboarding frame). Everything under app/assets/**/*.css that sits in app/assets/stylesheets is linked on EVERY page by
 # `stylesheet_link_tag :app` (and test/integration/stylesheets_test.rb counts those links), so the Tailwind build is linked by
 # name instead, first in the application layout's head (see app/views/layouts/application.html.erb and docs/basecoat-port.md).
 # assets:precompile and test:prepare still run the build: the gem hooks them to the task name, which stays.
@@ -8,7 +7,8 @@ namespace :tailwindcss do
   # entry file => output file. The site build is linked on every page; the showcase build only by layouts/basecoat (/dev/basecoat).
   BASECOAT_TAILWIND_BUILDS = {
     "app/assets/tailwind/application.css" => "vendor/assets/builds/tailwind.css",
-    "app/assets/tailwind/showcase.css" => "vendor/assets/builds/showcase.css"
+    "app/assets/tailwind/showcase.css" => "vendor/assets/builds/showcase.css",
+    "app/assets/tailwind/onboarding_legacy.css" => "vendor/assets/builds/onboarding_legacy.css"
   }.freeze
 
   def self.basecoat_commands(debug:, silent:)

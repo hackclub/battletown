@@ -130,6 +130,15 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/<script/, view)
   end
 
+  test "the frozen onboarding leak resets exactly the variables theme/core.css sets, and onboarding links it first" do
+    core = Rails.root.join("app/assets/tailwind/theme/core.css").read
+    block = core[/\n\.basecoat \{\n(.*?)\n\}\n/m, 1]
+    names = block.scan(/^\s*(--[a-z0-9-]+)\s*:/).flatten
+    legacy = Rails.root.join("app/assets/tailwind/onboarding_legacy.css").read
+    assert_equal names.sort, legacy[/body\.basecoat:has\(\.onboarding-page\) \{\n(.*?)\n\}/m, 1].scan(/(--[a-z0-9-]+): initial/).flatten.sort
+    assert_equal names.sort, legacy[/\n\.choice-wrap \{\n(.*?)\n\}/m, 1].scan(/^\s*(--[a-z0-9-]+)\s*:/).flatten.sort
+  end
+
   test "Basecoat is vendored at its recorded version with its license" do
     assert_match(/basecoat-css 1\.3\.0 \(MIT/, Rails.root.join("vendor/basecoat/VERSION").read)
     assert_match(/MIT License/, Rails.root.join("vendor/basecoat/LICENSE.md").read)

@@ -1,0 +1,141 @@
+/*
+ * FROZEN LEAK, onboarding pages only. Until 2026-12-15 the onboarding frame (and so every onboarding step and the YSWS import pages that
+ * render it) linked the whole Basecoat build, and its unscoped rules (.btn, .badge, .field, .input, svg ...) restyled the site's own
+ * controls on those pages: nowrap, transitions, the sale tag's height, a row-direction field, a 36px input. The owner's rule is "no change",
+ * so those pages still get exactly that CSS from this file (linked by onboardings/_frame, tracked, so a visit from another page reloads).
+ * Remove this file, and the link in _frame, when the onboarding controls are ported to Basecoat parts (docs/basecoat-port.md).
+ *
+ * Why the variables are reset: before, the theme variables (--input, --border, --accent ...) existed only inside the .choice-wrap wrapper,
+ * so the leaked rules outside it read undefined variables. <body class="basecoat"> defines them everywhere now; `initial` makes them
+ * undefined again for these pages, and .choice-wrap gets them back, as the old .basecoat wrapper did.
+ * Keep the variable list equal to theme/core.css (test/integration/basecoat_test.rb checks it).
+ */
+@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
+
+@import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
+@import "tailwindcss/utilities.css" layer(tw-utilities) source(none);
+@import "./theme/core.css";
+
+@import "../../../vendor/basecoat/components/alert.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/badge.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/button.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/button-group.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/card.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/checkbox.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/dialog.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/dropdown-menu.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/empty.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/field.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/input.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/input-group.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/kbd.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/label.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/native-select.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/popover.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/progress.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/radio.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/select.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/skeleton.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/switch.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/table.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/tabs.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/textarea.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/toast.css" layer(basecoat);
+@import "../../../vendor/basecoat/components/tooltip.css" layer(basecoat);
+@import "../../../vendor/basecoat/styles/vega.css" layer(basecoat);
+
+body.basecoat:has(.onboarding-page) {
+  --radius: initial;
+  --background: initial;
+  --foreground: initial;
+  --card: initial;
+  --card-foreground: initial;
+  --popover: initial;
+  --popover-foreground: initial;
+  --primary: initial;
+  --primary-foreground: initial;
+  --secondary: initial;
+  --secondary-foreground: initial;
+  --muted: initial;
+  --muted-foreground: initial;
+  --accent: initial;
+  --accent-foreground: initial;
+  --destructive: initial;
+  --border: initial;
+  --input: initial;
+  --ring: initial;
+  --chart-1: initial;
+  --chart-2: initial;
+  --chart-3: initial;
+  --chart-4: initial;
+  --chart-5: initial;
+  --sidebar: initial;
+  --sidebar-foreground: initial;
+  --sidebar-primary: initial;
+  --sidebar-primary-foreground: initial;
+  --sidebar-accent: initial;
+  --sidebar-accent-foreground: initial;
+  --sidebar-border: initial;
+  --sidebar-ring: initial;
+  --sidebar-width: initial;
+  --sidebar-mobile-width: initial;
+  --scrollbar-track: initial;
+  --scrollbar-thumb: initial;
+  --scrollbar-width: initial;
+  --scrollbar-sm-width: initial;
+  --scrollbar-radius: initial;
+  --chevron-down-icon: initial;
+  --chevron-down-icon-50: initial;
+  --check-icon: initial;
+  --bc-check-blue: initial;
+}
+
+.choice-wrap {
+  --radius: var(--radius-md);
+  --background: var(--color-surface);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-surface); /* white on pink */
+  --secondary: var(--color-secondary);
+  --secondary-foreground: var(--color-surface);
+  --muted: var(--color-cool-ground);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-cool-hover); /* the slight blue tint of a hover */
+  --accent-foreground: var(--color-navy);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-field-border);
+  --ring: var(--color-focus);
+  --chart-1: var(--color-pink);
+  --chart-2: var(--color-blue);
+  --chart-3: var(--color-yellow);
+  --chart-4: var(--color-royal);
+  --chart-5: var(--color-navy);
+  --sidebar: var(--color-bg);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-primary);
+  --sidebar-primary-foreground: var(--color-surface);
+  --sidebar-accent: color-mix(in srgb, var(--color-blue) 10%, var(--color-surface));
+  --sidebar-accent-foreground: var(--color-navy);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-focus);
+  --sidebar-width: 16rem;
+  --sidebar-mobile-width: 18rem;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--color-border);
+  --scrollbar-width: 0.625rem;
+  --scrollbar-sm-width: 0.375rem;
+  --scrollbar-radius: 9999px;
+  /* Data-URI icons cannot use var(): %2334476b is --color-text-muted (#34476b) and white is --color-surface. */
+  --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2334476b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+  --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2334476b" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+  --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+
+  /* The check drawn inside a picked checkbox row: blue (%231472d5 is --color-blue; a data URI cannot read var()). */
+  --bc-check-blue: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%231472d5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+
+}
