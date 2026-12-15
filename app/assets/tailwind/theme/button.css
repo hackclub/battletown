@@ -13,19 +13,6 @@
  * (so it beats the site's own `a` link rules on <a class="btn">, as components.css did) and below `components` and every page stylesheet.
  */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.btn), :where(.btn) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.btn) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.btn) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.btn) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.btn) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.btn, .btn *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.btn, .btn *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.btn) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.btn) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
-}
-
 @layer battletown-button {
   .basecoat .btn {
     --btn-bg: var(--color-primary);
@@ -102,20 +89,21 @@
     .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
   }
 
-  /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css, vega/button.css) leak properties this theme does not
+  /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css) leak properties this theme does not
      set: a fixed height, nowrap, shrink, select-none, pointer-events, the press nudge, background-clip, transition. Each is put back to
-     what the button had before the port. Not on onboarding pages: their frame still links the frozen whole-library CSS
+     what the button had before the port (`revert`: back to the browser's own value, which differs for <input type=submit>). Not on onboarding pages: their frame still links the frozen whole-library CSS
      (onboarding_legacy.css) and those buttons keep exactly what that leak gave them. Zero specificity in the scope, so the rules above and
      the motion rule win ties. */
   :where(.basecoat:not(:has(.onboarding-page))) .btn {
-    height: unset;
-    flex-shrink: unset;
-    white-space: unset;
-    -webkit-user-select: unset;
-    user-select: unset;
-    pointer-events: unset;
-    translate: unset;
-    background-clip: unset;
-    transition: unset;
+    height: revert;
+    flex-shrink: revert;
+    white-space: revert;
+    -webkit-user-select: revert;
+    user-select: revert;
+    pointer-events: revert;
+    translate: revert;
+    background-clip: revert;
+    transition: revert;
   }
+  :where(.basecoat:not(:has(.onboarding-page))) .btn svg { pointer-events: revert; flex-shrink: revert; }
 }
