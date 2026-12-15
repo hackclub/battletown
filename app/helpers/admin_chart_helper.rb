@@ -14,17 +14,20 @@ module AdminChartHelper
   VALUE_CHAR_PX = 7.2
   VALUE_PAD_PX = 6
   MIN_SLOT_PX = 22
-  # The plot is 6rem tall (admin_dashboard.css) and a bar's number is 0.75rem text (a text box is about 17px tall: 13px above its baseline and 4px below; its baseline sits 4.8px above what it labels), in px at
-  # the 16px root. A by-this-time number is written for every day where it differs from the day's number (never today, whose one number is it), at the
-  # edge it measures, in one of three places by the room there is (see by_now_placement):
-  #   :inside   the solid part is at least INSIDE_MIN_PX tall: white on the solid, just under its top edge (it can never meet the number above the bar);
-  #   :above    the faded part above the solid is at least ABOVE_ROOM_PX tall: just above the solid's top edge, in the usual dark halo;
-  #   :stacked  neither (a short bar): just above the solid's top edge like :above, and the day's own number is lifted a line so it sits above it.
-  PLOT_PX = 96
-  INSIDE_MIN_PX = 20
-  ABOVE_ROOM_PX = 18
-  LABEL_LINE_PX = 17.5
-  LABEL_LIFT_PX = 4.8
+  # The plot is 6rem tall (admin_dashboard.css) and a bar's number is 0.75rem text (a text box is about 17px tall: 13px above its baseline and 4px below), in px
+  # at the 16px root. In a chart with a by-this-time series every bar reads the same way: the day's number above the bar (dark), and the by-this-time number
+  # INSIDE the solid part (white). The only way to hold a number inside a part is to draw the part tall enough, so in such a chart there is a FLOOR on drawn
+  # heights, and below it heights stop being to scale (the numbers and titles always say the true figures):
+  #   SOLID_FLOOR_PX   a solid part holding a number is at least this tall (a text box plus air);
+  #   SLIVER_PX        a day's bar is at least this much taller than its solid part, so the faded rest of the day still shows;
+  #   ZERO_FLOOR_PX    a day with people but none yet by then has no solid to hold its "0", so the faded bar is at least this tall to contain it.
+  # An equal day and today (one number, all solid) get the solid floor plus the sliver, so a small one never looks shorter than a smaller unequal day beside it.
+  # The bars are drawn in the 6rem SVG minus its 2px bottom border (PLOT_PX); the numbers' SVG is the whole 6rem (VALUES_PX), and its y is a percent of that.
+  PLOT_PX = 94.0
+  VALUES_PX = 96.0
+  SOLID_FLOOR_PX = 20.0
+  SLIVER_PX = 3.0
+  ZERO_FLOOR_PX = 20.0
   # The width a bar needs per character of a number written inside it (a bar is BAR_SHARE of its slot).
   BAR_SHARE = (COLUMN_SLOT - 2.0) / COLUMN_SLOT
 
@@ -37,7 +40,7 @@ module AdminChartHelper
   # A series may carry `by_now:` (values aligned with the dates, never above the full-day value): how much of each day's value was there by a point in the
   # day (the same time of day on every date), named `by_label` ("14:05 EST"). Each bar is then the whole day drawn faded with a solid part of the same tone
   # from the baseline up to that figure, and today's bar is solid (all of today so far IS "by now"), so the "today" fade is not also put on it. The by-now
-  # number is written on every day where it differs from the day's number (not today), placed by by_now_placement.
+  # number is written inside the solid part of every day where it differs from the day's number (not today); see by_now_geometry for the drawn heights.
   def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) }, on_bar: method(:admin_compact_number), by_label: nil)
     top = [ series.flat_map { |one| one[:values] }.max.to_f, 1 ].max
     width = COLUMN_SLOT * dates.size
@@ -47,6 +50,8 @@ module AdminChartHelper
         value = one[:values][index].to_f
         height = (value / top * COLUMN_HEIGHT * BAR_SCALE).round(2)
         by_now = by_now_value(one, index)
+        geometry = by_now_geometry(one, index, dates.size - 1, top)
+        height = (geometry[:full] * COLUMN_HEIGHT / PLOT_PX).round(2) if geometry
         so_far = " (so far)" if index == dates.size - 1
         words = by_now ? "#{format.call(one[:values][index])} #{unit}, #{format.call(by_now)} by #{by_label}" : "#{format.call(one[:values][index])} #{unit}"
         title = "#{date.strftime('%a %-d %b')}#{so_far}: #{words}".squish
@@ -54,7 +59,7 @@ module AdminChartHelper
         wide = (bar - (series.size > 1 ? 0.4 : 0)).round(2)
         tone = "admin-tone-#{one[:tone] || 1}"
         if by_now
-          solid = (by_now.to_f / top * COLUMN_HEIGHT * BAR_SCALE).round(2)
+          solid = geometry ? (geometry[:solid] * COLUMN_HEIGHT / PLOT_PX).round(2) : 0.0
           [ tag.rect(tag.title(title), x: x, y: (COLUMN_HEIGHT - height).round(2), width: wide, height: height, class: class_names("admin-chart__bar", "admin-chart__bar--rest", tone)),
             tag.rect(tag.title(title), x: x, y: (COLUMN_HEIGHT - solid).round(2), width: wide, height: solid, class: class_names("admin-chart__bar", tone)) ]
         else
@@ -78,17 +83,24 @@ module AdminChartHelper
     [ one[:by_now][index].to_i, one[:values][index].to_i ].min
   end
 
-  # Where the by-this-time number of day `index` goes: nil (not written: no by-now series, today, or equal to the day's number), :inside, :above or :stacked
-  # (see the constants above). `last` is today's index; `top` is the chart's tallest value.
-  def by_now_placement(one, index, last, top)
+  # The drawn heights, in px of the plot, of one day of a series that has by-this-time figures, and where its by-now number goes; nil for a series without them
+  # and for a day nobody was active (nothing is drawn). `kind` is :inside (an unequal day: by-now of 1 or more, written inside its solid part), :zero (people
+  # but none yet by then: a "0" in the dark halo at the baseline, inside the faded bar) or :single (today and equal days: one number above an all-solid bar).
+  # To scale (BAR_SCALE of the plot for the tallest value) above the floors described at the top of the file; see them for why heights below it are not.
+  def by_now_geometry(one, index, last, top)
     by_now = by_now_value(one, index)
-    return if by_now.nil? || index == last || by_now == one[:values][index].to_i
+    value = one[:values][index].to_i
+    return if by_now.nil? || value.zero?
 
-    solid = by_now.to_f / top * BAR_SCALE * PLOT_PX
-    rest = (one[:values][index].to_f - by_now) / top * BAR_SCALE * PLOT_PX
-    if solid >= INSIDE_MIN_PX then :inside
-    elsif rest >= ABOVE_ROOM_PX then :above
-    else :stacked
+    scale = BAR_SCALE * PLOT_PX / top
+    if index == last || by_now == value
+      floor = [ value * scale, SOLID_FLOOR_PX + SLIVER_PX ].max
+      { kind: :single, full: floor, solid: floor }
+    elsif by_now.zero?
+      { kind: :zero, full: [ value * scale, ZERO_FLOOR_PX ].max, solid: 0.0 }
+    else
+      solid = [ by_now * scale, SOLID_FLOOR_PX ].max
+      { kind: :inside, full: [ value * scale, solid + SLIVER_PX ].max, solid: solid }
     end
   end
 
@@ -121,22 +133,19 @@ module AdminChartHelper
       column_labels(index, series, on_bar).map do |label, which|
         centre = which ? index * COLUMN_SLOT + 1 + which * bar + (bar - (series.size > 1 ? 0.4 : 0)) / 2 : (index + 0.5) * COLUMN_SLOT
         tall = which ? series[which][:values][index].to_f : 0.0
-        lift = LABEL_LIFT_PX
-        if which && by_now_placement(series[which], index, last, top) == :stacked
-          gap = (series[which][:values][index] - by_now_value(series[which], index)).to_f / top * BAR_SCALE * PLOT_PX
-          lift = [ LABEL_LIFT_PX + LABEL_LINE_PX - gap, LABEL_LIFT_PX ].max
-        end
-        tag.text(label, x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - tall / top * 100.0 * BAR_SCALE).round(2)}%", dy: "-#{(lift / 12.0).round(2)}em", "text-anchor": "middle", class: "admin-chart__value")
+        geometry = which && by_now_geometry(series[which], index, last, top)
+        y = geometry ? (PLOT_PX - geometry[:full]) / VALUES_PX * 100.0 : 100.0 - tall / top * 100.0 * BAR_SCALE
+        tag.text(label, x: "#{(centre / width * 100).round(2)}%", y: "#{y.round(2)}%", dy: "-0.4em", "text-anchor": "middle", class: "admin-chart__value")
       end
     end
     texts += (0...count).flat_map do |index|
       series.each_with_index.filter_map do |one, which|
-        placement = by_now_placement(one, index, last, top)
-        next unless placement
+        geometry = by_now_geometry(one, index, last, top)
+        next unless geometry && %i[inside zero].include?(geometry[:kind])
 
         centre = index * COLUMN_SLOT + 1 + which * bar + (bar - (series.size > 1 ? 0.4 : 0)) / 2
-        inside = placement == :inside
-        tag.text(on_bar.call(by_now_value(one, index)), x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - by_now_value(one, index) / top * 100.0 * BAR_SCALE).round(2)}%",
+        inside = geometry[:kind] == :inside
+        tag.text(on_bar.call(by_now_value(one, index)), x: "#{(centre / width * 100).round(2)}%", y: "#{((PLOT_PX - geometry[:solid]) / VALUES_PX * 100.0).round(2)}%",
                  dy: inside ? "1.2em" : "-0.4em", "text-anchor": "middle",
                  class: class_names("admin-chart__value", "admin-chart__value--by-now", "admin-chart__value--inside": inside, "admin-tone-#{one[:tone] || 1}": inside))
       end
