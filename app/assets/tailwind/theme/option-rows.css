@@ -47,4 +47,16 @@
   .basecoat .option-card__art img { width: 100%; max-height: 7rem; object-fit: contain; }
   .basecoat .option-card__name { font-weight: 700; }
   .basecoat .option-card__note { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+  /* What the old `.basecoat` wrapper around the choice groups (views' .choice-wrap) gave them, now that the wrapper is gone and <body> is
+     .basecoat: no faked bold (Poetsen One has one weight), and the native input keeps the field look the fields theme gave every
+     radio and checkbox (invisible here, opacity 0, but its box and :checked colors are part of the element). */
+  .basecoat .choice-wrap { font-synthesis: none; }
+  .basecoat :is(.option-row, .option-card) > input {
+    border: 2px solid var(--color-field-border);
+    background-color: var(--color-surface);
+    box-shadow: none;
+  }
+  .basecoat :is(.option-row, .option-card) > input:checked { border-color: var(--color-primary); background-color: var(--color-primary); color: var(--color-surface); }
+  .basecoat :is(.option-row, .option-card) > input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 }
