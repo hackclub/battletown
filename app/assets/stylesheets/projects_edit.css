@@ -107,3 +107,6 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 
 /* The ship history's "View" link is a finger wide. */
 .edit-fold .project__ships-latest a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); }
+
+/* While a row is open for editing its Save is the one pink button: the header's next step steps back to the ordinary pale blue secondary. */
+.edit--b:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }

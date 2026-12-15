@@ -227,7 +227,7 @@ dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; ba
 .shop-sheet__goal--choices { display: grid; gap: var(--space-3); }
 .shop-sheet__goal [hidden], .shop-sheet__price .progress__text[hidden], .item-sheet__image[hidden], .item-sheet__emoji[hidden],
 .shop-item__image[hidden], .shop-item__emoji[hidden] { display: none; }
-html:has(.modal:modal) { overflow: hidden; } /* the page behind does not scroll while a pop-up is open; no reserved gutter, which drew a strip beside the pop-up and put it off center where scrollbars take room */
+html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {
   /* A bottom sheet on a phone: full width, at the bottom edge. */
   .modal--item, .modal--sticker { inline-size: calc(100vw - var(--space-2) * 2); margin-block: auto var(--space-2); }

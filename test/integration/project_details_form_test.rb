@@ -169,7 +169,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_equal "", @project.reload.name
     follow_redirect!
     assert_select ".flash", "Saved Your project."
-    assert_select ".project__name", "Your project"
+    assert_select ".ov-name", /Your project/
   end
 
   test "a name too long on the edit page says one thing to fix" do
@@ -179,9 +179,9 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input#project_name[aria-invalid=true][aria-describedby=project_name_error]"
   end
 
-  test "each project card labels its type" do
-    get projects_path
-    assert_select ".project .project__kind", /\AType: .+ Game\z/
+  test "the type is saved and shown: the Projects page no longer prints it, so the edit page's About row does" do
+    get project_field_path(@project, "about"), headers: { "Turbo-Frame" => "field_about" }
+    assert_select "#field_about", /Game/
   end
 
   test "unticking a Hackatime project unlinks it and remembers the no" do
