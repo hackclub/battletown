@@ -1,5 +1,5 @@
 <%# locals: (project:, field:) -%>
-<%# One row of the edit page (version b) open: its field or fields with Save and Cancel, in the row's own Turbo Frame. Save goes to ProjectFieldsController#update
+<%# One row of the edit page open: its field or fields with Save and Cancel, in the row's own Turbo Frame. Save goes to ProjectFieldsController#update
     for this field only. -%>
 <% label = ProjectsHelper::EDIT_FIELD_LABELS.fetch(field) %>
 <%= turbo_frame_tag "field_#{field}", class: "edit-row", data: { controller: "edit-row" } do %>

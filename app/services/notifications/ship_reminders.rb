@@ -45,7 +45,7 @@ module Notifications
     # Owners are preloaded per batch: Ships::Window and Outbox read the user for every project. (Window reads the links
     # in name order with its own query, so preloading them would not save one.)
     def candidates
-      Project.live.joins(:user).merge(User.where.not(onboarded_at: nil).where.not(slack_id: [ nil, "" ]))
+      Project.joins(:user).merge(User.where.not(onboarded_at: nil).where.not(slack_id: [ nil, "" ]))
              .where(id: HackatimeLink.real.select(:project_id)).includes(:user) # the staff simulation's made-up link is not a real one
     end
 

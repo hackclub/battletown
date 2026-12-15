@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// One row of the project edit page, version b (app/views/project_fields/): a Turbo Frame that is either read (its value and a Change or Add button) or open (its field,
+// One row of the project edit page (app/views/project_fields/): a Turbo Frame that is either read (its value and a Change or Add button) or open (its field,
 // Save and Cancel). Turbo swaps the frame's content and drops focus on <body>, so this puts it back:
 //  - a row that opened puts focus in its first field (or on the Hackatime list's line), and takes the "Saved" mark off the other rows;
 //  - a row that closed with Cancel, or was saved, puts focus on its own Change or Add button;

@@ -390,15 +390,6 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     assert_equal [ "Space Farm", 1.5 ], row_of("shipper2@example.com").values_at(F[:unshipped_project], F[:unshipped_hours])
   end
 
-  test "an archived project's time is not offered" do
-    user = player(email: "archive@example.com")
-    coded_project(user, "Old Thing", 4).archive!
-
-    sync
-
-    assert_nil row_of("archive@example.com")[F[:unshipped_project]]
-  end
-
   test "if the unshipped time cannot be worked out for someone, those two fields are left out of their row and everyone else still goes" do
     broken = player(email: "broken@example.com")
     fine = player(email: "fine2@example.com")

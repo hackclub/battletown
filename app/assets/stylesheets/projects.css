@@ -17,22 +17,7 @@
 .projects-subhead { margin: 0; }
 .projects-empty { margin: 0; }
 
-/* List: single column on a phone, two cards from 48rem. */
-.project-list { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-@media (min-width: 48rem) {
-  .project-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.project { display: flex; flex-direction: column; min-width: 0; }
-.project > * { margin-block: 0; }
-.project > * + * { margin-top: var(--space-3); }
-.project--active { box-shadow: 0 0 0 3px var(--color-primary), var(--shadow-sm); }
-.project--archived { background: var(--color-bg); box-shadow: none; }
-.project__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.project__name { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
-.project__kind { color: var(--color-text-muted); font-weight: 700; }
-.project__links { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.project__links a, .project__link-one, .projects-back a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
-.project__hackatime { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.projects-back a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
 /* The ship history on a card: the latest ship's status always shows; the short list opens from a native <details>. */
 .project__ships { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
 .project__ships > * { margin: 0; }
@@ -45,15 +30,7 @@
 .project__ships-todos { flex-basis: 100%; margin: 0; padding-left: var(--space-5); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .project__ships-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .project__ships-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
-.project__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; padding-top: var(--space-3); }
-/* On a phone the card's buttons sit in two even columns, so the last one never drops to a row of its own. */
-@media (max-width: 30rem) {
-  .project__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .project__actions > .btn, .project__actions > form, .project__actions > form > .btn { inline-size: 100%; }
-  /* Three buttons (Ship, Edit, Archive on an active project): Ship takes the first row, Edit and Archive share the second. */
-  .project__actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
-}
-.project__actions form, .projects-actions form, .suggestion__actions form, .links__item form { margin: 0; }
+.projects-actions form, .suggestion__actions form, .links__item form { margin: 0; }
 .projects-actions, .suggestion__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 .chip-name {

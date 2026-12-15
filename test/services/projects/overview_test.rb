@@ -56,20 +56,16 @@ class Projects::OverviewTest < ActiveSupport::TestCase
     assert_includes draft_free.next_step.path, "from=#{sent.id}"
   end
 
-  test "states: the active project, other live ones, a rejected one and archived ones, with the lists and the limits" do
+  test "states: the active project, other open ones and a rejected one, with the lists and the limits" do
     active = make_project(@user, name: "A", hackatime: "a")
     other = make_project(@user, name: "B", hackatime: "b")
     closed = make_project(@user, name: "C", hackatime: "c")
     code(@user, @date - 3, 600, hackatime: "c")
     submit_ship(closed).update_columns(status: "rejected", reviewed_at: Time.current, rejection_reason: "no")
-    old = make_project(@user, name: "D", hackatime: "d")
-    old.archive!
     view = overview
-    assert_equal %i[active live closed], view.live_rows.map(&:state)
-    assert_equal %i[archived], view.archived_rows.map(&:state)
+    assert_equal %i[active live closed], view.rows.map(&:state)
     assert_equal active, view.active_row.project
     assert_nil view.rows.find { |r| r.project == closed }.next_step
-    assert_nil view.rows.find { |r| r.project == old }.next_step
     assert view.can_add?
     assert_not view.any_approved_ship?
     assert_equal [ "Your project" ], [ Project.new.display_name ]

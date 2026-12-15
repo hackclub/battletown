@@ -63,13 +63,6 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     assert_equal 6 * HOUR * 12_345 / 1000, preview(multiplier_milli: 12_345).hp_seconds, "floored once, over the whole sum"
   end
 
-  test "an archived project is ignored, whatever it holds" do
-    unshipped_projects(3)
-    archived = unshipped_project("arch", seconds: 10 * HOUR)
-    archived.update_columns(status: "archived", active: false)
-    assert_equal [ 6 * HOUR, 3 ], totals
-  end
-
   test "a project with a ship waiting for review is ignored, a draft does not block" do
     unshipped_projects(3)
     waiting = unshipped_project("wait", seconds: 5 * HOUR)
@@ -320,18 +313,17 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     code(moved.user, CODED_ON, 1 * HOUR, hackatime: "pv-moved")
     code(moved.user, CODED_ON + 5, 2 * HOUR, hackatime: "pv-moved")
     # Everything that must be left out.
-    unshipped_project("archived", seconds: 4 * HOUR).update_columns(status: "archived", active: false)
     submit_ship(unshipped_project("waiting", seconds: 4 * HOUR))
     unshipped_project("tiny", seconds: 30 * 60)
     unshipped_project("sim", seconds: 4 * HOUR, user: make_coder("sim", hca_uid: "sim!parity"))
 
-    expected = Project.includes(:user).where(status: "active").select do |project|
+    expected = Project.includes(:user).select do |project|
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid)
     end.sum do |project|
       seconds = Ships::Window.call(project).seconds
       seconds
     end
-    projects = Project.where(status: "active").select do |project|
+    projects = Project.all.select do |project|
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid) &&
         Ships::Window.call(project).seconds.positive?
     end.size

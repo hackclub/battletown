@@ -1,29 +1,27 @@
 module Projects
-  # Everything the projects overview page draws, worked out once, so no version of the page computes anything in its view.
+  # Everything the projects page draws, worked out once, so the view computes nothing.
   #
   #   overview = Projects::Overview.for(user)
-  #   overview.live_rows        # open projects (active one first, then the oldest first), each a Projects::Overview::Row
-  #   overview.rows_by_age      the same open projects, oldest first, the active one not moved
-  #   overview.archived_rows    # archived projects, oldest first
+  #   overview.rows             # every project (active one first, then the oldest first), each a Projects::Overview::Row
+  #   overview.rows_by_age      the same projects, oldest first, the active one not moved
   #   overview.active_row       # the row of the active project, or nil
   #   overview.can_add?         # under the project limit (Project::MAX_PER_USER)
   #   overview.any_approved_ship?
-  #   overview.rows             # live_rows + archived_rows
   #
   # A Row is immutable. Its fields:
   #   project            the Project (hackatime_links and imported_ship are loaded)
-  #   state              :active, :live, :closed (a rejected ship closed it to new ships) or :archived
+  #   state              :active, :live or :closed (a rejected ship closed it to new ships)
   #   display_name       Project#display_name
   #   kind               { emoji:, name:, ... } from OnboardingsHelper::PROJECT_KINDS
   #   hackatime_names    names of the linked Hackatime projects, in link order
-  #   unshipped_seconds  coded time not in a ship yet (Ships::Window); 0 for an archived project or one with no Hackatime project
+  #   unshipped_seconds  coded time not in a ship yet (Ships::Window); 0 for a project with no Hackatime project
   #   ships              the project's ships, newest first, already loaded (only the columns a card needs), ready for projects/_ship_history
   #   latest_ship        ships.first or nil
   #   ship_count         ships.size
   #   picture            Projects::Pictures::Picture (its `path`) or nil: a screenshot the player already submitted (see Projects::Pictures). No bytes, no extra query per project.
   #   next_step          one Step(kind:, label:, path:) or nil. Chosen in this order: fix a ship sent back (:fix_ship), continue a draft
   #                      (:continue_draft), link a Hackatime project (:link_hackatime), add a git link (:add_git_link), ship (:ship, there is
-  #                      unshipped time), view the ship waiting for review (:view_ship). Nil for an archived or closed project.
+  #                      unshipped time), view the ship waiting for review (:view_ship). Nil for a closed project.
   #
   # Queries: one for the projects (with links and imported ships preloaded: three more), one for all the ships, and for each open project
   # with a linked Hackatime project the three that Ships::Window makes, plus two for the pictures (the ship ids' images and the flag's lookup). A page of n such projects costs 7 + 3n.
@@ -33,7 +31,6 @@ module Projects
       def latest_ship = ships.first
       def ship_count = ships.size
       def active? = state == :active
-      def archived? = state == :archived
       def closed? = state == :closed
     end
 
@@ -47,22 +44,17 @@ module Projects
       @user = user
     end
 
-    def rows = live_rows + archived_rows
-    def active_row = live_rows.find(&:active?)
+    def active_row = rows.find(&:active?)
     def can_add? = projects.size < Project::MAX_PER_USER
     def any_approved_ship? = rows.any? { |row| row.ships.any?(&:status_approved?) }
 
-    def live_rows
-      @live_rows ||= projects.select(&:status_active?).sort_by { |project| [ project.active? ? 0 : 1, project.created_at, project.id ] }.map { |project| row_for(project) }.freeze
+    def rows
+      @rows ||= projects.sort_by { |project| [ project.active? ? 0 : 1, project.created_at, project.id ] }.map { |project| row_for(project) }.freeze
     end
 
-    # The open projects in the order they were made, oldest first, whichever is active: for a list that must not move when the choice changes.
+    # The projects in the order they were made, oldest first, whichever is active: for a list that must not move when the choice changes.
     def rows_by_age
-      @rows_by_age ||= live_rows.sort_by { |row| [ row.project.created_at, row.project.id ] }.freeze
-    end
-
-    def archived_rows
-      @archived_rows ||= projects.select(&:status_archived?).sort_by { |project| [ project.created_at, project.id ] }.map { |project| row_for(project) }.freeze
+      @rows_by_age ||= rows.sort_by { |row| [ row.project.created_at, row.project.id ] }.freeze
     end
 
     private
@@ -84,14 +76,14 @@ module Projects
       ships = ships_by_project.fetch(project.id, []).freeze
       names = project.hackatime_links.sort_by(&:id).map(&:hackatime_project).freeze
       rejected = Project.decision_ship(ships, "rejected")
-      state = if project.status_archived? then :archived elsif rejected then :closed elsif project.active? then :active else :live end
-      unshipped = state == :archived || names.empty? ? 0 : Ships::Window.call(project).seconds
+      state = if rejected then :closed elsif project.active? then :active else :live end
+      unshipped = names.empty? ? 0 : Ships::Window.call(project).seconds
       Row.new(project: project, state: state, display_name: project.display_name, kind: OnboardingsHelper::PROJECT_KINDS.fetch(project.kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided")),
               hackatime_names: names, unshipped_seconds: unshipped, ships: ships, next_step: next_step(project, state, ships, names, unshipped), picture: pictures[project.id])
     end
 
     def next_step(project, state, ships, names, unshipped)
-      return if state == :archived || state == :closed
+      return if state == :closed
 
       if (fix = Project.decision_ship(ships, "changes_needed"))
         Step.new(kind: :fix_ship, label: "Fix and ship again", path: new_project_ship_path(project, from: fix.id))

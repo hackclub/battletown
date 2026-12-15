@@ -71,7 +71,7 @@ namespace :dev do
       user = User.create!(hca_uid: "dmdemo-#{i}", email: "dmdemo#{i}@example.com", display_name: name, profile_name: "#{name.split.first.downcase}#{(i * 7) % 90 + 10}",
                           slack_id: "U0DMDEMO#{i.to_s.rjust(3, '0')}", verification_status: "verified", ysws_eligible: true, time_zone: "Eastern Time (US & Canada)",
                           onboarded_at: 20.days.ago, signed_up_on: 20.days.ago.to_date, prize_key: prizes[i % prizes.size]&.key)
-      Project.create!(user: user, name: games[i % games.size] + (i >= games.size ? " #{i / games.size + 1}" : ""), kind: User::PROJECT_KINDS[i % User::PROJECT_KINDS.size], status: "active", active: true)
+      Project.create!(user: user, name: games[i % games.size] + (i >= games.size ? " #{i / games.size + 1}" : ""), kind: User::PROJECT_KINDS[i % User::PROJECT_KINDS.size], active: true)
       user
     end
 

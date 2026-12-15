@@ -59,11 +59,8 @@ class Projects::AutoSwitchTest < ActiveSupport::TestCase
     assert @farm.reload.active?
   end
 
-  test "an archived project, a rejected one and a project that is not linked are never switched to" do
+  test "a rejected project and a project that is not linked are never switched to" do
     credit("pixel-dungeon", 600)
-    @dungeon.update!(status: "archived", active: false)
-    assert_nil switch
-    @dungeon.update!(status: "active")
     reject_ship(@dungeon)
     assert_nil switch
     assert @farm.reload.active?
@@ -92,8 +89,8 @@ class Projects::AutoSwitchTest < ActiveSupport::TestCase
     assert_equal @dungeon, Projects::AutoSwitch.call(@user, since: tap + 2.minutes, now: tap + 11.minutes)
   end
 
-  test "unarchive, archive and delete promotions are not manual choices" do
-    @farm.archive!
+  test "a delete promotion is not a manual choice" do
+    @farm.discard!
     assert @dungeon.reload.active?
     assert_nil @user.reload.active_project_chosen_at
     assert_not @user.active_choice_unsynced

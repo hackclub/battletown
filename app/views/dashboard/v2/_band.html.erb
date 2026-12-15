@@ -18,17 +18,9 @@
 <section class="stage__next stage__next--v2" aria-label="Your ship" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name and what the bar counts. It opens the project's edit page; saving there comes back here (from=dashboard). -%>
+  <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
-    <% name_link = capture do %>
-      <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" }, data: project_edit_link_data do %>
-        <span class="stage__edit-name"><%= project.name %></span>
-        <span class="stage__edit-note" aria-hidden="true">this ship</span>
-        <span class="stage__edit-arrow" data-icon-box><svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <% end %>
-    <% end %>
-    <%# The projects rework (ProjectVariants, slot :entry): version b turns this line into a projects menu, version c adds an "All projects" link to it; a keeps it as it is. -%>
-    <%= %w[b c].include?(project_variant(:entry)) ? render("dashboard/project_entries/#{project_variant(:entry)}", project: project, line: name_link, note: true) : name_link %>
+    <%= render "dashboard/project_entries/menu", project: project, note: true %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
@@ -73,8 +65,8 @@
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
     <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
   <% end %>
-  <%# The projects rework (slot :entry), versions b and c: no active project, so the plain "All projects" link under the card. -%>
-  <%= render "dashboard/project_entries/none" if project.nil? && %w[b c].include?(project_variant(:entry)) %>
+  <%# No active project: the plain "All projects" link under the card. -%>
+  <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
   <%= render "dashboard/deflation_note", d: d if project %>

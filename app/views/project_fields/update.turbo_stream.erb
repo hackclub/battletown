@@ -1,4 +1,4 @@
 <%= turbo_stream.replace "field_#{@field}" do %><%= render "project_fields/row", project: @project, field: @field, saved: true %><% end %>
-<%= turbo_stream.replace "edit-head" do %><%= render "projects/edits/b_head", project: @project, ships: @ships, open_ships: @open_ships, window: @window %><% end %>
-<%= turbo_stream.replace "edit-shipping" do %><%= render "projects/edits/b_shipping", project: @project, ships: @ships, open_ships: @open_ships, window: @window %><% end %>
+<%= turbo_stream.replace "edit-head" do %><%= render "projects/edits/head", project: @project, ships: @ships, open_ships: @open_ships, window: @window %><% end %>
+<%= turbo_stream.replace "edit-shipping" do %><%= render "projects/edits/shipping_note", project: @project, ships: @ships, open_ships: @open_ships, window: @window %><% end %>
 <%= turbo_stream.update "edit-status", "Saved #{ProjectsHelper::EDIT_FIELD_LABELS.fetch(@field).downcase}." %>

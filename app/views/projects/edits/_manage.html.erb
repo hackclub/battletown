@@ -1,28 +1,15 @@
-<%# locals: (project:, external: false) -%>
-<%# "Archive or delete", folded, set apart from Save. One line says what each does. With `external` (version c) the buttons point at forms rendered outside the main form
-    (_manage_forms) through the form attribute. -%>
+<%# locals: (project:) -%>
+<%# "Delete project", folded, set apart from the rows above. One line says what it does, or why it can't. -%>
 <% name = project_saved_name(project) %>
 <details class="edit-fold">
-  <%= project_edit_summary "Archive or delete" %>
+  <%= project_edit_summary "Delete project" %>
   <div class="edit-fold__body edit-manage">
-    <div class="edit-manage__row">
-      <% if project.status_active? %>
-        <p>Hides <%= name %> and keeps everything. You can bring it back any time.</p>
-        <% if external %><button type="submit" form="edit-archive-form" class="btn">Archive</button>
-        <% else %><%= button_to "Archive", archive_project_path(project), method: :patch, class: "btn" %><% end %>
-      <% else %>
-        <p>Puts <%= name %> back among your projects.</p>
-        <% if external %><button type="submit" form="edit-unarchive-form" class="btn">Unarchive</button>
-        <% else %><%= button_to "Unarchive", unarchive_project_path(project), method: :patch, class: "btn" %><% end %>
-      <% end %>
-    </div>
     <div class="edit-manage__row">
       <% if project.deletable? %>
         <p>Removes <%= name %> and its Hackatime links for good.</p>
-        <% if external %><button type="submit" form="edit-delete-form" class="btn btn--danger">Delete project</button>
-        <% else %><%= button_to "Delete project", project_path(project), method: :delete, class: "btn btn--danger", form: { data: { turbo_confirm: "Delete #{name}? This can't be undone." } } %><% end %>
+        <%= button_to "Delete project", project_path(project), method: :delete, class: "btn btn--danger", form: { data: { turbo_confirm: "Delete #{name}? This can't be undone." } } %>
       <% else %>
-        <p>Can't be deleted, because it has a ship waiting or approved. Archive it instead.</p>
+        <p>Can't be deleted, because it has a ship waiting or approved.</p>
       <% end %>
     </div>
   </div>

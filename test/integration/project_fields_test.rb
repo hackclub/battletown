@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../support/admin_sign_in"
 
-# Version b of the project edit page saves one row at a time (ProjectFieldsController): each field's form in its own Turbo Frame, a save through
+# The project edit page saves one row at a time (ProjectFieldsController): each field's form in its own Turbo Frame, a save through
 # Projects::SaveDetails with only that field's attributes, and a plain-page fallback without JavaScript.
 class ProjectFieldsTest < ActionDispatch::IntegrationTest
   include AdminSignIn

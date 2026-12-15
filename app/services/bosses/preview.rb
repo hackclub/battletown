@@ -12,7 +12,7 @@ module Bosses
   # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected: `hours_spent`).
   # Only projects that could be shipped now: active, linked to Hackatime, any net time (there is no minimum), no ship waiting for review, and no changes-needed ship whose boss had already fallen (`boss_counted`: its hours go out again but deal no damage,
   # so the bar leaves the project out rather than promise damage that will not happen; a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
-  # An archived project, or one waiting for review, is ignored, never summed.
+  # A project waiting for review is ignored, never summed.
   #
   # PRIVACY: one aggregate (seconds and a project count) over everybody, never a row per person: no name, id or per-person figure is read, cached or
   # sent. There is NO minimum number of players (owner decision, 2026-12-02: Hackatime's coding leaderboards are public anyway), so while one

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The projects menu on the dashboard band's project name (entry version b, dashboard/project_entries/_b). It sits next to the account-menu controller
+// The projects menu on the dashboard band's project name (dashboard/project_entries/_menu). It sits next to the account-menu controller
 // (which does the opening, closing and keys) and only answers two questions: which way does the panel open, and how tall may it be? The menu hangs UP from
 // the band, and the band is not always at the bottom of the window (the page scrolls), so each time the menu opens (or the window changes) the room above
 // the button is measured. If it is less than the panel needs for its heading, one project row and the two pinned rows, and the room below is larger, the

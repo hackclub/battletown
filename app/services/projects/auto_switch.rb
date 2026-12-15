@@ -76,7 +76,7 @@ module Projects
       candidates = gained.select { |_, seconds| seconds >= MIN_SECONDS }.sort_by { |id, seconds| [ -seconds, id ] }
       return if candidates.empty?
 
-      user.projects.live.where(id: candidates.map(&:first)).index_by(&:id).then do |projects|
+      user.projects.where(id: candidates.map(&:first)).index_by(&:id).then do |projects|
         candidates.each do |id, _|
           project = projects[id]
           return project if project && project.rejected_ship.nil?

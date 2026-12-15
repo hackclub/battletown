@@ -27,10 +27,6 @@
       </div>
       <%= form.hidden_field :review, value: filters[:review] if filters[:review] %>
       <div class="field">
-        <%= form.label :status, "Project is" %>
-        <%= form.select :status, [ [ "Active or archived", "" ], [ "Active", "active" ], [ "Archived", "archived" ] ], { selected: filters[:status].to_s }, class: "select" %>
-      </div>
-      <div class="field">
         <%= form.label :shipped, "Has shipped" %>
         <%= form.select :shipped, [ [ "Any", "" ], [ "Yes", "yes" ], [ "No", "no" ] ], { selected: filters[:shipped].to_s }, class: "select" %>
       </div>
@@ -72,7 +68,7 @@
           <tbody>
             <% @projects.each do |project| %>
               <tr>
-                <th scope="row"><%= project.display_name %> <small><%= project_kind_info(project.kind)[:name] %><%= ", archived" if project.status_archived? %></small></th>
+                <th scope="row"><%= project.display_name %> <small><%= project_kind_info(project.kind)[:name] %></small></th>
                 <td><%= project.user.display_name.presence || "No name" %></td>
                 <td>
                   <%= admin_external_link(project.repo_url) || "No repo" %>

@@ -189,9 +189,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get projects_path
     assert_select "a[href=?]", new_project_ship_path(@project), text: "Ship"
-    @project.archive!
-    get projects_path
-    assert_select "a[href=?]", new_project_ship_path(@project), 0
   end
 
   test "the footer account links have no Ships link on any signed-in page" do
@@ -602,7 +599,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-note", 0
   end
 
-  test "a project with one ship says so without a more-ships note, and archived projects keep their history" do
+  test "a project with one ship says so without a more-ships note, and a withdrawn ship keeps its history" do
     three_hours
     ship = submit_ship(@project)
     sign_in_as @user
@@ -613,7 +610,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select card, ".project__ships-more", 0
 
     Ships::Withdraw.call(ship: ship)
-    @project.archive!
     get edit_project_path(@project)
     assert_select ".project__ships-latest .badge", "Withdrawn"
     assert_select ".project__ships-latest a[href=?]", ship_path(ship)
@@ -677,7 +673,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert Project.exists?(@project.id)
     follow_redirect!
-    assert_select ".flash--alert", text: /Archive it instead/
+    assert_select ".flash--alert", text: /has a ship waiting or approved, so it can't be deleted\./
   end
 
   test "pages carry no inline styles or scripts" do

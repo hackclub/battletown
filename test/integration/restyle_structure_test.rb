@@ -36,7 +36,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
       assert_page_structure
     end
     get projects_path
-    assert_select ".ov-active .badge", text: "Active"
+    assert_select ".ov-row .badge--active", text: "Active"
   end
 
   test "an empty projects list explains what a project is" do

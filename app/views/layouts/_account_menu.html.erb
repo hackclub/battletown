@@ -20,9 +20,8 @@
     <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= name %></strong></p>
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
-      <%# The projects rework (ProjectVariants, slot :entry): the way to the projects page. On every page with this menu (the Armoury, after "Dashboard") in every version; on the dashboard
-          itself only in version a, where it is first, because versions b and c carry their own way in on the band. -%>
-      <%= render "dashboard/project_entries/a", footer: false if current_user&.onboarded? && (dashboard || project_variant(:entry) == "a") %>
+      <%# The way to the projects page, on the Armoury (the dashboard's own way in is the project name in its band). -%>
+      <%= nav_link "Projects", projects_path, css: "account-menu__item", role: "menuitem" if current_user&.onboarded? && dashboard %>
       <%# With JavaScript "Your orders" opens as a pop-up over this page (orders/_dialog below, loading GET /shop/orders into its frame); opened in a new tab it
           lands on the same pop-up over the dashboard (/shop/orders redirects there). Without the pop-up it goes straight to the dashboard's. -%>
       <%= nav_link "Your orders", (settings_modal ? orders_path : your_orders_path), section: [], css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "orders" } : {}) if has_orders %>

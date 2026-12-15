@@ -1,10 +1,8 @@
-<%# locals: (project:, line: nil, note: false) -%>
-<%# Entry version b, "The project name is a switcher": the band's top line becomes a menu button, the name with a chevron, whose menu hangs UP from the band. It is the gear's
+<%# locals: (project:, note: false) -%>
+<%# The project name as a switcher: the band's top line becomes a menu button, the name with a chevron, whose menu hangs UP from the band. It is the gear's
     own component: a native <details> with the account-menu Stimulus controller (Escape, a click outside, the arrow keys, aria-expanded) and the account menu's panel
     and item classes, with .account-menu--up for the direction (project_entry.css). Inside, in order: "Your projects" (the live projects by name, the active one checked,
-    each other one a button that makes it active and comes back here; at most six), then "Edit this project" and "All projects" (with the number when more are live than listed). The list scrolls; the last two stay pinned under it. `line` (the plain edit link, a's markup) is
-    not used here; `note` is v2's muted "this ship", part of the button's label. Read-only: two cheap queries (ProjectEntriesHelper). -%>
-<!-- entry variant b -->
+    each other one a button that makes it active and comes back here; at most six), then "Edit this project" and "All projects" (with the number when more are live than listed). The list scrolls; the last two stay pinned under it. `note` is v2's muted "this ship", part of the button's label. Read-only: two cheap queries (ProjectEntriesHelper). -%>
 <% all_live = entry_project_list(project.id) %>
 <% listed = all_live.first(ProjectEntriesHelper::ENTRY_MENU_LIMIT) %>
 <details class="account-menu account-menu--gear account-menu--up project-switch" data-controller="account-menu project-switch"
@@ -33,7 +31,7 @@
       <% end %>
       </div>
       <div class="project-switch__rule" role="separator"></div>
-      <%= link_to "Edit this project", edit_project_path(project.id, from: "dashboard"), class: "account-menu__item project-switch__item", role: "menuitem", data: project_edit_link_data %>
+      <%= link_to "Edit this project", edit_project_path(project.id, from: "dashboard"), class: "account-menu__item project-switch__item", role: "menuitem" %>
       <%= link_to (all_live.size > listed.size ? "All projects (#{all_live.size})" : "All projects"), projects_path, class: "account-menu__item project-switch__item", role: "menuitem" %>
     </div>
   </div>

@@ -10,7 +10,6 @@ module Admin
     PER_PAGE = AdminPager::PER_PAGE
     SEARCH_MAX = 100
     REVIEW_FILTERS = %w[unreviewed flagged ok].freeze
-    STATUS_FILTERS = %w[active archived].freeze
     YES_NO = %w[yes no].freeze
     SORTS = { "newest" => "projects.created_at DESC, projects.id DESC", "oldest" => "projects.created_at ASC, projects.id ASC",
               "hours" => "COALESCE(coded.coded_seconds, 0) DESC, projects.id DESC" }.freeze
@@ -83,7 +82,6 @@ module Admin
     def filters
       {
         review: text(:review).presence_in(REVIEW_FILTERS),
-        status: text(:status).presence_in(STATUS_FILTERS),
         shipped: text(:shipped).presence_in(YES_NO),
         waiting: text(:waiting).presence_in(YES_NO),
         linked: text(:linked).presence_in(YES_NO),
@@ -94,7 +92,6 @@ module Admin
 
     def filtered(scope)
       scope = scope.where(review_status: @filters[:review]) if @filters[:review]
-      scope = scope.where(status: @filters[:status]) if @filters[:status]
       scope = scope.where(SHIPPED_SQL.fetch(@filters[:shipped])) if @filters[:shipped]
       scope = scope.where(WAITING_SQL.fetch(@filters[:waiting])) if @filters[:waiting]
       scope = scope.where(LINKED_SQL.fetch(@filters[:linked])) if @filters[:linked]

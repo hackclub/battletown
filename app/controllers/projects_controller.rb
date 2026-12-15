@@ -3,18 +3,13 @@ class ProjectsController < ApplicationController
 
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
-  before_action :set_project, only: %i[edit update destroy activate archive unarchive]
+  before_action :set_project, only: %i[edit destroy activate]
   before_action :set_project_to_link, only: %i[link save_link]
 
   def index
     Hackatime::SyncNow.later(current_user) # fresh hours for the next look, in the background (the ship form syncs on the spot)
     @overview = Projects::Overview.for(current_user)
-    @live = current_user.projects.live.oldest_first.includes(:hackatime_links, :imported_ship)
-    @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links, :imported_ship)
     @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
-    load_picker
-    @ships_by_project = ship_history(@live + @archived)
-    @any_approved_ship = @ships_by_project.values.flatten.any?(&:status_approved?)
   end
 
   # A new project: a name, the Hackatime projects to count time from, or both. The page, and the same form inside the modal frame.
@@ -45,20 +40,12 @@ class ProjectsController < ApplicationController
     end
   end
 
+  # The read-first rows: each field is saved alone by ProjectFieldsController, so there is no form here and no Hackatime list to load.
   def edit
-    load_edit
-  end
-
-  # The details and the Hackatime projects, saved together (Projects::SaveDetails). Ticking a project links it, unticking unlinks it.
-  def update
-    result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_fields, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names, shown_names: shown_hackatime_names)
-    if result.ok?
-      redirect_to (params[:from] == "dashboard" ? dashboard_path : projects_path), notice: "Saved #{@project.display_name}.", status: :see_other
-    else
-      @chosen = chosen_hackatime_names if ticked_hackatime_names
-      load_edit
-      render :edit, status: :unprocessable_content
-    end
+    @suggestions = @project.link_suggestions.pending.order(:id)
+    @window = Ships::Window.call(@project)
+    @ships = ship_history([ @project ]).fetch(@project.id, [])
+    @open_ships = @project.ships.open_now.order(:id).to_a
   end
 
   # The short way to link Hackatime, from the dashboard: only the Hackatime projects, chosen from a searchable list of the ones they
@@ -103,7 +90,7 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless @project.deletable?
-      return redirect_to(projects_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted. Archive it instead.", status: :see_other)
+      return redirect_to(projects_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted.", status: :see_other)
     end
 
     @project.discard!
@@ -112,22 +99,9 @@ class ProjectsController < ApplicationController
 
   # Their own choice: it holds against the automatic switch (Projects::AutoSwitch). `return_to` is "dashboard" or "projects" (the default).
   def activate
-    if @project.make_active!
-      current_user.record_active_choice!
-      redirect_to (params[:return_to] == "dashboard" ? dashboard_path : projects_path), notice: "#{@project.display_name} is now your active project.", status: :see_other
-    else
-      redirect_to projects_path, alert: "Unarchive #{@project.display_name} first to make it active.", status: :see_other
-    end
-  end
-
-  def archive
-    @project.archive!
-    redirect_to projects_path, notice: "#{@project.display_name} archived. You can bring it back any time.", status: :see_other
-  end
-
-  def unarchive
-    @project.unarchive!
-    redirect_to projects_path, notice: "#{@project.display_name} is back.", status: :see_other
+    @project.make_active!
+    current_user.record_active_choice!
+    redirect_to (params[:return_to] == "dashboard" ? dashboard_path : projects_path), notice: "#{@project.display_name} is now your active project.", status: :see_other
   end
 
   private
@@ -162,14 +136,6 @@ class ProjectsController < ApplicationController
     ships = current_user.ships.where(project_id: projects.map(&:id)).newest_first
                         .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :review_todos, :reviewed_at, :boss_counted, :submitted_at, :created_at)
     ships.group_by(&:project_id)
-  end
-
-  def load_edit
-    @suggestions = @project.link_suggestions.pending.order(:id)
-    load_picker(@project)
-    @window = Ships::Window.call(@project)
-    @ships = ship_history([ @project ]).fetch(@project.id, [])
-    @open_ships = @project.ships.open_now.order(:id).to_a
   end
 
   def set_project

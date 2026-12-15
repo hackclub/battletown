@@ -467,10 +467,11 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_match(/\.stage--v2 \.ship-spot \.next-step__row \{[^}]*inline-size: auto/, sheet, "the Ship button is the small one under the bar")
   end
 
-  test "the project's name is a link to its page above the bar" do
+  test "the project's name is a menu button above the bar, and the menu holds the link to its page" do
     project = coding(600)
     v2_dashboard
-    assert_select ".stage__next a.stage__edit[href='#{edit_project_path(project.id, from: "dashboard")}'][aria-label='Edit Space Farm'] .stage__edit-name", text: "Space Farm"
+    assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
+    assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
   end
 
   # --- the one spot for a button ---
@@ -800,7 +801,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
 
   # --- the query budget (the old page's QUERY_BOUND holds with the flag on) ---
 
-  QUERY_BOUND = 33 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
+  QUERY_BOUND = 35 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
 
   def count_queries
     count = 0

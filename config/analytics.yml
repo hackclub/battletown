@@ -87,7 +87,6 @@ shared:
     project_linked:
       method: { enum: [ manual, auto_repo, confirmed ] }
     project_activated: {}
-    project_archived: {}
     first_hours_credited: {}
     quick_day_reached: {}
     daily_goal_reached:

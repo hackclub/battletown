@@ -31,7 +31,7 @@ namespace :dev do
       user = User.create!(hca_uid: "demo-#{i}", email: "demo#{i}@example.com", display_name: name, profile_name: "#{name.split.first.downcase}#{(i * 7) % 90 + 10}",
                           slack_id: (i.even? ? "U0DEMO#{i.to_s.rjust(3, '0')}" : nil), verification_status: (i % 11 == 10 ? "pending" : "verified"), ysws_eligible: true,
                           time_zone: zone, onboarded_at: 3.days.ago, signed_up_on: 20.days.ago.to_date)
-      project = Project.create!(user: user, name: "#{games[i % games.size]}#{i >= games.size ? " #{i / games.size + 1}" : ''}", kind: kinds[i % 3], status: "active", active: true)
+      project = Project.create!(user: user, name: "#{games[i % games.size]}#{i >= games.size ? " #{i / games.size + 1}" : ''}", kind: kinds[i % 3], active: true)
       days = 1 + (i * 5) % 6
       secs = ->(d) { ((0.5 + ((i + d) * 37 % 40) / 20.0) * 3600).round / 900 * 900 }
       daily = (0...days).to_h { |d| [ (Date.new(2026, 11, 20) + d + (i % 5)).to_s, [ secs.call(d), 900 ].max ] }

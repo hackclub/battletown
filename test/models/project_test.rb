@@ -107,25 +107,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not first.reload.active?
   end
 
-  test "archived projects cannot be activated and archiving the active one promotes another" do
-    first = Project.create!(user: @user, name: "First")
-    second = Project.create!(user: @user, name: "Second")
-    first.archive!
-    assert first.reload.status_archived?
-    assert_not first.active?
-    assert second.reload.active?, "the newest remaining live project takes over"
-    assert_not first.make_active!
-    assert_not first.reload.active?
-  end
-
-  test "archiving the last live project leaves nothing active and unarchiving restores it" do
-    only = Project.create!(user: @user, name: "Only")
-    only.archive!
-    assert_nil @user.active_project
-    only.unarchive!
-    assert only.reload.active?
-  end
-
   test "discard! deletes the project and hands the active flag on" do
     first = Project.create!(user: @user, name: "First")
     second = Project.create!(user: @user, name: "Second")
@@ -134,14 +115,14 @@ class ProjectTest < ActiveSupport::TestCase
     assert second.reload.active?
   end
 
-  test "deleting or archiving a project that is not active never changes which one is active" do
+  test "deleting a project that is not active never changes which one is active" do
     active = Project.create!(user: @user, name: "Active")
     other = Project.create!(user: @user, name: "Other")
     third = Project.create!(user: @user, name: "Third")
     other.discard!
     assert active.reload.active?
     assert_not third.reload.active?
-    third.archive!
+    third.discard!
     assert active.reload.active?
     assert_equal [ active.id ], @user.projects.where(active: true).pluck(:id)
   end
@@ -156,8 +137,8 @@ class ProjectTest < ActiveSupport::TestCase
     third = Project.create!(user: @user, name: "Third")
     old_third = Project.find(third.id) # loaded while it was not active
     third.make_active!
-    old_third.archive!
-    assert second.reload.active?, "the newest remaining live project takes over from the active one"
+    old_third.discard!
+    assert second.reload.active?, "the newest remaining project takes over from the active one"
   end
 
   test "default_name uses the first sentence of the idea, else the kind" do
@@ -190,13 +171,6 @@ class ProjectTest < ActiveSupport::TestCase
     %w[https://gitlab.com/a/b https://gitlab.com/Team/Sub/Cat https://git.sr.ht/~a/b].each { |good| project.update_columns(repo_url: good) }
     project.update_columns(repo_url: "https://github.com/a/b", demo_url: "https://x.com/y?z=1", guide_key: "sd", idea: "x" * 500)
     Project::KINDS.each { |kind| project.update_columns(kind: kind) }
-  end
-
-  test "an archived project cannot be flagged active even through raw SQL" do
-    project = Project.create!(user: @user, name: "Raw")
-    assert_rejected project, status: "archived"
-    project.update_columns(active: false, status: "archived")
-    assert_rejected project, active: true
   end
 
   test "the database allows only one active project per user" do

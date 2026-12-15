@@ -1,5 +1,0 @@
-<%# locals: (project:) -%>
-<%# The forms behind the Archive, Unarchive and Delete buttons of version c: outside the main form (forms do not nest), reached by the buttons' form attribute. -%>
-<%= form_with url: archive_project_path(project), method: :patch, id: "edit-archive-form", class: "edit-external-form" do %><% end %>
-<%= form_with url: unarchive_project_path(project), method: :patch, id: "edit-unarchive-form", class: "edit-external-form" do %><% end %>
-<%= form_with url: project_path(project), method: :delete, id: "edit-delete-form", class: "edit-external-form", data: { turbo_confirm: "Delete #{project_saved_name(project)}? This can't be undone." } do %><% end %>

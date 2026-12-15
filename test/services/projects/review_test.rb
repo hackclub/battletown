@@ -119,7 +119,6 @@ class Projects::ReviewTest < ActiveSupport::TestCase
     Review.clear(project: @project, reviewer: @staff)
     assert_equal before, [ @owner.reload.attributes, HourEntry.count, CoinTransaction.count, Ship.count, Order.count, Notification.count ]
     assert_equal project_before, @project.reload.attributes.except("review_status", "reviewed_at")
-    assert @project.status_active?
   end
 
   test "a failed audit write rolls the whole review back: the row, the copy and the event go together" do

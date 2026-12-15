@@ -3,7 +3,6 @@ class ApplicationController < ActionController::Base
   include Analytics::Controller
   include NpsCadence
   include BackgroundRequests
-  include ProjectVariants
   include AutoSwitchNotice
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

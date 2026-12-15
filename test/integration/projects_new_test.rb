@@ -132,7 +132,7 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     get new_project_path
     assert_response :success
     assert_select "form[action=?]", projects_path, 0
-    assert_match(/the most you can have\. To add another, open a project and archive or delete it\./, response.body)
+    assert_match(/the most you can have\. To add another, open a project and delete it\./, response.body)
     assert_no_difference -> { mine.count } do
       post projects_path, params: { project: { name: "One too many" } }
     end
@@ -183,7 +183,7 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     assert_select ".auto-switch-toast", 0
   end
 
-  test "the redesigned dashboard shows it too, and the version switch places the entry stub" do
+  test "the redesigned dashboard shows it too" do
     first = make_project(@user, name: "First", hackatime: "first")
     second = make_project(@user, name: "Second", hackatime: "second")
     second.make_active!
@@ -191,23 +191,22 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     Flipper.enable(:dashboard_v2)
     get dashboard_path
     assert_select ".auto-switch-toast [role=status]", /Now on Second/
-    assert_match(/<!-- entry variant a -->/, response.body)
   ensure
     Flipper.disable(:dashboard_v2)
   end
 
-  test "a frame response never uses the notice up, there is no way back to an archived project, and switching by hand drops it" do
+  test "a frame response never uses the notice up, there is no way back to a deleted project, and switching by hand drops it" do
     first = make_project(@user, name: "First", hackatime: "first")
     second = make_project(@user, name: "Second", hackatime: "second")
     second.make_active!
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id, auto_switched_at: Time.current)
     get new_project_path, headers: FRAME
     assert_equal second.id, @user.reload.auto_switched_to_project_id
-    first.update_columns(status: "archived")
+    first.destroy!
     get projects_path
     assert_select ".auto-switch-toast [role=status]", /Now on Second/
     assert_select ".auto-switch-toast form", 0
-    @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id)
+    @user.update_columns(auto_switched_from_project_id: nil, auto_switched_to_project_id: second.id)
     patch activate_project_path(second)
     assert_nil @user.reload.auto_switched_to_project_id
   end
@@ -247,14 +246,8 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     assert_select ".auto-switch-toast form button", "Back to First"
   end
 
-  test "when the old project was archived, rejected or deleted since, the sentence stands alone, with no button" do
+  test "when the old project was rejected or deleted since, the sentence stands alone, with no button" do
     first, = switched_to_second
-    first.update_columns(status: "archived")
-    get projects_path
-    assert_select ".auto-switch-toast [role=status]", /Now on Second/
-    assert_select ".auto-switch-toast form", 0
-
-    first.update_columns(status: "active")
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second_id)
     code(@user, Hours::Days.today(@user.time_zone) - 3, 1800, hackatime: "first")
     submit_ship(first).update_columns(status: "rejected", reviewed_at: Time.current, rejection_reason: "no")

@@ -1,4 +1,4 @@
-/* The project edit page, three versions (app/views/projects/edits/_a|_b|_c): shared head, folds and quiet notes, then each version's own parts.
+/* The project edit page (app/views/projects/edit.html.erb, projects/edits, project_fields): the head, folds and quiet notes, then the rows.
    Reuses the card, field, badge and button components (components.css), the hairline rows of the ship form (ship_form.css) and the modal (projects.css).
    Tokens only; hard edges; no new colors. */
 
@@ -31,55 +31,8 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 .edit-manage__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .edit-manage__row > p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
 .edit-manage__row form { margin: 0; }
-.edit-external-form { display: none; }
 
-/* ---- Version a: the optional fields fold inside the form. */
-.edit--a .edit-card { --pad: var(--space-6); }
-.edit-more { border-top: 1px solid var(--color-cream-edge); }
-.edit-more__body { padding-block: var(--space-2) var(--space-1); }
-
-/* ---- Version c: a pop-up with three tabs, one form, one Save in a footer that stays in view. */
-.edit-c { --edit-pad: var(--space-6); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0; min-block-size: 0; }
-.edit-c:has(.edit-c__ship) { grid-template-rows: auto auto minmax(0, 1fr); }
-.edit-c__ship { padding-block-end: var(--space-4); }
-.edit-c__ship .edit-shipping { margin: 0; }
-.edit-c__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-block-end: var(--space-4); }
-.edit-c__head .edit-head { flex: 1 1 auto; min-width: 0; }
-.edit-c__close { flex: none; inline-size: var(--tap-size); padding: 0; border-radius: var(--radius-full); }
-.edit-c__close [data-icon-box] { display: grid; place-items: center; }
-.edit-c__form { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; }
-.edit-tabs { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-4); min-block-size: 0; }
-.edit-tabs__input { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.edit-tabs__list { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
-.edit-tabs__tab { display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-block-size: var(--tap-size); padding-inline: var(--space-3); border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius-lg) - var(--space-1))); color: var(--color-ink-blue); font-weight: 700; text-align: center; cursor: pointer; }
-.edit-tabs__tab:hover { background: var(--color-bg); }
-#edit-tab-details:checked ~ .edit-tabs__list [for="edit-tab-details"],
-#edit-tab-hackatime:checked ~ .edit-tabs__list [for="edit-tab-hackatime"],
-#edit-tab-more:checked ~ .edit-tabs__list [for="edit-tab-more"] { background: var(--color-surface); box-shadow: inset 0 -3px 0 var(--color-navy); } /* white face and a 3px ink underline: the chosen tab is clear without color */
-.edit-tabs__dot { flex: none; inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--radius-full); background: var(--color-primary); }
-#edit-tab-details:focus-visible ~ .edit-tabs__list [for="edit-tab-details"],
-#edit-tab-hackatime:focus-visible ~ .edit-tabs__list [for="edit-tab-hackatime"],
-#edit-tab-more:focus-visible ~ .edit-tabs__list [for="edit-tab-more"] { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.edit-tabs__panels { min-block-size: min(20rem, 40dvh); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
-.edit-tabs__panel { display: none; }
-#edit-tab-details:checked ~ .edit-tabs__panels .edit-tabs__panel--details,
-#edit-tab-hackatime:checked ~ .edit-tabs__panels .edit-tabs__panel--hackatime,
-#edit-tab-more:checked ~ .edit-tabs__panels .edit-tabs__panel--more { display: grid; }
-.edit-c__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block-start: var(--space-4); border-top: 1px solid var(--color-cream-edge); }
-@media (prefers-reduced-motion: no-preference) {
-  .edit-tabs__tab { transition: background-color 120ms ease; }
-}
-/* In the pop-up the dialog does not scroll: the body does, so the footer never leaves. */
-.modal:has(.edit-c) { overflow: hidden; }
-.modal__body:has(.edit-c) { display: grid; padding: var(--edit-pad, var(--space-6)); }
-.modal .edit-c { max-block-size: calc(100dvh - var(--space-4) * 2 - var(--space-6) * 2 - 6px); }
-@media (max-width: 30rem) {
-  .modal__body:has(.edit-c) { padding: var(--space-4); }
-  .modal .edit-c { max-block-size: calc(100dvh - var(--space-2) * 2 - var(--space-4) * 2 - 6px); }
-  .edit-c__foot > .btn--primary { flex: 1 1 auto; }
-}
-
-/* ---- Version b: a card of rows, each read first. A row is a Turbo Frame: read, or open with its field. */
+/* ---- A card of rows, each read first. A row is a Turbo Frame: read, or open with its field. */
 .edit-head__step { flex: 1 1 100%; }
 @media (min-width: 40rem) { .edit-head__step { flex: 0 0 auto; margin-inline-start: auto; } }
 .edit-rows { --pad: var(--space-6); display: grid; padding-block: var(--space-2); }
@@ -109,4 +62,4 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 .edit-fold .project__ships-latest a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); }
 
 /* While a row is open for editing its Save is the one pink button: the header's next step steps back to the ordinary pale blue secondary. */
-.edit--b:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }
+.edit:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }

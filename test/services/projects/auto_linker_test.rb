@@ -130,9 +130,7 @@ class Projects::AutoLinkerTest < ActiveSupport::TestCase
     assert_empty run_linker({ name: "zzz-other", repo_url: "https://github.com/octo/space-farm" }).linked
   end
 
-  test "archived projects and other users' projects are ignored" do
-    @game.archive!
-    assert_empty run_linker({ name: "space-farm", repo_url: "https://github.com/octo/space-farm" }).linked
+  test "other users' projects are ignored" do
     foreign = Project.create!(user: users(:new_user), name: "Space Farm", repo_url: "https://github.com/octo/space-farm")
     assert_empty run_linker({ name: "space-farm" }, projects: [ foreign ]).linked
     assert_empty LinkSuggestion.where(project: foreign)

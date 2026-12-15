@@ -50,15 +50,6 @@ class ActiveProjectsTest < ActionDispatch::IntegrationTest
     assert @user.active_choice_unsynced
   end
 
-  test "an archived project cannot be chosen, and says why" do
-    sign_in_as @user
-    @second.archive!
-    patch active_projects_path, params: { project_id: @second.id }
-    assert_redirected_to projects_path
-    assert_equal "Unarchive Pixel Dungeon first to make it active.", flash[:alert]
-    assert @first.reload.active?
-  end
-
   test "someone else's project, or none, is a plain 404" do
     sign_in_as @user
     patch active_projects_path, params: { project_id: @theirs.id }

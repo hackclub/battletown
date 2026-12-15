@@ -1,5 +1,5 @@
 <%# locals: (project:, field:, saved: false) -%>
-<%# One row of the edit page (version b) in read mode: its label, the current value, and one button ("Change", or "Add" when it is empty). The row is a Turbo
+<%# One row of the edit page in read mode: its label, the current value, and one button ("Change", or "Add" when it is empty). The row is a Turbo
     Frame: the button loads the row's form into it, and Save or Cancel put this row back. `saved` adds the "Saved" line for a moment. -%>
 <% label = ProjectsHelper::EDIT_FIELD_LABELS.fetch(field) %>
 <% names = project_linked_names(project) %>

@@ -1,11 +1,6 @@
 module ProjectsHelper
   FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
 
-  # The `data:` for any link to a project's edit page. Contract: every link to edit_project_path anywhere in the app passes
-  # `data: project_edit_link_data`; it returns `{ turbo_frame: "new_project" }` when the edit page opens as a pop-up (version c), and `{}` otherwise.
-  # A page with such a link renders projects/_modal.
-  def project_edit_link_data = project_variant(:edit) == "c" ? { turbo_frame: "new_project" } : {}
-
   def project_kind_info(kind) = OnboardingsHelper::PROJECT_KINDS.fetch(kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided"))
 
   def project_kind_options = OnboardingsHelper::PROJECT_KINDS.map { |kind, info| [ "#{info[:emoji]} #{info[:name]}", kind ] }
@@ -39,7 +34,7 @@ module ProjectsHelper
   # The "Make it active" button inside the banner that follows adding a project while another one is active (flash[:activate_project]
   # holds the new project's id). A PATCH to the same route as the card's Make active; the name rides along for screen readers only.
   def flash_make_active_button
-    project = current_user && flash[:activate_project].presence && current_user.projects.live.find_by(id: flash[:activate_project])
+    project = current_user && flash[:activate_project].presence && current_user.projects.find_by(id: flash[:activate_project])
     return unless project && !project.active?
 
     button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
@@ -108,11 +103,11 @@ module ProjectsHelper
     uri.to_s
   end
 
-  # ---- The project edit page (app/views/projects/edits/, app/views/project_fields/) ----
+  # ---- The project edit page (app/views/projects/edit.html.erb, projects/edits/, app/views/project_fields/) ----
 
   # What the "Shipping" sentence says and where its one link goes. kind is one of :fix_ship, :continue_draft, :needs_hackatime, :ship, :view_ship, :no_time.
   ShippingLine = Data.define(:kind, :text, :link_label, :path)
-  # The one next step of a project, as the projects page's cards name it (Projects::Overview): kind, label, and a path (field: the edit page's own row or tab for it).
+  # The one next step of a project, as the projects page's rows name it (Projects::Overview): kind, label, and a path (field: the edit page's own row or tab for it).
   EditStep = Data.define(:kind, :label, :path, :field)
 
   EDIT_FIELD_LABELS = { "name" => "Name", "hackatime" => "Hackatime projects", "repo_url" => "Git link", "demo_url" => "Playable link", "about" => "About" }.freeze
@@ -130,26 +125,10 @@ module ProjectsHelper
   # The error sentence of one field ("Git link should be a link to your repository ..."), or nil.
   def project_field_error(project, attribute) = project_error_entries(project).find { |_, field| field == attribute }&.first
 
-  # The first error in the order the page shows them: :base (the Hackatime links) when there is one, else the first of `order` that has an error.
-  def project_first_error(project, order)
-    return :base if project.errors[:base].any?
-
-    order.find { |attribute| project.errors[attribute].any? }
-  end
-
-  # The tab (version c) that holds the first error: details (name, links), hackatime (a link that could not be made), more (type, idea).
-  def project_edit_tab(project)
-    return "details" if project.errors.attribute_names.intersect?(%i[name repo_url demo_url])
-    return "hackatime" if project.errors[:base].any?
-    return "more" if project.errors.attribute_names.intersect?(%i[kind idea])
-
-    "details"
-  end
-
   # The one sentence about shipping under the form (or nil when there is nothing to say): a ship to fix, a draft to continue, a missing
   # Hackatime project, coded time not in a ship yet, a ship waiting, or no time yet. Same order as the projects page's next step.
   def project_shipping_line(project, ships:, open_ships:, window:)
-    return if project.status_archived? || Project.decision_ship(ships, "rejected")
+    return if Project.decision_ship(ships, "rejected")
 
     if (fix = Project.decision_ship(ships, "changes_needed"))
       ShippingLine.new(:fix_ship, "A reviewer asked for changes to a ship.", "Fix and ship again", new_project_ship_path(project, from: fix.id))
@@ -166,9 +145,9 @@ module ProjectsHelper
     end
   end
 
-  # The next step of the project as the edit page's header offers it (version b): the line above when it is a ship step, else the first thing missing.
+  # The next step of the project as the edit page's header offers it: the line above when it is a ship step, else the first thing missing.
   def project_edit_next_step(project, line, ships:)
-    return if project.status_archived? || Project.decision_ship(ships, "rejected")
+    return if Project.decision_ship(ships, "rejected")
 
     case line&.kind
     when :fix_ship, :continue_draft then EditStep.new(line.kind, line.link_label, line.path, nil)

@@ -5,7 +5,7 @@ namespace :dev do
     abort "dev:mira_demo is for development only." unless Rails.env.development?
 
     mira = User.find_by(display_name: "Mira K", hca_uid: "dev-one") || abort("Sign in once at /dev_login?email=one@example.com first, so Mira exists.")
-    project = mira.projects.find_by(name: "Moss Runner") || Project.create!(user: mira, name: "Moss Runner", kind: "game", status: "active", active: true)
+    project = mira.projects.find_by(name: "Moss Runner") || Project.create!(user: mira, name: "Moss Runner", kind: "game", active: true)
     reviewer = User.find_by(hca_uid: "dev-user") || abort("Sign in once at /dev_login first, so the reviewer exists.")
     todos = [ "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.",
               "Make the demo link open the game", "Add a line to the README on how to play" ]

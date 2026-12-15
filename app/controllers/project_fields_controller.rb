@@ -1,4 +1,4 @@
-# One field of a project's details, read, changed and saved alone (version b of the project edit page, app/views/projects/edits/_b).
+# One field of a project's details, read, changed and saved alone (the project edit page, app/views/projects/edit.html.erb).
 # Each row of that page is a Turbo Frame (field_<name>): Change loads the row's form into it (edit), Save answers with the row read again (update),
 # Cancel loads the row read (show). Without JavaScript the same three are plain pages and Save goes back to the edit page.
 # Every lookup goes through current_user.projects; :field is one of FIELDS (the route says so too).

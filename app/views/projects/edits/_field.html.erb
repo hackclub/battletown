@@ -1,5 +1,5 @@
 <%# locals: (f:, project:, field:, focus: false) -%>
-<%# One field of the project edit page, the same in all three versions: its label ("needed to ship" where a ship needs it), at most one short hint that
+<%# One field of the project edit page, its label ("needed to ship" where a ship needs it), at most one short hint that
     prevents a mistake, the control, and its error right beside it. `focus` marks the first error on the page: its input gets autofocus (Turbo focuses it after a re-render), and the error is its aria-describedby. Links are plain text inputs (inputmode url), not type=url, so a link typed without https:// reaches the server, which tidies it. -%>
 <% error = project_field_error(project, field) %>
 <% input_id = "project_#{field}" %>

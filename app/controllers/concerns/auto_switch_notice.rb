@@ -14,7 +14,7 @@ module AutoSwitchNotice
     after_action :clear_shown_auto_switch_notice
   end
 
-  # The notice for the signed-in player, or nil. `from` is nil when there is no project to go back to (gone, archived or closed by a rejection).
+  # The notice for the signed-in player, or nil. `from` is nil when there is no project to go back to (gone, or closed by a rejection).
   def auto_switch_notice
     return @auto_switch_notice if defined?(@auto_switch_notice)
 
@@ -37,10 +37,10 @@ module AutoSwitchNotice
     user = current_user
     return unless user&.auto_switched_to_project_id
 
-    to = user.projects.live.find_by(id: user.auto_switched_to_project_id)
+    to = user.projects.find_by(id: user.auto_switched_to_project_id)
     return user.clear_auto_switch! && nil unless to&.active?
 
-    from = user.auto_switched_from_project_id && user.projects.live.find_by(id: user.auto_switched_from_project_id)
+    from = user.auto_switched_from_project_id && user.projects.find_by(id: user.auto_switched_from_project_id)
     from = nil if from&.rejected_ship # a rejection closed it: there is nothing to go back to
     Notice.new(to: to, from: from)
   end
