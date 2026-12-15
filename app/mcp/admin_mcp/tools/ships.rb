@@ -162,7 +162,7 @@ module AdminMcp::Tools::Ships
 
     def self.decision(ship)
       { reviewer: AdminMcp::Present.staff(ship.reviewer), reviewed_at: ship.reviewed_at, approved_hours: (AdminMcp::Present.hours(ship.approved_seconds) if ship.approved_seconds),
-        approved_hours_reason: ship.approved_hours_reason, technical_features: ship.technical_features, reason_or_todos: ship.rejection_reason,
+        approved_hours_reason: ship.approved_hours_reason, approval_message: ship.approval_message, technical_features: ship.technical_features, reason_or_todos: ship.rejection_reason,
         review_todos: ship.review_todos, approval_overrides: ship.approval_overrides }
     end
   end

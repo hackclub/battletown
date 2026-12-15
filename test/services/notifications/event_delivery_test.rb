@@ -31,10 +31,10 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     Notifications::Outbox.enqueue(user: @user, kind: kind, subject_id: subject_id, key: key, now: now)
   end
 
-  def approved_ship(coded_hours: 3)
+  def approved_ship(coded_hours: 3, message: nil)
     coded_hours.times { |i| code(@user, D[7 + i], HOUR) }
     ship = submit_ship(@project)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOON)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", approval_message: message, now: NOON)
     ship.reload
   end
 
@@ -83,6 +83,36 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     verified = text_for(Notification.find_by!(kind: "ship_approved"))
     assert_no_match(/unlock/, verified)
     assert_no_match(/\{|\}/, verified)
+  end
+
+  # A reviewer's message on approval: its own paragraph at the end of the Slack text, whole, and escaped like every value (no mention, no link).
+  test "ship_approved with a message to the player ends with the lead-in and the words in quotes; without one the text is unchanged" do
+    ship = approved_ship(message: "i love this so much,\ngood work!")
+    row = queue("ship_approved", ship.id)
+    text = text_for(row)
+    assert text.end_with?(%(\n\nYour reviewer said: "i love this so much,\ngood work!")), text
+    ship.update_columns(approval_message: nil)
+    plain = text_for(row)
+    assert_no_match(/Your reviewer said/, plain)
+    assert_equal plain, text.delete_suffix(%(\n\nYour reviewer said: "i love this so much,\ngood work!")), "nothing else in the message changes"
+    assert_equal "", Notifications::Message.approval_message_text(ship)
+  end
+
+  test "a message to the player is escaped for Slack: no channel ping, no user mention, no link" do
+    ship = approved_ship
+    ship.update_columns(approval_message: "<!channel> hi <@U123> <https://evil.example|click> & *bold* https://example.com/x")
+    text = text_for(queue("ship_approved", ship.id))
+    quoted = text[/Your reviewer said: ".*"\z/m]
+    assert_equal %(Your reviewer said: "&lt;!channel&gt; hi &lt;@U123&gt; &lt;https://evil.example|click&gt; &amp; *bold* https://example.com/x"), quoted
+    assert_no_match(/<[!@h]/, text.sub(/\A.*?(?=Your reviewer said)/m, ""), "no angle bracket syntax survives in the reviewer's words")
+  end
+
+  test "the approval email carries the message whole for its templates, and nothing when there is none" do
+    ship = approved_ship
+    row = queue("ship_approved", ship.id)
+    assert_nil Notifications::Email::Content.build(row, @user)[:approval_message]
+    ship.update_columns(approval_message: "Lovely work!\nSee you next time.")
+    assert_equal "Lovely work!\nSee you next time.", Notifications::Email::Content.build(row, @user)[:approval_message]
   end
 
   test "ship_approved says coded versus approved hours with the reason, and the unlock note follows the spend state" do

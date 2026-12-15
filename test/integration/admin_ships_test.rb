@@ -227,6 +227,72 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-queue", 0
   end
 
+  test "approving with a message to the player stores it, audits it, and shows it to staff afterwards" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "  i love this so much,\ngood work!  " }
+      assert_redirected_to "/admin/ships"
+    end
+    @ship.reload
+    assert_equal "approved", @ship.status
+    assert_equal "i love this so much,\ngood work!", @ship.approval_message
+    audit = AdminAuditEvent.where(action: "ship_approved").sole.metadata
+    assert_equal @ship.approval_message.length, audit["approval_note_chars"], "the trail keeps the length, never the free text"
+    assert_not_includes audit.values.map(&:to_s).join(" "), "love this"
+    travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
+    assert_select ".hours-graph__note", text: /Message to the player: i love this so much,\s*good work!/
+  end
+
+  test "approving with the message box empty, or no message field at all, works as it always did" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "" }
+      assert_redirected_to "/admin/ships"
+    end
+    assert_equal "approved", @ship.reload.status
+    assert_nil @ship.approval_message
+    assert_equal 31, Coins::Balance.total(@teen)
+  end
+
+  test "a message over the limit sends the page back with what was typed and decides nothing" do
+    sign_in_admin
+    too_long = "z" * (Ship::APPROVAL_MESSAGE_MAX + 1)
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: too_long }
+    end
+    assert_response :unprocessable_content
+    assert_select ".flash--alert", text: /message to the player can be up to #{Ship::APPROVAL_MESSAGE_MAX} characters/
+    assert_select "#ship-approval-message[value=?]", too_long
+    assert_equal "submitted", @ship.reload.status
+    assert_nil @ship.approval_message
+  end
+
+  test "the review page autosave keeps the approval message apart from the note, and the page puts both back" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/draft", params: { outcome: "approve", note: "- Fix the demo link", approval_message: "Lovely work!", answers: { name: "yes" } }
+      assert_response :success
+      get "/admin/ships/#{@ship.id}"
+    end
+    assert_equal({ "note" => "- Fix the demo link", "approval_message" => "Lovely work!" }, @ship.reload.review_draft.slice("note", "approval_message"))
+    assert_select "[data-review-checklist-draft-value*=?]", "Lovely work!"
+    assert_select "[data-review-checklist-draft-value*=?]", "Fix the demo link"
+    assert_select "textarea#review-bar-note[maxlength=?]", Ship::REASON_MAX.to_s
+    assert_select "input#ship-approval-message[form='ship-approve-form'][name='approval_message']"
+    # A decision clears the draft, message included.
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "Lovely work!" } }
+    assert_equal({}, @ship.reload.review_draft)
+  end
+
+  test "changes needed and reject never carry an approval message, even if one is sent" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/request_changes", params: { reason_note: "- Fix the demo link", approval_message: "Lovely work!" }
+    end
+    assert_equal "changes_needed", @ship.reload.status
+    assert_nil @ship.approval_message
+  end
+
   test "approving twice (a double click) credits once" do
     sign_in_admin
     travel_to NOW do

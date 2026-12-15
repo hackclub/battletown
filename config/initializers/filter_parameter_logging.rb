@@ -19,7 +19,7 @@ Rails.application.config.filter_parameters += [
   :tracking,
   # The team link pasted on the onboarding team step: it carries the team's invite token.
   :crew_link,
-  :note, :technical_features, :overrides, :idempotency_key, :description, :reason, :comment,
+  :note, :approval_message, :technical_features, :overrides, :idempotency_key, :description, :reason, :comment,
   # The NPS survey's two optional answers (free text from a teen, in params and in the SQL bind values) and the signed window of Orpheus's form.
   /\Adoing_well\z/, /\Aimprove\z/, /\Awindow\z/,
   # The Airtable push's token (AIRTABLE_TOKEN) and any param or key that names it: never in a log line.
