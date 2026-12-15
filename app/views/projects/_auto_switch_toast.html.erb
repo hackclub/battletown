@@ -1,15 +1,22 @@
 <%# locals: (return_to: "projects") -%>
-<%# The one-time notice after Projects::AutoSwitch moved the active project on its own: said once, with a way back. The same markup as the layout's
-    flash toasts (toasts_controller.js shows it as a toast and keeps a button). Rendered from both dashboards and the projects page, never from a
-    Turbo Frame response. Calling auto_switch_notice_shown! makes the controller clear the stored notice after this response. -%>
-<% notice = (auto_switch_notice unless turbo_frame_request?) %>
+<%# The one-time notice after Projects::AutoSwitch moved the active project on its own: said once, plainly, with a way back. Rendered from both
+    dashboards and the projects page. auto_switch_notice is nil for a Turbo Frame response, a background fetch and a prefetch (AutoSwitchNotice), so
+    those neither draw it nor use it up. The card is put early in the page (layouts/application yields :auto_switch_toast right after the skip link) so
+    the keyboard reaches it at once; it is the toast look of toasts.css, but static, so there is one copy for a screen reader and no script is needed
+    to show it. auto_switch_toast_controller.js adds the dismiss button, hides it while a pop-up is open and lets it go after 15 s (never while it
+    has focus or the pointer). -%>
+<% notice = auto_switch_notice %>
 <% if notice %>
   <% auto_switch_notice_shown! %>
-  <div class="toasts" data-controller="toasts">
-    <div class="flash flash--notice" role="status" data-toasts-target="message" data-toast-type="notice">Now on <%= notice.to.display_name %>, because you started coding on it.
-      <% if notice.from %>
-        <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn btn--sm", form_class: "flash__action" do %>Switch back<span class="visually-hidden"> to <%= notice.from.display_name %></span><% end %>
-      <% end %>
+  <% content_for :auto_switch_toast do %>
+    <div class="auto-switch-toast" data-controller="auto-switch-toast" data-action="turbo:before-cache@document->auto-switch-toast#remove">
+      <div class="toast toast--notice auto-switch-toast__card" role="status" data-auto-switch-toast-target="card">
+        <p class="auto-switch-toast__text">Now on <%= notice.to.display_name %>, because you started coding on it.</p>
+        <% if notice.from %>
+          <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn btn--sm", form_class: "flash__action auto-switch-toast__back" do %>Back to <%= notice.from.display_name %><% end %>
+        <% end %>
+        <button type="button" class="auto-switch-toast__close" aria-label="Dismiss" hidden data-auto-switch-toast-target="close" data-action="auto-switch-toast#dismiss"><span data-icon-box><%= icon("close", size: 20) %></span></button>
+      </div>
     </div>
-  </div>
+  <% end %>
 <% end %>

@@ -1,19 +1,23 @@
-<%# locals: (collapsed: false) -%>
+<%# locals: (collapsed: true) -%>
 <%# Staff tool, shown only while ProjectVariants overrides are honored (development, or an admin): switches between the three versions of the projects
     overview, the project edit page and the dashboard's way in. Each letter is a plain link to this page with that parameter, which also sets the cookie.
-    Removed with the concern when a version is chosen (see app/controllers/concerns/project_variants.rb). -%>
+    Always closed on load (`collapsed` is accepted and ignored). It is put at the very end of the page (layouts/application yields :variant_bar last): on a
+    phone it is a plain block after the footer, from 600px up a tab on the left edge at mid-height (where no page has a control) that opens a panel; it closes on
+    Escape, a click outside and when a version is picked (the page reloads). Removed with the concern when a version is chosen (see project_variants.rb). -%>
 <% groups = [ [ :overview, "Overview" ], [ :edit, "Edit" ], [ :entry, "Dashboard link" ] ] %>
-<details class="variant-bar admin-only"<%= " open" unless collapsed %>>
-  <summary class="variant-bar__tab">Versions</summary>
-  <div class="variant-bar__groups">
-    <% groups.each do |slot, label| %>
-      <div class="variant-bar__group" role="group" aria-label="<%= label %>">
-        <span class="variant-bar__label"><%= label %></span>
-        <% ProjectVariants::LETTERS.each do |letter| %>
-          <% current = project_variant(slot) == letter %>
-          <%= link_to letter.upcase, "#{request.path}?#{request.query_parameters.merge(slot.to_s => letter).to_query}", class: "variant-bar__link#{" variant-bar__link--current" if current}", "aria-current": (current ? "true" : nil), data: { turbo: "false" } %>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
-</details>
+<% content_for :variant_bar do %>
+  <details class="variant-bar admin-only" data-controller="variant-bar" data-action="keydown@document->variant-bar#escape click@document->variant-bar#outside">
+    <summary class="variant-bar__tab" data-variant-bar-target="tab">Versions</summary>
+    <div class="variant-bar__groups">
+      <% groups.each do |slot, label| %>
+        <div class="variant-bar__group" role="group" aria-label="<%= label %>">
+          <span class="variant-bar__label"><%= label %></span>
+          <% ProjectVariants::LETTERS.each do |letter| %>
+            <% current = project_variant(slot) == letter %>
+            <%= link_to letter.upcase, "#{request.path}?#{request.query_parameters.merge(slot.to_s => letter).to_query}", class: "variant-bar__link#{" variant-bar__link--current" if current}", "aria-current": (current ? "true" : nil), data: { turbo: "false" } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </details>
+<% end %>

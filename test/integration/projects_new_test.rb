@@ -163,11 +163,11 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id, auto_switched_at: Time.current)
     second.make_active!
     get projects_path
-    assert_select ".toasts .flash", /Now on Second, because you started coding on it\./
-    assert_select ".toasts form[action=?] button", activate_project_path(first), /Switch back/
-    assert_select ".toasts form[action=?] input[name=return_to][value=projects]", activate_project_path(first)
+    assert_select ".auto-switch-toast [role=status]", /Now on Second, because you started coding on it\./
+    assert_select ".auto-switch-toast form[action=?] button", activate_project_path(first), "Back to First"
+    assert_select ".auto-switch-toast form[action=?] input[name=return_to][value=projects]", activate_project_path(first)
     get projects_path
-    assert_select ".toasts", 0
+    assert_select ".auto-switch-toast", 0
     assert_nil @user.reload.auto_switched_to_project_id
   end
 
@@ -177,10 +177,10 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     second.make_active!
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id, auto_switched_at: Time.current)
     get dashboard_path
-    assert_select ".toasts .flash", /Now on Second/
-    assert_select ".toasts input[name=return_to][value=dashboard]"
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_select ".auto-switch-toast input[name=return_to][value=dashboard]"
     get dashboard_path
-    assert_select ".toasts", 0
+    assert_select ".auto-switch-toast", 0
   end
 
   test "the redesigned dashboard shows it too, and the version switch places the entry stub" do
@@ -190,7 +190,7 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id, auto_switched_at: Time.current)
     Flipper.enable(:dashboard_v2)
     get dashboard_path
-    assert_select ".toasts .flash", /Now on Second/
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
     assert_match(/<!-- entry variant a -->/, response.body)
   ensure
     Flipper.disable(:dashboard_v2)
@@ -205,10 +205,67 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
     assert_equal second.id, @user.reload.auto_switched_to_project_id
     first.update_columns(status: "archived")
     get projects_path
-    assert_select ".toasts .flash", /Now on Second/
-    assert_select ".toasts form", 0
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_select ".auto-switch-toast form", 0
     @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id)
     patch activate_project_path(second)
     assert_nil @user.reload.auto_switched_to_project_id
+  end
+
+  # --- who may use the notice up ---
+
+  def switched_to_second
+    first = make_project(@user, name: "First", hackatime: "first")
+    second = make_project(@user, name: "Second", hackatime: "second")
+    second.make_active!
+    @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second.id, auto_switched_at: Time.current)
+    [ first, second ]
+  end
+
+  test "a background fetch and a prefetch neither show the notice nor use it up; the next real page still has it" do
+    switched_to_second
+    [ { "X-Background-Request" => "1" }, { "X-Sec-Purpose" => "prefetch" }, { "Sec-Purpose" => "prefetch" }, { "Purpose" => "prefetch" } ].each do |headers|
+      get dashboard_path, headers: headers
+      assert_select ".auto-switch-toast", 0
+      get projects_path, headers: headers
+      assert_select ".auto-switch-toast", 0
+      assert_equal second_id, @user.reload.auto_switched_to_project_id, "#{headers} used the notice up"
+    end
+    get projects_path
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_nil @user.reload.auto_switched_to_project_id
+  end
+
+  def second_id = mine.find_by!(name: "Second").id
+
+  test "the notice sits right after the skip link, has one status copy, a dismiss button of its own and a visible name for the way back" do
+    switched_to_second
+    get projects_path
+    assert_select "body > a.skip-link + .auto-switch-toast"
+    assert_select ".auto-switch-toast [role=status]", 1
+    assert_select ".auto-switch-toast button[aria-label=Dismiss][hidden]", 1
+    assert_select ".auto-switch-toast form button", "Back to First"
+  end
+
+  test "when the old project was archived, rejected or deleted since, the sentence stands alone, with no button" do
+    first, = switched_to_second
+    first.update_columns(status: "archived")
+    get projects_path
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_select ".auto-switch-toast form", 0
+
+    first.update_columns(status: "active")
+    @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second_id)
+    code(@user, Hours::Days.today(@user.time_zone) - 3, 1800, hackatime: "first")
+    submit_ship(first).update_columns(status: "rejected", reviewed_at: Time.current, rejection_reason: "no")
+    get projects_path
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_select ".auto-switch-toast form", 0
+
+    @user.update_columns(auto_switched_from_project_id: first.id, auto_switched_to_project_id: second_id)
+    first.destroy!
+    get projects_path
+    assert_select ".auto-switch-toast [role=status]", /Now on Second/
+    assert_select ".auto-switch-toast form", 0
   end
 end

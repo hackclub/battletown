@@ -53,13 +53,16 @@ class ProjectVariantsTest < ActionDispatch::IntegrationTest
   test "the admin sees the bar on the projects pages and on the dashboard (collapsed there), with every version a link to this page" do
     as_admin(@user)
     get projects_path
-    assert_select "details.variant-bar[open]"
+    assert_select "details.variant-bar[open]", 0, "closed on every page"
+    assert_select "body > details.variant-bar:last-child", 1, "the very last thing in the document, after the footer"
     assert_select ".variant-bar a[href=?]", "/projects?overview=b"
     assert_select ".variant-bar a[href=?]", "/projects?edit=c"
     assert_select ".variant-bar a[href=?]", "/projects?entry=a"
     assert_select ".variant-bar a[aria-current=true]", 3
     get dashboard_path
     assert_select "details.variant-bar"
+    assert_select "details.variant-bar[open]", 0
+    get new_project_path
     assert_select "details.variant-bar[open]", 0
   end
 end

@@ -1,0 +1,43 @@
+/*
+ * The one-time "Now on <project>" notice (projects/_auto_switch_toast, auto_switch_toast_controller.js). It wears the toast look of toasts.css (.toast
+ * .toast--notice, with the white button inside it) but is plain markup placed right after the skip link, so the keyboard reaches it first and a screen
+ * reader has one copy. Top center like the other toasts, under the boss banner on the dashboard.
+ */
+.auto-switch-toast {
+  position: fixed;
+  inset-block-start: var(--space-4);
+  inset-inline: var(--space-4);
+  z-index: 9998;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+body:has(.stage) .auto-switch-toast { inset-block-start: 6rem; }
+.auto-switch-toast[hidden] { display: none; }
+.auto-switch-toast__card { position: relative; transition: opacity 160ms ease; overflow-wrap: anywhere; }
+.auto-switch-toast__card--dismissible { padding-inline-end: calc(var(--tap-size, 2.75rem) + var(--space-2)); }
+.auto-switch-toast--leaving .auto-switch-toast__card { opacity: 0; }
+.auto-switch-toast__text { margin: 0; }
+.auto-switch-toast__back { display: block; margin: var(--space-2) 0 0; }
+.auto-switch-toast__close {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: var(--tap-size, 2.75rem);
+  block-size: var(--tap-size, 2.75rem);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.auto-switch-toast__close[hidden] { display: none; }
+.auto-switch-toast__close:hover { background: rgb(255 255 255 / 0.18); }
+.auto-switch-toast__close:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .auto-switch-toast__card, .auto-switch-toast__close { transition-duration: 0.01ms; }
+}
