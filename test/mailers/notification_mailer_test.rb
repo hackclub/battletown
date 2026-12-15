@@ -28,14 +28,14 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   test "an approval email shows the reviewer's message in both parts, HTML-escaped in the HTML part, and nothing without one" do
     plain = mail_for("ship_approved")
-    [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/Your reviewer said/, body) }
+    [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/A reviewer said/, body) }
 
     values = @values["ship_approved"].merge(approval_message: %(i love this so much!\n<script>alert(1)</script> & "quotes"))
     mail = with_feature(:email) { build("ship_approved", values: values).message }
     text = mail.text_part.body.to_s
     html = mail.html_part.body.to_s
-    assert_includes text, %(Your reviewer said: "i love this so much!\n<script>alert(1)</script> & "quotes"")
-    assert_includes html, "Your reviewer said: &ldquo;i love this so much!<br>&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot;&rdquo;"
+    assert_includes text, %(A reviewer said: "i love this so much!\n<script>alert(1)</script> & "quotes"")
+    assert_includes html, "A reviewer said: &ldquo;i love this so much!<br>&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot;&rdquo;"
     assert_no_match(/<script>/, html)
   end
 

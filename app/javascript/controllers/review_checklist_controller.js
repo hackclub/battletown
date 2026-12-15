@@ -12,15 +12,15 @@ import { Controller } from "@hotwired/stimulus"
 const OPENINGS = { changes: "", reject: "Rejected:" }
 const NOTE_HINTS = { changes: "", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The note box keeps a spoken name for screen readers; for Changes needed the name is all there is, no visible hint.
-const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject, approve: "Message to the player (optional)" }
+const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject }
 // The same box carries an approval's optional message to the player. It is plain text and its words are kept apart from the Changes needed / Reject note
 // (this.approveText and this.noteText), so switching outcomes never moves words from one to the other.
-const APPROVE_PLACEHOLDER = "Say something nice (optional)"
+const APPROVE_PLACEHOLDER = "Say something nice"
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem"]
   static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -576,13 +576,18 @@ export default class extends Controller {
     if (this.hasFinalTarget) this.finalTarget.hidden = open
     if (!open) {
       if (this.hasNoteHintTarget) this.noteHintTarget.hidden = true
-      this.noteTarget.setAttribute("aria-label", NOTE_LABELS.approve)
+      this.noteTarget.removeAttribute("aria-label") // the visible label names it
+      if (this.hasNoteLabelTarget) {
+        this.noteLabelTarget.htmlFor = this.noteTarget.id // the to-do list points labels at its first row while it is on
+        this.noteLabelTarget.hidden = false
+      }
       this.noteTarget.placeholder = APPROVE_PLACEHOLDER
       this.noteTarget.maxLength = this.approvalMaxValue
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
       this.syncApproval()
       this.updateCount()
     } else {
+      if (this.hasNoteLabelTarget) this.noteLabelTarget.hidden = true
       this.noteTarget.placeholder = ""
     }
     if (open) {

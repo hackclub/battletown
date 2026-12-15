@@ -39,7 +39,7 @@ class Ship < ApplicationRecord
   # What a reviewer may tell the player when approving (`approval_message`); the review page and the database check the same limit.
   APPROVAL_MESSAGE_MAX = 700
   # What leads the message wherever the player reads it (Slack, email, the ship page).
-  APPROVAL_MESSAGE_LEAD_IN = "Your reviewer said:".freeze
+  APPROVAL_MESSAGE_LEAD_IN = "A reviewer said:".freeze
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
   # setting an admin may save can make a submit fail. The database checks the same range.

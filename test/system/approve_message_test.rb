@@ -80,8 +80,9 @@ class ApproveMessageTest < ApplicationSystemTestCase
     visit admin_ship_path(@ship)
     pass_everything
     assert_selector "[data-review-checklist-target=send]", text: "Confirm approval"
-    assert_equal "Message to the player (optional)", box["aria-label"]
-    assert_equal "Say something nice (optional)", box["placeholder"]
+    assert_selector "label[for=review-bar-note]", text: "Message to the player (optional)"
+    assert_nil box["aria-label"]
+    assert_equal "Say something nice", box["placeholder"]
     assert box.visible?
     assert_selector "[data-review-checklist-target=noteHint]", visible: :hidden
     assert_equal "", box.value
@@ -109,7 +110,8 @@ class ApproveMessageTest < ApplicationSystemTestCase
     box.fill_in(with: "Great job")
     find("[data-review-checklist-target=menu] summary").click if page.has_css?("[data-review-checklist-target=menu] summary", wait: 0)
     find("[data-review-checklist-target=outcome][data-outcome=changes]").click
-    assert_no_selector "#review-bar-note[placeholder='Say something nice (optional)']", visible: :all
+    assert_no_selector "label[for=review-bar-note]"
+    assert_no_selector "#review-bar-note[placeholder='Say something nice']", visible: :all
     refute_includes todo_texts, "Great job"
     find(".todo-list:not([hidden]) .todo-list__row textarea").fill_in(with: "Fix the demo link")
     find("[data-review-checklist-target=menu] summary").click if page.has_css?("[data-review-checklist-target=menu] summary", wait: 0)

@@ -90,11 +90,11 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     ship = approved_ship(message: "i love this so much,\ngood work!")
     row = queue("ship_approved", ship.id)
     text = text_for(row)
-    assert text.end_with?(%(\n\nYour reviewer said: "i love this so much,\ngood work!")), text
+    assert text.end_with?(%(\n\nA reviewer said: "i love this so much,\ngood work!")), text
     ship.update_columns(approval_message: nil)
     plain = text_for(row)
-    assert_no_match(/Your reviewer said/, plain)
-    assert_equal plain, text.delete_suffix(%(\n\nYour reviewer said: "i love this so much,\ngood work!")), "nothing else in the message changes"
+    assert_no_match(/A reviewer said/, plain)
+    assert_equal plain, text.delete_suffix(%(\n\nA reviewer said: "i love this so much,\ngood work!")), "nothing else in the message changes"
     assert_equal "", Notifications::Message.approval_message_text(ship)
   end
 
@@ -102,9 +102,9 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     ship = approved_ship
     ship.update_columns(approval_message: "<!channel> hi <@U123> <https://evil.example|click> & *bold* https://example.com/x")
     text = text_for(queue("ship_approved", ship.id))
-    quoted = text[/Your reviewer said: ".*"\z/m]
-    assert_equal %(Your reviewer said: "&lt;!channel&gt; hi &lt;@U123&gt; &lt;https://evil.example|click&gt; &amp; *bold* https://example.com/x"), quoted
-    assert_no_match(/<[!@h]/, text.sub(/\A.*?(?=Your reviewer said)/m, ""), "no angle bracket syntax survives in the reviewer's words")
+    quoted = text[/A reviewer said: ".*"\z/m]
+    assert_equal %(A reviewer said: "&lt;!channel&gt; hi &lt;@U123&gt; &lt;https://evil.example|click&gt; &amp; *bold* https://example.com/x"), quoted
+    assert_no_match(/<[!@h]/, text.sub(/\A.*?(?=A reviewer said)/m, ""), "no angle bracket syntax survives in the reviewer's words")
   end
 
   test "the approval email carries the message whole for its templates, and nothing when there is none" do

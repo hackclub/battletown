@@ -504,7 +504,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result__quote", 0
     ship.update_columns(approval_message: "i love this so much,\ngood work! <b>x</b> & more")
     get ship_path(ship)
-    assert_select ".ship-result blockquote.ship-result__quote", text: /Your reviewer said: .i love this so much,\s*good work! <b>x<\/b> & more./
+    assert_select ".ship-result blockquote.ship-result__quote", text: /A reviewer said: .i love this so much,\s*good work! <b>x<\/b> & more./
     assert_select ".ship-result__quote b", 0
     assert_includes response.body, "&lt;b&gt;x&lt;/b&gt;"
   end

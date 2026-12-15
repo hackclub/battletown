@@ -124,7 +124,7 @@ module Notifications
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), reviewer_message: approval_message_text(ship), verify: verify_prompt?(user), link: Links.ship(ship) }
     end
 
-    # What the reviewer wrote when approving, as its own paragraph at the end of the Slack message: "\n\nYour reviewer said: \"the words\"". Empty when they
+    # What the reviewer wrote when approving, as its own paragraph at the end of the Slack message: "\n\nA reviewer said: \"the words\"". Empty when they
     # wrote nothing. The words are whole (a short message is the point of the DM) and are escaped like every value (`render`), so they can't open a mention or a link.
     def approval_message_text(ship)
       ship.approval_message.present? ? "\n\n#{Ship::APPROVAL_MESSAGE_LEAD_IN} \"#{ship.approval_message}\"" : ""
