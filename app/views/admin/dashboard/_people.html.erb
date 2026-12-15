@@ -36,9 +36,9 @@
 
 <div class="admin-charts">
   <figure class="admin-chart">
-    <figcaption><span class="admin-chart__name">Active people</span><strong><%= number_with_delimiter(days.last.active_users) %></strong><small>today so far · <%= number_with_delimiter(data.active_this_time_yesterday) %> this time yesterday</small></figcaption>
-    <%= admin_columns(dates, [ { name: "Active people", values: days.map(&:active_users) } ], label: "Active people per day", unit: "active") %>
-    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= number_with_delimiter(days.map(&:active_users).max) %></span><span>today</span></p>
+    <figcaption><span class="admin-chart__name">Active people</span><strong><%= number_with_delimiter(days.last.active_users) %></strong><small>today so far</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Active people", values: days.map(&:active_users), by_now: data.active_by_now } ], label: "Active people per day", unit: "active", by_label: data.by_now_label) %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-1" aria-hidden="true"></i>by <%= data.by_now_label %> <i class="admin-split__swatch admin-split__swatch--rest admin-tone-1" aria-hidden="true"></i>rest of the day</span><span>today</span></p>
   </figure>
   <figure class="admin-chart">
     <figcaption><span class="admin-chart__name">Hours coded</span><strong><%= admin_hours(days.last.seconds) %></strong><small>today so far</small></figcaption>

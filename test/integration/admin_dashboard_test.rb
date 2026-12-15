@@ -52,11 +52,11 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-stats div", text: /Active yesterday\s*1/
     assert_select ".admin-stats div", text: /Hours coded yesterday\s*0\.7 h/
     assert_select "svg.admin-chart__svg", minimum: 3
-    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far · 0 this time yesterday/
+    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far\z/
     assert_no_match(/Secret Name|secret@example/, response.body)
   end
 
-  test "the active people caption shows who was active at this time yesterday, from the ledger as it stood then" do
+  test "the active people chart shows each day's count by this time of day: a key and a title per bar" do
     yesterday = NOW.to_date - 1
     before = dau_person("before")
     link_hackatime(before, "p").hackatime_links.update_all(created_at: NOW - 1.week)
@@ -68,7 +68,9 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
                       recorded_at: NOW - 1.day + 1.hour, idempotency_key: SecureRandom.hex(8))
     as_admin(@admin)
     get admin_overview_path(:people)
-    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far · 1 this time yesterday/
+    assert_select ".admin-chart__keys", text: /by 10:00 EST\s*rest of the day/
+    assert_select "svg.admin-chart__svg rect title", text: "Wed 11 Nov: 2 active, 1 by 10:00 EST"
+    assert_select "svg.admin-chart__svg rect title", text: "Thu 12 Nov (so far): 0 active, 0 by 10:00 EST"
   end
 
   test "the hours section: one figure and one share a stage, the split bar in the same colors, and the cut under it" do

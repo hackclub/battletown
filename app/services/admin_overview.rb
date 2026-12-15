@@ -14,7 +14,7 @@ module AdminOverview
   DAYS = 14
   STUCK_SHOWN = 5
 
-  People = Data.define(:today, :days, :signups, :total_users, :onboarded, :day_one, :retention, :splits, :returning, :active_this_time_yesterday)
+  People = Data.define(:today, :days, :signups, :total_users, :onboarded, :day_one, :retention, :splits, :returning, :active_by_now, :by_now_label)
   # day: the sign-up date (their own local date); signed_up and coded are people.
   DayOne = Data.define(:date, :signed_up, :coded)
   Splits = Data.define(:verification, :referrals, :prizes, :kinds)
@@ -42,14 +42,15 @@ module AdminOverview
     stats = AdminStats.call(today: today)
     Features.preload(:returning)
     metrics = AdminMetrics.new(today: today, minimum_seconds: quick_seconds)
+    days = metrics.daily(DAYS)
     People.new(
       today: today,
-      days: metrics.daily(DAYS),
+      days: days,
       signups: stats.signups_per_day, total_users: stats.total_users, onboarded: stats.onboarded,
       day_one: day_one(today), retention: metrics.retention,
       splits: Splits.new(verification: stats.verification, referrals: stats.referral_sources, prizes: stats.prizes, kinds: stats.project_kinds),
       returning: (ReturningMetrics.call(today: today) if Features.enabled?(:returning)),
-      active_this_time_yesterday: metrics.active_by(today - 1, now.in_time_zone(AdminClock.zone) - 1.day)
+      active_by_now: metrics.active_by_now(days.map(&:date), now: now).values, by_now_label: AdminClock.time(now)
     )
   end
 

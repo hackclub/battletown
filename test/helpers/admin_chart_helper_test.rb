@@ -68,4 +68,52 @@ class AdminChartHelperTest < ActionView::TestCase
     assert_equal 28, texts(html).size
     assert_no_match(/NaN|Infinity/, html)
   end
+
+  # ---- by_now: the day's bar faded with a solid part up to the by-this-time figure ----
+
+  def rects(html) = Nokogiri::HTML.fragment(html).css("rect.admin-chart__bar")
+
+  def by_now_chart(values, by_now) = admin_columns(dates(values.size), [ { name: "People", values: values, by_now: by_now, tone: 1 } ], label: "x", unit: "active", by_label: "14:05 EST")
+
+  test "by_now draws each day faded with a solid part of the same tone up to the figure, and today is solid, not also faded" do
+    html = by_now_chart([ 40, 40, 10 ], [ 10, 40, 10 ])
+    bars = rects(html)
+    assert_equal 6, bars.size
+    rest = bars.select { |rect| rect["class"].include?("admin-chart__bar--rest") }
+    solid = bars.reject { |rect| rect["class"].include?("admin-chart__bar--rest") }
+    assert_equal 3, rest.size
+    assert_equal 3, solid.size
+    assert_equal [ 44.4, 44.4, 11.1 ], rest.map { |rect| rect["height"].to_f }
+    assert_equal [ 11.1, 44.4, 11.1 ], solid.map { |rect| rect["height"].to_f }
+    assert(solid.all? { |rect| rect["class"].include?("admin-tone-1") })
+    assert_no_match(/admin-chart__bar--today/, html)
+  end
+
+  test "by_now is clamped to the day's value and every bar's title says both numbers" do
+    html = by_now_chart([ 5, 20 ], [ 9, 3 ])
+    solid = rects(html).reject { |rect| rect["class"].include?("admin-chart__bar--rest") }
+    assert_equal [ 11.1, 6.66 ], solid.map { |rect| rect["height"].to_f }, "9 on a day of 5 is drawn as 5"
+    titles = Nokogiri::HTML.fragment(html).css("rect title").map(&:text).uniq
+    assert_includes titles, "Sun 1 Nov: 5 active, 5 by 14:05 EST"
+    assert_includes titles, "Mon 2 Nov (so far): 20 active, 3 by 14:05 EST"
+  end
+
+  test "the by-this-time number shows only with a text line of room, never for today, never when equal to the day's number" do
+    # Over a 100-person scale the plot gives 0.74 * 96 = 71 px, so 16 px of room is a gap of about 22.5 people.
+    extra = ->(day, now) { texts(by_now_chart([ day, 100, 50 ], [ now, 100, 50 ])).map(&:text).drop(3) }
+    assert_equal [], extra.call(100, 100), "equal: no second number"
+    assert_equal [], extra.call(100, 90), "a gap of 10 people is under a text line: skipped"
+    assert_equal [], extra.call(100, 80), "a gap of 20 people is still under 16 px"
+    assert_equal [ "70" ], extra.call(100, 70)
+    assert_equal [ "0" ], extra.call(100, 0), "nobody yet by then: the 0 sits on the baseline"
+    today = texts(by_now_chart([ 100, 100, 100 ], [ 100, 100, 0 ])).map(&:text)
+    assert_equal 3, today.size, "today's own number is the by-now number"
+  end
+
+  test "other charts' output has no by-this-time parts at all" do
+    html = admin_columns(dates(3), [ { name: "People", values: [ 1, 2, 3 ] } ], label: "x")
+    assert_no_match(/--rest|--by-now/, html)
+    assert_equal 3, rects(html).size
+    assert_match(/admin-chart__bar--today/, html)
+  end
 end
