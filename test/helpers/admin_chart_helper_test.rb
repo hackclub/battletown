@@ -98,16 +98,55 @@ class AdminChartHelperTest < ActionView::TestCase
     assert_includes titles, "Mon 2 Nov (so far): 20 active, 3 by 14:05 EST"
   end
 
-  test "the by-this-time number shows only with a text line of room, never for today, never when equal to the day's number" do
-    # Over a 100-person scale the plot gives 0.74 * 96 = 71 px, so 16 px of room is a gap of about 22.5 people.
-    extra = ->(day, now) { texts(by_now_chart([ day, 100, 50 ], [ now, 100, 50 ])).map(&:text).drop(3) }
-    assert_equal [], extra.call(100, 100), "equal: no second number"
-    assert_equal [], extra.call(100, 90), "a gap of 10 people is under a text line: skipped"
-    assert_equal [], extra.call(100, 80), "a gap of 20 people is still under 16 px"
-    assert_equal [ "70" ], extra.call(100, 70)
-    assert_equal [ "0" ], extra.call(100, 0), "nobody yet by then: the 0 sits on the baseline"
-    today = texts(by_now_chart([ 100, 100, 100 ], [ 100, 100, 0 ])).map(&:text)
-    assert_equal 3, today.size, "today's own number is the by-now number"
+  # A 100-person scale: the plot gives 0.74 * 96 = 71 px, so 1 person is 0.71 px; the solid part holds a line of text from about 28 people (20 px), and the
+  # faded part has room (18 px) for one from a gap of about 25 people.
+  def numbers(day, now, others: [ 100, 50 ]) = Nokogiri::HTML.fragment(by_now_chart([ day, *others ], [ now, *others ])).css("text.admin-chart__value")
+
+  def by_now_text(day, now) = numbers(day, now).find { |node| node["class"].include?("--by-now") }
+
+  test "a tall solid part holds its number inside, in white on the bar" do
+    text = by_now_text(100, 60)
+    assert_equal "60", text.text
+    assert_includes text["class"], "admin-chart__value--inside"
+    assert_includes text["class"], "admin-tone-1"
+    assert_equal "1.2em", text["dy"]
+    assert_equal "#{(100 - 60 * 0.74).round(2)}%", text["y"], "just under the solid's top edge"
+  end
+
+  test "a short solid part with room above it keeps its number just above the solid, in the dark halo style" do
+    text = by_now_text(100, 20) # solid 14 px, faded 57 px
+    assert_equal "20", text.text
+    assert_not_includes text["class"], "inside"
+    assert_equal "-0.4em", text["dy"]
+    assert_equal "#{(100 - 20 * 0.74).round(2)}%", text["y"]
+  end
+
+  test "a short bar with no room either way stacks the two numbers: the day's number is lifted a line above the by-now number" do
+    html = by_now_chart([ 100, 10, 8 ], [ 100, 4, 3 ]) # day 2: 10 -> 4, faded gap 4 px, solid 3 px
+    all = Nokogiri::HTML.fragment(html).css("text.admin-chart__value")
+    day = all.find { |node| node.text == "10" }
+    by_now = all.find { |node| node.text == "4" }
+    assert_equal "-0.4em", by_now["dy"]
+    assert_operator day["dy"].delete("-em").to_f, :>, 0.4, "the day's number is higher than a plain one"
+    # Both baselines in px above the plot floor: the day's number clears the by-now number's top by a few px.
+    plot = ->(node) { (100 - node["y"].delete("%").to_f) / 100 * 96 - (0 - node["dy"].delete("em").to_f * 12) * -1 }
+    assert_operator plot.call(day) - plot.call(by_now), :>=, AdminChartHelper::LABEL_LINE_PX - 0.1 # y is rounded to 0.01%
+  end
+
+  test "the by-this-time number is written on every unequal day (zero included) and not on equal days or today" do
+    values = [ 100, 100, 40, 12, 9 ]
+    by = [ 80, 100, 0, 11, 9 ]
+    html = admin_columns(dates(5), [ { name: "People", values: values, by_now: by } ], label: "x", by_label: "14:05 EST")
+    extra = Nokogiri::HTML.fragment(html).css("text.admin-chart__value--by-now").map(&:text)
+    assert_equal %w[80 0 11], extra, "day 2 is equal and day 5 is today: no second number"
+    assert_equal 5, texts(html).size - extra.size
+  end
+
+  test "a three-digit by-now number fits inside its bar: the slot widens for it" do
+    narrow = column_slot_px(3, [ { values: [ 50, 40, 30 ], by_now: [ 10, 10, 10 ] } ], method(:admin_compact_number))
+    wide = column_slot_px(3, [ { values: [ 250, 240, 230 ], by_now: [ 210, 200, 190 ] } ], method(:admin_compact_number))
+    assert_operator wide, :>=, ((3 * AdminChartHelper::VALUE_CHAR_PX + 4) / AdminChartHelper::BAR_SHARE).floor
+    assert_operator wide, :>, narrow
   end
 
   test "other charts' output has no by-this-time parts at all" do

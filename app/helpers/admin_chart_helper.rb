@@ -14,11 +14,19 @@ module AdminChartHelper
   VALUE_CHAR_PX = 7.2
   VALUE_PAD_PX = 6
   MIN_SLOT_PX = 22
-  # The plot is 6rem tall (admin_dashboard.css) and a bar's number is 0.75rem text, in px at the 16px root. A by-this-time number sits just above the
-  # top of the solid part, so it needs about one text line plus a little air (BY_NOW_ROOM_PX) between the solid top and the bar top, or it would run into
-  # the bar's edge and the full-day number above it.
+  # The plot is 6rem tall (admin_dashboard.css) and a bar's number is 0.75rem text (a text box is about 17px tall: 13px above its baseline and 4px below; its baseline sits 4.8px above what it labels), in px at
+  # the 16px root. A by-this-time number is written for every day where it differs from the day's number (never today, whose one number is it), at the
+  # edge it measures, in one of three places by the room there is (see by_now_placement):
+  #   :inside   the solid part is at least INSIDE_MIN_PX tall: white on the solid, just under its top edge (it can never meet the number above the bar);
+  #   :above    the faded part above the solid is at least ABOVE_ROOM_PX tall: just above the solid's top edge, in the usual dark halo;
+  #   :stacked  neither (a short bar): just above the solid's top edge like :above, and the day's own number is lifted a line so it sits above it.
   PLOT_PX = 96
-  BY_NOW_ROOM_PX = 16
+  INSIDE_MIN_PX = 20
+  ABOVE_ROOM_PX = 18
+  LABEL_LINE_PX = 17.5
+  LABEL_LIFT_PX = 4.8
+  # The width a bar needs per character of a number written inside it (a bar is BAR_SHARE of its slot).
+  BAR_SHARE = (COLUMN_SLOT - 2.0) / COLUMN_SLOT
 
   # Columns, one slot a day, one bar a series in the slot (one or two series). `dates` are the days, oldest first and the last is today (still
   # filling in, so it is drawn lighter); `series` is [{ name:, values: [numbers], tone: 1..N }], the values aligned with the dates; `unit` and `format` say
@@ -29,7 +37,7 @@ module AdminChartHelper
   # A series may carry `by_now:` (values aligned with the dates, never above the full-day value): how much of each day's value was there by a point in the
   # day (the same time of day on every date), named `by_label` ("14:05 EST"). Each bar is then the whole day drawn faded with a solid part of the same tone
   # from the baseline up to that figure, and today's bar is solid (all of today so far IS "by now"), so the "today" fade is not also put on it. The by-now
-  # number shows at the top of the solid part only when it is not today, differs from the day's number and has BY_NOW_ROOM_PX of bar above it.
+  # number is written on every day where it differs from the day's number (not today), placed by by_now_placement.
   def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) }, on_bar: method(:admin_compact_number), by_label: nil)
     top = [ series.flat_map { |one| one[:values] }.max.to_f, 1 ].max
     width = COLUMN_SLOT * dates.size
@@ -70,13 +78,18 @@ module AdminChartHelper
     [ one[:by_now][index].to_i, one[:values][index].to_i ].min
   end
 
-  # Whether the by-this-time number of day `index` is written on the chart: not today (the number over today's bar is already it), not when it equals the
-  # day's number, and only with BY_NOW_ROOM_PX between the solid top and the bar top.
-  def by_now_label?(one, index, last, top)
+  # Where the by-this-time number of day `index` goes: nil (not written: no by-now series, today, or equal to the day's number), :inside, :above or :stacked
+  # (see the constants above). `last` is today's index; `top` is the chart's tallest value.
+  def by_now_placement(one, index, last, top)
     by_now = by_now_value(one, index)
-    return false if by_now.nil? || index == last || by_now == one[:values][index].to_i
+    return if by_now.nil? || index == last || by_now == one[:values][index].to_i
 
-    (one[:values][index].to_f - by_now) / top * BAR_SCALE * PLOT_PX >= BY_NOW_ROOM_PX
+    solid = by_now.to_f / top * BAR_SCALE * PLOT_PX
+    rest = (one[:values][index].to_f - by_now) / top * BAR_SCALE * PLOT_PX
+    if solid >= INSIDE_MIN_PX then :inside
+    elsif rest >= ABOVE_ROOM_PX then :above
+    else :stacked
+    end
   end
 
   # What a day's slot says, as [[label, which-bar-or-nil]]: one number over each bar, or a single "0" centered on the slot when every bar of the day is zero.
@@ -90,7 +103,11 @@ module AdminChartHelper
   def column_slot_px(count, series, on_bar)
     longest = Array.new(count) { |index| column_labels(index, series, on_bar).map { |label, _| label.length }.max }.max.to_i
     own = longest * VALUE_CHAR_PX + VALUE_PAD_PX
-    [ own * series.size / (series.size > 1 ? 0.9 : 1.0), MIN_SLOT_PX ].max.ceil
+    width = own * series.size / (series.size > 1 ? 0.9 : 1.0)
+    # A by-this-time number may be written inside its bar, so the bar (BAR_SHARE of the slot) must hold it with a little air.
+    inner = series.filter_map { |one| Array.new(count) { |index| on_bar.call(by_now_value(one, index)).length if one[:by_now] }.compact.max }.max
+    width = [ width, (inner * VALUE_CHAR_PX + 4) / BAR_SHARE ].max if inner
+    [ width, MIN_SLOT_PX ].max.ceil
   end
 
   # The same chart's numbers, in an SVG that is not stretched: each day's slot has one <text> per bar (one over each bar of a pair), or one "0" centered on the slot
@@ -99,20 +116,29 @@ module AdminChartHelper
   def admin_column_values(count, series, top, on_bar)
     width = (COLUMN_SLOT * count).to_f
     bar = (COLUMN_SLOT - 2.0) / series.size
+    last = count - 1
     texts = (0...count).flat_map do |index|
       column_labels(index, series, on_bar).map do |label, which|
         centre = which ? index * COLUMN_SLOT + 1 + which * bar + (bar - (series.size > 1 ? 0.4 : 0)) / 2 : (index + 0.5) * COLUMN_SLOT
         tall = which ? series[which][:values][index].to_f : 0.0
-        tag.text(label, x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - tall / top * 100.0 * BAR_SCALE).round(2)}%", dy: "-0.4em", "text-anchor": "middle", class: "admin-chart__value")
+        lift = LABEL_LIFT_PX
+        if which && by_now_placement(series[which], index, last, top) == :stacked
+          gap = (series[which][:values][index] - by_now_value(series[which], index)).to_f / top * BAR_SCALE * PLOT_PX
+          lift = [ LABEL_LIFT_PX + LABEL_LINE_PX - gap, LABEL_LIFT_PX ].max
+        end
+        tag.text(label, x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - tall / top * 100.0 * BAR_SCALE).round(2)}%", dy: "-#{(lift / 12.0).round(2)}em", "text-anchor": "middle", class: "admin-chart__value")
       end
     end
     texts += (0...count).flat_map do |index|
       series.each_with_index.filter_map do |one, which|
-        next unless by_now_label?(one, index, count - 1, top)
+        placement = by_now_placement(one, index, last, top)
+        next unless placement
 
         centre = index * COLUMN_SLOT + 1 + which * bar + (bar - (series.size > 1 ? 0.4 : 0)) / 2
-        tag.text(on_bar.call(by_now_value(one, index)), x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - by_now_value(one, index) / top * 100.0 * BAR_SCALE).round(2)}%", dy: "-0.4em",
-                 "text-anchor": "middle", class: "admin-chart__value admin-chart__value--by-now")
+        inside = placement == :inside
+        tag.text(on_bar.call(by_now_value(one, index)), x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - by_now_value(one, index) / top * 100.0 * BAR_SCALE).round(2)}%",
+                 dy: inside ? "1.2em" : "-0.4em", "text-anchor": "middle",
+                 class: class_names("admin-chart__value", "admin-chart__value--by-now", "admin-chart__value--inside": inside, "admin-tone-#{one[:tone] || 1}": inside))
       end
     end
     tag.svg(safe_join(texts), class: "admin-chart__values", "aria-hidden": "true", focusable: "false")
