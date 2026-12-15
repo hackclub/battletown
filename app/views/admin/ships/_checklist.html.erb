@@ -57,6 +57,16 @@
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
+<% Array(local_assigns[:cutoffs]).each do |cut| %>
+  <div class="alert review-final__cutoff" role="note">
+    <p><%= Ships::DoubleClaimFloor.format_copy(Ships::Config.current.double_claim_cutoff_line, program: cut[:program], hours: (cut[:other_hours] ? Ships::Limits.format((cut[:other_hours].to_f * 3600).round) : "some"), date: UnifiedYsws::Row.us_date(cut[:date]), new_hours: Ships::Limits.format(cut[:after].to_i), old_hours: Ships::Limits.format(cut[:before].to_i)) %></p>
+    <%= form_with url: lift_cutoff_admin_ship_path(ship), method: :patch, class: "review-final__undo" do |undo| %>
+      <%= undo.label :reason, "Reason this is not the same work", for: "cutoff-reason-#{ship.id}" %>
+      <%= undo.text_field :reason, id: "cutoff-reason-#{ship.id}", class: "input", required: true, maxlength: 200, autocomplete: "off" %>
+      <%= undo.submit "Undo", class: "btn btn--sm" %>
+    <% end %>
+  </div>
+<% end %>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
     <ol class="review-checklist__list">
     <% checks.each_with_index do |check, position| %>

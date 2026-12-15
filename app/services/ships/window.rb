@@ -14,6 +14,9 @@ module Ships
   # projects' time are never included; manual and adjustment entries that carry a name follow the same per-name rule.
   # Dates are the frozen local dates on the entries, so time zones and daylight saving are already settled there.
   #
+  # A name another program already counted (HackatimeNameFloor, behind the flag `double_claim_floor`) also counts only from its floor date, whatever the ships
+  # say: the time up to the other program's cutoff is never on a window.
+  #
   # `hackatime_projects` is every name linked to the project when the window was read: Ships::Submit freezes it on
   # the ship as the names that ship covers up to its `end_date`.
   #
@@ -97,10 +100,12 @@ module Ships
       ships ||= relevant_ships(project)
       covered = covered_until(project, names, ships)
       holes = holes_in(names, ships)
+      floors = HackatimeNameFloor.counts_from(project.user_id, names) # another program already counted a name up to a date (flag double_claim_floor)
       rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
       rows = rows.without_staff_simulation unless simulated
       names.map do |name|
         scope = rows.where(hackatime_project: name)
+        scope = scope.where(local_date: floors[name]..) if floors[name]
         next scope unless covered[name]
 
         # After the last counting ship, plus the dates of a ship that was sent back or withdrawn while a LATER ship was already sent (two ships can

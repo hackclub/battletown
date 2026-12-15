@@ -49,7 +49,10 @@ module Features
     live_updates_paused: "Live stage updates paused (kill switch)",
     # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
     # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
-    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"
+    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres",
+    # Another program's earlier claim on the same work moves the time a Hackatime name counts from (Ships::DoubleClaimFloor, HackatimeNameFloor). Off: no cutoff is
+    # found, applied or read, and every window is what it was before.
+    double_claim_floor: "Leave out time another program already counted"
   }.freeze
   NAMES = KNOWN.keys.freeze
   # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.

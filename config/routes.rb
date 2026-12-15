@@ -375,6 +375,7 @@ Rails.application.routes.draw do
         patch :approve
         patch :reviewer_ai
         patch :reviewer_figures
+        patch :lift_cutoff
         patch :reject
         patch :request_changes
         patch :draft

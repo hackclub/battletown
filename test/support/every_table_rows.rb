@@ -31,6 +31,7 @@ module EveryTableRows
     Ship.create!(user: user, project: project, status: "submitted", description: "Guard ship", repo_url: "https://github.com/guard/ship", coded_seconds: 3600,
                  tutorial_based: true, made_it_own: "guard words about what was changed", tutorial_url: "https://jams.hackclub.com/guard",
                  window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: Time.current)
+    HackatimeNameFloor.create!(user: user, ship: Ship.find_by!(user: user), hackatime_project: "guard-project", cutoff_date: Date.new(2026, 11, 8), cutoff_source: "approved_at", source_record_id: "recGuard#{user.id}", program: "Guard program")
     ShipImage.create!(ship: Ship.find_by!(user: user), user: user, position: 1, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: "a" * 64)
     # A screenshot that lives in R2 only (a key, no bytes), the way a flag-on upload leaves it. The key is made up: nothing here contacts R2. A cascade deletes
     # the row but never the object, so Privacy::Deleter must queue this key (ImageStore::Deletions.enqueue_for_users).

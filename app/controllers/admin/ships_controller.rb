@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity readme]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures lift_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -46,6 +46,7 @@ module Admin
 
     def show
       Ships::AiCoding.fetch!(@ship)
+      apply_cutoff
       load_context
     end
 
@@ -119,6 +120,22 @@ module Admin
       else
         redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
       end
+    end
+
+    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and a waiting ship gets its hours back. A typed reason,
+    # audited with the ship, in one transaction with the change.
+    def lift_cutoff
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      reason = params[:reason].is_a?(String) ? params[:reason] : ""
+      lifted = ActiveRecord::Base.transaction do
+        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason).tap do |count|
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, cutoffs: count, reason: reason.squish.first(200) }) if count.positive?
+        end
+      end
+      redirect_to admin_ship_path(@ship), notice: (lifted.positive? ? "Cutoff undone. The ship counts all its hours again." : "There was no cutoff to undo.")
+    rescue ArgumentError => error
+      redirect_to admin_ship_path(@ship), alert: error.message
     end
 
     def approve
@@ -332,10 +349,21 @@ module Admin
 
     def holder_name(ship) = ship.claimed_by&.display_name.presence || "Another reviewer"
 
+    # Behind the flag `double_claim_floor`: a possible double claim found now moves the ship's hours before the page is read (the job after submit usually did
+    # it already, and this is the fallback). Never fails the page.
+    def apply_cutoff
+      return unless HackatimeNameFloor.enabled? && @ship.status_submitted?
+
+      @ship.reload if Ships::DoubleClaimFloor.call(@ship).changed?
+    rescue StandardError => error
+      Rails.logger.warn("double_claim_floor page check failed (#{error.class})")
+    end
+
     def load_context
       @review = Ships::ReviewContext.new(@ship)
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
+      @cutoffs = HackatimeNameFloor.enabled? ? Ships::DoubleClaimFloor.notes(@ship) : []
       @history = @review.history
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)

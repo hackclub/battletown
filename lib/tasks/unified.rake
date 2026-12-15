@@ -52,4 +52,28 @@ namespace :unified do
     end
     puts "unified:audit_double_claims ships=#{totals.values.sum} clear=#{totals[:clear]} possible_double_claims=#{totals[:possible]} not_checked=#{totals[:not_checked]}"
   end
+
+  desc "Finds ships another program already counted (the same code URL or playable link) and moves their hours (Ships::DoubleClaimFloor). DRY RUN unless APPLY=1: a dry run only prints, per waiting or changes-needed ship, the record ids, program, cutoff date and the hours before and after; no names or emails; it writes nothing. APPLY=1 stores the cutoffs, rewrites waiting ships and returns the ones with nothing left, and needs the Flipper flag double_claim_floor on."
+  task apply_double_claim_cutoffs: :environment do
+    apply = ENV["APPLY"] == "1"
+    config = Airtable::UnifiedLookupConfig.current
+    puts "unified:apply_double_claim_cutoffs #{apply ? 'APPLYING' : 'dry run (APPLY=1 to apply)'}; flag double_claim_floor is #{HackatimeNameFloor.enabled? ? 'on' : 'OFF'}"
+    totals = Hash.new(0)
+    Ship.where(status: %w[submitted changes_needed]).order(:id).find_each do |ship|
+      if apply
+        outcome = Ships::DoubleClaimFloor.call(ship)
+        totals[outcome.status] += 1
+        puts "ship #{ship.id} #{outcome.status}#{" #{Ships::Limits.format(outcome.before)} h -> #{Ships::Limits.format(outcome.after)} h" if outcome.before}" unless %i[none skipped].include?(outcome.status)
+      else
+        plan = Ships::DoubleClaimFloor.plan(ship)
+        totals[plan ? :would_change : :none] += 1
+        next unless plan
+
+        records = plan[:claims].map { |id, program, date, hours| "#{id} #{program} #{date.iso8601}#{" #{hours} h" if hours}" }.join("; ")
+        puts "ship #{ship.id} #{ship.status}: #{records}; #{Ships::Limits.format(plan[:before])} h -> #{Ships::Limits.format(plan[:after])} h#{' (nothing left: returned for changes)' if plan[:after].zero? && ship.status_submitted?}"
+      end
+      sleep(config.min_interval) if config.min_interval.positive?
+    end
+    puts "unified:apply_double_claim_cutoffs #{totals.map { |key, count| "#{key}=#{count}" }.join(' ')}"
+  end
 end

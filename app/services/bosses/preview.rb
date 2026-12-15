@@ -55,7 +55,10 @@ module Bosses
     SQL = <<~SQL.squish.freeze
       WITH links AS (
         SELECT hackatime_links.project_id, projects.user_id, hackatime_links.hackatime_project AS name,
-               GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date)) AS first_date
+               GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date),
+                        (SELECT MAX(floors.cutoff_date) + CAST(:floor_days AS integer) FROM hackatime_name_floors floors
+                          WHERE :floors_on AND floors.user_id = projects.user_id AND floors.hackatime_project = hackatime_links.hackatime_project
+                            AND floors.lifted_at IS NULL)) AS first_date
         FROM hackatime_links
         JOIN projects ON projects.id = hackatime_links.project_id
         JOIN users ON users.id = projects.user_id
@@ -174,7 +177,7 @@ module Bosses
 
     # The aggregate as SQL text; public so Hours::Stages can run the same query (`blocked: false`, see BLOCKERS).
     def sql_for(ships_config, hours_config, blocked: true)
-      bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
+      bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from, floors_on: HackatimeNameFloor.enabled?, floor_days: HackatimeNameFloor::DAYS_AFTER_CUTOFF,
                                                             staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
       bound.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
     end
