@@ -145,7 +145,7 @@ module Ships
     def give_back(ship, now, before)
       floor = standing(ship).order(cutoff_date: :desc, id: :desc).first
       todo = format_copy(Config.current.double_claim_todo, program: floor.program.presence || "another program", hours: hours_number(floor.other_hours),
-                                                          date: UnifiedYsws::Row.us_date(floor.cutoff_date))
+                                                          date: short_date(floor.cutoff_date))
       ship.update!(status: "changes_needed", rejection_reason: RequestChanges.reason_from([ todo ]), review_todos: [ todo ], reviewer: nil, reviewed_at: now,
                    hours_spent: false, boss_counted: false)
       Result.new(status: :returned, ship: ship, before: before, after: 0)
@@ -192,6 +192,14 @@ module Ships
         { program: row.program.presence || "another program", other_hours: row.other_hours, date: row.cutoff_date, before: row.seconds_before, after: rows.map(&:seconds_after).compact.min }
       end
     end
+
+    # True for a ship the cutoff itself sent back with nothing left (a standing cutoff row names it and holds 0 seconds): no reviewer asked for anything, and its
+    # hours are not "still yours". Read from the rows, never from the to-do text. A lifted cutoff is no longer standing, so the ship reads as an ordinary
+    # changes-needed one again.
+    def returned?(ship) = ship.status_changes_needed? && standing(ship).where(seconds_after: 0).exists?
+
+    # "Dec 14", with the year only for another year: the format the rest of the app's pages use.
+    def short_date(date, today = Date.current) = date.strftime(date.year == today.year ? "%b %-d" : "%b %-d, %Y")
 
     # "13.9" (no unit: the copy says "hours" or "h" itself); "some" when the other program kept no figure.
     def hours_number(hours) = hours ? format("%.2f", hours.to_f).sub(/\.?0+\z/, "") : "some"

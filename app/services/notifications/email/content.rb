@@ -58,7 +58,7 @@ module Notifications
 
         notes = Ships::ReviewerNotes.for(ship)
         { project: Message.short(ship.project.display_name), todos: notes.todos.map { |todo| todo.to_s.squish }, quote: (Message.sentence(notes.quote) if notes.quote),
-          link: Links.fix_ship(ship) }
+          link: Links.fix_ship(ship), cutoff: Ships::DoubleClaimFloor.returned?(ship) }
       end
     end
   end

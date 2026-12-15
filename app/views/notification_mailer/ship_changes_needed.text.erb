@@ -1,6 +1,6 @@
 A few changes before we can approve it
 
-Thanks for shipping <%= @values[:project] %>. Here is what the reviewer asked for:
+Thanks for shipping <%= @values[:project] %>.<% unless @values[:cutoff] %> Here is what the reviewer asked for:<% end %>
 
 <% if @values[:todos].present? -%>
 <% @values[:todos].each do |todo| -%>
@@ -9,6 +9,8 @@ Thanks for shipping <%= @values[:project] %>. Here is what the reviewer asked fo
 <% else -%>
 <%= @values[:quote] %>
 <% end %>
+<% unless @values[:cutoff] -%>
 Do those and ship again whenever you're ready. Your hours are still yours: <%= @values[:link] %>
+<% end -%>
 
 <%= render "footer" %>

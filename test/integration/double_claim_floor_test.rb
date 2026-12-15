@@ -38,6 +38,12 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env
   end
 
+  def sign_in_as_player
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
+    post "/auth/hack_club"
+    follow_redirect!
+  end
+
   def sign_in_admin
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @admin.hca_uid, extra: { raw_info: {} })
@@ -124,7 +130,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal :returned, result.status
     @ship.reload
     assert_equal "changes_needed", @ship.status
-    assert_equal [ "The hours on this ship were already counted in Tickets (13.9 hours approved 11/9/2026). The same hours can't count in two programs, so they won't count here. Keep building and ship again once you've added new work" ], @ship.review_todos
+    assert_equal [ "The hours on this ship were already counted in Tickets (13.9 hours approved Nov 9). The same hours can't count in two programs, so they won't count here. Keep building and ship again once you've added new work" ], @ship.review_todos
     assert_not @ship.boss_counted
     assert_not @ship.hours_spent
     assert_equal 0, boss_seconds
@@ -135,6 +141,43 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal HOUR, Ships::Window.call(@project).seconds, "only the time after the cutoff counts"
     next_ship = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
     assert_equal [ HOUR, D[10] ], [ next_ship.coded_seconds, next_ship.window_start_date ]
+  end
+
+  test "a ship the cutoff returned shows only the to-do, with no reviewer line, no hours-are-yours line and no fix button; an ordinary changes-needed ship is unchanged" do
+    run_check(approved: "2026-11-09")
+    sign_in_as_player
+    get ship_path(@ship)
+    assert_response :success
+    assert_select "#ship-result-heading", text: "Changes needed"
+    assert_select ".ship-result__todos li", count: 1
+    assert_select ".ship-result", text: /A reviewer asked for this/, count: 0
+    assert_select ".ship-result", text: /Your hours are still yours/, count: 0
+    assert_select "a", text: "Fix and ship again", count: 0
+    assert Ships::DoubleClaimFloor.returned?(@ship)
+
+    # Undone by staff: no longer the cutoff's return, so the ordinary page is back.
+    HackatimeNameFloor.standing.update_all(lifted_at: Time.current, lifted_reason: "Not the same work")
+    get ship_path(@ship)
+    assert_select ".ship-result", text: /A reviewer asked for this/
+    assert_select "a", text: "Fix and ship again"
+  end
+
+  test "the DM and the email of a ship the cutoff returned leave out the ship-again line and the button" do
+    run_check(approved: "2026-11-09")
+    row = Notification.new(user_id: @user.id, kind: "ship_changes_needed", subject_id: @ship.id)
+    content = Notifications::Message.content(row, @user)
+    assert_includes content.text, "\u2022 The hours on this ship were already counted in Tickets (13.9 hours approved Nov 9). The same hours can't count in two programs, so they won't count here."
+    assert_not_includes content.text, "Do those and ship again"
+    assert_empty content.blocks.select { |block| block[:type] == "actions" }
+
+    values = Notifications::Email::Content.build(row, @user)
+    assert values[:cutoff]
+    html = with_feature(:email) { NotificationMailer.with(user: @user, values: values).ship_changes_needed.message }
+    text = (html.text_part || html).body.decoded
+    assert_not_includes text, "ship again whenever"
+    assert_not_includes text, "Your hours are still yours"
+    assert_not_includes text, "reviewer asked"
+    assert_not_includes html.html_part.body.decoded, "Ship it again"
   end
 
   test "a person-and-project-name tie alone sets no cutoff and the reviewer blocker stays" do
@@ -180,8 +223,10 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     get admin_ship_path(@ship)
     assert_response :success
     assert_equal 1, HackatimeNameFloor.count, "the page applied it"
-    assert_select ".review-final__cutoff p", text: "13.9 h were approved in Tickets on 11/8/2026 for the same repository or link. Time up to 11/8/2026 is left out, so this ship counts 1 h (was 3 h)."
+    assert_select ".review-final__cutoff p", text: "13.9 h were approved in Tickets on Nov 8 for the same repository or link. Time up to Nov 8 is left out, so this ship counts 1 h (was 3 h)."
     assert_select ".review-final__blockers", count: 0
+    assert_select ".review-final__cutoff[data-controller=reveal] button.btn.btn--sm[data-action='reveal#toggle']", text: "Undo"
+    assert_select ".review-final__cutoff form.review-final__undo input[name=reason][required]", count: 1
 
     patch lift_cutoff_admin_ship_path(@ship), params: { reason: "" }
     assert_equal HOUR, @ship.reload.coded_seconds, "no reason, no undo"
