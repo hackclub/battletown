@@ -41,7 +41,8 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_no_match(/Add a project/, response.body)
     get projects_path
-    assert_no_match(/Add a project/, response.body)
+    assert_select "a, button", { text: /Add a project/, count: 0 }, "the projects page's one way in is the New project button"
+    assert_select "a[href=?]", new_project_path, text: /New project/
     assert_no_difference -> { @user.projects.count } do
       post projects_path
     end

@@ -1,3 +1,4 @@
+<% content_for :title, "Projects" %>
 <%# The projects overview: three versions (a, b, c), picked by ProjectVariants (see app/controllers/concerns/project_variants.rb). -%>
 <%= render "projects/overviews/#{project_variant(:overview)}" %>
 <%= render "projects/auto_switch_toast", return_to: "projects" %>

@@ -36,15 +36,14 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
       assert_page_structure
     end
     get projects_path
-    assert_select ".project .badge", text: "Hackatime linked"
-    assert_select ".project .badge", text: "Active project"
+    assert_select ".ov-active .badge", text: "Active"
   end
 
   test "an empty projects list explains what a project is" do
     @project.destroy
     get projects_path
     assert_page_structure
-    assert_select ".empty .empty__text", /appear here once you link a Hackatime project/
+    assert_select ".empty .empty__text", /Add a project to get started/
   end
 
   test "ships pages show status in words and the requirements checklist" do
@@ -54,6 +53,9 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_select "button[name=ship_action][value=submit]", /Submit 3 hours for review/
     ship = submit_ship(@project)
     get projects_path
+    assert_page_structure
+    assert_select ".ov-fact", text: "Waiting for review"
+    get edit_project_path(@project)
     assert_page_structure
     assert_select ".project__ships .badge", text: "Waiting for review"
     get ship_path(ship)
