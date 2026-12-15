@@ -57,7 +57,7 @@ module Bosses
         SELECT hackatime_links.project_id, projects.user_id, hackatime_links.hackatime_project AS name,
                GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date)) AS first_date
         FROM hackatime_links
-        JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+        JOIN projects ON projects.id = hackatime_links.project_id
         JOIN users ON users.id = projects.user_id
         WHERE #{MEASURED}#{BLOCKERS_MARK}
       ),

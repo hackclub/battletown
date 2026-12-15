@@ -183,7 +183,7 @@ class AdminMetrics
           AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
           AND users.onboarded_at IS NOT NULL AND users.onboarded_at <= CAST(:cutoff AS timestamp)
           AND EXISTS (SELECT 1 FROM hackatime_links
-                      JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+                      JOIN projects ON projects.id = hackatime_links.project_id
                       WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project
                         AND hackatime_links.created_at <= CAST(:cutoff AS timestamp))
           AND #{MEASURED}
