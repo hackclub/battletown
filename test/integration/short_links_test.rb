@@ -10,16 +10,43 @@ class ShortLinksTest < ActionDispatch::IntegrationTest
     @link = ShortLink.create!(slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch", utm_content: "top")
   end
 
-  test "an active link redirects with 302 to the destination with the tags" do
+  test "an active link redirects with 302 to the clean destination, with no query string" do
     get "/poster", headers: BROWSER
     assert_response :found
-    assert_equal "/?utm_source=zine&utm_medium=flyer&utm_campaign=launch&utm_content=top", response.headers["Location"].sub(%r{\Ahttps?://[^/]+}, "")
+    assert_equal "/", response.headers["Location"].sub(%r{\Ahttps?://[^/]+}, "")
   end
 
-  test "the destination can be another page on the site" do
+  test "the destination can be another page on the site, still with no query string" do
     ShortLink.create!(slug: "shop-ad", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch", destination_path: "/shop")
     get "/shop-ad", headers: BROWSER
-    assert_redirected_to "/shop?utm_source=zine&utm_medium=flyer&utm_campaign=launch"
+    assert_redirected_to "/shop"
+    assert_no_match(/\?/, response.headers["Location"])
+  end
+
+  test "the short link request itself starts the visit with the link's tags" do
+    assert_difference -> { AnalyticsVisit.count }, 1 do
+      get "/poster", headers: BROWSER
+    end
+    visit = AnalyticsVisit.order(:id).last
+    assert_equal %w[zine flyer launch], [ visit.utm_source, visit.utm_medium, visit.utm_campaign ]
+  end
+
+  test "an already live visit keeps its first-touch attribution" do
+    get "/?utm_source=discord&utm_medium=social&utm_campaign=launch", headers: BROWSER
+    first = AnalyticsVisit.order(:id).last
+    assert_no_difference -> { AnalyticsVisit.count } do
+      get "/poster", headers: BROWSER
+      follow_redirect!
+    end
+    assert_equal %w[discord social launch], first.reload.slice(:utm_source, :utm_medium, :utm_campaign).values
+  end
+
+  test "a bot starts no visit and counts no click" do
+    assert_no_difference -> { AnalyticsVisit.count } do
+      get "/poster", headers: { "User-Agent" => "Slackbot-LinkExpanding 1.0" }
+    end
+    assert_response :found
+    assert_equal 0, @link.reload.clicks_count
   end
 
   test "an unknown slug is the normal 404" do
