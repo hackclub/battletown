@@ -16,6 +16,6 @@
 @layer battletown {
   /* Popovers (menus, selects, combobox lists): white, a hard offset shadow in a navy tint, zero blur. No border. */
   .basecoat [data-popover] { background-color: var(--color-surface); color: var(--color-text); border: 0; box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent); }
-  /* Menu items: the slight blue tint on hover and keyboard focus, navy text, no ring. */
-  .basecoat :is([role="menuitem"], [role="option"]):is(:hover, :focus-visible, [aria-selected="true"], [data-active="true"]) { background-color: var(--accent); color: var(--color-navy); outline: none; }
+  /* Menu items (only inside a Basecoat popover or command list: the site has its own role="menuitem" elements, e.g. the account menu): the slight blue tint on hover and keyboard focus, navy text, no ring. */
+  .basecoat :is([data-popover], .command) :is([role="menuitem"], [role="option"]):is(:hover, :focus-visible, [aria-selected="true"], [data-active="true"]) { background-color: var(--accent); color: var(--color-navy); outline: none; }
 }

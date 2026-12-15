@@ -37,23 +37,37 @@ utility). The test "no utility class ... is a class the site's stylesheets defin
 
 ## Modifier map
 
-| Legacy | Basecoat |
-| --- | --- |
-| `btn btn--primary` | `btn` (default variant is the pink primary) |
-| `btn btn--secondary` | `btn` + `data-variant="secondary"` |
-| `btn btn--blue` | `data-variant="blue"` |
-| `btn btn--danger` | `data-variant="destructive"` |
-| `btn btn--outline` | `data-variant="outline"` |
-| `btn btn--ghost` | `data-variant="ghost"` |
-| `btn btn--link` | `data-variant="link"` |
-| `btn--sm`, `btn--lg` | `data-size="sm"`, `data-size="lg"` (icon-only: `data-size="icon"`) |
-| `badge badge--secondary` | `badge` + `data-variant="secondary"` (`outline`, `destructive` likewise) |
-| `alert alert--danger` | `alert` + `data-variant="destructive"` |
-| `progress` | `<progress class="progress" max value>` (the CSP forbids the inline width the span form needs) |
+Verified against `components.css` (2026-12-15). A legacy modifier becomes a Basecoat `data-variant` / `data-size` ONLY when the theme
+partial for the kind defines that variant with the same look. Add the named variant to `theme/<kind>.css` first (rulings: a page
+never overrides the part; a look the part lacks becomes a named variant).
 
-Check the exact legacy names in `components.css` for the kind before you map them; the theme partial decides what each variant looks like.
+| Legacy | Basecoat | Note |
+| --- | --- | --- |
+| bare `.btn` (cream face, navy label) | `btn` + a NEW named variant, e.g. `data-variant="cream"` | The theme's default `.btn` is PINK, so bare Basecoat `.btn` is NOT the legacy bare button. |
+| `btn--primary` | `btn` (no variant) | pink fill. The legacy label is cream (`--color-primary-contrast`), the theme's is white: unify only as a logged drift. |
+| `btn--lg`, `btn--cta`, `btn--primary btn--lg` | `data-size="lg"` | CTA pink is `--color-cta`; check the size and radius against `--btn-min-h`, `--radius-lg`. |
+| `btn--sm` | `data-size="sm"` | min-height stays 44px. |
+| `btn--block` | utility `w-full` (add the view to `@source`) or a named size | |
+| `btn--danger` | `data-variant="destructive"` | |
+| `btn--ghost` | `data-variant="ghost"` | hover and underline differ: match in the partial. |
+| `btn--icon` | none (dead modifier, no CSS) | |
+| `.slab-btn` | named variant, never `.btn` | custom, kept as is. |
+| `badge--primary/success/warning/danger/info/muted/active` | `data-variant` of the same meaning, added to `theme/badge.css` | Basecoat's own: primary, secondary, destructive, outline. |
+| `alert--success/warning/danger` | `data-variant` named variants in `theme/alert.css` | Basecoat's own: default, destructive. |
+| `card--chunky/cream/flat/sky/tight` | named variants in `theme/card.css` | card edges are deliberate (rulings). |
+| `progress--goal/boss/prize/sm` | custom (goal/boss bars are not ported); `sm` a size | `<progress class="progress" max value>`. |
+| `table--zebra` | named variant in `theme/table.css` | |
 
 ## Rebuild / upgrade
 
 `bin/rails tailwindcss:build` builds both entries. After upgrading Basecoat: replace the vendored files, `bin/rails basecoat:split`,
 rebuild, check `/dev/basecoat`, and update `vendor/basecoat/VERSION`.
+
+## Gotchas
+
+- Theme variables (`--accent`, `--border`, ...) are set on `<body>` and resolve against body's tokens. A part inside a section that
+  overrides a site token (onboarding's own `--color-bg`) does not see that override in the Basecoat variables.
+- The browser still applies the site's own `role="menuitem"`, `role="tab"` and similar: theme rules for those roles must stay under
+  the part's own root (`[data-popover]`, `.tabs`), never `.basecoat [role=...]`.
+- basecoat.js attaches to a kind only when that kind is on (`<meta name="basecoat-kinds">`): a part of an off kind renders unstyled
+  and unscripted. Switch the kind on first.

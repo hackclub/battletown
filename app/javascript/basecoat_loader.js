@@ -30,16 +30,20 @@ Object.defineProperty(window, "basecoat", {
   }
 })
 
-await import("basecoat")
-
-// basecoat.js initializes on DOMContentLoaded; this module can finish after it, so do the same once here (both are idempotent).
-window.basecoat.initAll()
-window.basecoat.start()
-
-let first = true
-document.addEventListener("turbo:load", () => {
-  if (first) { first = false; return }
+// The body basecoat.js's observer is on. A Turbo visit swaps <body>; when it has changed, move the observer to the new one and start
+// the parts again. Listening before the import resolves means no visit can slip past, and comparing bodies (not a "first load" flag)
+// means a visit that lands before the script is ready is still handled.
+let observedBody = null
+const restart = () => {
+  if (!window.basecoat || document.body === observedBody) return
   window.basecoat.stop()
   window.basecoat.start()
-  window.basecoat.initAll({ force: true })
-})
+  window.basecoat.initAll({ force: observedBody !== null }) // force destroys what a restored cache copy still claims to have initialized
+  observedBody = document.body
+}
+document.addEventListener("turbo:load", restart)
+
+await import("basecoat")
+
+// basecoat.js initializes on DOMContentLoaded; this module can finish after it, so do the same here (both are idempotent).
+restart()
