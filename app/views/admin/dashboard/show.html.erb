@@ -25,7 +25,7 @@
   <header class="admin-dashboard__head">
     <h1>Admin</h1>
     <p class="admin-total<%= ' admin-total--zero' if @waiting.total.zero? %>"><strong><%= number_with_delimiter(@waiting.total) %></strong> waiting</p>
-    <%= button_to "Review next", next_admin_ships_path, class: "btn btn--sm btn--primary", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
+    <%= button_to "Review next", next_admin_ships_path, class: "btn", "data-variant": "primary", "data-size": "sm", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
   </header>
 
   <ul class="admin-tiles" aria-label="Waiting for you">

@@ -5,8 +5,8 @@
   <div class="cluster cluster--between">
     <h2 id="ab-test" class="card__title">A/B test</h2>
     <div class="admin-actions">
-      <%= link_to (all_time ? "Show this test only" : "Show all time"), edit_admin_message_path(message, all: (all_time ? nil : 1)), class: "btn btn--sm" %>
-      <%= button_to "Start new test", start_test_admin_message_path(message), method: :post, class: "btn btn--sm", form: { class: "admin-queue__form", data: { turbo_confirm: "Start a new test of #{message.name}? Everyone is shuffled again, the numbers below start from zero, and a picked winner is cleared." } } %>
+      <%= link_to (all_time ? "Show this test only" : "Show all time"), edit_admin_message_path(message, all: (all_time ? nil : 1)), class: "btn", "data-variant": "cream", "data-size": "sm" %>
+      <%= button_to "Start new test", start_test_admin_message_path(message), method: :post, class: "btn", "data-variant": "cream", "data-size": "sm", form: { class: "admin-queue__form", data: { turbo_confirm: "Start a new test of #{message.name}? Everyone is shuffled again, the numbers below start from zero, and a picked winner is cleared." } } %>
     </div>
   </div>
 
@@ -56,11 +56,11 @@
             <td data-label="Opted out" class="num admin-table__num"><%= row.holdout ? "—" : number_with_delimiter(row.opted_out) %></td>
             <td class="admin-card__action">
               <% if row.variant && !winner %>
-                <%= button_to "Pick winner", pick_winner_admin_message_path(message, variant_id: row.variant.id), method: :patch, class: "btn btn--sm", disabled: !row.variant.active?,
+                <%= button_to "Pick winner", pick_winner_admin_message_path(message, variant_id: row.variant.id), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", disabled: !row.variant.active?,
                       form: { class: "admin-queue__form", data: { turbo_confirm: "Make #{row.variant.label} the winner? Everyone will get it and nobody will be held out." } },
                       "aria-label": "Pick #{row.variant.label} as the winner" %>
               <% elsif winner %>
-                <%= button_to "Clear winner", clear_winner_admin_message_path(message), method: :patch, class: "btn btn--sm", form: { class: "admin-queue__form" } %>
+                <%= button_to "Clear winner", clear_winner_admin_message_path(message), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", form: { class: "admin-queue__form" } %>
               <% end %>
             </td>
           </tr>

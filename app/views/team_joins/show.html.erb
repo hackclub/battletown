@@ -23,7 +23,7 @@
 
     <% if @pending_request %>
       <p class="alert" role="status">You asked to join. Someone in the team will accept or decline, and the team shows on your dashboard once they accept.</p>
-      <div class="cluster"><%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %></div>
+      <div class="cluster"><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %></div>
     <% elsif @current_crew %>
       <p class="alert alert--warning">You are already in a team. Leave it first (in the <%= link_to "team pop-up", dashboard_path(crew: 1) %> on your dashboard) if you want to join this one.</p>
     <% elsif @cooldown %>
@@ -32,8 +32,8 @@
       <p class="alert alert--warning">This team is full.</p>
     <% else %>
       <div class="cluster">
-        <%= button_to "Ask to join", team_join_path(params[:token]), method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } %>
-        <%= link_to "No thanks", dashboard_path, class: "btn btn--ghost" %>
+        <%= button_to "Ask to join", team_join_path(params[:token]), method: :post, class: "btn", "data-variant": "primary", "data-size": "lg", form: { data: { turbo: false } } %>
+        <%= link_to "No thanks", dashboard_path, class: "btn", "data-variant": "ghost" %>
       </div>
     <% end %>
   </section>

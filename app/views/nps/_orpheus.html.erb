@@ -67,7 +67,7 @@
         <% end %>
         <p class="nps-sheet__note"><%= copy["disclosure"] %></p>
         <div class="nps-sheet__actions">
-          <%= button_tag copy["send_label"], type: "submit", class: "btn btn--primary", data: { nps_orpheus_target: "send" } %>
+          <%= button_tag copy["send_label"], type: "submit", class: "btn", "data-variant": "primary", data: { nps_orpheus_target: "send" } %>
         </div>
       <% end %>
     </div>

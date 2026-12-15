@@ -53,7 +53,7 @@
                           <%= check_box_tag :confirm, "1", false, id: "confirm-week-#{claim.id}", required: true %>
                           <%= row.partner ? "Keep the best of the two, delete the other" : "Set the week" %>
                         </label>
-                        <%= button_tag (row.partner ? "Resolve clash" : "Set week"), type: "submit", name: nil, class: "btn btn--sm",
+                        <%= button_tag (row.partner ? "Resolve clash" : "Set week"), type: "submit", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm",
                                        "aria-label": "#{row.partner ? 'Resolve the clash for' : 'Set the week of'} claim #{claim.id} (#{person})" %>
                       <% end %>
                     <% else %>
@@ -75,7 +75,7 @@
         <%= label_tag :status, "Status" %>
         <%= select_tag :status, options_for_select([ [ "Any status", "" ] ] + MerchClaim::STATUSES.map { |s| [ s.capitalize, s ] }, @status), class: "select" %>
       </div>
-      <%= button_tag "Filter", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Filter", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @claims.empty? %>
@@ -114,9 +114,9 @@
                 <td>
                   <% if claim.requested? %>
                     <div class="admin-actions">
-                      <%= button_to "Mark fulfilled", admin_fulfill_merch_claim_path(claim, status: @status), method: :patch, class: "btn btn--primary btn--sm",
+                      <%= button_to "Mark fulfilled", admin_fulfill_merch_claim_path(claim, status: @status), method: :patch, class: "btn", "data-variant": "primary", "data-size": "sm",
                                     "aria-label": "Mark fulfilled: #{claim.item_name} for #{person}" %>
-                      <%= button_to "Cancel", admin_cancel_merch_claim_path(claim, status: @status), method: :patch, class: "btn btn--sm",
+                      <%= button_to "Cancel", admin_cancel_merch_claim_path(claim, status: @status), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                                     "aria-label": "Cancel: #{claim.item_name} for #{person}",
                                     form: { data: { turbo_confirm: "Cancel this claim?" } } %>
                     </div>

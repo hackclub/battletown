@@ -73,16 +73,16 @@ class GoalOptionsSystemTest < ApplicationSystemTestCase
     open_tshirt
     within "dialog[open]" do
       assert_button "Redeem"
-      assert_no_selector "button.btn--primary", text: "Set as goal"
+      assert_no_selector "button.btn[data-variant=primary]", text: "Set as goal"
 
       choose "L, +10 coins", allow_label_click: true
       assert_selector ".shop-sheet__coins", text: "55 / 60"
       assert_no_button "Redeem"
-      assert_selector "button.btn--primary", text: "Set as goal"
+      assert_selector "button.btn[data-variant=primary]", text: "Set as goal"
 
       choose "M", allow_label_click: true
       assert_button "Redeem"
-      assert_no_selector "button.btn--primary", text: "Set as goal"
+      assert_no_selector "button.btn[data-variant=primary]", text: "Set as goal"
     end
   end
 

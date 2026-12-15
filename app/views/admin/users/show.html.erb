@@ -17,12 +17,12 @@
         <p>To see what players see, you can put simulated time on your own account (marked as simulated, and removed in one click).</p>
       </div>
       <div class="admin-actions" role="group" aria-label="Changes you can make">
-        <%= link_to "Add time to my account", admin_simulated_time_path, class: "btn" %>
+        <%= link_to "Add time to my account", admin_simulated_time_path, class: "btn", "data-variant": "cream" %>
       </div>
     <% else %>
       <div class="admin-actions" role="group" aria-label="Changes you can make">
-        <%= link_to "Adjust hours", new_admin_user_hours_adjustment_path(user), class: "btn" %>
-        <%= link_to "Adjust coins", new_admin_user_coin_adjustment_path(user), class: "btn" %>
+        <%= link_to "Adjust hours", new_admin_user_hours_adjustment_path(user), class: "btn", "data-variant": "cream" %>
+        <%= link_to "Adjust coins", new_admin_user_coin_adjustment_path(user), class: "btn", "data-variant": "cream" %>
       </div>
     <% end %>
 
@@ -223,7 +223,7 @@
           <%= form.text_area :note, value: @note_draft, class: "textarea", rows: 3, maxlength: UserNote::BODY_MAX, required: true, "aria-describedby": "note-hint" %>
           <span id="note-hint" class="field__hint admin-form__hint">Up to <%= UserNote::BODY_MAX %> characters.</span>
         </div>
-        <div><%= form.submit "Add note", class: "btn btn--primary" %></div>
+        <div><%= form.submit "Add note", class: "btn", "data-variant": "primary" %></div>
       <% end %>
       <% if profile.notes.empty? %>
         <p>No notes yet.</p>

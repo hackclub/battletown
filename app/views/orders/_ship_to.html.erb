@@ -27,7 +27,7 @@
   <% end %>
   <% if buyer_can_change %>
     <div>
-      <%= link_to (address ? "Change address" : "Add an address"), address_order_path(order), class: "btn" %>
+      <%= link_to (address ? "Change address" : "Add an address"), address_order_path(order), class: "btn", "data-variant": "cream" %>
     </div>
   <% end %>
 </section>

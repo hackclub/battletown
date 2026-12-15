@@ -21,7 +21,7 @@
   <%= form_with url: admin_overview_path(:pipeline), method: :get, class: "admin-cohort__form" do %>
     <%= label_tag :week, "Sign-up week", class: "visually-hidden" %>
     <%= select_tag :week, options_for_select([ [ "All time", "" ] ] + funnel.weeks.map { |one| [ "#{one.starts_on.strftime('%-d %b')} to #{one.ends_on.strftime('%-d %b')}", one.starts_on.iso8601 ] }, week), class: "select" %>
-    <%= submit_tag "Show", name: nil, class: "btn btn--sm" %>
+    <%= submit_tag "Show", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm" %>
   <% end %>
 </details>
 

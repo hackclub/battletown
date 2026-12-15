@@ -19,6 +19,6 @@
   <% end %>
   <template data-address-card-target="failure">
     <p class="small">We couldn't load your addresses. <%= link_to "Reload the page", request.fullpath, data: { turbo: false } %>.</p>
-    <div><button type="button" class="btn btn--sm" data-action="address-card#retry">Try again</button></div>
+    <div><button type="button" class="btn" data-variant="cream" data-size="sm" data-action="address-card#retry">Try again</button></div>
   </template>
 <% end %>

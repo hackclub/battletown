@@ -26,7 +26,7 @@
       <%= hidden_field_tag :expected_coins, prize.coins, id: nil %>
     <% end %>
   <% end %>
-  <button type="button" class="btn btn--primary btn--block redeem__button" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="<%= claim ? "Claim your free sticker" : "Redeem: #{prize.name}" %>.<%= " Hold to #{label.downcase}." if hold %>"
+  <button type="button" class="btn redeem__button" data-variant="primary" data-width="block" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="<%= claim ? "Claim your free sticker" : "Redeem: #{prize.name}" %>.<%= " Hold to #{label.downcase}." if hold %>"
           data-action="pointerenter->hold-redeem#preload focus->hold-redeem#preload pointerdown->hold-redeem#press pointerup->hold-redeem#release pointercancel->hold-redeem#release keydown->hold-redeem#keyPress keyup->hold-redeem#keyRelease blur->hold-redeem#release click->hold-redeem#click contextmenu->hold-redeem#noMenu">
     <span class="redeem__clip" aria-hidden="true"><span class="redeem__fill"></span></span>
     <span class="redeem__label"><%= label %></span>

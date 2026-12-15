@@ -48,7 +48,7 @@
     </div>
     <template data-message-gifs-target="template"><%= render "gif_fields", gif: {}, variant_index: index, index: "NEW_GIF" %></template>
     <div class="cluster">
-      <button type="button" class="btn btn--sm" data-action="message-gifs#add">Add a GIF</button>
+      <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="message-gifs#add">Add a GIF</button>
       <select class="select dm-gifs__pool" data-message-gifs-target="pool" data-action="change->message-gifs#fill" aria-label="Use a Save Point pool">
         <option value="">Use a Save Point pool...</option>
         <% Dms::Gifs::LIBRARY.each do |key, pool| %><option value="<%= key %>"><%= key %> (<%= pool.size %>)</option><% end %>
@@ -64,8 +64,8 @@
       <% end %>
     </div>
     <div class="cluster">
-      <button type="button" class="btn btn--sm" data-action="message-variants#addButton" data-variant-index="<%= index %>">Add a button</button>
-      <button type="button" class="btn btn--sm btn--ghost" data-action="message-variants#removeVariant">Remove this variant</button>
+      <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="message-variants#addButton" data-variant-index="<%= index %>">Add a button</button>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="message-variants#removeVariant">Remove this variant</button>
     </div>
   </div>
 </fieldset>

@@ -5,11 +5,11 @@
 <% row = safe_join([ tag.span(label, class: "next-step__label"), arrow ]) %>
 <div class="next-step">
   <% if dialog %>
-    <%= tag.button row, type: "button", class: "btn btn--primary stage__cta next-step__row", aria: { haspopup: "dialog" }, data: { action: "shop-item#open", shop_item_dialog_param: dialog } %>
+    <%= tag.button row, type: "button", class: "btn stage__cta next-step__row", "data-variant": "primary", aria: { haspopup: "dialog" }, data: { action: "shop-item#open", shop_item_dialog_param: dialog } %>
   <% elsif post %>
-    <%= button_to url, method: :post, class: "btn btn--primary stage__cta next-step__row", form: { class: "next-step__form", data: { turbo: false } } do %><%= row %><% end %>
+    <%= button_to url, method: :post, class: "btn stage__cta next-step__row", "data-variant": "primary", form: { class: "next-step__form", data: { turbo: false } } do %><%= row %><% end %>
   <% else %>
-    <%= link_to url, class: "btn btn--primary stage__cta next-step__row", **(blank ? { target: "_blank", rel: "noopener" } : {}) do %><%= row %><% end %>
+    <%= link_to url, class: "btn stage__cta next-step__row", "data-variant": "primary", **(blank ? { target: "_blank", rel: "noopener" } : {}) do %><%= row %><% end %>
   <% end %>
   <% if note %>
     <%= tag.p note, class: "next-step__note", **note_attrs %>

@@ -13,10 +13,10 @@
   <div class="admin-metrics__section">
     <nav class="admin-filters" aria-label="Period">
       <% Analytics::Report::RANGES.each do |key| %>
-        <%= link_to analytics_range_label(key), admin_analytics_path(range: key, report: @report), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @range == key), "aria-current": (@range == key ? "page" : nil) %>
+        <%= link_to analytics_range_label(key), admin_analytics_path(range: key, report: @report), class: class_names("btn admin-filter", "admin-filter--current": @range == key), "data-variant": ((@range == key) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@range == key ? "page" : nil) %>
       <% end %>
     </nav>
-    <%= button_to "Refresh the numbers", admin_analytics_refresh_path(range: @range, report: @report), method: :post, class: "btn btn--sm" %>
+    <%= button_to "Refresh the numbers", admin_analytics_refresh_path(range: @range, report: @report), method: :post, class: "btn", "data-variant": "cream", "data-size": "sm" %>
     <nav aria-label="Reports">
       <ul class="admin-filters">
         <% Analytics::Report::KEYS.each do |key| %>

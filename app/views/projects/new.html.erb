@@ -12,7 +12,7 @@
     <% if @at_limit %>
       <div class="<%= turbo_frame_request? ? "" : "card" %> stack">
         <p>You have <%= Project::MAX_PER_USER %> projects, the most you can have. To add another, open a project and delete it.</p>
-        <div class="projects-actions"><%= link_to "Back to your projects", projects_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
+        <div class="projects-actions"><%= link_to "Back to your projects", projects_path, class: "btn", "data-variant": "primary", data: { turbo_frame: "_top" } %></div>
       </div>
     <% else %>
       <div class="<%= turbo_frame_request? ? "" : "card" %>">
@@ -33,8 +33,8 @@
                      hint: "A project with no Hackatime project yet can be linked later, once you have coded on it." %>
 
           <div class="projects-actions">
-            <%= button_tag "Add project", type: "submit", class: "btn btn--primary btn--lg" %>
-            <%= link_to "Cancel", projects_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+            <%= button_tag "Add project", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg" %>
+            <%= link_to "Cancel", projects_path, class: "btn", "data-variant": "ghost", data: { action: "click->modal#close" } %>
           </div>
         <% end %>
       </div>

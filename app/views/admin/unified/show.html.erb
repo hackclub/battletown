@@ -131,7 +131,7 @@
             </tbody>
           </table>
         <% end %>
-        <p class="admin-nps__actions"><%= button_to "Retry failed ships", admin_unified_retry_path, class: "btn btn--sm", form: { data: { turbo: false } } %></p>
+        <p class="admin-nps__actions"><%= button_to "Retry failed ships", admin_unified_retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } } %></p>
       <% end %>
 
       <% if sync.review_rows.any? %>
@@ -158,14 +158,14 @@
                   <td><%= distance_of_time_in_words(0, row.age) %></td>
                   <td><code><%= row.error_code || "none" %></code></td>
                   <td class="admin-nps__actions">
-                    <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
+                    <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
+                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
                     <% if row.error_code == "possible_double_claim" %>
                       <%= form_with url: admin_unified_send_with_reason_path, method: :post, local: true, class: "admin-unified__reason", data: { turbo: false } do |form| %>
                         <%= form.hidden_field :id, value: row.id, id: nil %>
                         <%= form.label :reason, "Reason to send anyway", for: "unified-reason-#{row.id}", class: "visually-hidden" %>
                         <%= form.text_field :reason, id: "unified-reason-#{row.id}", class: "input", required: true, maxlength: Ships::ApprovalBlockers::REASON_MAX, placeholder: "Reason to send anyway", autocomplete: "off" %>
-                        <%= form.submit "Send with this reason", class: "btn btn--sm", "aria-label": "Outbox #{row.id}: send with this reason", data: { disable_with: false } %>
+                        <%= form.submit "Send with this reason", class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Outbox #{row.id}: send with this reason", data: { disable_with: false } %>
                       <% end %>
                     <% end %>
                   </td>

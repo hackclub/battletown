@@ -15,10 +15,10 @@
     <div class="admin-shop-bar">
       <nav aria-label="Which items" class="admin-shop-tabs">
         <% { "active" => "In the shop", "archived" => "Archived" }.each do |view, label| %>
-          <%= link_to "#{label} (#{@counts[view]})", admin_shop_items_path(view: view), class: class_names("btn", "btn--sm", "btn--primary": @view == view), "aria-current": (@view == view ? "page" : nil) %>
+          <%= link_to "#{label} (#{@counts[view]})", admin_shop_items_path(view: view), class: "btn", "data-variant": (@view == view ? "primary" : "cream"), "data-size": "sm", "aria-current": (@view == view ? "page" : nil) %>
         <% end %>
       </nav>
-      <%= link_to "Add an item", admin_new_shop_item_path, class: "btn btn--primary" %>
+      <%= link_to "Add an item", admin_new_shop_item_path, class: "btn", "data-variant": "primary" %>
     </div>
 
     <% if @items.empty? %>
@@ -46,9 +46,9 @@
               <tr id="item-<%= item.key %>">
                 <td>
                   <div class="admin-actions">
-                    <%= button_to "Up", admin_move_shop_item_path(item.key, direction: "up"), method: :patch, class: "btn btn--sm", disabled: index.zero?,
+                    <%= button_to "Up", admin_move_shop_item_path(item.key, direction: "up"), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", disabled: index.zero?,
                                   "aria-label": "Move #{item.name} up" %>
-                    <%= button_to "Down", admin_move_shop_item_path(item.key, direction: "down"), method: :patch, class: "btn btn--sm", disabled: index == @items.size - 1,
+                    <%= button_to "Down", admin_move_shop_item_path(item.key, direction: "down"), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", disabled: index == @items.size - 1,
                                   "aria-label": "Move #{item.name} down" %>
                   </div>
                 </td>
@@ -97,13 +97,13 @@
                 </td>
                 <td>
                   <div class="admin-actions">
-                    <%= link_to "Edit", admin_edit_shop_item_path(item.key), class: "btn btn--sm", "aria-label": "Edit #{item.name}" %>
-                    <% unless item.free_signup? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn btn--sm", "aria-label": "Options for #{item.name}" %><% end %>
+                    <%= link_to "Edit", admin_edit_shop_item_path(item.key), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Edit #{item.name}" %>
+                    <% unless item.free_signup? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Options for #{item.name}" %><% end %>
                     <% if item.active %>
-                      <%= button_to "Archive", admin_archive_shop_item_path(item.key), method: :patch, class: "btn btn--sm", "aria-label": "Archive #{item.name}",
+                      <%= button_to "Archive", admin_archive_shop_item_path(item.key), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Archive #{item.name}",
                                     form: { data: { turbo_confirm: shop_archive_confirm(item.name, picks) } } %>
                     <% else %>
-                      <%= button_to "Restore", admin_restore_shop_item_path(item.key), method: :patch, class: "btn btn--sm btn--primary", "aria-label": "Restore #{item.name}",
+                      <%= button_to "Restore", admin_restore_shop_item_path(item.key), method: :patch, class: "btn", "data-variant": "primary", "data-size": "sm", "aria-label": "Restore #{item.name}",
                                     form: { data: { turbo_confirm: "Put #{item.name} back in the shop, on the landing page and in the prize picker?" } } %>
                     <% end %>
                   </div>

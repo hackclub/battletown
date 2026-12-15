@@ -6,7 +6,7 @@
       <p class="admin-dashboard__note">A short link is an address like <code><%= request.base_url %>/xyz</code> that sends people to a page and tags their visit with the utm values, without showing them in the address. A visit through it is counted in the analytics exactly like the same address written by hand. Clicks count people only (not bots or previews). A link is never deleted: switch it off and its address shows the normal 404.</p>
     </header>
 
-    <p><%= link_to "Add a short link", new_admin_short_link_path, class: "btn btn--primary" %></p>
+    <p><%= link_to "Add a short link", new_admin_short_link_path, class: "btn", "data-variant": "primary" %></p>
 
     <% if @links.empty? %>
       <p class="alert">No short links yet.</p>
@@ -29,11 +29,11 @@
               <tr>
                 <th scope="row">
                   <%= link.public_path %>
-                  <span class="admin-table__row-action"><%= link_to "Edit", edit_admin_short_link_path(link), class: "btn btn--sm", "aria-label": "Edit #{link.public_path}" %></span>
+                  <span class="admin-table__row-action"><%= link_to "Edit", edit_admin_short_link_path(link), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Edit #{link.public_path}" %></span>
                 </th>
                 <td class="admin-table__wrap" data-controller="clipboard">
                   <input id="short-link-<%= link.id %>" class="input" type="text" readonly value="<%= short_link_url(link.slug) %>" data-clipboard-target="source" autocomplete="off" spellcheck="false" aria-label="Address of <%= link.public_path %>">
-                  <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
+                  <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
                   <span class="small muted" role="status" data-clipboard-target="status"></span>
                 </td>
                 <td><code><%= link.destination_path %></code></td>

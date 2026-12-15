@@ -39,7 +39,7 @@
     <div class="ship-layout">
       <div class="ship-sheet" data-ship-form-target="sheet">
         <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
-        <p class="alert alert--danger ship-save-error" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn btn--sm" data-action="ship-form#retry">Retry</button></p>
+        <p class="alert alert--danger ship-save-error" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="ship-form#retry">Retry</button></p>
 
         <%# The ship prompts (Ships::DeflationNotice): the loud "Ship now" warning from the warning hour on (every ship), then the quiet rate notes. -%>
         <% notice = ship_deflation_notice(window, config) %>
@@ -107,7 +107,7 @@
               <% if note_error %><p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or remove it with the button below.</p><% end %>
               <%= text_area_tag "quest_notes[#{id}]", note, id: "quest-note-#{id}", class: "textarea", rows: 2, maxlength: ShipQuest::NOTE_MAX, placeholder: "One or two lines is fine.",
                                 "aria-label": "What did you do for #{choice.quest.title}?", data: { quest_note: id }, "aria-invalid": (note_error ? "true" : nil) %>
-              <button type="button" class="btn btn--sm btn--ghost ship-quest-remove" data-action="ship-form#dropQuest" data-id="<%= id %>">Remove this quest</button>
+              <button type="button" class="btn ship-quest-remove" data-variant="ghost" data-size="sm" data-action="ship-form#dropQuest" data-id="<%= id %>">Remove this quest</button>
             <% end %>
           <% end %>
         </div>
@@ -176,7 +176,7 @@
             <%= todo_line.call("tutorial", "Answer the tutorial question") %>
             <% choices.each do |choice| %><%= todo_line.call("quest-#{choice.quest.id}", choice.quest.title) %><% end %>
           </ul>
-          <%= f.button name: "ship_action", value: "submit", class: "btn btn--primary btn--lg ship-submit", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
+          <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "primary", "data-size": "lg", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
         </div>
       </aside>
     </div>
@@ -191,7 +191,7 @@
 
     <div class="ship-phone-bar">
       <button type="button" class="ship-pill ship-pill--button" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
-      <%= f.button name: "ship_action", value: "submit", class: "btn btn--primary btn--lg ship-submit", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
+      <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "primary", "data-size": "lg", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
     </div>
   <% end %>
 <% else %>
@@ -207,9 +207,9 @@
       <p>No coded time on <strong><%= project_saved_name(project) %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding with Hackatime running<%= " on #{linked.to_sentence}" if linked.any? %>, then come back and ship it.</p>
     <% end %>
     <% if readiness == :no_link %>
-      <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn btn--primary" %></p>
+      <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn", "data-variant": "primary" %></p>
     <% else %>
-      <p><%= link_to "Back to the dashboard", dashboard_path, class: "btn" %></p>
+      <p><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "cream" %></p>
     <% end %>
   </section>
   <% if readiness == :no_link %>
@@ -224,7 +224,7 @@
         <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true, retry_path: new_project_ship_path(project, from: local_assigns[:carry]&.id) %>
 
         <div class="projects-actions">
-          <%= f.button "Save details", class: "btn btn--primary btn--lg" %>
+          <%= f.button "Save details", class: "btn", "data-variant": "primary", "data-size": "lg" %>
         </div>
       <% end %>
     </section>

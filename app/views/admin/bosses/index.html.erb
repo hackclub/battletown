@@ -12,7 +12,7 @@
     <% unless @live %>
       <div class="alert alert--warning admin-boss-notice" role="status" id="boss-none-live">
         <p><strong>No boss is live.</strong> Players see "a boss is on its way" until the chain starts. It normally starts by itself (the next ship, or the hourly check), so this only happens on an empty database.</p>
-        <%= button_to "Start the chain", admin_bosses_path, method: :post, class: "btn btn--primary" %>
+        <%= button_to "Start the chain", admin_bosses_path, method: :post, class: "btn", "data-variant": "primary" %>
       </div>
     <% end %>
 
@@ -74,7 +74,7 @@
           <span id="boss-rate-hint" class="field__hint admin-form__hint">Up to three decimals. At <%= number_with_delimiter(@settings.next_hp) %> HP and <%= boss_rate_text(@settings.next_hp_per_hour_milli) %> HP per hour the next boss takes about <%= boss_hours_text(@settings.next_hp * 1000.0 / @settings.next_hp_per_hour_milli) %> of shipped time before any activity bonus. Applies to the next boss only: the live boss keeps its own health and rate.</span>
         </div>
         <div class="cluster">
-          <%= form.submit "Save for the next boss", class: "btn btn--primary" %>
+          <%= form.submit "Save for the next boss", class: "btn", "data-variant": "primary" %>
         </div>
       <% end %>
     </section>

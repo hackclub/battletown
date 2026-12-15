@@ -37,7 +37,7 @@
       <%= form.label :position, "Position", for: "#{anchor}-position" %>
       <%= form.number_field :position, id: "#{anchor}-position", class: "input", min: 0, max: ShopOption::POSITION_MAX, step: 1 %>
     </div>
-    <%= form.submit "Add choice", class: "btn btn--primary" %>
+    <%= form.submit "Add choice", class: "btn", "data-variant": "primary" %>
     <%# Under the whole row (not inside the Key field), so the hint does not push Key's box higher than the others. -%>
     <p id="<%= anchor %>-key-hint" class="field__hint admin-form__hint admin-options__add-hint">Key: lowercase letters, numbers, underscores. It can never be changed. Example: <code>black</code>.</p>
   <% end %>

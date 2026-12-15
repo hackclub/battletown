@@ -37,7 +37,7 @@ module ProjectsHelper
     project = current_user && flash[:activate_project].presence && current_user.projects.find_by(id: flash[:activate_project])
     return unless project && !project.active?
 
-    button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
+    button_to activate_project_path(project), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "flash__action" do
       safe_join([ "Make it active", tag.span(" (#{project.display_name})", class: "visually-hidden") ])
     end
   end

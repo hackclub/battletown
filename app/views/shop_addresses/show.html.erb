@@ -7,7 +7,7 @@
   <%= render "shop_addresses/ship_to" %>
 <% else %>
 <% focus = @refreshed ? { autofocus: true, tabindex: -1 } : {} %>
-<% again = link_to("Check again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false }) %>
+<% again = link_to("Check again", shop_addresses_path(@again), class: "btn", "data-variant": "primary", data: { turbo_prefetch: false }) %>
 <%= turbo_frame_tag @frame_id, class: "address-step__card" do %>
   <% skipped_line = (tag.p("#{pluralize(@skipped, "address")} in Hack Club Auth can't be posted to (it needs a name, a street, a city and a country).", class: "small", id: "address-skipped") if @skipped.positive?) %>
   <% if @state == :ok %>
@@ -37,25 +37,25 @@
     <%= tag.p "No address saved. Add one in Hack Club Auth, then check again.", id: "address-empty", **focus %>
     <%= skipped_line %>
     <div class="cluster">
-      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
+      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", "data-variant": "cream", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
       <%= again %>
     </div>
   <% elsif @state == :not_shippable %>
     <%# None of the player's addresses is in a country this item can be sent to (Prize#ships_to?). -%>
     <%= tag.p "This can't be sent to #{@blocked.map { |address| country_name(address.country) }.uniq.to_sentence} yet. Pick something else, or add an address in another country in Hack Club Auth.", id: "address-not-shippable", **focus %>
     <div class="cluster">
-      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
+      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", "data-variant": "cream", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
       <%= again %>
     </div>
   <% elsif @state == :unavailable %>
     <%= tag.p "We couldn't reach Hack Club Auth. Try again in a minute.", id: "address-unavailable", **focus %>
-    <div><%= link_to "Try again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false } %></div>
+    <div><%= link_to "Try again", shop_addresses_path(@again), class: "btn", "data-variant": "primary", data: { turbo_prefetch: false } %></div>
   <% elsif @state == :not_available %>
     <%= tag.p "Addresses aren't available yet. Please message the team on Slack.", id: "address-not-available", **focus %>
   <% else %>
     <%# :reauth: no usable token, so a button that starts the normal sign-in and brings the player back to this page. %>
     <%= tag.p "Sign in again to load your addresses.", id: "address-reauth", **focus %>
-    <%= render "shared/signup_button", label: "Sign in again", css: "btn btn--primary", return_to: @return_to %>
+    <%= render "shared/signup_button", label: "Sign in again", variant: "primary", return_to: @return_to %>
   <% end %>
 <% end %>
 <% end %>

@@ -7,7 +7,7 @@
       <span class="badge shop-status <%= order_status_class(@order) %> <%= order_status_badge(@order) %>"><%= order_status_text(@order) %></span>
       <%= order_status_explanation(@order) %>
     </p>
-    <p><%= link_to "Back to your orders", your_orders_path, class: "btn btn--ghost" %></p>
+    <p><%= link_to "Back to your orders", your_orders_path, class: "btn", "data-variant": "ghost" %></p>
   </header>
 
   <div class="card shop-order-detail">
@@ -57,10 +57,10 @@
     <p class="shop-note" id="order-paused"><%= OrdersController::ORDER_PAUSED %></p>
   <% end %>
   <% if buyer_can_change_options?(@order) %>
-    <p><%= link_to "Change choices", options_order_path(@order), class: "btn btn--sm", "aria-label": "Change choices: #{@order.display_name}" %></p>
+    <p><%= link_to "Change choices", options_order_path(@order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Change choices: #{@order.display_name}" %></p>
   <% end %>
   <% if @order.requested? && !@order.signup_sticker? %>
-    <%= button_to "Cancel order", cancel_order_path(@order, from: "order"), method: :patch, class: "btn",
+    <%= button_to "Cancel order", cancel_order_path(@order, from: "order"), method: :patch, class: "btn", "data-variant": "cream",
                   "aria-label": "Cancel order: #{@order.display_name}",
                   form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(@order.coins)} come back." } } %>
   <% end %>

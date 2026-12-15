@@ -24,7 +24,7 @@
 }
 .modal--simtime[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
 .modal--simtime::backdrop { background: rgb(6 16 46 / 0.78); }
-.modal--simtime .btn--ghost { --btn-fg: var(--color-ink-blue); }
+.modal--simtime :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
 .modal--simtime .simtime-sheet__head { background: linear-gradient(112deg, var(--color-admin) 0 64%, var(--color-admin-ink) 64%); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
 @media (min-width: 48rem) {
   .modal--simtime { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-admin-border); }

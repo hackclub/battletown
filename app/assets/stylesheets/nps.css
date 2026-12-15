@@ -254,7 +254,7 @@
 .nps-sheet textarea { inline-size: 100%; min-block-size: 5rem; resize: vertical; }
 .nps-sheet__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .nps-sheet__actions { display: grid; gap: var(--space-3); }
-.nps-sheet .btn:not(.btn--primary) { --btn-bg: var(--color-surface-raised); } /* the cream face would vanish on the white card */
+.nps-sheet .btn:not([data-variant="primary"]) { --btn-bg: var(--color-surface-raised); } /* the cream face would vanish on the white card */
 @media (min-width: 40.01rem) {
   .modal.nps-sheet { inline-size: min(34rem, calc(100vw - var(--space-8))); block-size: fit-content; max-block-size: min(44rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
   .nps-sheet__head { padding-inline: var(--space-8) var(--space-4); }

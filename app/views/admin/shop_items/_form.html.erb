@@ -100,8 +100,8 @@
       <% end %>
 
       <div class="cluster">
-        <%= form.submit (creating ? "Add item" : "Save item"), class: "btn btn--primary" %>
-        <%= link_to "Cancel", admin_shop_items_path(view: (item.active ? "active" : "archived")), class: "btn btn--ghost" %>
+        <%= form.submit (creating ? "Add item" : "Save item"), class: "btn", "data-variant": "primary" %>
+        <%= link_to "Cancel", admin_shop_items_path(view: (item.active ? "active" : "archived")), class: "btn", "data-variant": "ghost" %>
       </div>
     <% end %>
   </div>

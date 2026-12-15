@@ -6,7 +6,7 @@
     <p class="alert__title ship-note__title"><%= eligibility_text(state) %></p>
     <p>The coins are saved for you and you keep earning them. Coding and shipping are never blocked.</p>
     <% if state == :stale %>
-      <div><%= render "shared/signup_button", label: "Sign in again", css: "btn btn--sm", return_to: request.path %></div>
+      <div><%= render "shared/signup_button", label: "Sign in again", variant: "cream", size: "sm", return_to: request.path %></div>
     <% end %>
   </div>
 <% elsif state == :unverified %>

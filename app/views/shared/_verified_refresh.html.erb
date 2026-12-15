@@ -4,5 +4,5 @@
     the normal sign-in once (it goes straight through when Hack Club is already signed in) and returns here: no button to press. -%>
 <div class="verify-line" data-controller="verify-recheck">
   <%= link_to ShopHelper::VERIFY_URL, target: "_blank", rel: "noopener noreferrer", class: "verify-line__link", data: { action: "verify-recheck#opened" } do %>Coins locked until you verify your identity <span class="verify-line__info" aria-hidden="true">i</span><span class="visually-hidden">(opens Hack Club verification in a new tab)</span><% end %>
-  <span hidden data-verify-recheck-target="form"><%= render "shared/signup_button", label: "Check again", css: "btn btn--sm", return_to: return_to %></span>
+  <span hidden data-verify-recheck-target="form"><%= render "shared/signup_button", label: "Check again", variant: "cream", size: "sm", return_to: return_to %></span>
 </div>

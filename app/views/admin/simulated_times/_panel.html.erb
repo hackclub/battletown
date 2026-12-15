@@ -47,14 +47,14 @@
       </fieldset>
       <div class="cluster simtime-frame__presets" role="group" aria-label="Add minutes">
         <% StaffSimulation::PRESET_MINUTES.each do |minutes| %>
-          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn btn--primary btn--sm" %>
+          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn", "data-variant": "primary", "data-size": "sm" %>
         <% end %>
       </div>
       <div class="field simtime-frame__custom">
         <%= label_tag "simtime-custom", "Or another number of minutes" %>
         <div class="cluster">
           <%= number_field_tag :custom_minutes, (change.minutes unless StaffSimulation::PRESET_MINUTES.map(&:to_s).include?(change.minutes.to_s)), id: "simtime-custom", class: "input simtime-frame__minutes", min: 1, max: cap, step: 1, "aria-describedby": "simtime-custom-hint" %>
-          <%= button_tag "Add", type: "submit", name: "minutes", value: "custom", class: "btn btn--sm" %>
+          <%= button_tag "Add", type: "submit", name: "minutes", value: "custom", class: "btn", "data-variant": "cream", "data-size": "sm" %>
         </div>
         <p class="field__hint" id="simtime-custom-hint">1 to <%= cap %> (the daily cap). A day never goes past the cap: the rest is left off.</p>
       </div>
@@ -70,7 +70,7 @@
         <%= label_tag "simtime-days", "Days, ending today" %>
         <div class="cluster">
           <%= number_field_tag :days, change.days.presence || 7, id: "simtime-days", class: "input simtime-frame__minutes", min: 1, max: StaffSimulation::MAX_BACK_DAYS, step: 1, required: true, "aria-describedby": "simtime-days-hint" %>
-          <%= button_tag "Fill the last days", type: "submit", class: "btn btn--primary btn--sm" %>
+          <%= button_tag "Fill the last days", type: "submit", class: "btn", "data-variant": "primary", "data-size": "sm" %>
         </div>
         <p class="field__hint" id="simtime-days-hint">1 to <%= StaffSimulation::MAX_BACK_DAYS %>. Tops each day up to the <%= Game::Config.current.quick_seconds / 60 %>-minute streak mark, so pressing it twice adds nothing more.</p>
       </div>
@@ -88,7 +88,7 @@
     <% end %>
     <%= form_with url: admin_simulated_time_path, method: :delete do %>
       <%= hidden_field_tag :token, @tokens[:reset], id: nil %>
-      <%= button_tag "Remove all simulated time", type: "submit", class: "btn btn--danger btn--sm" %>
+      <%= button_tag "Remove all simulated time", type: "submit", class: "btn", "data-variant": "destructive", "data-size": "sm" %>
     <% end %>
     <p class="field__hint">Takes every simulated minute back out (new entries in the ledger, nothing edited) and works your streak days out again from your real time.</p>
   </section>

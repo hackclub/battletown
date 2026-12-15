@@ -68,15 +68,15 @@
           <h3 class="review-check__q"><%= check.question %></h3>
           <div class="review-check__evidence"><%= evidence.call(check) %></div>
           <div class="review-check__buttons">
-            <button type="button" class="btn btn--primary" data-action="review-checklist#answer" data-answer="yes">Yes</button>
-            <button type="button" class="btn btn--danger" data-action="review-checklist#answer" data-answer="no">No</button>
+            <button type="button" class="btn" data-variant="primary" data-action="review-checklist#answer" data-answer="yes">Yes</button>
+            <button type="button" class="btn" data-variant="destructive" data-action="review-checklist#answer" data-answer="no">No</button>
           </div>
         </div>
         <p class="review-check__done" hidden>
           <span class="review-check__mark" aria-hidden="true"></span>
           <span class="review-check__label"><%= check.question.delete_prefix("Optional: ") %></span>
           <strong class="review-check__result"></strong> <span class="review-check__auto small" hidden>(auto)</span>
-          <button type="button" class="btn btn--sm" data-action="review-checklist#change">Change</button>
+          <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="review-checklist#change">Change</button>
         </p>
       </li>
     <% end %>
@@ -146,16 +146,16 @@
     <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
   </div>
   <div class="review-bar__main">
-    <button type="button" class="btn btn--icon review-bar__collapse" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
+    <button type="button" class="btn review-bar__collapse" data-variant="cream" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
     <div class="review-split" data-sends="approve">
-      <button type="button" class="btn review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
+      <button type="button" class="btn review-split__send" data-variant="cream" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
       <details class="review-split__menu" data-review-checklist-target="menu">
-        <summary class="btn review-split__toggle" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
+        <summary class="btn review-split__toggle" data-variant="cream" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
         <div class="review-split__list" role="menu">
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
         </div>
       </details>
     </div>

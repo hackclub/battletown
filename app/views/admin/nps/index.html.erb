@@ -123,7 +123,7 @@
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
                 <%= render "added_later", answer: entry %>
                 <%= render "origin", found: @origins.fetch(entry.id) %>
-                <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
+                <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
               </p>
             </li>
           <% end %>

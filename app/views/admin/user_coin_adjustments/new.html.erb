@@ -37,7 +37,7 @@
             <%= form.text_area :reason, value: adjustment.reason, class: "textarea", rows: 3, minlength: AdminUsers::Adjustment::REASON_RANGE.min, maxlength: AdminUsers::Adjustment::REASON_RANGE.max, required: true, "aria-describedby": "reason-hint" %>
             <span id="reason-hint" class="field__hint admin-form__hint">Say what happened. It is saved with the ledger entry and in the audit trail. No names, emails or phone numbers.</span>
           </div>
-          <div><%= form.submit "Review the change", class: "btn btn--primary" %></div>
+          <div><%= form.submit "Review the change", class: "btn", "data-variant": "primary" %></div>
         <% end %>
       </section>
     <% end %>

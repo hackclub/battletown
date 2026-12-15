@@ -4,8 +4,12 @@ require "test_helper"
 # .slab-btn (the landing .cta and the onboarding hold-to-sign are both it): the element is the BASE and never moves or animates; only
 # .slab-btn__face translates, from one registered length, --press.
 class ButtonPressStylesheetTest < ActiveSupport::TestCase
-  SHEETS = Dir[Rails.root.join("app/assets/stylesheets/*.css")].sort
+  THEME_PATH = Rails.root.join("app/assets/tailwind/theme/button.css").to_s # the .btn rules live here since the port to Basecoat (docs/basecoat-port.md)
+  SHEETS = Dir[Rails.root.join("app/assets/stylesheets/*.css")].sort + [ THEME_PATH ]
   COMPONENTS = File.read(Rails.root.join("app/assets/stylesheets/components.css"))
+  THEME = File.read(THEME_PATH)
+  BTN = ".basecoat .btn"
+  GHOST = ".basecoat .btn[data-variant=\"ghost\"]"
 
   # [selector, body] of every plain rule block (the sheets nest only @media and @layer, never rules inside rules).
   def rules(css)
@@ -15,10 +19,10 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
   def rule(css, selector) = rules(css).find { |sel, _| sel == selector }&.last || flunk("no rule for #{selector}")
 
   test "the default .btn is flat: no edge shadow, no translate, no margin trick, and its states change only the fill step" do
-    btn = rule(COMPONENTS, ".btn")
+    btn = rule(THEME, BTN)
     assert_match(/box-shadow:\s*inset var\(--btn-step\)/, btn)
     assert_no_match(/translate|transform|margin-bottom|--btn-push|--press/, btn)
-    flat_states = rules(COMPONENTS).select { |sel, _| sel.match?(/\A\.btn(--ghost)?:(hover|active):not/) }
+    flat_states = rules(THEME).select { |sel, _| sel.match?(/\A\.basecoat \.btn(\[data-variant="ghost"\])?:(hover|active):not/) }
     assert_operator flat_states.size, :>=, 4
     flat_states.each do |sel, body|
       assert_no_match(/translate|transform|margin|padding|min-height|border-width/, body, sel)
@@ -77,22 +81,22 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
   end
 
   test "a raised button's edge is computed from its own fill: no .btn rule sets an edge color by hand, and one fill property drives both" do
-    assert_match(/--btn-edge:\s*color-mix\(in oklab, var\(--btn-bg\) \d+%, black\)/, rule(COMPONENTS, ".btn"))
-    assert_match(/background:\s*var\(--btn-bg\)/, rule(COMPONENTS, ".btn"))
+    assert_match(/--btn-edge:\s*color-mix\(in oklab, var\(--btn-bg\) \d+%, black\)/, THEME)
+    assert_match(/background:\s*var\(--btn-bg\)/, rule(THEME, BTN))
     hand_set = SHEETS.flat_map do |path|
-      rules(File.read(path)).select { |sel, body| sel.match?(/\.btn\b|\.btn--/) && body.match?(/--btn-edge:/) }
-        .reject { |sel, body| sel.match?(/\.btn--ghost\z/) && body[/--btn-edge:\s*([^;]*)/, 1].strip == "transparent" } # ghost has no edge
+      rules(File.read(path)).select { |sel, body| sel.match?(/\.btn\b/) && body.match?(/--btn-edge:/) }
+        .reject { |sel, body| sel == GHOST && body[/--btn-edge:\s*([^;]*)/, 1].strip == "transparent" } # ghost has no edge
         .reject { |_, body| body[/--btn-edge:\s*([^;]*)/, 1].strip == "transparent" } # a disabled look with no edge at all
-        .reject { |sel, _| sel == ".btn" } # the one derivation
+        .reject { |sel, _| sel == BTN } # the one derivation
         .map { |sel, _| "#{File.basename(path)}: #{sel}" }
     end
-    assert_match(/--btn-border:\s*var\(--btn-bg\)/, rule(COMPONENTS, ".btn")) # the rim shadow under the edge is the fill too
-    rims = rules(COMPONENTS).select { |sel, body| sel.match?(/\.btn--(primary|lg|cta|danger)/) && body.match?(/--btn-border:/) }.map(&:first)
+    assert_match(/--btn-border:\s*var\(--btn-bg\)/, THEME) # the rim shadow under the edge is the fill too
+    rims = rules(THEME).select { |sel, body| sel.match?(/data-variant="(primary|cream|destructive)"|data-size="lg"/) && body.match?(/--btn-border:/) }.map(&:first)
     assert_empty rims, "a variant sets --btn-bg only: its border and rim follow the fill"
     assert_empty hand_set, "never set --btn-edge by hand (a pink edge under a blue face was this bug); set --btn-bg and the edge follows"
   end
 
-  # The sign-up button on /onboarding/signup was a .btn--primary.btn--lg on a blue page. A rule that paints its face with
+  # The sign-up button on /onboarding/signup was a primary large .btn on a blue page. A rule that paints its face with
   # a literal `background:` leaves --btn-bg (and so the derived edge) pink: a blue face on a pink strip. Page rules must set --btn-bg.
   # onboarding_world.css (the onboarding agent's) still does at the line below; delete it from this list when that line becomes
   # `--btn-bg: var(--ob-primary);`.
@@ -100,8 +104,8 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
 
   test "no page rule paints a button face with a literal background that its edge would not follow" do
     paints = SHEETS.flat_map do |path|
-      next [] if File.basename(path) == "components.css"
-      rules(File.read(path)).select { |sel, body| sel.match?(/\.btn--primary\.btn--lg\z|\A\.btn--primary\.btn--lg\z/) && body.match?(/(?:\A|[;\s])background:/) }
+      next [] if File.basename(path) == "components.css" || path == THEME_PATH
+      rules(File.read(path)).select { |sel, body| sel.match?(/\[data-variant="primary"\]\[data-size="lg"\]\z/) && body.match?(/(?:\A|[;\s])background:/) }
         .map { |sel, _| "#{File.basename(path)}: #{sel}" }
     end
     assert_empty paints - KNOWN_FACE_PAINTS, "set --btn-bg instead of background: so the raised edge follows the face"

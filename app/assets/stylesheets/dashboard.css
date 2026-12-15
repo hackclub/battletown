@@ -630,7 +630,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 }
 .modal--goal[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
 .modal--goal::backdrop { background: rgb(6 16 46 / 0.78); }
-.modal--goal .btn--ghost { --btn-fg: var(--color-ink-blue); }
+.modal--goal :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
 .goal-frame { display: block; }
 .goal-form { --stack-gap: var(--space-4); }
 .goal-form p { margin: 0; }

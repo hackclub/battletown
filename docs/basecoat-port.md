@@ -43,20 +43,43 @@ never overrides the part; a look the part lacks becomes a named variant).
 
 | Legacy | Basecoat | Note |
 | --- | --- | --- |
-| bare `.btn` (cream face, navy label) | `btn` + a NEW named variant, e.g. `data-variant="cream"` | The theme's default `.btn` is PINK, so bare Basecoat `.btn` is NOT the legacy bare button. |
-| `btn--primary` | `btn` (no variant) | pink fill. The legacy label is cream (`--color-primary-contrast`), the theme's is white: unify only as a logged drift. |
-| `btn--lg`, `btn--cta`, `btn--primary btn--lg` | `data-size="lg"` | CTA pink is `--color-cta`; check the size and radius against `--btn-min-h`, `--radius-lg`. |
-| `btn--sm` | `data-size="sm"` | min-height stays 44px. |
-| `btn--block` | utility `w-full` (add the view to `@source`) or a named size | |
-| `btn--danger` | `data-variant="destructive"` | |
-| `btn--ghost` | `data-variant="ghost"` | hover and underline differ: match in the partial. |
-| `btn--icon` | none (dead modifier, no CSS) | |
-| `.slab-btn` | named variant, never `.btn` | custom, kept as is. |
+| bare `.btn` (cream face, navy label) | `btn` + `data-variant="cream"` | DONE (button port). The theme's default `.btn` is pink, so the cream button names itself. |
+| `btn--primary` | `btn` + `data-variant="primary"` | DONE. Pink; no attribute at all also gives pink. Site markup writes it explicitly so page CSS can target it. Label stays cream (`--color-primary-contrast`), not the theme's white: open pick. |
+| `btn--lg`, `btn--cta`, `btn--primary btn--lg` | `data-size="lg"` | DONE. A primary large button takes `--color-cta` (the same pink). `btn--cta` was only in the styleguide: now primary + lg. |
+| `btn--sm` | `data-size="sm"` | DONE. Height stays 44px. |
+| `btn--block` | `data-width="block"` | DONE (a site attribute: `display:flex; width:100%`). |
+| `btn--danger` | `data-variant="destructive"` | DONE. Label cream, as before. |
+| `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
+| `btn--icon` | none | dead modifier, dropped. |
+| `.slab-btn` | custom, never `.btn` | unchanged. |
 | `badge--primary/success/warning/danger/info/muted/active` | `data-variant` of the same meaning, added to `theme/badge.css` | Basecoat's own: primary, secondary, destructive, outline. |
 | `alert--success/warning/danger` | `data-variant` named variants in `theme/alert.css` | Basecoat's own: default, destructive. |
 | `card--chunky/cream/flat/sky/tight` | named variants in `theme/card.css` | card edges are deliberate (rulings). |
 | `progress--goal/boss/prize/sm` | custom (goal/boss bars are not ported); `sm` a size | `<progress class="progress" max value>`. |
 | `table--zebra` | named variant in `theme/table.css` | |
+
+## How to use button
+
+`.btn` is on (kinds/button.css, theme/button.css). All look lives in the theme partial, in the cascade layer `battletown-button`
+(declared in application.css between the site's `layout` and `components` layers: above `base`, so it beats the site's `a` link rules
+on `<a class="btn">`; below `components` and every page stylesheet, so a page still recolors with `--btn-bg`, `--btn-fg`, `--btn-border`,
+`--btn-min-h`, `--btn-pt/px/pb`). Never write a new `.btn` look in a page stylesheet if a variant exists; add a named variant to the partial.
+Attributes: `data-variant` primary | cream | ghost | destructive (site) and secondary | blue | outline | link (Basecoat extras);
+`data-size` sm | lg; `data-width="block"`. In page CSS select them as `.x :where(.btn)[data-variant="ghost"]` (keeps the old specificity).
+
+```erb
+<%# pink, the main action %>        <button type="submit" class="btn" data-variant="primary">Save</button>
+<%# big pink call to action %>      <button class="btn" data-variant="primary" data-size="lg">Ship it</button>
+<%# cream, the plain button %>      <%= link_to "Back", path, class: "btn", "data-variant": "cream" %>
+<%# small %>                        <button class="btn" data-variant="cream" data-size="sm">Change</button>
+<%# quiet %>                        <button class="btn" data-variant="ghost">Cancel</button>
+<%# danger %>                       <%= button_to "Delete", path, method: :delete, class: "btn", "data-variant": "destructive" %>
+<%# full width %>                   <button class="btn" data-variant="primary" data-width="block">Set as goal</button>
+```
+In JS: `button.className = "btn"; button.dataset.variant = "cream"` (toggle a state by changing `dataset.variant`, as option_picker does).
+The Basecoat script has nothing to attach for buttons. Onboarding pages still link the frozen whole-library CSS (onboarding_legacy.css), which
+keeps leaking Basecoat's own `.btn` rules there; the theme's "put back" block is switched off on those pages (`:has(.onboarding-page)`) so their
+buttons stay as they were.
 
 ## Rebuild / upgrade
 

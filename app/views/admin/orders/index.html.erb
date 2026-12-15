@@ -12,11 +12,11 @@
 
     <nav class="admin-filters" aria-label="Filter by status">
       <%= link_to "All (#{@counts.values.sum})", admin_orders_path(kind: filters[:kind], q: filters[:q]),
-                  class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:status].nil?), "aria-current": (filters[:status].nil? ? "page" : nil) %>
+                  class: class_names("btn admin-filter", "admin-filter--current": filters[:status].nil?), "data-variant": ((filters[:status].nil?) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status].nil? ? "page" : nil) %>
       <% Admin::OrdersController::TABS.each do |status| %>
         <% label = OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status) %>
         <%= link_to "#{label} (#{@counts.fetch(status, 0)})", admin_orders_path(status: status, kind: filters[:kind], q: filters[:q]),
-                    class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:status] == status), "aria-current": (filters[:status] == status ? "page" : nil) %>
+                    class: class_names("btn admin-filter", "admin-filter--current": filters[:status] == status), "data-variant": ((filters[:status] == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status] == status ? "page" : nil) %>
       <% end %>
     </nav>
 
@@ -30,7 +30,7 @@
         <%= label_tag :kind, "Kind" %>
         <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ] ], filters[:kind]), class: "select" %>
       </div>
-      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @orders.empty? %>
@@ -75,7 +75,7 @@
                   <% if order.overdue? %><br><span class="badge badge--danger shop-status shop-status--overdue" title="Waiting <%= config.overdue_days %> days or more">Overdue</span><% end %>
                 </td>
                 <td><%= order.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>
-                <td><%= link_to "Open", admin_order_path(order), class: "btn btn--sm", "aria-label": "Open order #{order.id}: #{order.display_name} for #{person}" %></td>
+                <td><%= link_to "Open", admin_order_path(order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Open order #{order.id}: #{order.display_name} for #{person}" %></td>
               </tr>
             <% end %>
           </tbody>
@@ -94,7 +94,7 @@
           <label class="option"><%= check_box_tag :include_contact, "1", false, "aria-describedby": "include-contact-hint" %> Include contact columns (display name, Slack id and ship-to country)</label>
           <span id="include-contact-hint" class="field__hint admin-form__hint">Personal data. Only tick this if you need it to deliver orders; the export is logged either way.</span>
         </div>
-        <%= button_tag "Download CSV", type: "submit", name: nil, class: "btn" %>
+        <%= button_tag "Download CSV", type: "submit", name: nil, class: "btn", "data-variant": "cream" %>
       <% end %>
     </section>
   <% end %>

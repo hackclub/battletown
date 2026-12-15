@@ -128,7 +128,7 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select ".shop-sheet__price", text: /left/, count: 0
       assert_select ".shop-sheet__price progress[aria-describedby]", 0
       assert_select ".shop-sheet__delivery", text: "Posted to you"
-      assert_select "a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Redeem"
+      assert_select "a.btn[data-variant=primary][href='#{shop_item_path('keychain')}']", text: "Redeem"
       assert_select "button[data-action='modal#close'][aria-label='Close']"
     end
   end
@@ -151,10 +151,10 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
       assert_select ".shop-sheet__actions .btn", 1
-      assert_select ".shop-sheet__actions form[action='#{shop_goal_path}'] button.btn--primary", text: "Set as goal"
+      assert_select ".shop-sheet__actions form[action='#{shop_goal_path}'] button.btn[data-variant=primary]", text: "Set as goal"
       assert_select ".shop-sheet__price progress.progress__bar[value='10']"
       assert_select ".shop-sheet__coins", text: %r{10 / 50}
-      assert_select "a.btn--primary", 0
+      assert_select "a.btn[data-variant=primary]", 0
       assert_select "button[disabled]", 0
       assert_no_match(/Need \d+ coins? more|Work toward this/, css_select(".shop-sheet__actions").text)
     end
@@ -165,13 +165,13 @@ class ShopTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-keychain-title'] .shop-sheet__actions .btn", 1
-    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Redeem"
+    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] a.btn[data-variant=primary][href='#{shop_item_path('keychain')}']", text: "Redeem"
     assert_select "dialog[aria-labelledby='shop-item-keychain-title'] form", 0
 
     @user.update!(prize_key: "keychain")
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-keychain-title'] .shop-sheet__actions .btn", 1
-    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] a.btn--primary", text: "Redeem"
+    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] a.btn[data-variant=primary]", text: "Redeem"
   end
 
   test "your goal shows as one quiet Your goal button until you can afford it, then it is Redeem" do
@@ -186,7 +186,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 40)
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__actions .btn", 1
-    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] a.btn--primary[href='#{shop_item_path('tshirt')}']", text: "Redeem"
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] a.btn[data-variant=primary][href='#{shop_item_path('tshirt')}']", text: "Redeem"
   end
 
   test "the pop-up never says locked for an unverified player, who can still open and pick" do
@@ -195,7 +195,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get shop_path
     assert_select "dialog.modal--item" do
-      assert_select "a.btn--primary", text: "Redeem"
+      assert_select "a.btn[data-variant=primary]", text: "Redeem"
     end
     assert_select "dialog.modal--item", text: /lock/i, count: 0
   end
@@ -699,7 +699,7 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select "form#shop-redeem-keychain input[name=idempotency_key][value]"
       assert_select "turbo-frame#address-card-keychain[loading=lazy]"
     end
-    assert_select "dialog a.btn--primary[href='#{shop_item_path('keychain')}']", 0
+    assert_select "dialog a.btn[data-variant=primary][href='#{shop_item_path('keychain')}']", 0
     url = css_select("dialog#shop-item-keychain-dialog .redeem").first["data-hold-redeem-explosion-url-value"]
     assert_match %r{\A/assets/redeem-explosion-[0-9a-f]+\.mp3\z}, url
     get url
@@ -711,7 +711,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 80)
     sign_in_as @user
     get shop_path
-    assert_select "dialog#shop-item-keychain-dialog a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Redeem"
+    assert_select "dialog#shop-item-keychain-dialog a.btn[data-variant=primary][href='#{shop_item_path('keychain')}']", text: "Redeem"
     assert_select "dialog#shop-item-keychain-dialog .redeem", 0
   end
 

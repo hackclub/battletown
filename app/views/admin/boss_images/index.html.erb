@@ -37,7 +37,7 @@
           <span id="boss-alt-hint" class="field__hint admin-form__hint">Describes the picture for people who can't see it. Leave it empty and every picture in this upload is called "<%= BossImage::DEFAULT_ALT %>"; you can describe each one properly afterwards. It applies to every picture in this upload.</span>
         </div>
         <div class="cluster">
-          <%= form.submit "Add pictures", class: "btn btn--primary" %>
+          <%= form.submit "Add pictures", class: "btn", "data-variant": "primary" %>
         </div>
       <% end %>
     </section>
@@ -64,11 +64,11 @@
                 </div>
                 <label class="option"><%= form.check_box :enabled, checked: image.enabled, id: "boss_image_enabled_#{image.id}" %> Switched on (can be picked for a new boss)</label>
                 <div class="cluster">
-                  <%= form.submit "Save", class: "btn btn--sm btn--primary" %>
+                  <%= form.submit "Save", class: "btn", "data-variant": "primary", "data-size": "sm" %>
                 </div>
               <% end %>
               <% if uses.zero? %>
-                <%= button_to "Delete", admin_boss_image_path(image), method: :delete, class: "btn btn--sm btn--danger", form: { data: { turbo_confirm: "Delete this picture for good?" } } %>
+                <%= button_to "Delete", admin_boss_image_path(image), method: :delete, class: "btn", "data-variant": "destructive", "data-size": "sm", form: { data: { turbo_confirm: "Delete this picture for good?" } } %>
               <% else %>
                 <p class="field__hint admin-form__hint">Can't be deleted: a boss uses it. Switch it off instead.</p>
               <% end %>

@@ -86,8 +86,8 @@ turbo-frame[id^="settings_"] { display: block; }
   @keyframes settings-in { from { opacity: 0; transform: translateY(1.5rem); } }
 }
 /* The dashboard's stage is .on-map, which turns every quiet (ghost) button cream; the pop-up sits in that markup but is a light sheet. */
-.modal--settings .btn--ghost, .modal--orders .btn--ghost { --btn-fg: var(--color-ink-blue); }
-.modal--settings .btn--ghost:hover:not(:disabled, [aria-disabled="true"]), .modal--orders .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
+.modal--settings :where(.btn)[data-variant="ghost"], .modal--orders :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
+.modal--settings :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]), .modal--orders :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
 /* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
 .notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
 

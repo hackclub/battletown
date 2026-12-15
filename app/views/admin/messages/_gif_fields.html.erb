@@ -12,5 +12,5 @@
     <label for="<%= dom %>-alt">What it shows</label>
     <%= text_field_tag "#{prefix}[alt]", gif["alt"], id: "#{dom}-alt", class: "input", autocomplete: "off", maxlength: 300, placeholder: "Cartoon cat cheering" %>
   </div>
-  <button type="button" class="btn btn--sm btn--ghost" data-action="message-gifs#remove" aria-label="Remove this GIF">Remove</button>
+  <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="message-gifs#remove" aria-label="Remove this GIF">Remove</button>
 </div>

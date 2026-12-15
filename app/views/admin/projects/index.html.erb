@@ -11,13 +11,13 @@
     <nav class="admin-filters" aria-label="Filter by review state">
       <% states = [ [ nil, "All", @review_counts.values.sum ], [ "unreviewed", "Not marked", @review_counts.fetch("unreviewed", 0) ], [ "flagged", "Flagged", @review_counts.fetch("flagged", 0) ], [ "ok", "Reviewed OK", @review_counts.fetch("ok", 0) ] ] %>
       <% states.each do |review, label, count| %>
-        <%= link_to "#{label} (#{count})", admin_projects_filter_path(filters, review: review, page: nil), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:review] == review), "aria-current": (filters[:review] == review ? "page" : nil) %>
+        <%= link_to "#{label} (#{count})", admin_projects_filter_path(filters, review: review, page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:review] == review), "data-variant": ((filters[:review] == review) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:review] == review ? "page" : nil) %>
       <% end %>
     </nav>
     <%# The projects with a ship in the review queue: the same number as the queue's waiting count (one open ship per project). -%>
     <nav class="admin-filters" aria-label="Filter by ship waiting for review">
-      <%= link_to "Any project", admin_projects_filter_path(filters, waiting: nil, page: nil), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:waiting] != "yes"), "aria-current": (filters[:waiting] == "yes" ? nil : "page") %>
-      <%= link_to "Ship waiting for review (#{@waiting_count})", admin_projects_filter_path(filters, waiting: "yes", page: nil), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:waiting] == "yes"), "aria-current": (filters[:waiting] == "yes" ? "page" : nil) %>
+      <%= link_to "Any project", admin_projects_filter_path(filters, waiting: nil, page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:waiting] != "yes"), "data-variant": ((filters[:waiting] != "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? nil : "page") %>
+      <%= link_to "Ship waiting for review (#{@waiting_count})", admin_projects_filter_path(filters, waiting: "yes", page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:waiting] == "yes"), "data-variant": ((filters[:waiting] == "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? "page" : nil) %>
     </nav>
 
     <%= form_with url: admin_projects_path, method: :get, class: "admin-form admin-form--inline", id: "project-filters" do |form| %>
@@ -42,8 +42,8 @@
         <%= form.label :sort, "Sort by" %>
         <%= form.select :sort, [ [ "Newest", "newest" ], [ "Oldest", "oldest" ], [ "Most hours", "hours" ] ], { selected: filters[:sort] }, class: "select" %>
       </div>
-      <%= form.submit "Apply", name: nil, class: "btn btn--primary" %>
-      <%= link_to "Reset", admin_projects_path, class: "btn btn--ghost" %>
+      <%= form.submit "Apply", name: nil, class: "btn", "data-variant": "primary" %>
+      <%= link_to "Reset", admin_projects_path, class: "btn", "data-variant": "ghost" %>
     <% end %>
 
     <p class="admin-count" role="status"><strong><%= number_with_delimiter(@total) %></strong> <%= @total == 1 ? "project" : "projects" %> match<%= @total == 1 ? "es" : "" %></p>
@@ -77,7 +77,7 @@
                 <td class="num admin-table__num"><%= ship_hours(project.coded_seconds.to_i) %></td>
                 <td><%= admin_ship_counts_text(@ship_counts[project.id]) %></td>
                 <td><%= admin_review_badge(project) %></td>
-                <td><%= link_to "Open", admin_project_path(project), class: "btn btn--sm", "aria-label": "Open #{project.display_name}" %></td>
+                <td><%= link_to "Open", admin_project_path(project), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Open #{project.display_name}" %></td>
               </tr>
             <% end %>
           </tbody>

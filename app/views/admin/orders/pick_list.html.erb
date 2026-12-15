@@ -17,7 +17,7 @@
         <%= select_tag :status, options_for_select([ [ "Not sent yet (requested and on hold)", "" ] ] + Order::STATUSES.map { |status| [ OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status), status ] }, @status),
                        id: "pick_list_status", class: "select" %>
       </div>
-      <%= button_tag "Show", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Show", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @items.empty? %>

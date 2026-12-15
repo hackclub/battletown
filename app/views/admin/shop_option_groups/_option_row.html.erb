@@ -45,24 +45,24 @@
   <td data-label="Used by"><%= used.zero? ? "No orders" : pluralize(used, "order") %></td>
   <td class="admin-card__action">
     <div class="admin-actions">
-      <%= button_tag "Save", type: "submit", form: form_id, class: "btn btn--sm btn--primary", "aria-label": "Save #{option.label_was}" %>
+      <%= button_tag "Save", type: "submit", form: form_id, class: "btn", "data-variant": "primary", "data-size": "sm", "aria-label": "Save #{option.label_was}" %>
       <% { "up" => above, "down" => below }.each do |direction, neighbour| %>
         <% next unless neighbour %>
-        <%= button_to direction.capitalize, admin_move_shop_option_path(@item.key, group.key, option.key), method: :patch, class: "btn btn--sm",
+        <%= button_to direction.capitalize, admin_move_shop_option_path(@item.key, group.key, option.key), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                       params: { direction: direction, lock_version: option.lock_version, neighbour_key: neighbour.key, neighbour_lock_version: neighbour.lock_version },
                       "aria-label": "Move #{option.label_was} #{direction}" %>
       <% end %>
       <% if option.active %>
-        <%= button_to "Archive", admin_archive_shop_option_path(@item.key, group.key, option.key), method: :patch, params: { lock_version: option.lock_version }, class: "btn btn--sm",
+        <%= button_to "Archive", admin_archive_shop_option_path(@item.key, group.key, option.key), method: :patch, params: { lock_version: option.lock_version }, class: "btn", "data-variant": "cream", "data-size": "sm",
                       "aria-label": "Archive #{option.label_was}",
                       form: { data: { turbo_confirm: "Archive #{option.label_was}? Players can't pick it any more. Orders that already hold it keep it." } } %>
       <% else %>
-        <%= button_to "Restore", admin_restore_shop_option_path(@item.key, group.key, option.key), method: :patch, params: { lock_version: option.lock_version }, class: "btn btn--sm",
+        <%= button_to "Restore", admin_restore_shop_option_path(@item.key, group.key, option.key), method: :patch, params: { lock_version: option.lock_version }, class: "btn", "data-variant": "cream", "data-size": "sm",
                       "aria-label": "Restore #{option.label_was}",
                       form: { data: { turbo_confirm: "Restore #{option.label_was}? Players can pick it again." } } %>
       <% end %>
       <% if used.zero? %>
-        <%= button_to "Delete", admin_delete_shop_option_path(@item.key, group.key, option.key), method: :delete, class: "btn btn--sm", "aria-label": "Delete #{option.label_was}",
+        <%= button_to "Delete", admin_delete_shop_option_path(@item.key, group.key, option.key), method: :delete, class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Delete #{option.label_was}",
                       form: { data: { turbo_confirm: "Delete #{option.label_was}? No order has used it. This can't be undone." } } %>
       <% end %>
     </div>

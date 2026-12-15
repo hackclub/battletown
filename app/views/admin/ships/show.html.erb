@@ -23,7 +23,7 @@
         <p class="alert__title admin-warning__title">Being reviewed by <%= holder %></p>
         <p>Their claim was last renewed <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they decide it first. Skip to another ship, or take it over if they have stopped.</p>
         <% unless @refused %>
-          <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn",
+          <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn", "data-variant": "cream",
                         data: { turbo_confirm: "Take over from #{holder}? They can no longer approve or reject it until they take it back." } %>
         <% end %>
       </div>
@@ -79,7 +79,7 @@
           <%= form_with url: request_changes_admin_ship_path(ship), method: :patch, class: "admin-form",
                         data: { turbo_confirm: "Ask for changes? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
             <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
-            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn" %>
+            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn", "data-variant": "cream" %>
           <% end %>
         <% end %>
       </section>
@@ -102,7 +102,7 @@
         <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
                       data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
           <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
-          <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: true) %></div>
+          <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn", "data-variant": "primary", id: "ship-approve-submit", hidden: true) %></div>
         <% end %>
 
         <%# Two outcomes besides approving. With the checklist, the floating bar sends them (its message box fills the note), so these fields and buttons stay out of sight. -%>
@@ -120,7 +120,7 @@
               <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
               <span id="changes-hint" class="field__hint admin-form__hint">Each line becomes a box the teen ticks before shipping again. Up to <%= Ship::TODO_MAX %> lines.</span>
             </div>
-            <div><%= form.submit(@refused ? "Take over and ask for changes" : "Ask for changes", class: "btn", id: "ship-changes-submit", hidden: editable) %></div>
+            <div><%= form.submit(@refused ? "Take over and ask for changes" : "Ask for changes", class: "btn", "data-variant": "cream", id: "ship-changes-submit", hidden: editable) %></div>
           <% end %>
         </section>
         <section class="card admin-panel" aria-labelledby="ship-reject" <%= "hidden" if editable %>>
@@ -137,7 +137,7 @@
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this, and the project can't be shipped again. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
             <%= hidden_field_tag :outcome, "reject", id: "ship-reject-outcome" %>
-            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger", id: "ship-reject-submit", hidden: editable) %></div>
+            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn", "data-variant": "destructive", id: "ship-reject-submit", hidden: editable) %></div>
           <% end %>
         </section>
       </div>

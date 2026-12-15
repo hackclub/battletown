@@ -35,7 +35,7 @@
     </p>
     <% if suggested != item.coins && !item.free_signup? %>
       <%= button_to "Use the suggested price (#{pluralize(suggested, 'coin')}, now #{item.coins})", admin_apply_shop_item_price_path(item.key), method: :patch,
-                    params: { expected: suggested }, class: "btn",
+                    params: { expected: suggested }, class: "btn", "data-variant": "cream",
                     form: { data: { turbo_confirm: "Change the price of #{item.name} from #{item.coins} to #{suggested} coins? Orders already made keep their price." } } %>
     <% end %>
   <% else %>
@@ -86,6 +86,6 @@
       <span id="higher-value-hint" class="field__hint admin-form__hint">Priced at <%= number_to_currency(config.higher_value_cents_per_hour / 100.0) %> an approved hour instead of <%= number_to_currency(config.normal_cents_per_hour / 100.0) %>. It only changes the suggestion; the price changes when you use it.</span>
     </div>
 
-    <%= submit_tag "Save costs", class: "btn btn--primary" %>
+    <%= submit_tag "Save costs", class: "btn", "data-variant": "primary" %>
   <% end %>
 </section>

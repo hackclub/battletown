@@ -57,7 +57,7 @@
       <% if @ship.boss_counted? %>
         <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
       <% end %>
-      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
+      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
     </section>
   <% when "rejected" %>
     <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
@@ -102,11 +102,11 @@
   <%= render "ships/add_screenshots", ship: @ship if @ship.status_submitted? && screenshot_required? %>
 
   <div class="projects-actions">
-    <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn btn--primary" %><% end %>
+    <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn", "data-variant": "primary" %><% end %>
     <% if @ship.withdrawable? %>
-      <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn",
+      <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn", "data-variant": "cream",
                     form: { data: { turbo_confirm: (@ship.status_submitted? ? "Withdraw this ship? Its hours go back into your next ship." : nil) } } %>
     <% end %>
-    <%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %>
+    <%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %>
   </div>
 </div>

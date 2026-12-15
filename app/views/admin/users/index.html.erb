@@ -18,7 +18,7 @@
         <%= label_tag :q, "Search for" %>
         <%= search_field_tag :q, query.q, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false %>
       </div>
-      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <%= form_with url: admin_users_path, method: :get, class: "card card--tight admin-form admin-form--inline", "aria-label": "Filters" do %>
@@ -58,8 +58,8 @@
         <%= label_tag :sort, "Sort" %>
         <%= select_tag :sort, options_for_select(admin_sort_options, query.sort), class: "select" %>
       </div>
-      <%= button_tag "Apply", type: "submit", name: nil, class: "btn btn--primary" %>
-      <%= link_to "Clear all", admin_users_path, class: "btn btn--sm" %>
+      <%= button_tag "Apply", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
+      <%= link_to "Clear all", admin_users_path, class: "btn", "data-variant": "cream", "data-size": "sm" %>
     <% end %>
 
     <% if query.stuck_at %>

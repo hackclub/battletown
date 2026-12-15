@@ -89,7 +89,7 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 .onboarding__encouragement { font-size: var(--text-lg); }
 
 /* ---- The chunky pink button, as on the landing page ---- */
-.onboarding-page .btn--primary.btn--lg {
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] {
   gap: 0.36em;
   border: 0;
   border-radius: 0.58em;
@@ -101,20 +101,20 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
   letter-spacing: -0.04em;
   line-height: 1;
 }
-.onboarding-page .btn--primary.btn--lg:focus-visible { outline: 3px solid var(--ob-navy); outline-offset: 4px; }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"]:focus-visible { outline: 3px solid var(--ob-navy); outline-offset: 4px; }
 
 /* Not ready yet (a choice is still to make): not pink, so no pink label has to pass as dimmed. The sky-soft face with the navy
    label is 8.3:1; no raised edge and no arrow, so it also reads as "not yet" without color. */
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"],
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:hover,
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:active {
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"],
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:hover,
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:active {
   background: var(--color-sky-soft);
   box-shadow: none;
   color: var(--color-navy);
   opacity: 1;
   cursor: not-allowed;
 }
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]::after { content: none; }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]::after { content: none; }
 
 /* ---- The age question: two chunky choices (look in onboarding.css: no outline, edge in the face's own darker shade) ---- */
 
@@ -163,12 +163,12 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .onboarding__panel > form > *, .onboarding__panel > .checks, .onboarding__panel > .celebration > * { margin: 0; }
 .onboarding__fieldset, .onboarding__field, .timezone { margin: 0; }
 .onboarding__actions { margin-top: auto; padding-top: 0; flex: none; }
-.onboarding__actions > .btn--primary { --btn-min-h: clamp(2.75rem, 7vh, 3.5rem); }
-.onboarding-page .btn--primary.btn--lg { font-size: clamp(1.125rem, 3.2vh, var(--text-md)); }
+.onboarding__actions > :where(.btn)[data-variant="primary"] { --btn-min-h: clamp(2.75rem, 7vh, 3.5rem); }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] { font-size: clamp(1.125rem, 3.2vh, var(--text-md)); }
 /* The phone layout used to pin the button to the bottom of a long page; the page no longer scrolls, so it just sits there. */
 @media (max-width: 40rem) {
   .onboarding__actions { position: static; margin-inline: 0; padding: 0; border: 0; background: none; }
-  .onboarding__actions > .btn--primary { flex: 1 1 auto; justify-content: center; }
+  .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
 .onboarding__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.3; }
 .onboarding__note { margin: 0; }
@@ -319,7 +319,7 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
   .onboarding__field { gap: var(--space-1); }
 }
 @media (max-width: 39.99rem) { .toggle-group.days { gap: 2px; } }
-@media (max-width: 39.99rem) { .onboarding__actions > .btn--primary { --btn-min-h: 3rem; } }
+@media (max-width: 39.99rem) { .onboarding__actions > :where(.btn)[data-variant="primary"] { --btn-min-h: 3rem; } }
 @media (max-width: 39.99rem) { .onboarding__panel { padding-block: var(--space-2); } }
 
 /* ==========================================================================================================
@@ -443,7 +443,7 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
   --ob-cream: var(--color-surface);
 }
 
-.onboarding-page .btn--primary.btn--lg:focus-visible { outline-color: var(--color-ink-blue); }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"]:focus-visible { outline-color: var(--color-ink-blue); }
 .reveal__prize-image { background: var(--color-surface); }
 html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color-cool-ground); }
 /* the small kind cards keep the badge's corner clear: room above and below the name, evenly */
@@ -473,9 +473,9 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
  /* never box-shadow: it is the base of the slab and must not animate */
 }
 /* Continue is primary; when a choice is still to make it is visibly off: a face barely off the ground, muted text, no edge, no arrow */
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"],
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:hover,
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:active {
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"],
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:hover,
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:active {
   background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge));
   color: color-mix(in srgb, var(--color-text-muted) 70%, var(--color-cool-ground));
   box-shadow: none;
@@ -521,7 +521,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .onboarding-dock { transition: opacity var(--ob-move) var(--ob-ease), visibility 0s linear var(--ob-move); }
   [data-ob-dir="back"] .onboarding__panel { animation-name: ob-enter-back; }
   .onboarding__panel.is-settled { animation: none; } /* the real render that follows a cached preview: the step is already there */
-  .onboarding-page .btn--primary.btn--lg { transition: background-color 150ms ease, color 150ms ease; }
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] { transition: background-color 150ms ease, color 150ms ease; }
 }
 
 /* ======================================================================================================================================
@@ -534,10 +534,10 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 /* -- icons: every inline SVG has a size and its fill rules here, in the stylesheet this page loads -- */
 
 /* -- flat buttons (the slab one is exempt) -- */
-.onboarding-page .btn--primary.btn--lg { font-size: var(--text-lg); letter-spacing: -0.02em; border-radius: var(--radius-md); }
-.onboarding-page .btn--primary:not([aria-disabled="true"]):hover { background: var(--pri-face-step); }
-.onboarding-page .btn--primary:not([aria-disabled="true"]):active { background: color-mix(in srgb, var(--color-blue) 78%, var(--color-ink-blue)); }
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"] { background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge)); box-shadow: none; }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] { font-size: var(--text-lg); letter-spacing: -0.02em; border-radius: var(--radius-md); }
+.onboarding-page :where(.btn)[data-variant="primary"]:not([aria-disabled="true"]):hover { background: var(--pri-face-step); }
+.onboarding-page :where(.btn)[data-variant="primary"]:not([aria-disabled="true"]):active { background: color-mix(in srgb, var(--color-blue) 78%, var(--color-ink-blue)); }
+.onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"] { background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge)); box-shadow: none; }
 
 /* -- flat choice cards and buttons: age, pace, prize, kind, editor -- */
 
@@ -680,7 +680,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 /* ---- The quiz's generic screens: the info screens ---- */
 .onboarding__panel > form.info { display: grid; flex: none; gap: max(var(--ob-gap), var(--space-4)); justify-items: center; align-content: start; }
 .onboarding__actions--center { align-self: center; justify-self: center; justify-content: center; margin-top: 0; }
-.onboarding__actions--center > .btn--primary { flex: none; }
+.onboarding__actions--center > :where(.btn)[data-variant="primary"] { flex: none; }
 .info { display: grid; justify-items: center; gap: var(--space-6); text-align: center; width: 100%; margin-inline: auto; }
 .info__line { margin: 0; font-weight: 700; color: var(--color-ink-blue); text-wrap: balance; }
 .info__prize { width: min(22rem, 100%); max-height: 22rem; object-fit: contain; }

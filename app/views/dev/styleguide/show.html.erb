@@ -109,28 +109,28 @@
     <h3>Variants</h3>
     <div class="sg-demo">
       <div class="sg-row">
-        <button type="button" class="btn btn--primary">Primary</button>
-        <button type="button" class="btn">Secondary</button>
-        <button type="button" class="btn btn--ghost">Ghost</button>
-        <button type="button" class="btn btn--danger">Danger</button>
-        <a href="#buttons" class="btn btn--primary">Link as button</a>
+        <button type="button" class="btn" data-variant="primary">Primary</button>
+        <button type="button" class="btn" data-variant="cream">Secondary</button>
+        <button type="button" class="btn" data-variant="ghost">Ghost</button>
+        <button type="button" class="btn" data-variant="destructive">Danger</button>
+        <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
       </div>
       <div class="sg-row">
-        <button type="button" class="btn btn--primary" disabled>Primary disabled</button>
-        <button type="button" class="btn" disabled>Secondary disabled</button>
-        <button type="button" class="btn btn--primary" aria-disabled="true">aria-disabled</button>
+        <button type="button" class="btn" data-variant="primary" disabled>Primary disabled</button>
+        <button type="button" class="btn" data-variant="cream" disabled>Secondary disabled</button>
+        <button type="button" class="btn" data-variant="primary" aria-disabled="true">aria-disabled</button>
       </div>
     </div>
     <h3>Sizes and CTA</h3>
     <div class="sg-demo">
       <div class="sg-row">
-        <button type="button" class="btn btn--primary btn--sm">Small</button>
-        <button type="button" class="btn btn--primary">Medium (default)</button>
-        <button type="button" class="btn btn--primary btn--lg">Large CTA <%= arrow %></button>
-        <button type="button" class="btn btn--cta">Join the fight <%= arrow %></button>
-        <button type="button" class="btn btn--lg">Large secondary</button>
+        <button type="button" class="btn" data-variant="primary" data-size="sm">Small</button>
+        <button type="button" class="btn" data-variant="primary">Medium (default)</button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Large CTA <%= arrow %></button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Join the fight <%= arrow %></button>
+        <button type="button" class="btn" data-variant="cream" data-size="lg">Large secondary</button>
       </div>
-      <button type="button" class="btn btn--primary btn--block">Block button (full width)</button>
+      <button type="button" class="btn" data-variant="primary" data-width="block">Block button (full width)</button>
     </div>
     <h3>Raised (use sparingly)</h3>
     <div class="sg-demo">
@@ -143,10 +143,10 @@
     <h3>On a map band (focus ring flips to cream)</h3>
     <div class="band band--map sg-demo">
       <div class="sg-row">
-        <button type="button" class="btn btn--cta">Join the fight <%= arrow %></button>
-        <button type="button" class="btn btn--primary">Primary</button>
-        <button type="button" class="btn">Secondary</button>
-        <button type="button" class="btn btn--ghost">Ghost</button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Join the fight <%= arrow %></button>
+        <button type="button" class="btn" data-variant="primary">Primary</button>
+        <button type="button" class="btn" data-variant="cream">Secondary</button>
+        <button type="button" class="btn" data-variant="ghost">Ghost</button>
       </div>
       <p>Text on the map band is cream, <a href="#buttons">links too</a>.</p>
     </div>
@@ -195,8 +195,8 @@
         </div>
       </fieldset>
       <div class="cluster">
-        <button type="submit" class="btn btn--primary btn--lg">Save</button>
-        <button type="button" class="btn btn--ghost">Cancel</button>
+        <button type="submit" class="btn" data-variant="primary" data-size="lg">Save</button>
+        <button type="button" class="btn" data-variant="ghost">Cancel</button>
       </div>
     </form>
   </section>
@@ -323,7 +323,7 @@
     <div class="empty">
       <h3 class="empty__title">No projects yet</h3>
       <p class="empty__text">A project is what you code on and ship. Add your first one to start.</p>
-      <div class="empty__actions"><a class="btn btn--primary" href="#empty">Add a project</a><a class="btn btn--ghost" href="#empty">How it works</a></div>
+      <div class="empty__actions"><a class="btn" data-variant="primary" href="#empty">Add a project</a><a class="btn" data-variant="ghost" href="#empty">How it works</a></div>
     </div>
     <div class="section-head"><h2>Section heading</h2><a href="#empty">View all</a></div>
     <div class="page-header"><p class="eyebrow">Page header</p><h1>Page title</h1><p class="lead">A short lead under the title.</p></div>
@@ -345,11 +345,11 @@
     <h2 id="h-staff">Staff-only UI</h2>
     <p class="sg-note">Green = development only, orange = admin only (dashed outline plus a label). Use the helpers <code>dev_tool</code> and <code>admin_tool</code>; the orange block below is hand-written preview markup, only because this page is development-only.</p>
     <%= dev_tool(:div, class: "stack stack--sm") do %>
-      <p>A <code>dev_tool</code> panel with a <button type="button" class="btn btn--primary btn--sm">normal button</button> inside.</p>
+      <p>A <code>dev_tool</code> panel with a <button type="button" class="btn" data-variant="primary" data-size="sm">normal button</button> inside.</p>
     <% end %>
-    <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn btn--sm">Approve</button> <button type="button" class="btn btn--danger btn--sm">Reject</button></p></div>
+    <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn" data-variant="cream" data-size="sm">Approve</button> <button type="button" class="btn" data-variant="destructive" data-size="sm">Reject</button></p></div>
     <div class="sg-row">
-      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn btn--ghost") } %>
+      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "ghost") } %>
     </div>
   </section>
 

@@ -33,7 +33,10 @@
  *    layer is nested (basecoat.components).
  *  - Basecoat's base/base.css is not imported (it styles *, html and body); theme/core.css and theme/standalone.css replace it.
  */
-@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
+/* The site's own layers are declared here too, in the order application.css (stylesheets) gives them, so that `battletown-button` can sit
+   between `layout` and `components`: the button theme must beat the site's `base` (its `a` link rules reach <a class="btn">) and still lose to
+   `components` and every page stylesheet. Declaring the same names in the same order changes nothing for the site's own layers. */
+@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities, reset, base, layout, battletown-button, components, utilities;
 
 @import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
 @import "tailwindcss/utilities.css" layer(tw-utilities) source(none);
@@ -44,6 +47,7 @@
 /* ---- Kinds that are ON: no class of theirs is used anywhere in the site. ---- */
 @import "./kinds/accordion.css";
 @import "./kinds/breadcrumb.css";
+@import "./kinds/button.css";
 @import "./kinds/button-group.css";
 @import "./kinds/carousel.css";
 @import "./kinds/code-block.css";
@@ -63,7 +67,6 @@
 /* @import "./kinds/avatar.css"; held back by: .avatar */
 /* @import "./kinds/badge.css"; held back by: .badge */
 /* @import "./kinds/bubble.css"; held back by: .bubble */
-/* @import "./kinds/button.css"; held back by: .btn */
 /* @import "./kinds/card.css"; held back by: .card */
 /* @import "./kinds/chart.css"; held back by: .chart */
 /* @import "./kinds/combobox.css"; held back by: (unused by the site; held back with the popover-driven form controls) */
