@@ -1,0 +1,35 @@
+# Wording and small choices for the projects overview versions (app/views/projects/overviews). Pure formatting over a
+# Projects::Overview::Row: nothing here queries.
+module ProjectsOverviewHelper
+  # Steps that are urgent enough to show on a project that is not the active one (a sent-back ship, a draft left open).
+  URGENT_STEPS = %i[fix_ship continue_draft].freeze
+
+  # The one fact about a project, chosen in this order: a ship state that matters, else nothing linked, else the time not in a ship yet.
+  # Nil when there is nothing to say (and for a project a rejection closed: its state says it).
+  def overview_fact(row)
+    return if row.closed? || row.archived?
+
+    if row.next_step&.kind == :fix_ship then "Changes needed"
+    elsif row.ships.any?(&:status_submitted?) then "Waiting for review"
+    elsif row.hackatime_names.empty? then "No Hackatime project yet"
+    elsif row.unshipped_seconds >= 60 then "#{Dashboard::Duration.compact(row.unshipped_seconds, pad: true)} not shipped yet"
+    end
+  end
+
+  # The row's next step as a link. Only the active project's step is primary (one filled button per view); others are quiet.
+  # A step that goes to the project's page carries the same data every such link carries (project_edit_link_data).
+  def overview_step_link(row, class_name:)
+    step = row.next_step
+    return unless step
+
+    data = step.path == edit_project_path(row.project) ? project_edit_link_data : {}
+    link_to step.label, step.path, class: class_name, data: data
+  end
+
+  def overview_urgent_step?(row) = URGENT_STEPS.include?(row.next_step&.kind)
+
+  # A project's page, by name: the link every version uses for a project's name.
+  def overview_name_link(row, **options)
+    link_to row.display_name, edit_project_path(row.project), class: class_names("ov-name", options.delete(:class)), data: project_edit_link_data, **options
+  end
+end

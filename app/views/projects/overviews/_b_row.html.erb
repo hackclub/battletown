@@ -1,0 +1,25 @@
+<%# locals: (row:, choose:) -%>
+<%# One live project in version b: the radio (when there is a choice), the name (a link to its page, outside the radio's label), the one fact, and the row's next step. -%>
+<li class="ov-row ov-row--b <%= "ov-row--plain" unless choose %>">
+  <% if choose %>
+    <% if row.closed? %>
+      <span class="ov-pick ov-pick--none" aria-hidden="true"></span>
+    <% else %>
+      <label class="ov-pick" for="ov-pick-<%= row.project.id %>">
+        <%= radio_button_tag "project_id", row.project.id, row.active?, id: "ov-pick-#{row.project.id}", class: "ov-radio" %>
+        <span class="visually-hidden"><%= row.display_name %></span>
+      </label>
+    <% end %>
+  <% end %>
+  <div class="ov-row__main">
+    <%= overview_name_link(row) %>
+    <%= render "projects/overviews/fact", row: row %>
+  </div>
+  <div class="ov-row__actions">
+    <% if row.closed? %>
+      <%= render "projects/overviews/rejected" %>
+    <% else %>
+      <%= overview_step_link(row, class_name: class_names("btn", "btn--sm", "btn--primary": row.active?)) %>
+    <% end %>
+  </div>
+</li>

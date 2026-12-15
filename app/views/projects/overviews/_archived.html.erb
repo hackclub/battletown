@@ -1,0 +1,22 @@
+<%# The archived projects, shared: a closed disclosure. Each is a quiet row, its name (a link to its page) and Unarchive. -%>
+<% archived = @overview.archived_rows %>
+<% if archived.any? %>
+  <details class="ov-archived">
+    <summary class="disclosure__summary ov-archived__summary">
+      <span>Archived (<%= archived.size %>)</span>
+      <span class="ov-chevron" data-icon-box><%= icon(:"chevron-down", size: 20) %></span>
+    </summary>
+    <div class="card ov-list">
+      <ul class="ov-rows">
+        <% archived.each do |row| %>
+          <li class="ov-row">
+            <div class="ov-row__main"><%= overview_name_link(row) %></div>
+            <div class="ov-row__actions">
+              <%= button_to unarchive_project_path(row.project), method: :patch, class: "btn btn--ghost", form_class: "ov-form" do %>Unarchive<span class="visually-hidden"> <%= row.display_name %></span><% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </details>
+<% end %>

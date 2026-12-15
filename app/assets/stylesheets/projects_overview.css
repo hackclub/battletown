@@ -1,0 +1,98 @@
+/* The projects overview, three versions (app/views/projects/overviews/_a|_b|_c). Tokens only; cards, badges, buttons and chips come from components.css and
+   projects.css. A list is one card (--radius, --pad); a row inside it takes the concentric radius, so its hover and selected tints follow the card's corner. */
+
+.ov-icon { display: inline-grid; place-items: center; flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.ov-chevron { display: inline-grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.ov-chevron .icon { inline-size: 100%; block-size: 100%; }
+details[open] > summary .ov-chevron { rotate: 180deg; }
+.ov-form { margin: 0; }
+.ov-save { margin: 0; }
+
+/* A project's name (a link to its page) and its one fact. The name is the body font, bold; only headings and buttons use the display font. */
+.ov-name { display: inline-flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-text); font-family: var(--font-body); font-size: inherit; font-weight: 700; line-height: var(--leading-tight); letter-spacing: 0; text-decoration: none; overflow-wrap: anywhere; }
+a.ov-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.ov-name--lg { font-size: var(--text-lg); }
+.ov-fact { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+.ov-step { display: inline-flex; align-items: center; min-block-size: var(--tap-size); font-weight: 700; }
+
+/* The list card: one card, its rows inside. */
+.ov-list { --radius: var(--radius-lg); --pad: var(--space-2); --ov-x: var(--space-4); --ov-ghost-px: calc(1.25em + 2px); min-inline-size: 0; margin: 0; padding: var(--pad); border-radius: var(--radius); }
+.ov-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.ov-group > * + * { margin-block-start: var(--space-2); }
+/* A button on the white list card is the pale blue one (the flat secondary); on the pale blue of a selected or open row it is the cream one. */
+.ov-list .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-cool-ground); }
+.ov-row--b:has(.ov-radio:checked) .btn:not(.btn--primary, .btn--ghost), .ov-item:has(> details[open]) .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-bg); }
+/* A quiet (ghost) button's label hangs into the list's inset, so its text sits on the same edge as the names above it. */
+.ov-panel__foot > .btn:first-child { margin-inline-start: calc(-1 * var(--ov-ghost-px)); }
+.ov-panel__foot > .ov-form .btn { margin-inline-end: calc(-1 * var(--ov-ghost-px)); }
+.ov-archived .ov-row__actions { margin-inline-end: calc(-1 * var(--ov-ghost-px)); }
+.ov-rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.ov-row { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: var(--tap-size); padding: var(--space-2) var(--ov-x); border-radius: max(var(--radius-sm), calc(var(--radius) - var(--pad))); }
+.ov-row__main { flex: 1 1 8rem; display: grid; justify-items: start; min-inline-size: 0; }
+.ov-row__actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
+
+/* Version a: the active project, larger. */
+.ov-active { display: grid; gap: var(--space-3); }
+.ov-active > * { margin: 0; }
+.ov-active__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ov-active__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Version b: a radio per row. The label is the whole left cell of the row (the name is a link outside it, so the two targets never overlap). */
+.ov-legend { float: none; padding: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.ov-row--b { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pick main actions"; align-items: center; column-gap: var(--space-1); padding-inline: 0 var(--ov-x); }
+.ov-row--plain { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main actions"; padding-inline-start: var(--ov-x); }
+.ov-row--b > .ov-pick { grid-area: pick; }
+.ov-row--b > .ov-row__main { grid-area: main; }
+.ov-row--b > .ov-row__actions { grid-area: actions; }
+.ov-pick { display: grid; place-items: center; align-self: stretch; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); border-radius: inherit; cursor: pointer; }
+.ov-pick--none { cursor: default; }
+.ov-radio { cursor: pointer; }
+.ov-radio:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ov-row--b:has(.ov-radio:checked) { background: var(--color-cool-ground); }
+.ov-row--b:has(.ov-radio:checked) .ov-name { font-weight: 700; }
+.ov-row--b:has(.ov-pick:hover):not(:has(.ov-radio:checked)) { background: var(--color-surface-raised); }
+@media (max-width: 30rem) {
+  .ov-row--b { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pick main" ". actions"; align-items: center; justify-items: stretch; }
+  .ov-row--plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "actions"; }
+  .ov-row--b > .ov-row__actions { justify-content: flex-start; padding-block-end: var(--space-1); }
+}
+
+/* Version c: an accordion. The summary is the whole row; the panel is the project's page in brief. */
+.ov-item { border-radius: max(var(--radius-sm), calc(var(--radius) - var(--pad))); }
+.ov-item:has(> details[open]) { background: var(--color-cool-ground); }
+.ov-acc > summary { gap: var(--space-3); padding: var(--space-1) var(--ov-x); border-radius: inherit; }
+.ov-acc > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ov-summary__text { flex: 1 1 auto; display: grid; justify-items: start; min-inline-size: 0; }
+.ov-summary__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.ov-summary__title .ov-name { min-block-size: 0; padding-block: var(--space-2); }
+.ov-panel { display: grid; gap: var(--space-4); padding: var(--space-2) var(--ov-x) var(--space-4); }
+.ov-panel > * { margin: 0; }
+.ov-panel__actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.ov-facts { display: grid; gap: var(--space-2); margin: 0; }
+.ov-facts__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.ov-facts dt { flex: 0 0 6rem; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.ov-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-inline-size: 0; margin: 0; }
+.ov-facts a { display: inline-flex; align-items: center; min-block-size: var(--tap-size); }
+/* Archive sits apart from the routine controls, at the far end. */
+.ov-panel__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-6); padding-block-start: var(--space-2); }
+
+/* The archived disclosure, shared. */
+.ov-archived { display: grid; gap: var(--space-2); }
+.ov-archived__summary { justify-content: flex-start; gap: var(--space-2); margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); border-radius: var(--radius-md); font-weight: 700; }
+.ov-archived__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ov-archived[open] > .ov-archived__summary { margin-block-end: var(--space-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ov-row, .ov-item, .ov-archived__summary { transition: background-color 120ms ease; }
+  .ov-chevron { transition: rotate 150ms ease; }
+}
+@media (hover: hover) {
+  .ov-acc > summary:hover { background: var(--color-surface-raised); }
+  .ov-archived__summary:hover { background: var(--color-surface-raised); }
+}
+
+/* A name in a row is one tight line of text; its tap area is stretched to a finger's height by a pseudo-element, so a name that wraps never overlaps its fact.
+   The fact takes no clicks, so the stretched area still gets them. */
+.ov-row__main > a.ov-name { position: relative; min-block-size: 0; }
+.ov-row__main > a.ov-name::after { content: ""; position: absolute; inset-block: -0.85rem; inset-inline: 0; }
+.ov-row__main > .ov-fact { margin-block-start: var(--space-1); pointer-events: none; }

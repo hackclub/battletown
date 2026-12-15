@@ -54,6 +54,7 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
+  patch "projects/active", to: "active_projects#update", as: :active_projects # the "Active project" radio group (overview version b); before the :id routes so "active" is not read as an id
   resources :projects, except: %i[show] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)

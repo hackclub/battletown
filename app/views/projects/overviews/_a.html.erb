@@ -1,3 +1,53 @@
-<%# Stub: the overview agent replaces this file with overview version a. -%>
+<%# Overview version a: "Active on top, the rest as rows". The active project is one larger card with its one next step; the others are compact rows with Make active. -%>
 <!-- overview variant a -->
-<%= render "projects/overview_current" %>
+<% active = @overview.active_row %>
+<% others = @overview.live_rows.reject { |row| row.equal?(active) } %>
+<% empty = @overview.rows.empty? %>
+<div class="container projects stack stack--lg">
+  <%= render "projects/overviews/header", empty: empty %>
+  <%= render "projects/overviews/notes" %>
+
+  <% if empty %>
+    <%= render "projects/overviews/empty" %>
+  <% end %>
+
+  <% if active %>
+    <section class="card ov-active" aria-labelledby="ov-active-name">
+      <div class="ov-active__head">
+        <h2 class="ov-name ov-name--lg" id="ov-active-name"><%= overview_name_link(active) %></h2>
+        <span class="badge badge--active">Active</span>
+      </div>
+      <%= render "projects/overviews/fact", row: active %>
+      <% if active.next_step %>
+        <div class="ov-active__actions"><%= overview_step_link(active, class_name: "btn btn--primary") %></div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if others.any? %>
+    <section class="stack" aria-labelledby="ov-others-heading">
+      <h2 class="projects-subhead" id="ov-others-heading"><%= active ? "Other projects" : "Projects" %></h2>
+      <div class="card ov-list"><ul class="ov-rows">
+        <% others.each do |row| %>
+          <li class="ov-row">
+            <div class="ov-row__main">
+              <%= overview_name_link(row) %>
+              <%= render "projects/overviews/fact", row: row %>
+              <%= overview_step_link(row, class_name: "ov-step") if !row.closed? && overview_urgent_step?(row) %>
+            </div>
+            <div class="ov-row__actions">
+              <% if row.closed? %>
+                <%= render "projects/overviews/rejected" %>
+              <% else %>
+                <%= button_to activate_project_path(row.project, return_to: "projects"), method: :patch, class: "btn", form_class: "ov-form" do %>Make active<span class="visually-hidden"> <%= row.display_name %></span><% end %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul></div>
+    </section>
+  <% end %>
+
+  <%= render "projects/overviews/archived" %>
+</div>
+<%= render "projects/modal" %>
