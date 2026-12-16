@@ -192,3 +192,31 @@ Kept as they are, no Basecoat part fits: the chart drawing and the funnel river 
 The nav "More" `<details>` (layouts/_admin_nav) stays native: it is a disclosure of navigation links that works without JavaScript and keeps Turbo's cache state; Basecoat's dropdown-menu is a scripted action menu (`role="menu"`, `menuitem`) that would mislabel page links and need JS (same reason as the gear menu).
 The lazy dashboard sections keep their "Loading..." text link (no-JavaScript fallback that is replaced in a moment); a skeleton would change what is shown (open pick).
 Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">` (a native meter, the boss HP bar is game art), the two bare file inputs (boss_images/index, quests/_form: a native file picker has no Basecoat part), the nav pills and panel `.admin-nav__link` and `.admin-nav__menu` (admin_dashboard.css: navigation links in a native disclosure, see above), `.admin-notes__item` (a quoted note with a left rule, not a card or an item) and `.admin-flagged-chip` (a bold line with a link, not a badge).
+
+## Admin B variants (bcp2/admin-b: ship review, dev pages)
+
+Every one is `data-variant` on the Basecoat part (tokens combine with a space). Live examples: `/dev/styleguide#admin`. The verdict colors are the page's (`--send`, `--o-ink`... in `admin.css`); the variants only read them.
+
+| Part | Variant | Snippet |
+| --- | --- | --- |
+| button | `send` + `send-caret` | `<div class="review-split" data-sends="approve"><button class="btn" data-variant="send">Approve</button><summary class="btn" data-variant="send-caret">…</summary></div>` (`data-sends`: approve, changes, reject) |
+| button | `outcome` | `<button class="btn" data-variant="outcome" data-outcome="changes" aria-checked="true">` a row of the verdict menu; `disabled` is the struck-through locked row |
+| button | `back` | `<a class="btn review-backbtn" data-variant="back">` 3.5rem square corner button (the page only places it) |
+| button | `round` | `<button class="btn review-queue__arrow" data-variant="round">` 2.25rem circle with the hard shadow |
+| button | `scrim` | `<button class="btn" data-variant="scrim">` dark disc over a screenshot (remove) |
+| button | `quiet-icon` | `<button class="btn" data-variant="quiet-icon">` bare muted icon (to-do remove) |
+| button | `icon-link` (+ token `empty`) | `<a class="btn" data-variant="icon-link">` 22px icon link in the snapshot; `empty` is dashed and dim |
+| button | `data-size="icon"`, `data-width="wide"` | square icon padding; 8rem minimum width (Yes / No) |
+| button | `panel`, `panel-danger` | the dev event simulator's buttons on its dark panel |
+| card | `queue` (+ `current`), `ship`, `box thin` + `data-size="sm"` | review queue tile, ship list row, a review check box |
+| textarea / input | `inline` | reads as text, edge on hover and focus (snapshot fields) |
+| textarea | `row` | a to-do row: wraps, grows, 44px with one line |
+| number / checkbox / radio input | `panel` | event simulator controls |
+| accordion | `plain` + tokens `bold`, `tap` | the archived option groups and the simulated-time "what it changes" disclosure |
+
+### Custom parts in admin B (kept, with the reason)
+
+- Review tab pill (sliding), Lapse player, commit timeline, hours slider, lapse split, hours graph: drawn or scripted for this page, no Basecoat part does it.
+- Screenshot tile grid and drop tile, README box inner, shop preview chunky card, staff frame: layout of this one page.
+- Outcome menu (`.review-split__list`) and the link popover (`.snapshot-popover`): hand-built `<details>` menus that need no JavaScript and keep the page's position; Basecoat's dropdown-menu and popover scripts would move focus and positioning (open pick). Their shadows are hard now.
+- Event simulator shell, `.slab-btn`, `.sg-*` style guide furniture, `/dev/basecoat` (keeps Basecoat's own look).
