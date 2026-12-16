@@ -87,6 +87,7 @@ export default class extends Controller {
     const box = document.createElement("div")
     box.className = "snapshot-popover"
     const label = document.createElement("label")
+    label.className = "label"
     label.textContent = icon.dataset.field === "repo_url" ? "Code link" : "Demo link"
     const input = document.createElement("input")
     input.type = "url"
