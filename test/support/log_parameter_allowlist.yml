@@ -58,6 +58,7 @@ label: "inside tracking[...], shop_option[...] and shop_option_group[...], which
 id: "a database id"
 user_id: "a database id of the person being administered (staff pages)"
 ship_id: "a database id"
+record_id: "id of the other program's record (a catalogue key from the Unified YSWS DB, never a person's words) that Undo on the review page names"
 project_id: "a database id"
 order_id: "a database id"
 inputs: "container (draft inputs): numbers only (the README size GitHub reports)"

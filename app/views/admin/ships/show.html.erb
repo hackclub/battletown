@@ -44,6 +44,9 @@
       </div>
     <% end %>
 
+    <%# What a cutoff did to this ship stays on the page whatever its status: a returned ship keeps its note and its Undo, above the tabs so both show (a ship under review has it inside its checklist). -%>
+    <%= render "admin/ships/cutoff_notes", ship: ship, cutoffs: @cutoffs unless (ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused)) %>
+
     <%# Two tabs: Snapshot (what was shipped, every submission of this project, and a fix-up form) and Review (the checks, the floating bar, the forms). %>
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
     <%# With one snapshot (a first ship, no earlier versions) History would only repeat the Review tab, so there is no switcher: the Review tab's own snapshot is the editable one. -%>

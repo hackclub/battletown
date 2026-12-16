@@ -59,6 +59,7 @@ namespace :unified do
     config = Airtable::UnifiedLookupConfig.current
     puts "unified:apply_double_claim_cutoffs #{apply ? 'APPLYING' : 'dry run (APPLY=1 to apply)'}; flag double_claim_floor is #{HackatimeNameFloor.enabled? ? 'on' : 'OFF'}"
     totals = Hash.new(0)
+    listed = Set.new # a person's other waiting ships come up with each of their ships: each is listed once
     Ship.where(status: %w[submitted changes_needed]).order(:id).find_each do |ship|
       if apply
         outcome = Ships::DoubleClaimFloor.call(ship)
@@ -71,10 +72,13 @@ namespace :unified do
         next unless plan
 
         records = plan[:claims].map { |id, program, date, hours| "#{id} #{program} #{date.iso8601}#{" #{hours} h" if hours}" }.join("; ")
-        note = if !plan[:reproducible] then " (its hours cannot be recalculated exactly: it would be left as it is)"
-        elsif plan[:after].zero? && ship.status_submitted? then (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY ? " (nothing left: returned for changes)" : " (nothing left: held for review, a reviewer sends it back)")
+        plan[:ships].each do |entry|
+          next unless listed.add?(entry[:ship].id)
+
+          says = { held: "nothing left: held for review, a reviewer sends it back", returned: "nothing left: returned for changes", recomputed: "hours moved",
+                   unreproducible: "its hours cannot be recalculated exactly: left as it is", floors_only: "only the cutoff is stored" }.fetch(entry[:status])
+          puts "ship #{entry[:ship].id} #{entry[:ship].status}: #{records}; #{Ships::Limits.format(entry[:before])} h -> #{Ships::Limits.format(entry[:after])} h (#{says})"
         end
-        puts "ship #{ship.id} #{ship.status}: #{records}; #{Ships::Limits.format(plan[:before])} h -> #{Ships::Limits.format(plan[:after])} h#{note}"
       end
       sleep(config.min_interval) if config.min_interval.positive?
     end

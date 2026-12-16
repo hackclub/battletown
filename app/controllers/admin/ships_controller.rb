@@ -129,27 +129,38 @@ module Admin
       return head(:forbidden) if @ship.user_id == current_user.id
 
       reason = params[:reason].is_a?(String) ? params[:reason] : ""
+      record_id = params[:record_id].is_a?(String) ? params[:record_id].presence : nil
       lifted = ActiveRecord::Base.transaction do
-        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason).tap do |found|
-          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, cutoffs: found.count, ships: found.moves.map { |move| move.ship.id }.join(","), reason: reason.squish.first(200) }) if found.count.positive?
+        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason, record_id: record_id).tap do |found|
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, record_id: record_id.to_s.first(40), cutoffs: found.count, ships: found.moves.map { |move| move.ship.id }.join(","), reason: reason.squish.first(200) }) if found.count.positive?
         end
       end
       Ships::DoubleClaimFloor.announce(lifted)
       redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
     rescue ArgumentError => error
       redirect_to admin_ship_path(@ship), alert: error.message
+    rescue Bosses::Chain::Busy
+      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end
 
-    # (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY off) The ship has nothing left after the cutoff: send it back with the standard to-do.
+    # (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY off) The ship has nothing left after the cutoff: send it back with the standard to-do. The reviewer who presses
+    # it becomes the ship's reviewer and the claim goes, as when changes are asked for; the player is told once the transaction has committed.
     def return_cutoff
       return head(:forbidden) if @ship.user_id == current_user.id
 
       returned = ActiveRecord::Base.transaction do
-        Ships::DoubleClaimFloor.return_empty!(@ship).tap do |done|
-          AdminAudit.record!(actor: current_user, action: "ship_double_claim_returned", subject: @ship, metadata: { ship_id: @ship.id }) if done
+        Ships::DoubleClaimFloor.return_empty!(@ship, reviewer: current_user).tap do |done|
+          next unless done
+
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_returned", subject: @ship, metadata: { ship_id: @ship.id })
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
+          Ships::Claim.release(@ship)
         end
       end
+      Ships::DoubleClaimFloor.notify_returned(@ship) if returned
       redirect_to admin_ship_path(@ship), notice: (returned ? "Sent back to the teen with the standard to-do." : "This ship was not waiting with nothing left, so nothing was changed.")
+    rescue Bosses::Chain::Busy
+      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end
 
     def approve
@@ -366,10 +377,10 @@ module Admin
       return "There was no cutoff to undo." if lifted.count.zero?
 
       restored = lifted.moves.count { |move| move.status == :restored }
-      returned = ShipCutoffChange.where(ship_id: @ship.id, outcome: "returned").where.not(restored_at: nil).exists?
+      reopened = lifted.moves.any? { |move| move.status == :reopened && move.ship.id == @ship.id }
       note = +"Cutoff undone."
       note << " #{restored} #{'ship'.pluralize(restored)} counted all #{restored == 1 ? 'its' : 'their'} hours again." if restored.positive?
-      note << " This ship stays in changes needed with its to-do, and the player's hours are free to ship again." if returned
+      note << " This ship is waiting for review again with its hours." if reopened
       note
     end
 
@@ -389,7 +400,7 @@ module Admin
       @review = Ships::ReviewContext.new(@ship)
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
-      @cutoffs = HackatimeNameFloor.enabled? ? Ships::DoubleClaimFloor.notes(@ship) : []
+      @cutoffs = Ships::DoubleClaimFloor.notes(@ship) # not behind the flag: a note and its Undo stay while the change rows exist
       @history = @review.history
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)

@@ -48,7 +48,11 @@ module ProjectsHelper
   # The card's view of Project#rejected_ship and the ship that still needs its fix, from the ships the card already loaded (newest first): no query per card.
   def project_rejected_ship(ships) = Project.decision_ship(ships, "rejected")
 
-  def project_fix_ship(ships) = Project.decision_ship(ships, "changes_needed")
+  # The ship sent back for the player to fix; a ship the double-claim cutoff returned with nothing left is not one (nothing to fix: keep coding).
+  def project_fix_ship(ships)
+    fix = Project.decision_ship(ships, "changes_needed")
+    fix unless fix && Ships::DoubleClaimFloor.returned?(fix)
+  end
 
   # How many ships a project card lists (the newest ones); the count above the list is always all of them.
   SHIP_HISTORY_LIMIT = 5
@@ -130,7 +134,7 @@ module ProjectsHelper
   def project_shipping_line(project, ships:, open_ships:, window:)
     return if Project.decision_ship(ships, "rejected")
 
-    if (fix = Project.decision_ship(ships, "changes_needed"))
+    if (fix = project_fix_ship(ships))
       ShippingLine.new(:fix_ship, "A reviewer asked for changes to a ship.", "Fix and ship again", new_project_ship_path(project, from: fix.id))
     elsif (draft = open_ships.find(&:status_draft?))
       ShippingLine.new(:continue_draft, "You have a draft ship.", "Continue the draft", edit_ship_path(draft))

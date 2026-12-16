@@ -48,10 +48,13 @@ module Ships
       return result(:unchecked, ship) if verdict.unchecked?
 
       found = cutoffs(ship, verdict)
-      return result(:none, ship) if found.empty?
+      names = Array(ship.hackatime_projects)
+      return result(:none, ship) if names.empty? || (found.empty? && !standing_on?(ship.user_id, names))
 
-      apply(ship, found, now)
+      apply(ship, verdict, found, now)
     end
+
+    def standing_on?(user_id, names) = HackatimeNameFloor.standing.where(user_id: user_id, hackatime_project: names).exists?
 
     # The date a record's cutoff counts from, or nil for no cutoff. One small method so the rule can be flipped: only an APPROVED record has counted hours.
     # `approved_at` is an Airtable date field ("2026-12-10", no time and no zone; see UnifiedYsws::Lookup#day), so there is no timestamp to shift by a day.
@@ -59,7 +62,7 @@ module Ships
 
     # The Claims that set a cutoff, as [claim, date].
     def cutoffs(ship, verdict)
-      lifted = HackatimeNameFloor.where(user_id: ship.user_id).where.not(lifted_at: nil).pluck(:source_record_id)
+      lifted = HackatimeNameFloor.where(user_id: ship.user_id).where.not(lifted_at: nil).where.not(lifted_by_id: nil).pluck(:source_record_id) # the app's own lifts (a record that lost its date) may count again
       verdict.possible.filter_map do |claim|
         next if (claim.kinds & STRONG_TIES).empty? || lifted.include?(claim.record_id)
 
@@ -68,19 +71,20 @@ module Ships
       end
     end
 
-    def apply(ship, found, now)
+    def apply(ship, verdict, found, now)
       names = Array(ship.hackatime_projects)
-      return result(:none, ship) if names.empty? # saved before names were recorded: nothing says which time to leave out
       moves = []
-      stored = 0
       Ship.transaction do
         lock_user(ship)
         ship.lock!
+        lifted, moved = refresh_rows(ship, verdict, now)
         stored = store(ship.user_id, found, names)
-        moves = recompute_user(ship.user_id, now) if ship.status_submitted? || stored.positive?
+        moves += restore_user(ship.user_id, now) if lifted.positive?
+        moves += recompute_user(ship.user_id, now) if ship.status_submitted? || stored.positive? || lifted.positive? || moved.positive?
+        audit_system_lift(ship, lifted, moves) if lifted.positive?
       end
       finish(moves)
-      mine = moves.find { |move| move.ship.id == ship.id }
+      mine = moves.reverse.find { |move| move.ship.id == ship.id }
       return result(mine.status, ship.reload, mine.before, mine.after) if mine
       return result(:floors_only, ship) unless ship.reload.status_submitted?
 
@@ -89,22 +93,64 @@ module Ships
       result(:busy, ship)
     end
 
+    # The stored cutoffs of the ship's names, looked at again BY RECORD ID against what Unified holds now (never through the "possible" rule, which a moved window
+    # or a moved date would defeat): a record that is gone, or lost its approval date, stops counting (lifted by the app itself, audited as the system); a record whose
+    # approval date moved keeps its row and takes the new date (the history keeps the old one). An incomplete list (`more`) proves nothing about a record missing from
+    # it. Returns [rows lifted, rows moved].
+    def refresh_rows(ship, verdict, now)
+      by_id = verdict.claims.index_by(&:record_id)
+      lifted = moved = 0
+      HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects)).order(:id).each do |row|
+        claim = by_id[row.source_record_id]
+        if claim.nil?
+          next if verdict.more
+
+          row.update!(lifted_at: now, lifted_reason: "The other program's record is gone.")
+          lifted += 1
+        elsif (date = cutoff_date(claim)).nil?
+          row.update!(lifted_at: now, lifted_reason: "The other program's record has no approval date.")
+          lifted += 1
+        elsif date != row.cutoff_date
+          row.move_to!(date, now: now)
+          moved += 1
+        end
+      end
+      [ lifted, moved ]
+    end
+
+    def audit_system_lift(ship, lifted, moves)
+      AdminAudit.record_system!(action: "ship_double_claim_cutoff_lifted", subject: ship,
+                                metadata: { ship_id: ship.id, cutoffs: lifted, ships: moves.map { |move| move.ship.id }.uniq.join(","), reason: "record_gone_or_undated" })
+    end
+
     # The person's row, then every open ship of theirs in id order (the order Ships::Submit and Ships::Reject lock in).
     def lock_user(ship)
       ship.user.lock!
       Ship.where(user_id: ship.user_id, status: Ship::OPEN_STATUSES).order(:id).lock.pluck(:id)
     end
 
-    # One row per name and record (the unique index makes a second run a no-op); an existing row follows the record's approval date. Returns how many rows
-    # were created or moved. A lifted row is never touched.
+    # One row per name and record (the unique index makes a second run a no-op); an existing row follows the record's approval date (the old date stays in the
+    # row's history). Returns how many rows were created or moved. A row staff lifted is never touched; one the app lifted itself counts again when the record
+    # is back with a date.
     def store(user_id, found, names)
       found.sum do |claim, date|
         names.count do |name|
           row = HackatimeNameFloor.find_or_initialize_by(user_id: user_id, hackatime_project: name, source_record_id: claim.record_id)
-          next false if row.lifted?
+          next false if row.lifted? && !row.lifted_by_system?
 
-          row.assign_attributes(cutoff_date: date, cutoff_source: "approved_at", program: claim.program.to_s.first(200), other_hours: claim.hours)
-          row.changed? && row.save!
+          row.assign_attributes(program: claim.program.to_s.first(200), other_hours: claim.hours)
+          revived = row.lifted?
+          row.assign_attributes(lifted_at: nil, lifted_reason: nil) if revived
+          if row.new_record?
+            row.assign_attributes(cutoff_date: date, cutoff_source: "approved_at")
+            row.save!
+          elsif row.cutoff_date != date
+            row.save!
+            row.move_to!(date)
+          else
+            row.save! if row.changed?
+            revived
+          end
         end
       end
     end
@@ -120,10 +166,10 @@ module Ships
 
     # What should happen to one waiting ship: nil (nothing), or a Plan. The ship's numbers before any cutoff are the stored snapshot when a cutoff already changed
     # it, else what it holds now; they must be reproduced exactly by the replay without cutoffs, or the ship is left alone.
-    def plan_ship(ship)
+    def plan_ship(ship, floors: nil)
       change = ShipCutoffChange.live.find_by(ship_id: ship.id)
       names = Array(ship.hackatime_projects)
-      floors = HackatimeNameFloor.counts_from(ship.user_id, names)
+      floors ||= HackatimeNameFloor.counts_from(ship.user_id, names, force: true) # read whatever the flag says: Undo and the notes keep working with it off
       return if floors.empty? && change.nil?
 
       base = change ? change.snapshot : current_numbers(ship)
@@ -137,13 +183,25 @@ module Ships
         return if daily == before # nothing of this ship is cut
       end
 
+      # A cutoff that stood when the ship was submitted and has been lifted since would leave MORE than the ship holds: a cutoff only ever takes time away.
+      if daily.any? { |date, seconds| seconds > before[date].to_i }
+        return unless change
+
+        daily = before
+      end
       kind = daily == before ? :restore : (daily.empty? ? :empty : :recomputed)
+      return if kind == :restore && change.nil?
+
       Plan.new(ship, kind, base, daily, change)
     end
 
+    # The ship's frozen numbers must come back from the ledger by the rules it was submitted under: the same coverage by earlier ships AND the cutoffs that stood
+    # at its submit time (rows created before then and not lifted by then, each with the date it held then). Without those a ship submitted under a standing cutoff
+    # would never reproduce.
     def reproduces?(ship, base)
-      replayed = Window.replay(ship, floors: {})
-      replayed == base_daily(base) && replayed.values.sum == base["coded_seconds"].to_i
+      floors = HackatimeNameFloor.counts_at(ship.user_id, Array(ship.hackatime_projects), at: ship.submitted_at)
+      replayed = Window.replay(ship, floors: floors)
+      !replayed.nil? && replayed == base_daily(base) && replayed.values.sum == base["coded_seconds"].to_i
     end
 
     def current_numbers(ship)
@@ -160,6 +218,8 @@ module Ships
       before = base["coded_seconds"].to_i
       case plan.kind
       when :unreproducible
+        return if plan.change && plan.change.outcome != "unreproducible" # a live recomputed, held or returned change is never overwritten: Undo needs its snapshot
+
         save_change(ship, "unreproducible", base, before, before, plan.change)
         Move.new(ship: ship, status: :unreproducible, before: before, after: before)
       when :empty
@@ -193,10 +253,12 @@ module Ships
     def boss_hit(ship, daily) = BossHit.seconds(user_id: ship.user_id, project_id: ship.project_id, names: ship.hackatime_projects, seconds_by_date: daily)
 
     # The ship's numbers back as they were before any cutoff; its boss hit is worked out again from the other ships as they stand now (never the stale snapshot value).
+    # A boss that has fallen is left alone (its defeat and the hit this ship dealt stand), as in a rewrite; the chain lock is taken to find out (Bosses::Chain::Busy).
     def restore(ship, base, now)
       daily = base_daily(base)
+      hit = boss_fallen?(ship) ? ship.boss_hit_seconds : boss_hit(ship, daily)
       ship.update_columns(coded_seconds: base["coded_seconds"].to_i, daily_seconds: base["daily_seconds"], window_start_date: Date.iso8601(base["window_start_date"]),
-                          window_end_date: Date.iso8601(base["window_end_date"]), boss_hit_seconds: boss_hit(ship, daily), updated_at: now)
+                          window_end_date: Date.iso8601(base["window_end_date"]), boss_hit_seconds: hit, updated_at: now)
     end
 
     def save_change(ship, outcome, base, before, after, change)
@@ -207,28 +269,32 @@ module Ships
 
     # Nothing is left: the standard to-do, the window free again, no boss hit. The frozen numbers stay on the returned ship as they were. As Ships::Reject.decide:
     # the ship only keeps its place in its boss's damage (boss_counted) when that boss had already fallen.
-    def give_back(ship, now, fallen:)
+    def give_back(ship, now, fallen:, reviewer: nil)
       floor = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: ship.hackatime_projects).order(cutoff_date: :desc, id: :desc).first
       todo = format_copy(Config.current.double_claim_todo, program: floor&.program.presence || "another program", hours: hours_number(floor&.other_hours),
                                                           date: short_date(floor&.cutoff_date || Date.current))
-      ship.update!(status: "changes_needed", rejection_reason: RequestChanges.reason_from([ todo ]), review_todos: [ todo ], reviewer: nil, reviewed_at: now,
-                   hours_spent: false, boss_counted: fallen)
+      # The same columns RequestChanges writes, but a legacy ship that no longer validates (an old link) must still go back: callbacks run, validations do not.
+      ship.assign_attributes(status: "changes_needed", rejection_reason: RequestChanges.reason_from([ todo ]), review_todos: [ todo ], reviewer: reviewer, reviewed_at: now,
+                             hours_spent: false, boss_counted: fallen)
+      ship.save!(validate: false)
     end
 
     # After the transaction has committed: each returned ship is told its player (the decision notifications), and the boss stage hears about the new hours.
     def finish(moves)
       moves.each do |move|
-        next unless %i[recomputed returned restored].include?(move.status)
+        next unless %i[recomputed returned restored reopened].include?(move.status)
 
-        ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: move.ship.id) if move.status == :returned
-        Bosses::Live.ship_submitted(move.ship)
+        notify_returned(move.ship) if move.status == :returned
+        Bosses::Live.ship_submitted(move.ship) unless move.status == :returned
       end
     end
 
-    # Staff say the match was wrong. Marks the standing cutoffs of the ship's names lifted (with the reason, audited by the caller) and puts back EVERY ship those
-    # cutoffs had changed: a waiting ship goes back to its numbers from before (worked out again against any cutoff still standing), a returned ship stays in
-    # changes needed with its to-do but its hours are free again. Nothing is broadcast here: the caller runs `announce` once the outer transaction has committed.
-    def lift!(ship, actor:, reason:, now: Time.current)
+    # Staff say the match was wrong. Marks the standing cutoff of ONE record on the ship's names lifted (`record_id`; nil lifts every record standing on them), with
+    # the reason (audited by the caller), and puts back every ship that cutoff had changed: a waiting ship goes back to its numbers from before (worked out again
+    # against any cutoff still standing), a ship the cutoff sent back with nothing left goes back to waiting with its original hours, unless a later ship of the
+    # player already holds those hours (ArgumentError with the reason, nothing changed). Nothing is broadcast here: the caller runs `announce` once the outer
+    # transaction has committed. Works with the flag off: the rows are read whatever it says.
+    def lift!(ship, actor:, reason:, record_id: nil, now: Time.current)
       reason = reason.to_s.squish
       raise ArgumentError, "Say why the cutoff is wrong." if reason.empty?
       raise ArgumentError, "The reason can be up to 200 characters." if reason.length > 200
@@ -238,28 +304,55 @@ module Ships
       Ship.transaction do
         lock_user(ship)
         ship.lock!
-        count = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects)).update_all(lifted_at: now, lifted_by_id: actor.id, lifted_reason: reason)
+        rows = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects))
+        rows = rows.where(source_record_id: record_id) if record_id.present?
+        count = rows.update_all(lifted_at: now, lifted_by_id: actor.id, lifted_reason: reason)
         moves = restore_user(ship.user_id, now) if count.positive?
       end
       Lifted.new(count: count, moves: moves)
     end
 
-    # Every live change of the person, against the cutoffs that stand now: a waiting ship goes back to its numbers (or is worked out against a cutoff that still
-    # stands), anything else keeps what it has and only has its change marked undone when no cutoff of its names stands any more.
+    # Every live change of the person, against the cutoffs that stand now (read whatever the flag says):
+    # - a waiting ship that was rewritten goes back to its numbers whatever else happens (a snapshot is never left behind), then is worked out again against any
+    #   cutoff that still stands;
+    # - a ship the cutoff sent back with nothing left goes back to waiting when what stands no longer empties it (`reopen`);
+    # - anything else keeps what it has and only has its change marked undone when no cutoff of its names stands any more.
     def restore_user(user_id, now)
-      ShipCutoffChange.live.where(user_id: user_id).order(:ship_id).filter_map do |change|
+      ShipCutoffChange.live.where(user_id: user_id).order(:ship_id).flat_map do |change|
         ship = Ship.find(change.ship_id)
-        floors = HackatimeNameFloor.counts_from(user_id, Array(ship.hackatime_projects))
-        waiting = ship.status_submitted?
-        if waiting && change.outcome == "recomputed" && floors.empty?
-          write(Plan.new(ship, :restore, change.snapshot, nil, change), now)
-        elsif waiting && floors.any? && (plan = plan_ship(ship))
-          write(plan, now)
+        floors = HackatimeNameFloor.counts_from(user_id, Array(ship.hackatime_projects), force: true)
+        if ship.status_submitted? && change.outcome == "recomputed"
+          moves = [ write(Plan.new(ship, :restore, change.snapshot, nil, change), now) ]
+          ship.reload
+          plan = plan_ship(ship, floors: floors) if floors.any?
+          moves << write(plan, now) if plan
+          moves
+        elsif ship.status_submitted? && floors.any? && (plan = plan_ship(ship, floors: floors))
+          [ write(plan, now) ]
+        elsif ship.status_changes_needed? && change.outcome == "returned"
+          reopen(ship, change, floors, now)
         else
-          change.update!(restored_at: now) if floors.empty? # returned, waiting for a reviewer, or not reproducible: nothing of the ship to put back
-          nil
+          change.update!(restored_at: now) if floors.empty? # held for a reviewer, or not reproducible: nothing of the ship to put back
+          []
         end
-      end
+      end.compact
+    end
+
+    # A ship the cutoff returned, with its cutoff lifted: back to waiting with the hours it was submitted with. Stays returned while the cutoffs that still stand
+    # leave it nothing (another record). Refused, with the reason, when those hours are already on a later ship: a ship in changes needed is never left holding
+    # the "won't count" to-do with its hours free.
+    def reopen(ship, change, floors, now)
+      return [] if floors.any? && Window.replay(ship, floors: floors)&.empty?
+      raise ArgumentError, "Those hours are already on a later ship of theirs, so this one cannot go back to waiting." if later_ship_holds?(ship)
+
+      held = ship.coded_seconds
+      ship.assign_attributes(status: "submitted", rejection_reason: nil, review_todos: [], reviewer: nil, reviewed_at: nil, hours_spent: false, boss_counted: false)
+      ship.save!(validate: false)
+      change.update!(restored_at: now)
+      moves = [ Move.new(ship: ship, status: :reopened, before: 0, after: held) ]
+      plan = plan_ship(ship.reload, floors: floors) if floors.any?
+      moves << write(plan, now) if plan
+      moves.compact
     end
 
     # After the outer transaction of a lift has committed.
@@ -267,8 +360,10 @@ module Ships
       lifted.moves.each { |move| Bosses::Live.ship_submitted(move.ship) if move.ship.status_submitted? }
     end
 
-    # (AUTO_RETURN_WHEN_EMPTY off, the default) A reviewer sends the emptied ship back with the standard to-do. Returns true when it did.
-    def return_empty!(ship, now: Time.current)
+    # (AUTO_RETURN_WHEN_EMPTY off, the default) A reviewer sends the emptied ship back with the standard to-do; they become the ship's reviewer, as when they ask
+    # for changes. Returns true when it did. The decision notification is NOT sent here: the caller sends it with `notify_returned` once its own transaction has
+    # committed.
+    def return_empty!(ship, reviewer: nil, now: Time.current)
       returned = false
       Ship.transaction do
         lock_user(ship)
@@ -276,17 +371,23 @@ module Ships
         change = ShipCutoffChange.live.find_by(ship_id: ship.id, outcome: "empty_pending")
         next unless change && ship.status_submitted?
 
-        give_back(ship, now, fallen: boss_fallen?(ship))
+        give_back(ship, now, fallen: boss_fallen?(ship), reviewer: reviewer)
         change.update!(outcome: "returned")
         returned = true
       end
-      ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: ship.id) if returned
       returned
     end
 
+    # The decision notifications (the player's message and email) for a ship sent back; after commit.
+    def notify_returned(ship) = ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: ship.id)
+
     # True for a ship the cutoff itself sent back with nothing left (a live change row says it was returned): no reviewer asked for anything, and its hours are not
     # "still yours". Read from the row, never from the to-do text. A lifted cutoff is no longer live, so the ship reads as an ordinary changes-needed one again.
-    def returned?(ship) = ship.status_changes_needed? && ShipCutoffChange.live.where(ship_id: ship.id, outcome: "returned").exists?
+    # Not behind the flag (a ship returned while it was on stays returned when it is turned off), but behind the table (the code can be deployed before its migration).
+    def returned?(ship) = ship.status_changes_needed? && HackatimeNameFloor.table_ready? && ShipCutoffChange.live.where(ship_id: ship.id, outcome: "returned").exists?
+
+    # The same by ship id, for the dashboard's summary (which holds no Ship).
+    def returned_id?(ship_id) = ship_id.present? && HackatimeNameFloor.table_ready? && ShipCutoffChange.live.where(ship_id: ship_id, outcome: "returned").exists?
 
     # "Dec 14", with the year only for another year: the format the rest of the app's pages use.
     def short_date(date, today = Date.current) = date.strftime(date.year == today.year ? "%b %-d" : "%b %-d, %Y")
@@ -298,10 +399,23 @@ module Ships
           .any? { |other, from, to| (other & names).any? && from <= ship.window_end_date && to >= ship.window_start_date }
     end
 
-    # What `call` would do, written nowhere (the rake task's dry run, which works with the flag off too): { claims: [[record id, program, date, hours]], before:, after:,
-    # reproducible: } or nil when Unified could not be read or no record sets a cutoff. Reads fresh (the cached verdict is left alone) and counts the cutoffs already
-    # stored as well.
+    # A ship submitted AFTER this one that counts (waiting, approved, rejected, or hours spent) and really overlaps it: sharing only the boundary date is how one ship
+    # follows another (the rows of that date recorded after the first ship was sent belong to the next), so it is not an overlap.
+    def later_ship_holds?(ship)
+      names = Array(ship.hackatime_projects)
+      Ship.window_taken.where(user_id: ship.user_id).where.not(id: ship.id).where("submitted_at > ?", ship.submitted_at)
+          .pluck(:hackatime_projects, :window_start_date, :window_end_date)
+          .any? { |other, from, to| (other & names).any? && from < ship.window_end_date && to >= ship.window_start_date }
+    end
+
+    # What `call` would do, written nowhere (the rake task's dry run, which works with the flag off too): nil when Unified could not be read or no record sets a
+    # cutoff, else { claims: [[record id, program, date, hours]], ships: [{ ship:, status:, before:, after: }] }. It goes by the very plan APPLY follows: the same
+    # per-name cutoffs (the stored ones and the found ones, the latest per name), the same `plan_ship` for EVERY waiting ship of the person that they touch (not
+    # only this one), and `reshipped?` for a ship in changes needed. `status` is :held, :returned, :recomputed, :unreproducible or :floors_only (a changes-needed
+    # ship only has the cutoff stored). Reads fresh (the cached verdict is left alone) and writes nothing.
     def plan(ship)
+      return unless ship.status_submitted? || (ship.status_changes_needed? && !reshipped?(ship))
+
       verdict = UnifiedYsws::DoubleClaim.check(ship, force: true)
       return if verdict.unchecked?
 
@@ -309,24 +423,42 @@ module Ships
       names = Array(ship.hackatime_projects)
       return if found.empty? || names.empty?
 
-      stored = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: names).group(:hackatime_project).maximum(:cutoff_date)
-      from = ([ found.map { |_, date| date }.max ] + stored.values).max + HackatimeNameFloor::DAYS_AFTER_CUTOFF
-      base = ShipCutoffChange.live.find_by(ship_id: ship.id)&.snapshot || current_numbers(ship)
-      replayed = Window.replay(ship, floors: names.index_with { from })
-      return if replayed.nil?
+      floors = hypothetical_floors(ship.user_id, names, found)
+      ships = ship.status_submitted? ? waiting_ships_touched(ship.user_id, floors) : []
+      listed = ships.filter_map do |waiting|
+        planned = plan_ship(waiting, floors: floors.slice(*Array(waiting.hackatime_projects)))
+        next unless planned
 
-      { claims: found.map { |claim, date| [ claim.record_id, claim.program, date, claim.hours ] }, before: base["coded_seconds"].to_i, after: replayed.values.sum,
-        reproducible: reproduces?(ship, base) }
+        status = { unreproducible: :unreproducible, empty: (AUTO_RETURN_WHEN_EMPTY ? :returned : :held), recomputed: :recomputed, restore: nil }.fetch(planned.kind)
+        { ship: waiting, status: status, before: planned.base["coded_seconds"].to_i, after: planned.daily&.values&.sum || planned.base["coded_seconds"].to_i } if status
+      end
+      listed = [ { ship: ship, status: :floors_only, before: ship.coded_seconds, after: ship.coded_seconds } ] if ship.status_changes_needed?
+      { claims: found.map { |claim, date| [ claim.record_id, claim.program, date, claim.hours ] }, ships: listed }
     end
 
-    # The cutoffs that moved this ship, for the review page: [{ outcome:, program:, other_hours:, date:, before:, after: }] (one per record), from the ship's live change.
+    # { name => the first counted date } as APPLY would leave the rows: the standing cutoffs and the found ones, the latest per name.
+    def hypothetical_floors(user_id, names, found)
+      stored = HackatimeNameFloor.standing.where(user_id: user_id, hackatime_project: names).group(:hackatime_project).maximum(:cutoff_date)
+      names.to_h { |name| [ name, ([ stored[name] ] + found.map { |_, date| date }).compact.max + HackatimeNameFloor::DAYS_AFTER_CUTOFF ] }
+    end
+
+    # Every waiting ship of the person that covers one of the names with a cutoff.
+    def waiting_ships_touched(user_id, floors)
+      Ship.where(user_id: user_id, status: "submitted").order(:id).select { |waiting| (Array(waiting.hackatime_projects) & floors.keys).any? }
+    end
+
+    # The cutoffs that moved this ship, for the review page, one per record: [{ record_id:, outcome:, program:, other_hours:, date:, before:, after: }], from the
+    # ship's live change, whatever the ship's status (a returned ship keeps its note and its Undo) and whatever the flag says.
     def notes(ship)
+      return [] unless HackatimeNameFloor.table_ready?
+
       change = ShipCutoffChange.live.find_by(ship_id: ship.id)
       return [] unless change
 
       rows = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects)).order(:id).group_by(&:source_record_id).values
       rows.map { |group| group.first }.map do |row|
-        { outcome: change.outcome, program: row.program.presence || "another program", other_hours: row.other_hours, date: row.cutoff_date, before: change.seconds_before, after: change.seconds_after }
+        { record_id: row.source_record_id, outcome: change.outcome, program: row.program.presence || "another program", other_hours: row.other_hours, date: row.cutoff_date,
+          before: change.seconds_before, after: change.seconds_after }
       end
     end
 
@@ -337,6 +469,6 @@ module Ships
 
     def result(status, ship, before = nil, after = nil) = Result.new(status: status, ship: ship, before: before, after: after)
     private_class_method :cutoffs, :apply, :lock_user, :store, :recompute_user, :plan_ship, :reproduces?, :current_numbers, :base_daily, :write, :boss_fallen?, :boss_hit, :restore,
-                         :save_change, :give_back, :finish, :restore_user, :hours_number, :result
+                         :save_change, :give_back, :finish, :restore_user, :reopen, :later_ship_holds?, :hours_number, :result, :refresh_rows, :audit_system_lift, :standing_on?, :hypothetical_floors, :waiting_ships_touched
   end
 end

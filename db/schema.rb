@@ -458,6 +458,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_030649) do
     t.datetime "lifted_at"
     t.bigint "lifted_by_id"
     t.string "lifted_reason", limit: 200
+    t.jsonb "date_history", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id", "hackatime_project", "source_record_id"], name: "index_name_floors_on_person_name_record", unique: true

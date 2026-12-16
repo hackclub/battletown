@@ -17,6 +17,7 @@ class CreateHackatimeNameFloors < ActiveRecord::Migration[8.1]
       t.datetime :lifted_at
       t.bigint :lifted_by_id # the reviewer who lifted it: a plain id, so deleting a reviewer never deletes the cutoff (the audit row names them too)
       t.string :lifted_reason, limit: 200
+      t.jsonb :date_history, null: false, default: [] # [{ "date", "at" }]: every date this row held and since when, so a ship's numbers can be replayed with the cutoff it was submitted under
       t.timestamps
     end
     add_index :hackatime_name_floors, %i[user_id hackatime_project source_record_id], unique: true, name: "index_name_floors_on_person_name_record"

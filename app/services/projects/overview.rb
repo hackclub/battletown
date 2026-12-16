@@ -85,7 +85,9 @@ module Projects
     def next_step(project, state, ships, names, unshipped)
       return if state == :closed
 
-      if (fix = Project.decision_ship(ships, "changes_needed"))
+      fix = Project.decision_ship(ships, "changes_needed")
+      fix = nil if fix && Ships::DoubleClaimFloor.returned?(fix) # sent back by the cutoff: nothing to fix, the step is whatever is next
+      if fix
         Step.new(kind: :fix_ship, label: "Fix and ship again", path: new_project_ship_path(project, from: fix.id))
       elsif (draft = ships.find(&:status_draft?))
         Step.new(kind: :continue_draft, label: "Continue the draft", path: edit_ship_path(draft))

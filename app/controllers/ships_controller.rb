@@ -204,7 +204,9 @@ class ShipsController < ApplicationController
     changes = scope.where(status: "changes_needed").order(:id).last
     return unless changes
 
-    changes unless changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
+    return if changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
+
+    changes unless Ships::DoubleClaimFloor.returned?(changes) # sent back by the cutoff: no reviewer asked for anything, so there is nothing to tick (and no to-do line for it)
   end
   helper_method :reviewer_notes_source
 
@@ -214,7 +216,6 @@ class ShipsController < ApplicationController
   def reviewer_notes_unticked?(ship)
     source = reviewer_notes_source(ship)
     return false unless source
-    return false if Ships::DoubleClaimFloor.returned?(source) # sent back by the cutoff: no reviewer asked for anything, nothing to tick
 
     (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(index.to_s) }
   end

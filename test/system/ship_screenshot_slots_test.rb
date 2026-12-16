@@ -63,7 +63,16 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
       visit new_project_ship_path(@project)
       attach_file("ship-image-1-file", @png, make_visible: true)
       assert_selector ".ship-shot[data-position='1'][data-state='picked'] img.ship-shot__img[src^='blob:']", visible: :all
-      loaded = page.evaluate_script("(function(){ var i = document.querySelector(\".ship-shot[data-position='1'] img.ship-shot__img\"); return i.complete ? i.naturalWidth : 0 })()")
+      # The src appears the moment the file is picked; the browser decodes the picture a little later. Wait for it (up to 5 seconds) rather than read it at once:
+      # a picture the policy blocks never gets a width, so it still fails after the wait.
+      loaded = 0
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+      loop do
+        loaded = page.evaluate_script("(function(){ var i = document.querySelector(\".ship-shot[data-position='1'] img.ship-shot__img\"); return i.complete ? i.naturalWidth : 0 })()")
+        break if loaded.to_i.positive? || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        sleep 0.05
+      end
       assert_operator loaded.to_i, :>, 0, "a blob: picture blocked by img-src would stay at naturalWidth 0"
     end
   end

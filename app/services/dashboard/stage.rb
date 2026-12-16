@@ -69,14 +69,20 @@ module Dashboard
     # The latest ship on the active project was rejected (the project can't be shipped again), or sent back for changes (it can be fixed and shipped again), and nothing newer has been started.
     def rejected? = project&.ship&.status == "rejected"
 
-    def changes_needed? = project&.ship&.status == "changes_needed"
+    def changes_needed? = ship_status == "changes_needed"
+
+    # The status the next step goes by. A ship the double-claim cutoff sent back with nothing left asks the player for nothing to fix: their next step is to keep coding.
+    def ship_status
+      status = project&.ship&.status
+      status == "changes_needed" && Ships::DoubleClaimFloor.returned_id?(project.ship.try(:id)) ? nil : status
+    end
 
     def linkable? = presenter.hackatime_project_to_link?
 
     # The cascade (see the top of this file) is Dashboard::NextStep's, shared with the background jobs. The presenter's Hackatime question is only asked when nothing is linked.
     def next_step
       @next_step ||= Dashboard::NextStep.call(
-        readiness: project&.readiness, ship_status: project&.ship&.status, window_seconds: project&.window_seconds.to_i,
+        readiness: project&.readiness, ship_status: ship_status, window_seconds: project&.window_seconds.to_i,
         uncommitted_seconds: -> { presenter.commit_progress.uncommitted_seconds }, goal_seconds: goal_seconds, today_seconds: today.seconds,
         linkable: -> { linkable? }, mode: (v2? ? :v2 : :v1)
       )
