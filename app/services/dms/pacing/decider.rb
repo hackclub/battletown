@@ -61,7 +61,7 @@ module Dms
       # A player near the coin line is synced now (at most once a minute: Hackatime::SyncNow), so the last call is not an hour late; the sync runs the decider again.
       def request_sync_near_line
         return unless @trigger == :tick && @state.last_activity_at && @now - @state.last_activity_at <= 90.minutes
-        return unless @state.can_ship? && @state.ship_clock >= @state.config.heads_up_seconds
+        return unless @state.ship_due?
 
         Hackatime::SyncNow.later(@user)
       end
