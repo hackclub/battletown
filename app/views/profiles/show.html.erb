@@ -9,7 +9,7 @@
   </header>
 
   <% if @profile.own? %>
-    <p class="alert alert--info profile__note" role="note">This is your profile as other players see it. Other players can see your name, projects and boss damage. <%= link_to "Change your name and picture in Settings", settings_path(anchor: "profile") %>.</p>
+    <p class="alert profile__note" data-variant="info" role="note">This is your profile as other players see it. Other players can see your name, projects and boss damage. <%= link_to "Change your name and picture in Settings", settings_path(anchor: "profile") %>.</p>
   <% end %>
 
   <section class="profile__section stack" aria-labelledby="profile-stats-heading">

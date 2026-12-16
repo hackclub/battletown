@@ -55,7 +55,7 @@ class AdminBossHistorySystemTest < ApplicationSystemTestCase
         assert_equal "State", page.evaluate_script("getComputedStyle(arguments[0], '::before').content", state).delete('"')
       end
     end
-    wrap = find(".table-wrap")
+    wrap = find(".table-container")
     assert_operator wrap.native.property("scrollWidth"), :<=, wrap.native.property("clientWidth"), "the table scrolls sideways"
   end
 

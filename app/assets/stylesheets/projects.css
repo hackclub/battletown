@@ -60,7 +60,7 @@
 .suggestion .chip-name { font-weight: 700; }
 
 /* A card whose title sits right above a form (not a .stack): give the title room. */
-.card > .card__title + form, .card > .card__title + .projects-form { margin-top: var(--space-4); }
+.card > .card-title + form, .card > .card-title + .projects-form { margin-top: var(--space-4); }
 
 /* The searchable multi-select on the short Hackatime link page (app/views/projects/link.html.erb): a native <details> as the
    dropdown, a search box and a scrolling list of checkboxes. Open and usable without JavaScript. */
@@ -170,5 +170,3 @@
 
 /* "Need an idea or a guide? Browse Hack Club Jams": a plain external link; a whole line tall so it is easy to tap. */
 .projects-jams a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
-/* Inside a sentence the link stays inline, so the lines keep the same height as the paragraph above. */
-.empty__text.projects-jams a { display: inline; padding-block: 0; }

@@ -3,16 +3,16 @@
 <% used = @group_uses.fetch(group.id, 0) %>
 <% active_options = group.options.count(&:active) %>
 <section class="card admin-panel admin-options__group" id="<%= anchor %>" aria-labelledby="<%= anchor %>-title">
-  <h2 id="<%= anchor %>-title" class="card__title">
+  <h2 id="<%= anchor %>-title" class="card-title">
     <%= group.label_was %>
-    <%= group.active ? (group.required ? admin_badge("Required", "badge--info") : admin_badge("Optional", "badge--muted")) : admin_badge("Archived", "badge--muted") %>
+    <%= group.active ? (group.required ? admin_badge("Required", "info") : admin_badge("Optional", "muted")) : admin_badge("Archived", "muted") %>
   </h2>
   <p class="small">
     Key <code><%= group.key %></code> (fixed once created).
     <%= used.zero? ? "No order has used this." : "Used by #{pluralize(used, 'order')}." %>
   </p>
   <% if group.active && active_options.zero? %>
-    <p class="alert alert--warning" role="status">
+    <p class="alert" data-variant="warning" role="status">
       <%= group.required ? "This group is required but has no active choices, so players won't be asked for it." : "This group has no active choices, so players won't see it." %>
     </p>
   <% end %>

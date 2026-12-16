@@ -1,16 +1,69 @@
-/* Theme partial "table": nothing of its own yet. Imported by kinds/table.css. */
+/* Theme partial "table": the Battletown table. Imported by kinds/table.css (site build and showcase).
+ *
+ * The whole look of every table on the site: the legacy rules of components.css moved here (same variables and values), plus the
+ * staff grounds that admin.css used to hold.
+ *
+ * Markup contract (Basecoat's own):
+ *   <div class="table-container" tabindex="0" role="region" aria-label="..."> <!-- scrolls sideways inside its box; AdminHelper#table_region -->
+ *     <table class="table" data-variant="zebra"> ... <td class="num">12</td> ... </table>
+ *   </div>
+ *   no data-variant = plain rows. Legacy: table-wrap > table-container, table--zebra > data-variant="zebra". `.num` (right aligned,
+ *   tabular figures) is a cell helper of this theme. A table inside .admin-page / .dev-page takes that ground's heading tint and edge.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 14px text, 8px cells, middle alignment and row hover are
+ * not the site's table).
+ */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.table), :where(.table) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.table) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.table) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.table) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.table) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.table, .table *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.table, .table *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.table) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.table) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+@layer components {
+  /* Basecoat's structure: a full-width scroller, the caption under the table, a bottom border and a color transition on every row, middle
+     alignment and no wrapping in every cell, a medium-weight heading. The site's table has none of them (the legacy rules set what they
+     need). Not on onboarding pages (frozen whole-library CSS keeps its leak). */
+  :where(.basecoat:not(:has(.onboarding-page)) .table-container) { width: revert; position: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .table) { caption-side: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-bottom-width: revert; border-bottom-style: revert; border-top-width: revert; border-top-style: revert; transition: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .table tfoot) { font-weight: revert; }
+
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat) .table-container {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  /* Wrap a wide table in .table-container: it scrolls sideways inside the card instead of the page. Give the wrapper
+     tabindex="0" and an aria-label when the table can overflow, so keyboard users can scroll it. */
+  :where(.basecoat) .table-container {
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  :where(.basecoat) .table { width: 100%; border-collapse: collapse; }
+  :where(.basecoat) .table caption { padding: var(--space-3) var(--space-4); font-family: var(--font-display); font-size: var(--text-lg); text-align: start; }
+  :where(.basecoat) .table th, :where(.basecoat) .table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+  :where(.basecoat) .table thead th {
+    background: var(--color-surface-raised);
+    color: var(--color-ink-brown);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :where(.basecoat) .table tbody tr:last-child > * { border-bottom: 0; }
+  :where(.basecoat) .table[data-variant="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
+  :where(.basecoat) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
+
+  /* Staff grounds: a hint of the staff tint on headings and the edge, so a screenshot of an admin table is never mistaken for a
+     teen-facing page. The container's text takes the ink. */
+  .admin-page .table thead th { background: var(--color-admin-bg); color: var(--color-admin-ink); }
+  .admin-page .table-container { border-bottom-color: var(--color-admin); color: var(--color-text); }
+  :is(.admin-page, .dev-page) .table-container { position: relative; } /* so hidden headings of a phone card-table cannot escape the scroller */
+  .dev-page .table thead th { background: var(--color-dev-bg); color: var(--color-dev-ink); }
+  .dev-page .table-container { border-bottom-color: var(--color-dev); color: var(--color-text); }
+  /* The review page: flat panels, a 1px line instead of the heavy edge. */
+  .review-page .table-container { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
 }
-
-/* Table: Basecoat's Vega look as it is; no Battletown rules yet. */

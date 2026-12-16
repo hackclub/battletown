@@ -151,7 +151,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_select "section#onboarding .alert", text: /Onboarding events exist only since \d+ \w+ \d{4}.*no back-fill.*analytics_paused/m
     assert_select "section#onboarding tr.admin-metrics__divider th", text: /Before sign-up.*browser visit/
     assert_select "section#onboarding tr.admin-metrics__divider th", text: /After sign-up.*one person/
-    assert_select "section#onboarding .badge--danger", text: /drop-off/
+    assert_select "section#onboarding .badge[data-variant=destructive]", text: /drop-off/
     assert_select "section#onboarding progress[aria-hidden=true][max='100']", minimum: 1
     assert_select "section#onboarding th[scope=row]", text: "Age"
     assert_select "section#onboarding script", false
@@ -376,13 +376,13 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
 
     get "/admin/analytics", params: { report: "jobs" }
     assert_select "section#jobs tr", text: /hackatime:sync/ do
-      assert_select ".badge--danger", text: "Stale"
+      assert_select ".badge[data-variant=destructive]", text: "Stale"
     end
     assert_select "section#jobs tr", text: /privacy:purge_tokens/ do
-      assert_select ".badge--danger", text: "Never run"
+      assert_select ".badge[data-variant=destructive]", text: "Never run"
     end
     assert_select "section#jobs tr", text: /game:settle/ do
-      assert_select ".badge--success", text: "Ran fine"
+      assert_select ".badge[data-variant=success]", text: "Ran fine"
     end
   end
 

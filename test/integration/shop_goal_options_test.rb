@@ -138,8 +138,8 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     give_coins(@user, 10)
     sign_in_as @user
     get shop_path
-    assert_select "#{dialog} .progress__head[aria-live='polite'] [data-option-picker-target='coinsText']"
-    assert_select "#{dialog('keychain')} .progress__head:not([aria-live])"
+    assert_select "#{dialog} .meter__head[aria-live='polite'] [data-option-picker-target='coinsText']"
+    assert_select "#{dialog('keychain')} .meter__head:not([aria-live])"
   end
 
   test "on your goal the pop-up starts on the goal's picks and says Your goal, with Update goal ready for when the picks change" do

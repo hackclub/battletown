@@ -1,7 +1,7 @@
 <%# locals: (project:) -%>
 <%# The project's state, beside its name: the Active badge, a flat "Make active" button. -%>
 <% if project.active? %>
-  <span class="badge badge--active">Active</span>
+  <span class="badge" data-variant="primary">Active</span>
 <% else %>
   <%= button_to "Make active", activate_project_path(project, return_to: project_edit_return_to), method: :patch, class: "btn btn--sm", form_class: "edit-head__activate" %>
 <% end %>

@@ -15,7 +15,7 @@
   <div class="dm-editor__form stack">
     <%= form_with url: url, method: (creating ? :post : :patch), scope: :message, class: "admin-form stack", data: { message_editor_target: "form", action: "input->message-editor#refresh change->message-editor#refresh" } do |form| %>
       <section class="card admin-form-card stack" aria-labelledby="settings-heading">
-        <h2 id="settings-heading" class="card__title">Settings</h2>
+        <h2 id="settings-heading" class="card-title">Settings</h2>
         <div class="field">
           <%= form.label :name, "Name" %>
           <%= form.text_field :name, value: message.name, class: "input", maxlength: 120, required: true, autocomplete: "off" %>
@@ -69,7 +69,7 @@
 
       <section class="card admin-form-card stack" aria-labelledby="variants-heading" data-controller="message-variants">
         <div class="cluster cluster--between">
-          <h2 id="variants-heading" class="card__title">Wording</h2>
+          <h2 id="variants-heading" class="card-title">Wording</h2>
           <button type="button" class="btn btn--sm" data-action="message-variants#addVariant">Add a variant</button>
         </div>
         <div class="dm-variables" aria-label="Variables you can use">
@@ -103,7 +103,7 @@
 
   <aside class="dm-editor__preview stack" aria-labelledby="preview-heading">
     <section class="card stack">
-      <h2 id="preview-heading" class="card__title">Preview</h2>
+      <h2 id="preview-heading" class="card-title">Preview</h2>
       <div class="field">
         <label for="dm-player-search">Preview as</label>
         <input id="dm-player-search" type="search" class="input" placeholder="Find a player by display name" autocomplete="off" spellcheck="false" maxlength="100"
@@ -120,7 +120,7 @@
 
     <% unless creating %>
       <%= form_with url: send_test_admin_message_path(message), method: :post, class: "card stack", data: { message_editor_target: "testForm" } do |form| %>
-        <h2 class="card__title">Send test to me</h2>
+        <h2 class="card-title">Send test to me</h2>
         <p class="field__hint admin-form__hint">Sends one saved variant, filled in for the player above, to your own Slack DM. It works even while the message is off, is never counted in the numbers, and cannot go to anyone else. Save your edits first: it sends what is saved.</p>
         <%= hidden_field_tag :player_id, "sample", id: "dm-test-player", data: { message_editor_target: "testPlayer" } %>
         <div class="field">

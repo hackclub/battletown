@@ -14,7 +14,7 @@
     </header>
 
     <% unless @flag_on %>
-      <p class="alert alert--warning" role="status">Players do not see choices until the <code>shop_options</code> flag is turned on. You can set everything up now.</p>
+      <p class="alert" data-variant="warning" role="status">Players do not see choices until the <code>shop_options</code> flag is turned on. You can set everything up now.</p>
     <% end %>
 
     <% if invalid && invalid.errors.any? %>

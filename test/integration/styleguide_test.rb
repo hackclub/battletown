@@ -36,14 +36,14 @@ class StyleguideTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Battletown style guide"
     assert_select ".dev-only", minimum: 1
     assert_select ".site-header, #nav", 0, "the header preview is gone with the header"
-    %w[.btn--primary .slab-btn .btn--cta .btn--danger .btn--ghost .field__error .toggle__input .card--chunky .panel .band--map .badge--success
-       .progress--boss .progress--goal .progress--prize progress.progress__bar .table .alert--danger .toast--notice .empty
+    %w[.btn--primary .slab-btn .btn--cta .btn--danger .btn--ghost .field__error .toggle__input .card[data-variant=chunky] .panel .band--map .badge[data-variant=success]
+       .meter--boss .meter--goal .meter--prize progress.meter__bar .table .alert[data-variant=destructive] .toast--notice .empty
        .list].each do |selector|
       assert_select selector, minimum: 1, message: "missing #{selector}"
     end
     assert_select "ul.sg-swatches li.sg-swatch", DesignSystem::Tokens.colors.size
-    assert_select "#colours td .badge--danger", 0, "a contrast pair fails"
-    assert_select "#colours td .badge--success", DesignSystem::Contrast::PAIRS.size
+    assert_select "#colours td .badge[data-variant=destructive]", 0, "a contrast pair fails"
+    assert_select "#colours td .badge[data-variant=success]", DesignSystem::Contrast::PAIRS.size
   end
 
   test "the page uses no inline style or script, so the CSP keeps working" do

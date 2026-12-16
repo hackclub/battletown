@@ -52,11 +52,12 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--ghost` | `data-variant="ghost"` | hover and underline differ: match in the partial. |
 | `btn--icon` | none (dead modifier, no CSS) | |
 | `.slab-btn` | named variant, never `.btn` | custom, kept as is. |
-| `badge--primary/success/warning/danger/info/muted/active` | `data-variant` of the same meaning, added to `theme/badge.css` | Basecoat's own: primary, secondary, destructive, outline. |
-| `alert--success/warning/danger` | `data-variant` named variants in `theme/alert.css` | Basecoat's own: default, destructive. |
-| `card--chunky/cream/flat/sky/tight` | named variants in `theme/card.css` | card edges are deliberate (rulings). |
-| `progress--goal/boss/prize/sm` | custom (goal/boss bars are not ported); `sm` a size | `<progress class="progress" max value>`. |
-| `table--zebra` | named variant in `theme/table.css` | |
+| `badge` (bare) / `badge--primary/success/warning/danger/info/muted/active` | `badge` + `data-variant="plain"` (bare cream pill) / `primary` (active too) / `success` / `warning` / `destructive` / `info` / `muted` | ported in bcp/surfaces: `theme/badge.css`. No attribute = the theme default (pink), so every bare badge says `plain`. Helpers (`admin_badge`, `*_BADGES` constants) now carry the variant name, not a class. |
+| `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
+| `card--chunky/cream/flat/sky`, `card--cream card--flat`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky|cream-flat"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
+| `progress`, `progress__head/label/text/bar`, `progress--goal/boss/prize/ship/sm` | game bars: `meter`, `meter__head/label/text/bar`, `meter--goal/boss/prize/ship/sm` (custom, components.css, not Basecoat). Plain bars: `<progress class="progress" max value>` (`data-variant="admin"` for the metrics bar) | ported: `theme/progress.css`. The goal, boss, ship, free-sticker and landing bars are custom and only renamed. |
+| `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays. |
+| `table-wrap`, `table--zebra` | `table-container`, `data-variant="zebra"` | ported: `theme/table.css`. `.num` stays a cell helper. |
 
 ## Rebuild / upgrade
 
@@ -71,3 +72,8 @@ rebuild, check `/dev/basecoat`, and update `vendor/basecoat/VERSION`.
   the part's own root (`[data-popover]`, `.tabs`), never `.basecoat [role=...]`.
 - basecoat.js attaches to a kind only when that kind is on (`<meta name="basecoat-kinds">`): a part of an off kind renders unstyled
   and unscripted. Switch the kind on first.
+
+## Layer note for cards, badges, alerts, tables, progress and empty states (bcp/surfaces)
+
+Their themes are written in the site's own `components` layer (where the legacy rules were), so they rank against the site's p, h, a and `.dl` rules as before. `app/assets/tailwind/application.css` is linked first, so its `@layer` line now also declares the site's layer names (`reset, base, layout, components, utilities`) in the order the stylesheets build gives them; without that, `components` would be created below `base`. The button branch adds its own layer name to the same line: merge the two by keeping the order `layout, battletown-button, components`. Structure-file leaks that the legacy rules never had are put back with zero-specificity `revert` rules (not on onboarding pages, whose frozen whole-library CSS keeps its leak); note that Tailwind's `border-b` also sets a border style, so a width `revert` alone leaves a solid border.
+

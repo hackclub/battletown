@@ -3,7 +3,7 @@
  * every kind, the broad reset and the page ground. Output: vendor/assets/builds/showcase.css. The site build is application.css.
  * Keep the kind list equal to kinds/ (test/integration/basecoat_test.rb checks it).
  */
-@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
+@layer tw-theme, bc-reset, basecoat, battletown, components, tw-utilities;
 
 @import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
 @import "tailwindcss/utilities.css" layer(tw-utilities) source(none);

@@ -33,7 +33,11 @@
  *    layer is nested (basecoat.components).
  *  - Basecoat's base/base.css is not imported (it styles *, html and body); theme/core.css and theme/standalone.css replace it.
  */
-@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities;
+/* The site's own layers are declared here too, in the order application.css (stylesheets) gives them. The card, badge, alert, table,
+   progress and empty themes are written in the site's `components` layer, where their legacy rules were, so they rank against the site's
+   own p, h, a and .dl rules as before. This stylesheet is linked first: without this declaration `components` would be created here,
+   below `reset`, `base` and `layout`. Declaring the site's names in the same order changes nothing for the site's own layers. */
+@layer tw-theme, bc-reset, basecoat, battletown, tw-utilities, reset, base, layout, components, utilities;
 
 @import "tailwindcss/theme.css" layer(tw-theme) theme(inline);
 @import "tailwindcss/utilities.css" layer(tw-utilities) source(none);
@@ -41,16 +45,24 @@
 /* Variable map. */
 @import "./theme/core.css";
 
-/* ---- Kinds that are ON: no class of theirs is used anywhere in the site. ---- */
+/* ---- Kinds that are ON: no class of theirs is used anywhere in the site, or the site's markup IS the part (card, badge, alert, table,
+   progress, empty: ported in bcp/surfaces, their legacy rules are gone from components.css). ---- */
 @import "./kinds/accordion.css";
+@import "./kinds/alert.css";
+@import "./kinds/badge.css";
 @import "./kinds/breadcrumb.css";
 @import "./kinds/button-group.css";
+@import "./kinds/card.css";
 @import "./kinds/carousel.css";
 @import "./kinds/code-block.css";
 @import "./kinds/dropdown-menu.css";
+@import "./kinds/empty.css";
 @import "./kinds/input-otp.css";
+@import "./kinds/kbd.css";
 @import "./kinds/popover.css";
+@import "./kinds/progress.css";
 @import "./kinds/skeleton.css";
+@import "./kinds/table.css";
 @import "./kinds/tooltip.css";
 @import "./kinds/trace.css";
 
@@ -58,28 +70,21 @@
 @import "./theme/option-rows.css";
 
 /* ---- Kinds that are OFF until ported: uncomment the line when the legacy rules for the kind are gone. ---- */
-/* @import "./kinds/alert.css"; held back by: .alert */
 /* @import "./kinds/attachment.css"; held back by: .attachment */
 /* @import "./kinds/avatar.css"; held back by: .avatar */
-/* @import "./kinds/badge.css"; held back by: .badge */
 /* @import "./kinds/bubble.css"; held back by: .bubble */
 /* @import "./kinds/button.css"; held back by: .btn */
-/* @import "./kinds/card.css"; held back by: .card */
 /* @import "./kinds/chart.css"; held back by: .chart */
 /* @import "./kinds/combobox.css"; held back by: (unused by the site; held back with the popover-driven form controls) */
 /* @import "./kinds/command.css"; held back by: .command */
 /* @import "./kinds/dialog.css"; held back by: .dialog */
 /* @import "./kinds/drawer.css"; held back by: .sheet, .drawer (its script also takes .sheet) */
-/* @import "./kinds/empty.css"; held back by: .empty */
 /* @import "./kinds/fields.css"; held back by: .input .textarea .select .field .fieldset .label, checkbox/radio/switch/range */
 /* @import "./kinds/item.css"; held back by: .item */
-/* @import "./kinds/kbd.css"; held back by: .kbd */
 /* @import "./kinds/marker.css"; held back by: .marker */
 /* @import "./kinds/message.css"; held back by: .message */
-/* @import "./kinds/progress.css"; held back by: .progress */
 /* @import "./kinds/sheet.css"; held back by: .sheet */
 /* @import "./kinds/sidebar.css"; held back by: .sidebar */
-/* @import "./kinds/table.css"; held back by: .table */
 /* @import "./kinds/tabs.css"; held back by: .tabs */
 /* @import "./kinds/toast.css"; held back by: .toast, #toaster */
 

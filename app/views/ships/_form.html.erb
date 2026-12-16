@@ -11,7 +11,7 @@
     <% if ship.errors.any? %>
       <% if summary.empty? %><p class="alert" role="status">Your project details were saved. The ship has not been sent yet: see what is marked below, then send it again.</p><% end %>
     <% else %>
-      <p class="alert alert--success" role="status">Your project details were saved.</p>
+      <p class="alert" data-variant="success" role="status">Your project details were saved.</p>
     <% end %>
   <% end %>
 <% end %>
@@ -39,11 +39,11 @@
     <div class="ship-layout">
       <div class="ship-sheet" data-ship-form-target="sheet">
         <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
-        <p class="alert alert--danger ship-save-error" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn btn--sm" data-action="ship-form#retry">Retry</button></p>
+        <p class="alert ship-save-error" data-variant="destructive" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn btn--sm" data-action="ship-form#retry">Retry</button></p>
 
         <%# The ship prompts (Ships::DeflationNotice): the loud "Ship now" warning from the warning hour on (every ship), then the quiet rate notes. -%>
         <% notice = ship_deflation_notice(window, config) %>
-        <%= tag.p notice.warning, id: "ship-deflation-note", class: "alert alert--warning ship-deflation", role: "note" if notice.warning %>
+        <%= tag.p notice.warning, id: "ship-deflation-note", class: "alert ship-deflation", data: { variant: "warning" }, role: "note" if notice.warning %>
         <% notice.notes.each_with_index do |line, index| %>
           <%= tag.p line, id: "ship-deflation-line-#{index}", class: "ship-hint ship-deflation" %>
         <% end %>
@@ -197,7 +197,7 @@
 <% else %>
   <%= details_note %>
   <section class="card ship-window stack" aria-labelledby="ship-window-heading">
-    <h2 id="ship-window-heading" class="card__title">
+    <h2 id="ship-window-heading" class="card-title">
       <%= readiness == :no_link ? "Link a Hackatime project first" : "No time to ship yet" %>
     </h2>
     <% case readiness %>
@@ -219,7 +219,7 @@
         <%= hidden_field_tag :ship_action, "details", id: nil %>
         <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] %>
 
-        <h2 id="project-details" class="card__title">About the project</h2>
+        <h2 id="project-details" class="card-title">About the project</h2>
         <p class="muted">You can fill these in now. The ship form shows up here as soon as there is coded time on a linked Hackatime project.</p>
         <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true, retry_path: new_project_ship_path(project, from: local_assigns[:carry]&.id) %>
 

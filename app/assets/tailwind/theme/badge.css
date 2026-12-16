@@ -1,21 +1,45 @@
-/* Theme partial "badge": flat badges. Imported by kinds/badge.css. */
+/* Theme partial "badge": the Battletown badge. Imported by kinds/badge.css (site build and showcase).
+ *
+ * The whole look of every .badge on the site: the legacy rules of components.css moved here, same variables (--badge-bg, --badge-fg,
+ * --badge-border: a page can still set them on a badge) and same values.
+ *
+ * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted">Words</span>
+ *   no data-variant = Basecoat's default, pink (the same pink as primary). Every site badge names its variant; the old default
+ *   (cream pill, navy words) is data-variant="plain".
+ *   Legacy: bare .badge > plain, badge--primary and badge--active > primary, badge--info > info, badge--success > success,
+ *   badge--danger > destructive (Basecoat's name for it), badge--warning > warning, badge--muted > muted.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 20px height, 12px text and transitions are not the
+ * site's badge). Basecoat's structure file is put back below.
+ */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.badge), :where(.badge) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.badge) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.badge) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.badge) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.badge) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.badge, .badge *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.badge, .badge *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.badge) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.badge) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
-}
+@layer components {
+  /* Basecoat's structure: width fit-content, no shrink, centered content, overflow hidden, and no pointer events on an icon. The site's
+     badge sets none of them. Not on onboarding pages (they keep what the frozen whole-library CSS gave them). */
+  :where(.basecoat:not(:has(.onboarding-page)) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .badge svg) { pointer-events: revert; }
 
-@layer battletown {
-  .basecoat .badge { font-family: var(--font-body); font-weight: 700; }
-  .basecoat .badge:not([data-variant]), .basecoat .badge[data-variant="primary"] { background-color: var(--color-primary); color: var(--color-surface); border-color: transparent; }
-  .basecoat .badge[data-variant="secondary"] { background-color: var(--color-blue); color: var(--color-surface); border-color: transparent; }
-  .basecoat .badge[data-variant="outline"] { background-color: var(--color-cool-ground); color: var(--color-text); border-color: transparent; }
+  :where(.basecoat) .badge {
+    --badge-bg: var(--color-primary);
+    --badge-fg: var(--color-primary-contrast);
+    --badge-border: var(--badge-bg);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0 var(--space-3);
+    border: 2px solid var(--badge-border);
+    border-radius: var(--radius-full);
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  :where(.basecoat) .badge[data-variant="plain"] { --badge-bg: var(--color-surface-raised); --badge-fg: var(--color-ink-brown); }
+  :where(.basecoat) .badge[data-variant="info"] { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-bg); }
+  :where(.basecoat) .badge[data-variant="success"] { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); --badge-border: var(--color-success); }
+  :where(.basecoat) .badge[data-variant="destructive"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
+  :where(.basecoat) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
+  :where(.basecoat) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
 }

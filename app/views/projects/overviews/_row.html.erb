@@ -14,7 +14,7 @@
   <div class="ov-row__main">
     <span class="ov-name-line">
       <%= overview_name_link(row) %>
-      <% if row.active? && !choose %><span class="badge badge--active">Active</span><% end %>
+      <% if row.active? && !choose %><span class="badge" data-variant="primary">Active</span><% end %>
     </span>
     <%= render "projects/overviews/fact", row: row %>
   </div>

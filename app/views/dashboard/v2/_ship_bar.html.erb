@@ -4,10 +4,10 @@
     mark has been reached with it still empty, neutral while it is still ahead or while commits cannot be seen), and the ship mark at the end (pink once reached). One native <progress> carries the number (label, text and a description in words, so it works
     with no script); the marks are drawn on it, placed by the goal-mark controller (a custom property, no style attribute), and "now" says the time. Styles: dashboard_v2.css. -%>
 <div class="ship-bar">
-  <div class="progress progress--ship ship-bar__meter">
+  <div class="meter meter--ship ship-bar__meter">
     <label for="ship-progress" class="visually-hidden">Coding on <%= bar.project_name %> today</label>
     <div class="ship-bar__track">
-      <progress id="ship-progress" class="progress__bar" max="<%= bar.ship_at_seconds %>" value="<%= [ bar.seconds, bar.ship_at_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> today, of <%= Dashboard::ShipBar.duration_text(bar.ship_at_seconds) %> to ship</progress>
+      <progress id="ship-progress" class="meter__bar" max="<%= bar.ship_at_seconds %>" value="<%= [ bar.seconds, bar.ship_at_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> today, of <%= Dashboard::ShipBar.duration_text(bar.ship_at_seconds) %> to ship</progress>
       <ol class="ship-marks" aria-hidden="true">
         <% bar.marks.each do |mark| %>
           <li class="<%= class_names("ship-mark", "ship-mark--#{mark.key}", "is-done": mark.state == :done, "is-due": mark.state == :due, "is-missed": mark.state == :missed) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= mark.percent %>">

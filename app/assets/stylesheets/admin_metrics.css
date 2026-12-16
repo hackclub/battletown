@@ -5,13 +5,13 @@
 .admin-metrics__definition { max-width: 48rem; font-size: var(--text-sm); }
 .admin-metrics__table tbody th { white-space: nowrap; }
 .admin-metrics__bar-cell { width: 30%; }
-.admin-metrics__bar-cell .progress__bar { min-width: var(--space-16); }
+.admin-metrics__bar-cell .progress { min-width: var(--space-16); }
 
 /* On a phone the bars give way so the numbers fit without scrolling sideways. */
 @media (max-width: 40rem) {
   .admin-metrics__bar-cell { display: none; }
 }
-.admin-metrics .table-wrap { max-width: 56rem; }
+.admin-metrics .table-container { max-width: 56rem; }
 
 /* /admin/funnel: the step that loses the biggest share is marked with a danger badge and a danger-tinted row (words and color, never color alone). */
 .admin-funnel__table tbody tr.admin-funnel__biggest > * { background: var(--color-danger-bg); }
@@ -33,6 +33,6 @@
 @media (max-width: 40rem) {
   .admin-metrics__inline-bar { display: none; }
 }
-#onboarding .table-wrap { max-width: none; }
+#onboarding .table-container { max-width: none; }
 #onboarding td:last-child { min-inline-size: 22rem; font-size: var(--text-sm); }
 #onboarding .badge { white-space: nowrap; }

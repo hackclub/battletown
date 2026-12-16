@@ -9,20 +9,20 @@
       <h1>Project: <%= project.display_name %></h1>
       <p class="admin-dashboard__note"><%= admin_review_badge(project) %></p>
       <% if (waiting_ship = @ships.find(&:status_submitted?)) %>
-        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "badge--warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship), data: { turbo_prefetch: false } %></p>
+        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship), data: { turbo_prefetch: false } %></p>
       <% end %>
     </header>
 
     <% if @error %>
-      <div class="alert alert--danger admin-warning" role="alert">
-        <p class="alert__title admin-warning__title">Nothing was changed</p>
+      <div class="alert admin-warning" data-variant="destructive" role="alert">
+        <p class="admin-warning__title" data-title>Nothing was changed</p>
         <p><%= @error %></p>
       </div>
     <% end %>
 
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="project-about">
-        <h2 id="project-about" class="card__title">About the project</h2>
+        <h2 id="project-about" class="card-title">About the project</h2>
         <dl class="dl dl--key-10">
           <dt>Owner</dt><dd><%= admin_owner_name(project.user) %></dd>
           <dt>Type</dt><dd><%= project_kind_info(project.kind)[:name] %></dd>
@@ -37,11 +37,11 @@
       </section>
 
       <section class="card admin-panel" aria-labelledby="project-hours">
-        <h2 id="project-hours" class="card__title">Hours coded</h2>
+        <h2 id="project-hours" class="card-title">Hours coded</h2>
         <p>Total on the linked Hackatime projects (counted days only): <strong><%= ship_hours(@seconds_by_date.values.sum) %></strong>. Read-only.</p>
         <% if @weeks.any? %>
           <%= table_region("Hours coded by week") do %>
-            <table class="table table--zebra admin-table">
+            <table class="table admin-table" data-variant="zebra">
               <caption>Hours coded by week (Friday to Thursday)</caption>
               <thead><tr><th scope="col">Week starting</th><th scope="col" class="num admin-table__num">Coded</th></tr></thead>
               <tbody>
@@ -58,12 +58,12 @@
     </div>
 
     <section class="card admin-panel" aria-labelledby="project-ships">
-      <h2 id="project-ships" class="card__title">Ships</h2>
+      <h2 id="project-ships" class="card-title">Ships</h2>
       <% if @ships.empty? %>
         <p>No ships submitted yet.</p>
       <% else %>
         <%= table_region("Ships of this project") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Ships of this project</caption>
             <thead>
               <tr><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col" class="num admin-table__num">Coded</th><th scope="col">Window</th><th scope="col"><span class="visually-hidden">Open</span></th></tr>
@@ -85,13 +85,13 @@
     </section>
 
     <% if own %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This is your own project</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This is your own project</p>
         <p><%= Projects::Review::OWN_PROJECT_MESSAGE %></p>
       </div>
     <% else %>
       <section class="card admin-panel" aria-labelledby="project-review">
-        <h2 id="project-review" class="card__title">Review this project</h2>
+        <h2 id="project-review" class="card-title">Review this project</h2>
         <p class="admin-dashboard__note">Staff only. The teen is not told, and nothing about their hours, coins or shipping changes.</p>
         <div class="admin-grid grid grid--2">
           <% if project.review_flagged? %>
@@ -145,12 +145,12 @@
     <% end %>
 
     <section class="card admin-panel" aria-labelledby="project-history">
-      <h2 id="project-history" class="card__title">Review history</h2>
+      <h2 id="project-history" class="card-title">Review history</h2>
       <% if @reviews.empty? %>
         <p>Nobody has reviewed this project yet.</p>
       <% else %>
         <%= table_region("Review history, newest first") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Review history, newest first</caption>
             <thead><tr><th scope="col">When</th><th scope="col">Decision</th><th scope="col">Note</th><th scope="col">By</th></tr></thead>
             <tbody>
@@ -158,7 +158,7 @@
                 <% before = @reviews[index + 1] %>
                 <tr>
                   <th scope="row"><%= review.created_at.utc.strftime("%b %-d, %Y %H:%M UTC") %></th>
-                  <td><%= review.flagged? ? admin_badge("Flagged", "badge--danger") : admin_badge(before&.flagged? ? "Flag cleared" : "Reviewed OK", "badge--success") %></td>
+                  <td><%= review.flagged? ? admin_badge("Flagged", "destructive") : admin_badge(before&.flagged? ? "Flag cleared" : "Reviewed OK", "success") %></td>
                   <td class="admin-text"><%= review.note.presence || "-" %></td>
                   <td><%= review.reviewer&.display_name.presence || "A former staff member" %></td>
                 </tr>

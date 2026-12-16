@@ -52,9 +52,9 @@ class StaffUiTest < ActionDispatch::IntegrationTest
   end
 
   test "admin tables scroll inside their own box on phones, with a positioned box so hidden headings cannot escape it" do
-    css = Rails.root.join("app/assets/stylesheets/admin.css").read
-    assert_match(/\.admin-page \.table-wrap, \.dev-page \.table-wrap \{ position: relative; \}/, css)
-    assert_match(/\.table-wrap \{[^}]*overflow-x: auto/m, Rails.root.join("app/assets/stylesheets/components.css").read)
+    theme = Rails.root.join("app/assets/tailwind/theme/table.css").read
+    assert_match(/:is\(\.admin-page, \.dev-page\) \.table-container \{ position: relative; \}/, theme)
+    assert_match(/\.table-container \{[^}]*overflow-x: auto/m, theme)
   end
 
   test "the staff stylesheet only strips button chrome from small staff chips, never from whole staff pages" do

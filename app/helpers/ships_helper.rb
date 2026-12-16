@@ -35,11 +35,11 @@ module ShipsHelper
   def ship_status_label(ship) = STATUS_LABELS.fetch(ship.status)
 
   # Badge colour classes per status; the label is always the words, never colour alone.
-  STATUS_BADGES = { "draft" => "badge--muted", "submitted" => "badge--info", "approved" => "badge--success",
-                    "rejected" => "badge--danger", "changes_needed" => "badge--warning", "withdrawn" => "badge--muted" }.freeze
+  STATUS_BADGES = { "draft" => "muted", "submitted" => "info", "approved" => "success",
+                    "rejected" => "destructive", "changes_needed" => "warning", "withdrawn" => "muted" }.freeze
 
   def ship_status_badge(ship)
-    tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")
+    tag.span(ship_status_label(ship), class: "badge ship-status ship-status--#{ship.status}", data: { variant: STATUS_BADGES.fetch(ship.status) })
   end
 
   # The coins a ship of this window pays before any streak bonus, by the same code the payout uses (Coins::ShipPayout): the full rate to the gradient's start,

@@ -43,7 +43,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     page
     assert_select "p.lead", 0
     assert_no_match(/dashboard follows/, response.body)
-    assert_select ".badge--active", text: "Active", count: 1
+    assert_select ".badge[data-variant=primary]", text: "Active", count: 1
     assert_select ".ov-name", text: /Space Farm/
   end
 
@@ -96,7 +96,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   test "the empty user sees one card and New project as the one primary button" do
     Project.where(user_id: @user.id).destroy_all
     page
-    assert_select ".empty .empty__title", "No projects yet"
+    assert_select ".empty header h2", "No projects yet"
     assert_equal 1, primaries.size
     assert_select ".btn--primary[data-turbo-frame=new_project]", text: /New project/
   end
@@ -188,7 +188,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio]", 0
     assert_select "form.ov-choose", 0
     assert_select "li.ov-row", 1
-    assert_select "li.ov-row .badge--active", "Active"
+    assert_select "li.ov-row .badge[data-variant=primary]", "Active"
   end
 
   test "the page does not say that time only counts on the active project or use crew" do

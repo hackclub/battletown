@@ -1,7 +1,7 @@
 <h2 id="notifications-heading">Notifications</h2>
 
 <% if current_user.slack_id.blank? %>
-  <p class="alert alert--warning notification-settings__note" role="note">We can't message you on Slack yet because your Hack Club account isn't linked to a Slack account. Link it on <%= link_to "your Hack Club account", Rails.configuration.x.hca.issuer, rel: "noopener noreferrer" %>, then sign out and back in to Battletown. Your choices are saved for when it is.</p>
+  <p class="alert notification-settings__note" data-variant="warning" role="note">We can't message you on Slack yet because your Hack Club account isn't linked to a Slack account. Link it on <%= link_to "your Hack Club account", Rails.configuration.x.hca.issuer, rel: "noopener noreferrer" %>, then sign out and back in to Battletown. Your choices are saved for when it is.</p>
 <% end %>
 
 <%= form_with url: settings_notifications_path, method: :patch, class: "card notification-settings__form", data: settings_form_data do %>
@@ -51,7 +51,7 @@
     <fieldset class="notification-settings__fieldset" id="email-settings">
       <legend class="notification-settings__legend">Email</legend>
       <% unless @email_address_ok %>
-        <p class="alert alert--warning notification-settings__note" role="note">We can't email you yet because your Hack Club account has no usable email address. Your choices are saved for when it does.</p>
+        <p class="alert notification-settings__note" data-variant="warning" role="note">We can't email you yet because your Hack Club account has no usable email address. Your choices are saved for when it does.</p>
       <% end %>
       <ul class="notification-settings__list">
         <li class="notification-settings__item">

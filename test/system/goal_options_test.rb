@@ -43,8 +43,8 @@ class GoalOptionsSystemTest < ApplicationSystemTestCase
 
       choose "L, +10 coins", allow_label_click: true
       assert_selector ".shop-sheet__coins", text: "10 / 60"
-      assert_equal "60", find("progress.progress__bar")[:max]
-      assert_selector ".progress__text", text: "about #{Prize.hours_for(50).round} hours left"
+      assert_equal "60", find("progress.progress")[:max]
+      assert_selector ".meter__text", text: "about #{Prize.hours_for(50).round} hours left"
 
       choose "Red, +5 coins", allow_label_click: true
       assert_selector ".shop-sheet__coins", text: "10 / 65"

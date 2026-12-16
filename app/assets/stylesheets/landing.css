@@ -189,11 +189,11 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 /* The bar is the real boss's health (a native progress element: pink is health left). Its label sits on top, un-skewed. */
 .landing .fight__health {
   position: absolute; left: 18%; right: 14%; bottom: calc(var(--aw) * 0.92); margin: 0;
-  --boss-skew: -24deg; /* the dashboard's boss bar (.progress--boss, components.css) leans -15deg */
+  --boss-skew: -24deg; /* the dashboard's boss bar (.meter--boss, components.css) leans -15deg */
   border: 0.25rem solid var(--color-hp-outline); background: var(--color-hp-empty); color: var(--color-bg); transform: skewX(var(--boss-skew));
   font: 400 clamp(0.8rem, 1.5vw, 1.05rem)/1.2 var(--font-display); letter-spacing: -0.03em;
 }
-/* The bar is the shared .progress__bar (components.css): pink fill on the deep-pink track, no rim of its own (the box around it has it), square, filling the box. */
+/* The bar is the shared .meter__bar (components.css): pink fill on the deep-pink track, no rim of its own (the box around it has it), square, filling the box. */
 .landing .fight__bar {
   --progress-fill: var(--color-hp-fill); /* the one pink, same as the dashboard bar; cream label 3.14:1 */
   --progress-track: var(--color-hp-empty);

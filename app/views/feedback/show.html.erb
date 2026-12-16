@@ -14,7 +14,7 @@
   </header>
 
     <% unless @participant %>
-      <p class="alert alert--warning feedback__note" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
+      <p class="alert feedback__note" data-variant="warning" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
     <% end %>
 
     <%= form_with url: feedback_path, method: :post, class: "card feedback__form stack", data: { turbo: false } do %>

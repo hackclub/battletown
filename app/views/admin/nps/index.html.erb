@@ -23,7 +23,7 @@
         <% end %>
       </p>
     <% else %>
-      <p class="alert alert--warning" role="status" id="nps-source">
+      <p class="alert" data-variant="warning" role="status" id="nps-source">
         The Unified YSWS DB could not be read just now (<%= @unified_error %>), so these are Battletown's own figures, which can differ from Unified's.
       </p>
     <% end %>
@@ -46,23 +46,23 @@
         <% end %>
       </p>
       <dl class="admin-stat grid">
-        <div class="card card--tight admin-stat__item">
+        <div class="card admin-stat__item" data-size="sm">
           <dt>NPS</dt>
           <dd class="admin-nps__score"><%= percent.call(@overall.nps) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card admin-stat__item" data-size="sm">
           <dt>Answers</dt>
           <dd><%= number_with_delimiter(@overall.responses) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card admin-stat__item" data-size="sm">
           <dt>Promoters (9-10)</dt>
           <dd><%= number_with_delimiter(@overall.promoters) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card admin-stat__item" data-size="sm">
           <dt>Passives (7-8)</dt>
           <dd><%= number_with_delimiter(@overall.passives) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card admin-stat__item" data-size="sm">
           <dt>Detractors (0-6)</dt>
           <dd><%= number_with_delimiter(@overall.detractors) %></dd>
         </div>
@@ -72,7 +72,7 @@
     <section aria-labelledby="nps-trend">
       <h2 id="nps-trend">Last <%= Nps::Stats::TREND_DAYS %> days</h2>
       <%= table_region("NPS by day (last #{Nps::Stats::TREND_DAYS} days)") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>NPS by day, UTC dates, newest first</caption>
           <thead>
             <tr>
@@ -119,7 +119,7 @@
             <li class="admin-nps__comment">
               <%= render "answer", answer: entry %>
               <p class="admin-nps__meta">
-                <%= entry.score.nil? ? admin_badge("No score", "badge--muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "badge--success" : (entry.score >= 7 ? "badge--muted" : "badge--danger")) %>
+                <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
                 <%= render "added_later", answer: entry %>
                 <%= render "origin", found: @origins.fetch(entry.id) %>

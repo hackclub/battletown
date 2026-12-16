@@ -11,7 +11,7 @@
     <h1>Get <%= @prize.name %>?</h1>
   </header>
 
-  <div class="card card--chunky shop-confirm">
+  <div class="card shop-confirm" data-variant="chunky">
     <div class="shop-item__art shop-confirm__art">
       <%# With choices: the picked choice's picture, swapped as the picks change (shop/_option_art). -%>
       <% if picker %>
@@ -20,19 +20,19 @@
         <%= render "shared/prize_art", image: @prize.image, emoji: @prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
       <% end %>
     </div>
-    <h2 class="card__title"><%= @prize.name %></h2>
+    <h2 class="card-title"><%= @prize.name %></h2>
     <p class="shop-confirm__description"><%= @prize.description %></p>
   </div>
 
   <% if picker %>
     <section class="card shop-options-card" aria-labelledby="options-heading">
-      <h2 id="options-heading" class="card__title">Choose your options</h2>
+      <h2 id="options-heading" class="card-title">Choose your options</h2>
       <%= render "shop/option_fields", form: picker, form_id: "order-form" %>
     </section>
   <% end %>
 
   <div class="card shop-confirm-sums">
-    <h2 class="card__title">Your coins</h2>
+    <h2 class="card-title">Your coins</h2>
     <dl class="shop-sums">
       <% if picker %>
         <%# "from X coins" until every group has a pick, then the total: the same sum the order will be charged (Shop::Options::Form#total). During the

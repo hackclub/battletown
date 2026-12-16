@@ -18,7 +18,7 @@
           <% if row.status %>
             <%= merch_state_badge(row.status) %>
           <% else %>
-            <span class="badge badge--muted">Coming up</span>
+            <span class="badge" data-variant="muted">Coming up</span>
           <% end %>
         </div>
         <p class="merch-week__dates"><%= merch_week_range(row.entry.week) %></p>

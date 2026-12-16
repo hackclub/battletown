@@ -10,7 +10,7 @@
   <div class="<%= turbo_frame_request? ? "" : "card" %>">
     <%= form_with url: (@project.persisted? ? link_project_path(@project) : link_projects_path), method: :patch, class: "projects-form stack" do %>
       <% if @error %>
-        <div tabindex="-1" data-controller="focus-errors"><div class="alert alert--danger projects-errors" role="alert"><p class="alert__title"><%= @error %></p></div></div>
+        <div tabindex="-1" data-controller="focus-errors"><div class="alert projects-errors" data-variant="destructive" role="alert"><p data-title><%= @error %></p></div></div>
       <% end %>
 
       <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: false, open_list: true, retry_path: (@project.persisted? ? link_project_path(@project) : link_projects_path) %>

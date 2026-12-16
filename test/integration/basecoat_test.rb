@@ -74,8 +74,10 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "a kind that is on has no root class or attribute that the site's own stylesheets and templates use" do
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
-    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover" }
-    BasecoatHelper.kinds_on.each do |kind|
+    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "kbd" => ".kbd" }
+    # Kinds the site itself is ported to (bcp/surfaces): its markup IS the part, and the legacy rules are gone, so the site using the class is the point.
+    ported = %w[card badge alert table progress empty]
+    (BasecoatHelper.kinds_on - ported).each do |kind|
       root = roots.fetch(kind, kind)
       # `this.popover` in a controller is a JS property, not a class
       text = site_text.gsub("this.popover", "")
@@ -113,7 +115,8 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/gradient\(/, css)
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
     css.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
-      assert(shadow.start_with?("inset", "none") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+      # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
+      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
     end
     assert_match(/option-row:has\(> input:checked\)[^}]*background: var\(--color-blue\)[^}]*color: var\(--color-surface\)/, css, "a picked option is solid blue with white text")
   end

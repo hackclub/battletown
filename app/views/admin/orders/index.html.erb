@@ -20,7 +20,7 @@
       <% end %>
     </nav>
 
-    <%= form_with url: admin_orders_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
+    <%= form_with url: admin_orders_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
       <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
       <div class="field">
         <%= label_tag :q, "Item, order number or choices (for example Black / XL)" %>
@@ -56,7 +56,7 @@
               <% person = order.user.display_name.presence || "this person" %>
               <tr id="order-<%= order.id %>">
                 <th scope="row"><%= order.display_name %><% if order.options_text %><br><small class="admin-order-choices">Choices: <%= order.options_text %></small><% end %><br><small>#<%= order.id %> &middot; <%= order.kind.tr("_", " ") %><% if order.address %> &middot; ships to <%= order.address.country %><% end %></small>
-                  <% if order.address_needed? %><br><span class="badge badge--warning" title="This order is posted but has no shipping address yet">Address needed</span><% end %></th>
+                  <% if order.address_needed? %><br><span class="badge" data-variant="warning" title="This order is posted but has no shipping address yet">Address needed</span><% end %></th>
                 <td>
                   <%= order.user.display_name.presence || "No name" %><br>
                   <small>Slack: <%= order.user.slack_id.presence || "not set" %></small><br>
@@ -72,7 +72,7 @@
                 </td>
                 <td>
                   <%= order_age_text(order) %>
-                  <% if order.overdue? %><br><span class="badge badge--danger shop-status shop-status--overdue" title="Waiting <%= config.overdue_days %> days or more">Overdue</span><% end %>
+                  <% if order.overdue? %><br><span class="badge shop-status shop-status--overdue" data-variant="destructive" title="Waiting <%= config.overdue_days %> days or more">Overdue</span><% end %>
                 </td>
                 <td><%= order.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>
                 <td><%= link_to "Open", admin_order_path(order), class: "btn btn--sm", "aria-label": "Open order #{order.id}: #{order.display_name} for #{person}" %></td>
@@ -83,8 +83,8 @@
       <% end %>
     <% end %>
 
-    <section class="card card--tight admin-panel" aria-labelledby="export-title">
-      <h2 id="export-title" class="card__title">Export to CSV</h2>
+    <section class="card admin-panel" data-size="sm" aria-labelledby="export-title">
+      <h2 id="export-title" class="card-title">Export to CSV</h2>
       <p class="small">Exports the orders in the current filter (at most <%= config.export_max_rows %> rows): order id, date, status, item, coins, kind, tracking carrier and age, and last the choices on the order (for example Colour: Black; Size: M). Every export is written to the audit trail with how many rows left.</p>
       <%= form_with url: export_admin_orders_path, method: :post, class: "admin-form", data: { turbo: false } do %>
         <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>

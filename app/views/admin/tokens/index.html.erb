@@ -19,7 +19,7 @@
     <% end %>
 
     <%= form_with url: admin_tokens_path, method: :post, class: "form-inline" do |form| %>
-      <% if @error %><p class="alert alert--error" role="alert"><%= @error %></p><% end %>
+      <% if @error %><p class="alert" role="alert"><%= @error %></p><% end %>
       <%= form.label :name, "What is it for?" %>
       <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
       <%= form.submit "Make a token", class: "btn btn--primary" %>
@@ -29,7 +29,7 @@
       <p class="alert">You have no tokens yet.</p>
     <% else %>
       <%= table_region("Your tokens") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Your tokens</caption>
           <thead>
             <tr>
@@ -47,9 +47,9 @@
                 <td><%= token.last_used_at ? l(token.last_used_at, format: :short) : "Never" %></td>
                 <td>
                   <% if token.revoked? %>
-                    <%= admin_badge("Revoked", "badge--muted") %>
+                    <%= admin_badge("Revoked", "muted") %>
                   <% else %>
-                    <%= admin_badge("Active", "badge--success") %>
+                    <%= admin_badge("Active", "success") %>
                     <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn btn--sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
                   <% end %>
                 </td>

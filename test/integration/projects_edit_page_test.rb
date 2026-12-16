@@ -26,7 +26,7 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
     assert_select "h1", 1
     assert_select "h1", "Space Farm"
     assert_select "a[href=?]", projects_path, "Back to your projects"
-    assert_select ".badge--active", 0
+    assert_select ".badge[data-variant=primary]", 0
     assert_select "form.edit-head__activate button", "Make active"
     assert_select ".eyebrow", 0
     open_edit(from: "dashboard")
@@ -36,7 +36,7 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
   test "the active project says Active" do
     @project.make_active!
     open_edit
-    assert_select ".badge--active", "Active"
+    assert_select ".badge[data-variant=primary]", "Active"
     assert_select "form.edit-head__activate", 0
     assert_no_match(/archiv/i, response.body)
   end
