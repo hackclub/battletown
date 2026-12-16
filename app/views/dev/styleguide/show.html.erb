@@ -206,12 +206,12 @@
     <h2 id="h-cards">Cards and panels</h2>
     <div class="grid grid--3">
       <article class="card"><h3 class="card-title">.card</h3><p>White, 28px radius, 6px cream edge.</p></article>
-      <article class="card" data-variant="cream"><h3 class="card-title">.card--cream</h3><p>Cream face.</p></article>
-      <article class="card" data-variant="sky"><h3 class="card-title">.card--sky</h3><p>Sky face, for hints.</p></article>
-      <article class="card" data-variant="flat"><h3 class="card-title">.card--flat</h3><p>No edge or shadow, for nesting.</p></article>
+      <article class="card" data-variant="cream"><h3 class="card-title">.card[data-variant=cream]</h3><p>Cream face.</p></article>
+      <article class="card" data-variant="sky"><h3 class="card-title">.card[data-variant=sky]</h3><p>Sky face, for hints.</p></article>
+      <article class="card" data-variant="flat"><h3 class="card-title">.card[data-variant=flat]</h3><p>No edge or shadow, for nesting.</p></article>
       <article class="card" data-variant="chunky">
         <%= image_tag "design/boss-weekly.webp", alt: "", class: "card-media sg-card-media" %>
-        <h3 class="card-title">.card--chunky</h3>
+        <h3 class="card-title">.card[data-variant=chunky]</h3>
         <p>The armoury and prize card (Figma 156:665).</p>
         <span class="badge" data-variant="warning">20 coins</span>
       </article>
