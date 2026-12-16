@@ -10,8 +10,8 @@
       <% current = entry.id == ship.id %>
       <% other = Ships::Claim.held_by_other?(entry, current_user) ? entry.claimed_by : nil %>
       <li class="review-queue__item">
-        <%= link_to admin_ship_path(entry), class: class_names("review-queue__card", "review-queue__card--current": current, "review-queue__card--late": !current && Time.current - entry.submitted_at >= Admin::ShipsController::LATE),
-                    "aria-current": (current ? "true" : nil), data: { turbo_prefetch: false, shortcut: (entry.id == previous_id ? "k" : (entry.id == next_id ? "j" : nil)) } do %>
+        <%= link_to admin_ship_path(entry), class: class_names("card", "review-queue__card", "review-queue__card--late": !current && Time.current - entry.submitted_at >= Admin::ShipsController::LATE),
+                    "aria-current": (current ? "true" : nil), data: { variant: (current ? "queue current" : "queue"), turbo_prefetch: false, shortcut: (entry.id == previous_id ? "k" : (entry.id == next_id ? "j" : nil)) } do %>
           <% shot = feature?(:ship_screenshots) ? entry.staff_images.first : nil %>
           <% if shot %>
             <%= image_tag ship_image_path(entry, shot.position), alt: "", class: "review-queue__thumb", loading: "lazy" %>

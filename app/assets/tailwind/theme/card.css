@@ -120,3 +120,15 @@
   .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] .admin-tile__count { font-size: var(--text-2xl); }
   .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="score"] .admin-tile__count { font-size: var(--text-xl); color: var(--color-text-muted); } /* a score, not a count of problems */
 }
+
+/* ---- bcp2/admin-b: link cards of the ship review (named variants "queue" and "ship") ----
+ * A card that is a link to a ship. "queue" is the small card of the review page's queue strip (concentric corners: the thumbnail's radius is the card's radius
+ * less the padding and the border; change --q-r / --q-pad / --q-border here only); token "current" marks the ship on screen (2px edge, bold).
+ * "ship" is the larger card of the ship list. Both: hover and focus draw a 2px ring in the text color. Page rules place the card (size, flex, inner text).
+ *   <a class="card review-queue__card" data-variant="queue current" aria-current="true">, <a class="card ship-card" data-variant="ship"> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"] { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"][data-variant~="current"] { --q-border: 2px; border-color: currentColor; font-weight: 600; }
+  .basecoat:not(.basecoat-ground) .card[data-variant="ship"] { padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card:is([data-variant~="queue"], [data-variant="ship"]):is(:hover, :focus-visible) { outline: 2px solid currentColor; }
+}

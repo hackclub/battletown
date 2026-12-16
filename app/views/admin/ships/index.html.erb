@@ -52,7 +52,7 @@
           <% player = queue_username(ship.user) || ship.user.display_name.presence || "No name" %>
           <li class="ship-list__item">
             <%# Showing a ship never claims it (only Review next, Start review and Take over, all POSTs, do); prefetch stays off because nothing should load ship pages unasked. -%>
-            <%= link_to admin_ship_path(ship), class: class_names("ship-card", "ship-card--late": ship.status_submitted? && Time.current - ship.submitted_at >= Admin::ShipsController::LATE), data: { turbo_prefetch: false } do %>
+            <%= link_to admin_ship_path(ship), class: class_names("card", "ship-card", "ship-card--late": ship.status_submitted? && Time.current - ship.submitted_at >= Admin::ShipsController::LATE), data: { variant: "ship", turbo_prefetch: false } do %>
               <% if shot %>
                 <%= image_tag ship_image_path(ship, shot.position), alt: "", class: "ship-card__thumb", loading: "lazy" %>
               <% else %>

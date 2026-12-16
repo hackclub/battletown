@@ -123,7 +123,7 @@
 
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-check { min-width: 0; background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
+.review-check { min-width: 0; } /* the look is the card variant "box thin" (data-size sm) */
 .review-check__open { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .review-check__open[hidden], .review-check__done[hidden] { display: none; }
 .review-check__q { margin: 0; }
@@ -161,7 +161,6 @@
 /* Review page tabs and the ship history list. */
 .review-panel[hidden] { display: none; }
 .review-history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-history__item { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-3) var(--space-4); }
 .review-timeline { width: 0; min-width: 100%; }
 .commit-scroller { overflow-x: auto; }
 .commit-zoom { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
@@ -217,11 +216,6 @@
 .snapshot-shots__add { flex: 0 0 auto; align-self: center; }
 .snapshot-section { display: grid; gap: var(--space-1); }
 .snapshot-section__label { margin: 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
-.snapshot-inline { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm, 0.25rem); padding: var(--space-1) var(--space-2); }
-.snapshot-inline:hover { border-color: var(--color-border, currentColor); }
-.snapshot-inline:focus { border-color: currentColor; outline: none; background: var(--color-surface, Canvas); }
-.snapshot-inline[aria-invalid="true"] { border-color: var(--color-danger); }
-.snapshot-inline--area { resize: vertical; }
 .snapshot-links__row { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: var(--space-2); }
 .snapshot-quests { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
 @media (max-width: 40rem) { .snapshot-shots { grid-template-columns: 1fr; } }
@@ -231,9 +225,7 @@
 .review-queue__cards { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 0; padding: var(--space-3) var(--space-3) var(--space-2); list-style: none; overflow-x: auto; }
 .review-queue__item { flex: 0 0 auto; }
 /* Concentric corners: the thumbnail's radius is the card's radius minus the padding and the border, so the three always share one centre. Change --q-r / --q-pad here, never the thumbnail's own numbers. */
-.review-queue__card { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 16rem; height: 5.25rem; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
-.review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
-.review-queue__card--current { --q-border: 2px; border-width: var(--q-border); border-color: currentColor; font-weight: 600; }
+.review-queue__card { position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 16rem; height: 5.25rem; } /* the look is the card variant "queue" */
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
 .review-queue__project, .review-queue__player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-queue__player, .review-queue__wait { font-size: var(--text-sm); opacity: 0.85; }
@@ -314,12 +306,9 @@
 .review-page { position: relative; }
 .review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; } /* the look is the button variant "back" */
 /* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding. */
-.review-bar .textarea { border-radius: var(--bar-inner); }
-.review-bar .review-bar__panel .input { border-radius: var(--bar-inner); }
 /* The screenshot link fills its tile, so the picture fills the frame (no grey gap under it). */
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
 /* Text areas grow with their text; no drag handle. */
-.review-page .textarea, .review-bar .textarea { resize: none; field-sizing: content; min-height: calc(5lh + 1.5rem); max-height: 16rem; overflow-y: auto; }
 .hours-graph__sent { cursor: help; font-size: 0.7rem; }
 .review-queue { margin-inline: 4.5rem; }
 
@@ -337,9 +326,7 @@
 .limit-field__count:not([hidden]) ~ * { }
 .limit-field:has(.limit-field__count:not([hidden])) > :is(.input, .textarea) { padding-right: 4rem; }
 .btn[hidden], .review-page [hidden] { display: none !important; }
-.review-page :is(.input, .textarea, .select, input[type="submit"], input[type="file"], input[type="range"], input[type="color"], input[type="button"], input[type="hidden"]) { box-shadow: none; }
 .snapshot-shots .snapshot-tile img { max-height: none; width: 100%; height: 100%; object-fit: cover; }
-.review-page .snapshot-inline--area { min-height: 0; }
 .review-bar__status { margin: 0; padding-inline: 0.5rem; }
 
 /* AI coding: the note under the slider, the override disclosure, and the graph caption */
@@ -402,8 +389,7 @@
 .ship-queue__filters .admin-filters { justify-content: center; }
 .ship-queue__empty { text-align: center; opacity: 0.75; }
 .ship-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
-.ship-card:hover, .ship-card:focus-visible { outline: 2px solid currentColor; }
+.ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; } /* the look is the card variant "ship" */
 .ship-card__thumb { flex: 0 0 auto; align-self: stretch; width: 11rem; height: auto; object-fit: cover; background: color-mix(in srgb, currentColor 10%, transparent); }
 .ship-card__body { display: grid; min-width: 0; flex: 1 1 auto; gap: 0.2rem; padding: var(--space-3) 0; }
 .ship-card__project { overflow: hidden; font-size: var(--text-lg, 1.15rem); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -483,7 +469,7 @@
 .todo-list__row { display: flex; align-items: flex-start; gap: var(--space-2); }
 /* A row is a textarea that wraps and grows with its text (field-sizing, and controllers/autogrow_controller.js where it is missing). With one line it is the
    .input it replaced: the same height, and the line centered in it as an input centers it. */
-.todo-list__row :is(.input, .textarea) { flex: 1 1 auto; min-width: 0; display: block; resize: none; overflow: hidden; field-sizing: content; min-height: var(--tap-size); max-height: none; line-height: 1.4; padding-block: max(0.5em, calc((var(--tap-size) - 1lh - 4px) / 2)); }
+.todo-list__row :is(.input, .textarea) { flex: 1 1 auto; min-width: 0; } /* the look is the textarea variant "row" */
 /* The remove button stays level with the first line, however tall the row grows. */
 .todo-list__row:hover .todo-list__remove, .todo-list__row:focus-within .todo-list__remove, .todo-list__remove:focus-visible { opacity: 1; }
 @media (hover: none) { .todo-list__remove { opacity: 1; } }

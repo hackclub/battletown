@@ -97,7 +97,7 @@
       <section class="snapshot-section">
         <h4 class="snapshot-section__label"><label class="label" for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
         <% if live %>
-          <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "textarea snapshot-inline snapshot-inline--area", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { variant: "inline", field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
+          <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "textarea", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { variant: "inline", field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
         <% else %>
           <p class="admin-text"><%= entry.description %></p>
         <% end %>
