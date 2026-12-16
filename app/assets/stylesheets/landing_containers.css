@@ -20,6 +20,8 @@
   --lc-edge: clamp(1rem, 4vw, 2rem);
   --lc-card: #fff;
   --lc-card-edge: #b4c1ee;
+  --lc-recess: rgb(60 80 160 / 0.14); /* the top-edge shadow of the recessed email box */
+  --lc-muted: #6b7399; /* the quiet text on white: struck old hours, the placeholder */
   --lc-row: #e5e7fb;
   --lc-sky: #b1ddfd; /* the flat light blue under the painting, sampled from his mock */
   --lc-h2: 2.5rem; /* section headings, 40px (32px on a phone) */

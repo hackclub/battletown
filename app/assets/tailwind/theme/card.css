@@ -87,18 +87,18 @@
      "landing-media": the example project card (picture, name, hours; preview only). */
   :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"], [data-variant="landing-media"]) {
     border: 0;
-    background: var(--lc-card, #fff);
+    background: var(--lc-card, var(--color-surface));
     color: var(--lc-ink, var(--color-navy));
   }
   :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"]) { position: relative; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing"] {
     padding: var(--lc-pad, 1.5rem);
     border-radius: var(--lc-r, 2.25rem);
-    box-shadow: 0 0.4rem 0 var(--lc-card-edge, #b4c1ee);
+    box-shadow: 0 0.4rem 0 var(--lc-card-edge, var(--color-border));
   }
   :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing-step"], [data-variant="landing-media"]) {
     border-radius: 1.75rem;
-    box-shadow: 0 0.3rem 0 var(--lc-card-edge, #b4c1ee);
+    box-shadow: 0 0.3rem 0 var(--lc-card-edge, var(--color-border));
   }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-step"] { padding: var(--lc-pad, 1.5rem); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-media"] { padding: 0.75rem 0.75rem 1rem; text-align: left; }
