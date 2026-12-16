@@ -32,8 +32,6 @@
 .admin-unified__reason .input { flex: 1 1 12rem; min-inline-size: 0; }
 /* The Airtable push has stopped: words and a border, never colour alone. */
 .admin-nps__halt { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger-ink); }
-/* The dot on the dashboard card (always next to words). */
-.admin-nps__dot { display: inline-block; inline-size: 0.65em; block-size: 0.65em; margin-inline-end: var(--space-1); border-radius: 50%; background: var(--color-danger); }
 
 
 /* ==== Orpheus: the in-app survey prompt (app/views/nps/_orpheus.html.erb, controllers/nps_orpheus_controller.js) ====

@@ -65,6 +65,9 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `modal--item`, `modal--sticker` | `data-variant="item"` | see-through |
 | `nps-sheet` | `data-variant="orpheus"` | |
 | bare `.modal` (project modal) | `dialog` (no variant) | |
+| `admin-table--cards` (phone: one card per row) | `table` + `data-variant="zebra cards"` (tokens combine; the legacy class stays as a hook and is still honored) | bcp2/admin: `theme/table.css`, with the admin cell helpers (`.admin-table*`). |
+| `.admin-pager__off` (disabled pager end) | `btn` `data-variant="off"` + `aria-disabled="true"` | bcp2/admin: `theme/button.css`. |
+| `.admin-boss-tabs`, analytics report links, NPS view row | one `.admin-filters` row of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
 | bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
 | bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |
@@ -170,3 +173,8 @@ Their themes are written in the site's own `components` layer (where the legacy 
 ## /dev/basecoat keeps Basecoat's own look for these kinds
 
 The six site themes (card, badge, alert, table, progress, empty) are scoped with `:where(.basecoat:not(.basecoat-ground))`, so they skip the standalone showcase. `showcase.css` imports `showcase/<kind>.css` after each kind: Basecoat's Vega slice plus the showcase's own baseline theme. The page looks as it did before the port.
+
+
+## Custom parts in admin (bcp2/admin: analytics, audit, bosses, dashboard, messages, NPS, orders, quests, projects)
+
+Kept as they are, no Basecoat part fits: the charts and the funnel river (`.admin-chart*`, `.admin-split*`, `.admin-river*`; SVG drawn by `admin_chart_helper`), the Slack message preview (`.slack-*`, must look like Slack, not Battletown), the dashboard stat strip (`.admin-stats`, `.admin-tile*` link tiles with count/tone), boss art thumbnails, the boss picker preview strip, the nav "More" `<details>` menu.
