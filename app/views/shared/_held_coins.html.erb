@@ -1,6 +1,6 @@
-<%# locals: (summary:) -%>
-<%# Coins that wait for the boss (Coins::Hold): the site's quiet badge (badge--muted, a full pill like the others) on one line, "+30 when the boss is defeated". It is not a control. The
+<%# locals: (summary:, compact: false) -%>
+<%# Coins that wait for the boss (Coins::Hold): the site's quiet badge (badge--muted, a full pill like the others) on one line, "+30 when the boss is defeated" (the compact form, where there is no room under the plate, reads "+30 waiting"). It is not a control. The
     full sentence with the boss's name is its label and its tooltip. Under a coin plate it is positioned out of the flow (components.css), so nothing moves. Nothing when nothing waits. -%>
 <% if summary&.any? %>
-  <span class="badge badge--muted held-coins" data-testid="held-coins" title="<%= summary.text %>" aria-label="<%= summary.text %>" role="note">+<%= summary.total %><span class="held-coins__rest"> when the boss is defeated</span></span>
+  <span class="<%= class_names("badge badge--muted held-coins", "held-coins--compact": compact) %>" data-testid="held-coins" title="<%= summary.text %>" aria-label="<%= summary.text %>" role="note">+<%= summary.total %><span class="held-coins__rest"> when the boss is defeated</span><span class="held-coins__short"> waiting</span></span>
 <% end %>

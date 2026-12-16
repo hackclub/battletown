@@ -382,15 +382,35 @@
   }
   /* Coins waiting for the boss (shared/_held_coins): the quiet badge (badge--muted) on one line. Under a coin plate (.stage__coins) it hangs out of the flow, so
      the strip and everything else on the page sit exactly where they do without it. */
-  .held-coins { margin: 0; }
+  .held-coins { margin: 0; width: fit-content; align-self: flex-start; justify-self: start; }
+  .held-coins__short { display: none; }
   .stage__coins .held-coins { --badge-fg: var(--color-muted-on-light); /* the stage's own muted text is cream (on the map); this badge is white, like the day cells */ position: absolute; inset-block-start: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 3; }
-  /* Where something sits right under the plate (the week strip on the dashboard under 64rem, the page title in the Armoury) there is no room below it: the badge shrinks to "+30"
-     and stands beside the plate, in the free space before the streak button or the gear. Its label and tooltip keep the whole sentence. */
-  .shop-hud__coins .held-coins { inset-block-start: 50%; inset-inline-start: calc(100% + var(--space-2)); translate: 0 -50%; }
-  .shop-hud__coins .held-coins__rest { display: none; }
+  /* Where something sits right under the plate (the week strip on the dashboard under 64rem, the page title in the Armoury, the classic dashboard's boost card) there is no room below it:
+     the badge shortens to "+30 waiting" and stands beside the plate, in the free space before the streak button or the gear (in the Armoury, where the back arrow, the title and the gear leave none, in the gap under the plate). Its label and tooltip keep the whole sentence. */
+  /* The classic dashboard (flag dashboard_v2 off): the plate is long and its right half is empty, and the boost rows sit right under it, so the badge stands inside the plate's empty end. */
+  @media (min-width: 64rem) {
+    .stage__coins .held-coins--compact { inset-block-start: 50%; inset-inline-start: auto; inset-inline-end: var(--space-4); translate: 0 -50%; }
+  }
+  .held-coins--compact .held-coins__rest { display: none; }
+  .held-coins--compact .held-coins__short { display: inline; }
   @media (max-width: 63.99rem) {
     .stage__coins .held-coins { inset-block-start: 50%; inset-inline-start: calc(100% + var(--space-2)); translate: 0 -50%; }
     .stage__coins .held-coins__rest { display: none; }
+    .stage__coins .held-coins__short { display: inline; }
+  }
+  /* On a phone the streak chip leaves under 2rem beside the plate, so "+30 waiting" goes in the gap between the plate and the week strip instead (a tighter line, the same type size). The classic stage has room beside the plate there. */
+  @media (max-width: 35.99rem) {
+    .stage--v2 .stage__coins .held-coins { inset-block-start: 100%; inset-inline-start: 0; translate: none; line-height: 1.2; }
+  }
+  .shop-hud__coins .held-coins { translate: none; inset-block-start: 100%; inset-inline-start: 0; line-height: 1.2; }
+  .shop-hud__coins .held-coins__rest { display: none; }
+  .shop-hud__coins .held-coins__short { display: inline; }
+  /* Under 48rem the title drops to its own row, so beside the plate is the free place there. At 360 even that leaves under 6rem before the gear: the word goes and "+30" stays (its label keeps the sentence). */
+  @media (max-width: 47.99rem) {
+    .shop-hud__coins .held-coins { inset-block-start: 50%; inset-inline-start: calc(100% + var(--space-2)); translate: 0 -50%; line-height: 1.6; }
+  }
+  @media (max-width: 23.49rem) {
+    .shop-hud__coins .held-coins__short { display: none; }
   }
   .badge--primary, .badge--active { --badge-bg: var(--color-primary); --badge-fg: var(--color-primary-contrast); }
   .badge--info { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-bg); }

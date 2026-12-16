@@ -39,7 +39,7 @@
     <%# The coin balance: always there, prize or no prize; plain information, not a link (the prize is the way into the armoury). The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
-      <%= render "shared/held_coins", summary: d.held %>
+      <%= render "shared/held_coins", summary: d.held, compact: true %>
     </div>
     <% if d.boosts_enabled? %>
       <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the team) in one card,
