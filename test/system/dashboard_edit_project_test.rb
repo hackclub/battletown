@@ -43,8 +43,8 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
       form.submit()
     JS
     assert_current_path dashboard_path
-    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
-    assert_no_selector "dialog.modal--sticker[open]"
+    click_button "Not now" if page.has_selector?("dialog#sticker-offer-dialog[open]", wait: 1)
+    assert_no_selector "dialog#sticker-offer-dialog[open]"
 
     find("summary.stage__edit", text: "Space Farm").click
     click_link "Edit this project"

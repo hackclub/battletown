@@ -76,12 +76,12 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user) # an unclaimed sticker opens its own pop-up over the dashboard
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog#sticker-offer-dialog", 1
     plain = count_queries { get dashboard_path }
     get your_orders_path
     assert_response :success
     assert_equal "/dashboard?orders=1", your_orders_path
-    assert_select "dialog.modal--sticker", 0, "the orders pop-up asked for by the address opens alone"
+    assert_select "dialog#sticker-offer-dialog", 0, "the orders pop-up asked for by the address opens alone"
     assert_select "dialog.modal--orders", 1
     asked = count_queries { get your_orders_path }
     assert_operator asked, :<=, plain, "the pop-up adds no query to the dashboard (#{asked} with it, #{plain} without)"

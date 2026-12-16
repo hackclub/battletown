@@ -113,6 +113,7 @@
         <button type="button" class="btn" data-variant="cream">Secondary</button>
         <button type="button" class="btn" data-variant="ghost">Ghost</button>
         <button type="button" class="btn" data-variant="text">Text</button>
+        <button type="button" class="btn" data-variant="underline">Underline</button>
         <button type="button" class="btn" data-variant="close" aria-label="Close"><%= tag.svg(tag.path(d: "M6 6l12 12M18 6L6 18"), viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", aria: { hidden: true }, focusable: "false") %></button>
         <button type="button" class="btn" data-variant="destructive">Danger</button>
         <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
@@ -372,7 +373,7 @@
       <% end %>
     </div>
     <% [ [ "project", nil ], [ "goal", "goal" ] ].each do |name, variant| %>
-      <dialog id="sg-dialog-<%= name %>" class="dialog modal<%= " modal--goal" if variant %>" <%= %(data-variant="#{variant}").html_safe if variant %> aria-labelledby="sg-dialog-<%= name %>-title" closedby="any">
+      <dialog id="sg-dialog-<%= name %>" class="dialog" modal--goal" if variant %>" <%= %(data-variant="#{variant}").html_safe if variant %> aria-labelledby="sg-dialog-<%= name %>-title" closedby="any">
         <div class="<%= variant ? "settings-sheet" : "dialog__body" %>">
           <h2 id="sg-dialog-<%= name %>-title" class="<%= "dialog__title" unless variant %>"><%= variant ? "A goal sheet" : "A project card" %></h2>
           <p>Escape or a click outside closes it.</p>
@@ -446,7 +447,7 @@
       </div>
       <div class="sg-row">
         <a href="#admin" class="btn" data-variant="back" aria-label="back"><%= icon("back", size: 28) %></a>
-        <button type="button" class="btn" data-variant="round" aria-label="round"><%= icon("arrow-left", size: 18) %></button>
+        <button type="button" class="btn" data-variant="arrow" aria-label="arrow"><%= icon("arrow-left", size: 18) %></button>
         <button type="button" class="btn" data-variant="scrim" aria-label="scrim"><%= icon("close", size: 16) %></button>
         <button type="button" class="btn" data-variant="quiet-icon" aria-label="quiet icon"><%= icon("close", size: 16) %></button>
         <a href="#admin" class="btn" data-variant="icon-link" aria-label="icon link"><%= icon("play", size: 22) %></a>

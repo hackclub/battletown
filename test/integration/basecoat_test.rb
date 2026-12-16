@@ -159,7 +159,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
     # Two named exceptions keep the site's soft --shadow-md for pixel parity, both logged as open picks: the alert variant "notice" (the dashboard's Slack
     # notice) and the card variant "plate" (the feedback page sheet over a painted scene). No other rule may use it.
-    soft_ok = ['.alert[data-variant="notice"]', '.card[data-variant="plate"]']
+    soft_ok = [ '.alert[data-variant="notice"]', '.card[data-variant="plate"]' ]
     soft = "box-shadow: var(--shadow-md)"
     css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
       next unless body.include?(soft)

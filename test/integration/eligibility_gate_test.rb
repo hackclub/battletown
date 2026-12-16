@@ -192,8 +192,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       unlock_sticker!(@user)
       get dashboard_path # the offer is a pop-up on the dashboard
-      assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
-      assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0
+      assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
+      assert_select "dialog#sticker-offer-dialog", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
       end

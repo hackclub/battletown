@@ -61,7 +61,7 @@ class AdminSimulatedTimeTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, 'id="simulated_time"'
     assert_not_includes response.body, "simtime-chip\""
     assert_not_includes response.body, "Simulated time on your account"
-    assert_select "dialog.modal--simtime", 0
+    assert_select "dialog#simulated-time-dialog", 0
   end
 
   test "a staff dashboard has the gear menu item and the pop-up, empty until it opens; the chip shows only while simulated time is on" do
@@ -69,7 +69,7 @@ class AdminSimulatedTimeTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_response :success
     assert_select ".account-menu__items a.account-menu__item--staff[role=menuitem][data-turbo-frame=simulated_time][href='#{admin_simulated_time_path}']", text: "Staff: add time"
-    assert_select "dialog#simulated-time-dialog.modal--simtime[data-controller=modal][data-modal-frame-value=simulated_time][data-modal-return-focus-value=summary]", 1
+    assert_select "dialog#simulated-time-dialog[data-controller=modal][data-modal-frame-value=simulated_time][data-modal-return-focus-value=summary]", 1
     assert_select "dialog#simulated-time-dialog turbo-frame#simulated_time[src]", 0, "nothing is fetched until it opens"
     assert_select "dialog#simulated-time-dialog [style], dialog#simulated-time-dialog script, dialog#simulated-time-dialog [onclick]", 0
     assert_select ".simtime-chip", 0

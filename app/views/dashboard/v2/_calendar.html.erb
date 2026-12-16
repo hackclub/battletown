@@ -22,7 +22,7 @@
             <span class="badge cal-badge cal-badge--<%= badge_kind %>" data-variant="<%= badge_kind == :ok ? "success" : "destructive" %>" data-size="sm"><% if badge_kind == :ok %><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><% end %><%= badge %></span>
           <% end %>
         </h2>
-        <%= render "shared/dialog_close", label: "Close your calendar", action: "calendar-panel#close", target: "close" %>
+        <%= render "shared/dialog_close", label: "Close your calendar", action: "calendar-panel#close", data: { calendar_panel_target: "close" } %>
       </header>
       <div class="cal__body<%= " cal__body--solo" unless chart %>">
         <% if plan && prize && !prize.free && !plan.reached? %>

@@ -587,32 +587,32 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the free sticker is offered in a pop-up once unlocked, until it is claimed: a link to the sticker page and a Not now button" do
     unlock_sticker!(@user)
     dashboard
-    assert_select "dialog.modal--sticker", 1
-    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
-    assert_select "dialog.modal--sticker h2", "Free sticker"
-    assert_select "dialog.modal--sticker#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
-    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
-    assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
-    assert_select "dialog.modal--sticker form#shop-redeem-sticker input[name=prize_key]", 0
-    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[loading=lazy]", 1
-    assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
-    assert_select "dialog.modal--sticker[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
-    assert_select "dialog.modal.modal--sticker[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
-    assert_select "dialog.modal--sticker .item-sheet .item-sheet__stage .sticker-art img", 3
-    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
-    assert_select "dialog.modal--sticker .item-tag__price", 0
-    assert_select "dialog.modal--sticker .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
+    assert_select "dialog#sticker-offer-dialog", 1
+    assert_select "dialog#sticker-offer-dialog[data-controller=modal][data-modal-auto-open-value=true]", 1
+    assert_select "dialog#sticker-offer-dialog h2", "Free sticker"
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
+    assert_select "dialog#sticker-offer-dialog form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
+    assert_select "dialog#sticker-offer-dialog form#shop-redeem-sticker input[name=prize_key]", 0
+    assert_select "dialog#sticker-offer-dialog turbo-frame#address-card-sticker[loading=lazy]", 1
+    assert_select "dialog#sticker-offer-dialog button[data-action='modal#close']", text: "Not now", count: 1
+    assert_select "dialog#sticker-offer-dialog[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
+    assert_select "dialog#sticker-offer-dialog[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
+    assert_select "dialog#sticker-offer-dialog .item-sheet .item-sheet__stage .sticker-art img", 3
+    assert_select "dialog#sticker-offer-dialog .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
+    assert_select "dialog#sticker-offer-dialog .item-tag__price", 0
+    assert_select "dialog#sticker-offer-dialog .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
 
     claim_sticker_as @user
     get dashboard_path
     assert_response :success
-    assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+    assert_select "dialog#sticker-offer-dialog", 0, "claimed: the offer never comes back"
     assert_select ".sticker-gate", 0, "claimed: nor does the bar"
   end
 
   test "before 15 counted minutes there is no sticker pop-up at all, only the progress element" do
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     assert_select "[data-modal-remember-value=sticker-offer]", 0
     assert_select ".sticker-gate", 1
   end
@@ -621,10 +621,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user.update_columns(signed_up_on: @today - 30)
     unlock_sticker!(@user, seconds: 899)
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     unlock_sticker!(@user, seconds: 1)
     get dashboard_path
-    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog#sticker-offer-dialog", 1
   end
 
   test "the sticker progress element: a real progress with a name, a value and words, under the gear, and a claim link that is hidden while locked" do
@@ -673,18 +673,18 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     post dashboard_guide_path, params: { choice: "own" }
     get dashboard_path
     assert_select "dialog.modal--guide", 0
-    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog#sticker-offer-dialog", 1
   end
 
   test "with the free sticker archived the dashboard offers nothing, not even the bar" do
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
     unlock_sticker!(@user)
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     assert_select ".sticker-gate", 0
   end
 
@@ -829,7 +829,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the prize's pop-up is the Armoury's own, with one button: Swap prize, which goes to the Armoury" do
     fill_in_everything(@user)
     dashboard
-    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog.modal--item", 1
+    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog", 1
     assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 1
     assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}']", text: "Swap prize"
     assert_select "dialog#shop-item-tshirt-dialog button[type=submit]", 0, "no Set as goal on your own goal"
@@ -842,7 +842,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "a.stage__prize[href='#{shop_path}']", 1
     assert_select "a.stage__prize[data-action]", 0
-    assert_select "dialog.modal--item", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
+    assert_select "dialog[id^=shop-item-][id$=-dialog]", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
     assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("signup_sticker").name)}, free\. Open the armoury\./
   end
 
@@ -1007,7 +1007,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "#dash-goal .goal-card__foot a.goal-card__change[href='#{onboarding_step_path('schedule', edit: 1)}'][data-turbo-frame=pace]", text: "Change goal"
-    assert_select "#dash-goal + dialog#pace-dialog.modal--goal[data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change, .goal-card__focus'] turbo-frame#pace", 1
+    assert_select "#dash-goal + dialog#pace-dialog[data-variant~=goal][data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change, .goal-card__focus'] turbo-frame#pace", 1
     assert_select ".goal-card__focus, #dash-today-text[tabindex]", 0, "with a link to go back to, the line is not focusable"
     assert_select "dialog#pace-dialog[data-action*='turbo:frame-load->modal#loaded']", 1
     assert_select "dialog#pace-dialog h2#pace-dialog-title", "How long can you code each day?"

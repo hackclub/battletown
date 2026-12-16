@@ -4,15 +4,14 @@
     only; a card with nothing to say is left out), the Ship button and "Not now". A native <dialog> on the modal controller; ship_prompt_controller.js opens it by itself (after any other pop-up
     that is open has closed) and parks it on "Not now": the browser remembers the window under data-ship-prompt-key-value and the Ship button in the band's spot
     (dashboard/v2/_band, #ship-spot) takes focus. The button is there with or without this pop-up. -%>
-<% close_icon = tag.svg(tag.path(d: "M6 6l12 12M18 6L6 18"), viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", aria: { hidden: true }, focusable: "false") %>
 <% since = prompt.first_ship ? "on this project" : "since your last ship" %>
-<dialog id="ship-dialog" class="dialog modal modal--goal modal--ship on-light" data-variant="goal ship" aria-labelledby="ship-dialog-title" closedby="any"
+<dialog id="ship-dialog" class="dialog on-light" data-variant="goal ship" aria-labelledby="ship-dialog-title" closedby="any"
         data-controller="modal ship-prompt" data-ship-prompt-key-value="<%= prompt.park_key %>"
         data-action="turbo:before-cache@document->ship-prompt#leaving click->modal#backdrop cancel->modal#cancel close->modal#closed close->ship-prompt#parked turbo:before-cache@document->modal#reset">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="ship-dialog-title">Time to ship</h2>
-      <button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="Close Time to ship" data-action="modal#close"><%= close_icon %></button>
+      <%= render "shared/dialog_close", label: "Close Time to ship", action: "modal#close" %>
     </header>
     <div class="settings-sheet__body ship-modal">
       <p class="ship-modal__big">Send <%= prompt.project_name %> to a reviewer.</p>
@@ -43,7 +42,7 @@
           <span class="ship-cta__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </span>
       <% end %>
-      <p class="ship-modal__later"><button type="button" class="btn ship-modal__not-now" data-variant="text" data-action="modal#close">Not now</button><span>It will wait by your progress bar.</span></p>
+      <p class="ship-modal__later"><button type="button" class="btn ship-modal__not-now" data-variant="underline" data-action="modal#close">Not now</button><span>It will wait by your progress bar.</span></p>
     </div>
   </div>
 </dialog>

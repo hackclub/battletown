@@ -112,14 +112,14 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_response :success
     assert_select "ul.shelf li.shelf-item", Prize.paid.size
-    assert_select "dialog.modal--item", Prize.paid.size
+    assert_select "dialog[id^=shop-item-][id$=-dialog]", Prize.paid.size
     assert_select "li.shelf-item a.shelf-item__open[data-shop-item-dialog-param='shop-item-keychain-dialog'][href='#{shop_item_path('keychain')}']", text: /8BitDo Ultimate 2C/
     assert_select "dialog#shop-item-keychain-dialog"
     assert_select "li.shelf-item .item-tag__name", text: "8BitDo Ultimate 2C"
     assert_select "li.shelf-item .item-tag__price", text: /\A\s*30\s*coins\s*\z/
     assert_select "li.shelf-item img.item-tag__coin[src*='battlecoin']", Prize.paid.size
     assert_select "li.shelf-item .btn, li.shelf-item .shop-item__description", 0, "the tile is the picture and the tag; the details and the buttons are in the pop-up"
-    assert_select "dialog.modal--item[aria-labelledby='shop-item-keychain-title']", 1 do
+    assert_select "dialog[id^=shop-item-][id$=-dialog][aria-labelledby='shop-item-keychain-title']", 1 do
       assert_select "h2#shop-item-keychain-title", text: "8BitDo Ultimate 2C"
       assert_select ".shop-sheet__description", text: /Hall effect controller/
       assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
@@ -194,10 +194,10 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_not_equal :ready, @user.spend_state
     sign_in_as @user
     get shop_path
-    assert_select "dialog.modal--item" do
+    assert_select "dialog[id^=shop-item-][id$=-dialog]" do
       assert_select "a.btn[data-variant=primary]", text: "Redeem"
     end
-    assert_select "dialog.modal--item", text: /lock/i, count: 0
+    assert_select "dialog[id^=shop-item-][id$=-dialog]", text: /lock/i, count: 0
   end
 
   test "the pop-up's Set as goal saves the goal in place (never the onboarding prize step), and your current goal shows as your goal instead" do
@@ -404,7 +404,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
     unlock_sticker!(@user)
     get dashboard_path # the free sticker is a pop-up there (once unlocked), open to someone who is not verified yet
-    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
+    assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
   end
 
   test "the shop pages never show a dollar amount" do
@@ -634,18 +634,18 @@ class ShopTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.modal--sticker h2", text: "Free sticker"
+    assert_select "dialog#sticker-offer-dialog h2", text: "Free sticker"
     claim_sticker_as @user
     assert_redirected_to dashboard_path
     assert_match(/Sticker claimed/, flash[:notice])
     follow_redirect!
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     get_orders_list
     assert_select ".shop-order__name", /sticker/i
     assert_select ".shop-order__meta", /Free/
     assert_select ".shop-order button", count: 0, text: "Cancel order"
     get dashboard_path
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     post shop_sticker_path
     assert_redirected_to shop_path
     assert_match(/already claimed/, flash[:alert])

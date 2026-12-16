@@ -61,8 +61,7 @@
         notice and info, 9 s alert and warning, 15 s when the message carries a button), a dismiss cross and the leave animation. Alerts are announced
         assertively (role="alert"), notices politely (role="status"). Onboarding shows its flash messages inside the step (and focuses them): see
         onboardings/_frame. A message that carries a button (Make it active, or Sign in) stays reachable. A few keys carry data for the page, not a
-        message, and are never shown: the project of "Make it active" and the page a Sign in comes back to (SignInReturn::FLASH). The class
-        notyf__toast is a deliberate hook with no CSS: the screenshot harness (shoot.py) masks it and waits for it to leave the page, and it cannot be renamed from here. %>
+        message, and are never shown: the project of "Make it active" and the page a Sign in comes back to (SignInReturn::FLASH). %>
     <% page_data_flash = [ "activate_project", SignInReturn::FLASH ] %>
     <% unless content_for?(:flash_in_page) || flash.none? { |type, _| !page_data_flash.include?(type.to_s) } %>
       <div class="toasts" data-controller="toasts" data-action="toasts:dismiss@window->toasts#dismissAll">
@@ -74,7 +73,7 @@
           <% action = body.include?("<form") %>
           <% category = { "notice" => "notice", "alert" => "error", "warning" => "warning" }.fetch(type.to_s, "info") %>
           <% duration = action ? 15_000 : (%w[alert warning].include?(type.to_s) ? 9_000 : 5_000) %>
-          <div class="toast notyf__toast" data-category="<%= category %>" data-duration="<%= duration %>">
+          <div class="toast" data-category="<%= category %>" data-duration="<%= duration %>">
             <div class="toast-content" role="<%= type.to_s == "alert" ? "alert" : "status" %>" aria-atomic="true">
               <section><%= body %></section>
               <footer>

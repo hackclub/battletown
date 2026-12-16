@@ -14,16 +14,14 @@
     controller, and the pop-up still clears any other toast when it opens. The first line takes focus when the pop-up opens; they go when it closes. -%>
 <% notes = @orders_requested ? { notice: flash[:notice].presence, alert: flash[:alert].presence }.compact : {} -%>
 <% content_for :flash_in_page, true if notes.any? -%>
-<dialog id="orders-dialog" class="dialog modal modal--orders on-light" data-variant="sheet orders" aria-labelledby="orders-title" closedby="any"
+<dialog id="orders-dialog" class="dialog modal--orders on-light" data-variant="sheet orders" aria-labelledby="orders-title" closedby="any"
         data-controller="modal" data-modal-frame-value="orders" data-modal-return-focus-value="summary"
         data-modal-open-param-value="orders" data-modal-src-value="<%= orders_path %>" data-modal-preload-value="true"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-fetch-response->modal#preloadAnswered turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="orders-title">Your orders</h2>
-      <button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="Close your orders" data-action="modal#close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <%= render "shared/dialog_close", label: "Close your orders", action: "modal#close" %>
     </header>
     <div class="settings-sheet__body">
       <% notes.each_with_index do |(type, message), index| %>

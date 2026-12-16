@@ -115,9 +115,9 @@
   .basecoat .btn[data-variant="back"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 3.5rem; height: 3.5rem; min-width: 0; padding: 0; border-width: 1px; border-radius: 1.25rem; box-shadow: none; transition: none; }
   .basecoat .btn[data-variant="back"]:focus-visible { outline-color: currentColor; } /* the ring keeps the label color, as the page rule drew it */
   .basecoat .btn[data-variant="back"]:hover { --btn-bg: var(--color-primary); --btn-fg: var(--color-surface); box-shadow: none; }
-  /* round: the queue strip's scroll arrows (a hard shadow, was a soft blur). The 2px top padding keeps the glyph where the old block button drew it (the flex centering alone put it 1px higher). */
-  .basecoat .btn[data-variant="round"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 2px 0 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); transition: none; }
-  .basecoat .btn[data-variant="round"]:hover { box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); }
+  /* arrow: the queue strip's scroll arrows (a hard shadow, was a soft blur). The 2px top padding keeps the glyph where the old block button drew it (the flex centering alone put it 1px higher). */
+  .basecoat .btn[data-variant="arrow"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 2px 0 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); transition: none; }
+  .basecoat .btn[data-variant="arrow"]:hover { box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); }
   /* scrim: the cross on a screenshot tile (dark disc, white cross). */
   .basecoat .btn[data-variant="scrim"] { --btn-bg: rgb(0 0 0 / 0.72); --btn-fg: var(--color-surface); --btn-border: transparent; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; font-size: 1.1rem; line-height: 1; transition: none; }
   .basecoat .btn[data-variant="scrim"]:hover { box-shadow: none; }
@@ -132,7 +132,7 @@
   /* The icon sizes these variants' markup asks for (icon(name, size:)): the base 1em icon rule must not shrink them. */
   .basecoat .btn[data-variant~="icon-link"] .icon { width: 22px; height: 22px; }
   .basecoat .btn[data-variant="back"] .icon { width: 28px; height: 28px; }
-  .basecoat .btn[data-variant="round"] .icon { width: 18px; height: 18px; }
+  .basecoat .btn[data-variant="arrow"] .icon { width: 18px; height: 18px; }
   .basecoat .btn[data-variant="scrim"] .icon { width: 16px; height: 16px; }
 
   /* bcp2/admin-b: the dev event simulator panel's buttons (cream on the dark ink panel, the panel's own small type, yellow on hover; "panel-danger" is the
@@ -162,12 +162,12 @@
   .basecoat .btn[data-variant="pill"] { --btn-px: 1.375rem; font-size: var(--text-lg); letter-spacing: -0.02em; }
   @media (max-width: 63.99rem) { .basecoat .btn[data-variant="pill"] { font-size: 1.0625rem; } }
 
-  /* Dashboard stage, fix round 1. "text": a quiet underlined text button in the body type ("Not now" under the ship prompt): no fill, no edge, navy, underline that thickens on hover. */
-  .basecoat .btn[data-variant="text"] {
+  /* Dashboard stage, fix round 1. "underline": a quiet underlined text button in the body type ("Not now" under the ship prompt): no fill, no edge, navy, underline that thickens on hover. */
+  .basecoat .btn[data-variant="underline"] {
     --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-navy); --btn-px: var(--space-3); --btn-pt: 0; --btn-pb: 0;
     border-width: 0; font: inherit; text-decoration: underline; text-underline-offset: 0.1875rem;
   }
-  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration-thickness: 2px; }
+  .basecoat .btn[data-variant="underline"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration-thickness: 2px; }
 
   /* bcp2/shop: round tint (the Armoury's and the sticker claim page's back arrow, the same tint as the gear in account_menu.css). Icon only: a 44px
      circle, no label, its arrow centered in it; hover deepens the tint instead of the inset step. */
@@ -239,10 +239,9 @@
   .basecoat .btn[data-width="wrap"] { max-inline-size: 100%; white-space: normal; } /* bcp2/admin: a long label wraps inside its row (the review page's tutorial rejection) */
 
   /* "close": the round close button of every pop-up (the pre-approved round ghost close button): a ghost button with a cream face, a navy cross, no padding and a
-     full radius. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css. The legacy hook class .shop-sheet__close, still on
-     the close buttons of other pop-ups, takes the same look until their markup says data-variant="close". Keyboard focus is the site ring (3px, offset 2px), except over the team picture, where dialog.css draws it inside the button (offset -3px). */
-  .basecoat .btn:is([data-variant="close"], .shop-sheet__close) { --btn-bg: var(--color-bg); --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
-  .basecoat .btn[data-variant="close"] { --btn-border: transparent; --btn-edge: transparent; }
+     full radius. It is rendered by one partial, shared/_dialog_close. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css,
+     keyed on the hook class .shop-sheet__close. Keyboard focus is the site ring (3px, offset 2px), except over the team picture, where dialog.css draws it inside the button (offset -3px). */
+  .basecoat .btn[data-variant="close"] { --btn-bg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
   .basecoat .btn[data-variant="close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
 

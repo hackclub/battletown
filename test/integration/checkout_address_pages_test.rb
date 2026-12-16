@@ -265,7 +265,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
     unlock_sticker!(@buyer)
     get dashboard_path
-    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
+    assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
     get shop_path
     assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path
