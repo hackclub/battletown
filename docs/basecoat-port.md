@@ -216,11 +216,18 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 | textarea | `row` | a to-do row: wraps, grows, 44px with one line |
 | number / checkbox / radio input | `panel` | event simulator controls |
 | accordion | `plain` + tokens `bold`, `tap` | the archived option groups and the simulated-time "what it changes" disclosure |
+| accordion | `plain readme` | the review checklist's README box: 1px edge, white, bold summary, scrolling body (`theme/accordion-admin.css`) |
+| button | `staff-chip` | the footer's Dev login inside its `.dev-only` chip: no fill, no border, the chip's ink, hover shows the chip's edge color |
 
 ### Custom parts in admin B (kept, with the reason)
 
 - Review tab pill (sliding), Lapse player, commit timeline, hours slider, lapse split, hours graph: drawn or scripted for this page, no Basecoat part does it.
-- Screenshot tile grid and drop tile, README box inner, shop preview chunky card, staff frame: layout of this one page.
+- Screenshot tile grid and drop tile, README box inner (`.readme-inline__body`: a scrolling body for rendered Markdown; the box itself is the accordion variant `plain readme`), shop preview chunky card, staff frame: layout of this one page.
+- Review bar shell (`.review-bar`): the floating bar (fixed to the bottom, a surface, a 1px edge, a large radius, a hard shadow) that holds the verdict controls and the note. It is a page-sized docked panel with its own corner geometry (`--bar-r`, `--bar-inner`, which the send button and the note field read to stay concentric), not a card that sits in a flow; the card part has no fixed-dock, concentric-corner variant, so it stays custom.
+- Snapshot warning mark (`.snapshot-warn`, ships/_snapshot): a focusable danger-colored icon with a hover title, not a badge (no fill, no text) and not an alert (no box); Basecoat has no bare icon-with-tooltip part and its tooltip script would replace the native title.
+- Telescreen link (`.snapshot-telescreen`, the labeled form from `telescreen_link` in ships/_checklist; the icon-only form is already the `icon-link` button): an inline text link with an icon, dimmed until hovered; Basecoat has no inline-link part (a `.btn` link variant would add the button box and the tap size).
+- Staff-chip button (`data-variant="staff-chip"`, button theme): the footer's Dev login button, which takes the tint and ink of its `.dev-only` / `.admin-only` chip. The old rule for a `.btn` that was itself the staff element (pill radius) had no user and is deleted.
+- Character counter field ground (`.limit-field`, theme/fields.css): while the count shows, the field's right padding makes room for it; the count itself is drawn in admin.css.
 - Outcome menu (`.review-split__list`) and the link popover (`.snapshot-popover`): hand-built `<details>` menus that need no JavaScript and keep the page's position; Basecoat's dropdown-menu and popover scripts would move focus and positioning (open pick). Their shadows are hard now.
 - Simulated-time chip (`.simtime-chip`, with its link): it is the staff frame (`.admin-only`, staff.css) that every staff-only box shares, not an alert: the frame owns the fill and edge, the chip adds only its fixed placement and a hard shadow, and its link is an inline text link (Basecoat has no inline-link part). Its dashed section divider (`.simtime-frame__section + ...`) is the one dashed rule in admin (open pick: solid like the other dividers?).
 - Review-page field ground (`.review-page :is(.input, .textarea, ...)` and `.review-bar .textarea` in theme/fields.css): one named ground for the review page, flat controls, text areas that grow, concentric corners in the bar. It is keyed on the page ground class rather than on each field because the fields come from shared partials the review page includes.

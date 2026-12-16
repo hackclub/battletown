@@ -292,8 +292,6 @@
 .limit-field { position: relative; }
 .limit-field > :is(.input, .textarea) { width: 100%; box-sizing: border-box; }
 .limit-field__count { position: absolute; right: 0.7rem; bottom: 0.45rem; font-size: 0.75rem; color: var(--color-text-muted, #666); pointer-events: none; font-variant-numeric: tabular-nums; }
-.limit-field__count:not([hidden]) ~ * { }
-.limit-field:has(.limit-field__count:not([hidden])) > :is(.input, .textarea) { padding-right: 4rem; }
 .btn[hidden], .review-page [hidden] { display: none !important; }
 .snapshot-shots .snapshot-tile img { max-height: none; width: 100%; height: 100%; object-fit: cover; }
 .review-bar__status { margin: 0; padding-inline: 0.5rem; }
@@ -446,14 +444,13 @@
 .review-checklist__group { list-style: none; margin: var(--space-2) 0 0; }
 .review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }
 
-/* The README inline in the review checklist: a scrollable, collapsible box so a long one never pushes the checks away. */
-.readme-inline { min-width: 0; margin-top: var(--space-2); border: 1px solid #d9d2c3; /* was var(--border, #d9d2c3): --border is a Basecoat theme variable now, set on <body> */ border-radius: var(--radius-sm, 8px); background: #fff; }
-.readme-inline > summary { cursor: pointer; padding: var(--space-2) var(--space-3); font-weight: 700; }
+/* The README inline in the review checklist: an accordion (data-variant="plain readme", theme/accordion-admin.css) holding a scrollable body, so a long README never pushes the checks away. */
+.readme-inline { --readme-edge: #d9d2c3; --readme-code: #f6f3ec; min-width: 0; margin-top: var(--space-2); } /* the box's two own colors, read by the accordion variant */
 .readme-inline__body { max-height: 24rem; overflow: auto; padding: var(--space-2) var(--space-3) var(--space-3); overflow-wrap: anywhere; line-height: 1.5; }
 .readme-inline__body img { max-width: 100%; height: auto; }
-.readme-inline__body pre { overflow: auto; padding: var(--space-2); background: #f6f3ec; border-radius: 6px; }
+.readme-inline__body pre { overflow: auto; padding: var(--space-2); border-radius: 6px; }
 .readme-inline__body table { border-collapse: collapse; display: block; overflow: auto; }
-.readme-inline__body th, .readme-inline__body td { border: 1px solid #d9d2c3; padding: 0.25rem 0.5rem; }
+.readme-inline__body th, .readme-inline__body td { border: 1px solid var(--readme-edge); padding: 0.25rem 0.5rem; }
 .readme-inline__body h1, .readme-inline__body h2, .readme-inline__body h3 { font-size: 1.1em; margin: 0.8em 0 0.3em; }
 .readme-inline__body h1:first-child { margin-top: 0; }
 

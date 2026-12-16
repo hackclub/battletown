@@ -32,7 +32,7 @@
                    tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair")
        when "readme"
          tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) +
-           (repo.present? ? tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), class: "readme-inline", open: true) : "".html_safe)
+           (repo.present? ? tag.div(tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), open: true), class: "accordion readme-inline", data: { variant: "plain readme" }) : "".html_safe)
        when "hackatime"
          tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| tag.span(hackatime_hours_label(hackatime_name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
        when "lapse"

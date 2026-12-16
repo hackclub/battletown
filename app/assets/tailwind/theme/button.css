@@ -122,6 +122,11 @@
   .basecoat .btn[data-variant~="panel"]:disabled, .basecoat .btn[data-variant~="panel"][aria-disabled="true"], .basecoat .btn[data-variant="panel-danger"]:disabled, .basecoat .btn[data-variant="panel-danger"][aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 
   /* bcp2/admin-b: "toc": a pill link in the style guide's table of contents (cream, bold body text in the link color, no edge). Development only. */
+  /* staff-chip (bcp2/admin-b): the one button inside a small staff chip (the footer's "Dev login"): no fill, no border, the chip's own ink (--staff-ink,
+     set by .dev-only / .admin-only); hover draws the chip's dashed-edge color as a border and underlines, as the page rule did. */
+  .basecoat .btn[data-variant="staff-chip"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--staff-ink); }
+  .basecoat .btn[data-variant="staff-chip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-border: var(--staff-border); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="staff-chip"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
   .basecoat .btn[data-variant="toc"] { --btn-bg: var(--color-bg); --btn-fg: var(--color-link); --btn-px: var(--space-3); --btn-pt: 0; --btn-pb: 0; border: 0; border-radius: var(--radius-full); font: inherit; font-weight: 700; line-height: inherit; }
   .basecoat .btn[data-variant="toc"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
 

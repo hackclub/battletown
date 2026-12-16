@@ -379,7 +379,7 @@
     <% end %>
     <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn" data-variant="cream" data-size="sm">Approve</button> <button type="button" class="btn" data-variant="destructive" data-size="sm">Reject</button></p></div>
     <div class="sg-row">
-      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "ghost") } %>
+      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "staff-chip") } %>
     </div>
   </section>
 
@@ -409,6 +409,14 @@
         <span class="btn" data-variant="off" aria-disabled="true">off</span>
         <button type="button" class="btn" data-variant="cream" data-size="icon" aria-label="icon size"><%= icon("chevron-down", size: 20) %></button>
         <button type="button" class="btn" data-variant="primary" data-width="wide">wide</button>
+        <button type="button" class="btn" data-variant="cream" data-size="sm" data-width="nowrap">nowrap (never wraps)</button>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="cream" data-width="wrap">data-width=wrap: a long label wraps inside its row instead of running past it</button>
+      </div>
+      <div class="sg-panel-ground sg-row">
+        <button type="button" class="btn" data-variant="panel">panel</button>
+        <button type="button" class="btn" data-variant="panel-danger">panel-danger</button>
       </div>
     </div>
     <h3>Badges</h3>
@@ -422,6 +430,10 @@
         <a href="#admin" class="card" data-variant="queue"><p>.card[data-variant=queue] (queue strip)</p></a>
         <a href="#admin" class="card" data-variant="queue current"><p>.card[data-variant="queue current"]</p></a>
         <a href="#admin" class="card" data-variant="ship"><p>.card[data-variant=ship] (ship list)</p></a>
+        <div class="card" data-variant="box tile hot"><p>.card[data-variant="box tile hot"] (a waiting tile)</p></div>
+        <div class="card" data-variant="box cream wide"><p>.card[data-variant="box cream wide"] (an NPS answer)</p></div>
+        <div class="card" data-variant="box cream" data-size="sm"><p>.card[data-variant="box cream"][data-size=sm] (a message variant row)</p></div>
+        <div class="card" data-variant="box plain cream-edge"><p>.card[data-variant="box plain cream-edge"] (a bulk quest day)</p></div>
       </div>
     </div>
     <h3>Fields</h3>
@@ -429,10 +441,31 @@
       <div class="field"><label class="label" for="sg-inline">textarea[data-variant=inline]</label><textarea id="sg-inline" class="textarea" data-variant="inline" rows="2">Reads as plain text until hovered or focused</textarea></div>
       <div class="field"><label class="label" for="sg-mono">textarea[data-variant=mono]</label><textarea id="sg-mono" class="textarea" data-variant="mono" rows="2">monospace</textarea></div>
       <div class="field"><label class="label" for="sg-row">textarea[data-variant=row] (a to-do row)</label><textarea id="sg-row" class="textarea" data-variant="row" rows="1">One to-do</textarea></div>
+      <div class="sg-panel-ground sg-row">
+        <input class="input" data-variant="panel" type="number" value="10" aria-label="panel number box">
+        <label class="label"><input class="input" data-variant="panel" type="checkbox" checked> panel checkbox</label>
+        <label class="label"><input class="input" data-variant="panel" type="radio" name="sg-panel-radio" checked> panel radio</label>
+      </div>
     </div>
     <h3>Disclosures</h3>
     <div class="sg-demo">
       <div class="accordion" data-variant="plain bold tap"><details><summary>.accordion[data-variant="plain bold tap"]</summary><p>Body.</p></details></div>
+      <div class="accordion" data-variant="plain readme"><details open><summary>.accordion[data-variant="plain readme"] (the README box)</summary><div class="readme-inline__body"><p>A README, as GitHub shows it.</p></div></details></div>
+      <div class="accordion" data-variant="boxed" data-multiple>
+        <details><summary><span>.accordion[data-variant=boxed][data-multiple]</span><b>2</b></summary><p>Each group opens on its own.</p></details>
+        <details data-empty><summary><span>An empty group</span><b>0</b></summary><p>Nothing here.</p></details>
+      </div>
+    </div>
+    <h3>Alerts</h3>
+    <div class="sg-demo">
+      <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> alert[data-variant="destructive boxed"]</p>
+    </div>
+    <h3>Tables</h3>
+    <div class="sg-demo">
+      <table class="table" data-variant="zebra cards">
+        <thead><tr><th>Choice</th><th>State</th></tr></thead>
+        <tbody><tr><td data-label="Choice">table[data-variant="zebra cards"]</td><td data-label="State">a card on a phone</td></tr></tbody>
+      </table>
     </div>
   </section>
 
