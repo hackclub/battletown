@@ -11,7 +11,7 @@ class YswsImport::MilestoneConcurrencyTest < ActiveSupport::TestCase
 
   NOW = Time.utc(2026, 11, 10, 12)
 
-  setup { Flipper.enable(:terra_bonus) }
+  setup { Flipper.enable(:terra_path); Flipper.enable(:terra_bonus) }
 
   teardown do
     YswsParticipant.where(email_digest: YswsParticipant.digest("race@example.com")).delete_all

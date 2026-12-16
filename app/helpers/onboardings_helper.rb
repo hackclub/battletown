@@ -258,7 +258,7 @@ module OnboardingsHelper
     selected = current_user.referral_source
     safe_join([
       options_for_select(pairs.call(ReferralSource.generic), selected),
-      content_tag(:optgroup, options_for_select(pairs.call(ReferralSource.programs), selected), label: "Hack Club programs"),
+      content_tag(:optgroup, options_for_select(pairs.call(ReferralSource.programs.select { |source| YswsImport::GATES.exclude?(source.key) || YswsImport.live?(source.key) || source.key == selected }), selected), label: "Hack Club programs"),
       options_for_select(pairs.call([ ReferralSource.other ]), selected)
     ])
   end

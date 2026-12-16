@@ -11,6 +11,7 @@ class YswsImport::MilestoneTest < ActiveSupport::TestCase
   NOW = Time.utc(2026, 11, 10, 12)
 
   setup do
+    Flipper.enable(:terra_path)
     Flipper.enable(:terra_bonus)
     @user = build_user(created_on: D[1])
     @user.update_columns(email: "Mira.K@Example.com")

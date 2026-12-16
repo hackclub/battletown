@@ -61,7 +61,7 @@ module Admin
 
     private
 
-    def set_program = @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+    def set_program = @program = YswsImport::Program.lookup(params[:program]) or raise ActionController::RoutingError, "Not Found"
 
     def program = @program
 
@@ -77,7 +77,7 @@ module Admin
     def load_participants_panel
       @participants_count = YswsImport::ParticipantList.count(program.key)
       @milestone_paid = YswsImport::Milestone.paid_count
-      @bonus_on = Features.enabled?(:terra_bonus)
+      @bonus_on = YswsImport::Milestone.live?
       @check = params[:check_email].to_s.strip.downcase.presence
       @listed = YswsParticipant.listed?(program.key, @check) if @check
     end

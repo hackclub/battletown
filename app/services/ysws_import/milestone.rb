@@ -36,6 +36,9 @@ module YswsImport
 
     def config = Config.current
 
+    # Whether the bonus may be paid or spoken of: its own flag AND the whole Terra path (a dark Terra says and pays nothing).
+    def live? = Features.enabled?(:terra_path) && Features.enabled?(:terra_bonus)
+
     # The one ledger key per person, ever.
     def key(user) = "#{KIND}:#{PROGRAM}:#{user.id}"
 

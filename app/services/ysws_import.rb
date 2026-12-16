@@ -16,8 +16,16 @@ module YswsImport
   PARTICIPANT_PROGRAMS = %w[terra].freeze
   LOGO_SIZES = { "crescent" => [ 1024, 505 ], "terra" => [ 1024, 524 ] }.freeze # app/assets/images/ysws/<key>-logo.webp
 
+  # A program that is dark until its flag is on (Features). Terra's whole player-facing path is behind `terra_path`; Crescent has no gate.
+  GATES = { "terra" => :terra_path }.freeze
+
   Program = Data.define(:key, :ysws_name, :bonus_coins) do
-    def self.find(key)
+    # The program a PLAYER may meet: nil for an unknown key, and for a gated program while its flag is off. Every player path (landing, screens, sign-in match,
+    # dashboard card, offers) asks this or `all`, so a dark program simply is not there. Staff pages, the sync and the rake tasks use `lookup` and `every`.
+    def self.find(key) = YswsImport.live?(key) ? lookup(key) : nil
+
+    # The program whatever its flag says (staff pages, the background copy of its ships, an imported ship's own program).
+    def self.lookup(key)
       return unless PROGRAMS.include?(key.to_s)
 
       raw = Rails.application.config_for(:game).fetch(key.to_sym)
@@ -25,6 +33,8 @@ module YswsImport
     end
 
     def self.all = PROGRAMS.filter_map { |key| find(key) }
+
+    def self.every = PROGRAMS.filter_map { |key| lookup(key) }
 
     # The coin ledger key: once per person, ever.
     def bonus_key(user) = "ysws_import:#{key}:#{user.id}"
@@ -55,6 +65,14 @@ module YswsImport
 
   class << self
     attr_writer :source
+
+    # Whether players may meet this program now: always for one with no gate (Crescent), and for a gated one (Terra) only while its flag is on.
+    def live?(key)
+      return false unless PROGRAMS.include?(key.to_s)
+
+      gate = GATES[key.to_s]
+      gate.nil? || Features.enabled?(gate)
+    end
 
     # What every web request asks: the local copy of the program's ships (YswsShip, kept by YswsImport::Sync), never Airtable. In development
     # without a token, and in tests, the fake one, which finds nothing outside development.
