@@ -4,7 +4,7 @@
 <details class="boosts__paste" <%= "open" if open %>>
   <summary>Repo not in the list? Paste its link</summary>
   <%= form_with url: commit_repo_paste_path, method: :post, local: true, class: "boosts__form", data: { turbo: false } do |form| %>
-    <%= form.label :repo_input, "Link or owner/name", class: "visually-hidden" %>
+    <%= form.label :repo_input, "Link or owner/name", class: "label visually-hidden" %>
     <%= form.text_field :repo_input, class: "input", required: true, maxlength: Projects::RepoUrl::MAX_LENGTH, placeholder: "https://github.com/your-org/your-repo", autocomplete: "off", autocapitalize: "off", spellcheck: false %>
     <p class="muted">Public repositories only. Org repos work if the repository is public.</p>
     <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>

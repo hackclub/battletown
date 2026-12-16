@@ -28,15 +28,15 @@
       <h2 id="simulator-players-title" class="event-simulator__title">simulated players</h2>
       <p class="event-simulator__hint event-simulator__hint--warn">Development only, local database only. Writes to your dev database. They are users with an id starting "sim!".</p>
       <label class="label event-simulator__field" for="simulator-count">players (1 to 200)
-        <input id="simulator-count" type="number" name="count" min="1" max="200" step="1" value="10" inputmode="numeric" autocomplete="off" data-event-simulator-target="count">
+        <input id="simulator-count" class="input" type="number" name="count" min="1" max="200" step="1" value="10" inputmode="numeric" autocomplete="off" data-event-simulator-target="count">
       </label>
       <div class="event-simulator__pair">
         <label class="label event-simulator__field" for="simulator-hours-min">hours per ship, min
-          <input id="simulator-hours-min" type="number" name="hours_min" min="1" max="<%= DevSimulator::MAX_HOURS %>" step="0.5" value="<%= DevSimulator::DEFAULT_HOURS_MIN %>" inputmode="decimal" autocomplete="off"
+          <input id="simulator-hours-min" class="input" type="number" name="hours_min" min="1" max="<%= DevSimulator::MAX_HOURS %>" step="0.5" value="<%= DevSimulator::DEFAULT_HOURS_MIN %>" inputmode="decimal" autocomplete="off"
                  data-event-simulator-target="hoursMin" data-action="input->event-simulator#showRange">
         </label>
         <label class="label event-simulator__field" for="simulator-hours-max"><span class="visually-hidden">hours per ship, </span>max
-          <input id="simulator-hours-max" type="number" name="hours_max" min="1" max="<%= DevSimulator::MAX_HOURS %>" step="0.5" value="<%= DevSimulator::DEFAULT_HOURS_MAX %>" inputmode="decimal" autocomplete="off"
+          <input id="simulator-hours-max" class="input" type="number" name="hours_max" min="1" max="<%= DevSimulator::MAX_HOURS %>" step="0.5" value="<%= DevSimulator::DEFAULT_HOURS_MAX %>" inputmode="decimal" autocomplete="off"
                  data-event-simulator-target="hoursMax" data-action="input->event-simulator#showRange">
         </label>
       </div>
@@ -44,7 +44,7 @@
         <legend>hit size (times the hours above)</legend>
         <% [ 1, 5, 20 ].each do |factor| %>
           <label class="label event-simulator__choice">
-            <input type="radio" name="hit_size" value="<%= factor %>" <%= "checked" if factor == 1 %> autocomplete="off"
+            <input class="input" type="radio" name="hit_size" value="<%= factor %>" <%= "checked" if factor == 1 %> autocomplete="off"
                    data-event-simulator-target="hitSize" data-action="change->event-simulator#showRange">
             x<%= factor %>
           </label>
@@ -63,15 +63,15 @@
                 title="One simulated player ships exactly the health that is left. The next boss appears at once.">defeat this boss</button>
       </div>
       <div class="event-simulator__field event-simulator__field--row">
-        <input id="simulator-auto" type="checkbox" name="auto" autocomplete="off" data-event-simulator-target="auto" data-action="change->event-simulator#toggleAuto">
+        <input id="simulator-auto" class="input" type="checkbox" name="auto" autocomplete="off" data-event-simulator-target="auto" data-action="change->event-simulator#toggleAuto">
         <label class="label" for="simulator-auto">auto: ship every</label>
         <input id="simulator-seconds" type="number" name="seconds" min="2" max="120" step="1" value="4" inputmode="numeric" autocomplete="off"
-               class="event-simulator__small" aria-label="seconds between auto ships" data-event-simulator-target="seconds" data-action="change->event-simulator#toggleAuto">
+               class="input event-simulator__small" aria-label="seconds between auto ships" data-event-simulator-target="seconds" data-action="change->event-simulator#toggleAuto">
         <span>s</span>
         <span class="event-simulator__countdown" aria-hidden="true" data-event-simulator-target="countdown"></span>
       </div>
       <div class="event-simulator__field event-simulator__field--row">
-        <input id="simulator-clear" type="checkbox" name="clear_defeat" autocomplete="off" data-event-simulator-target="clearDefeat">
+        <input id="simulator-clear" class="input" type="checkbox" name="clear_defeat" autocomplete="off" data-event-simulator-target="clearDefeat">
         <label class="label" for="simulator-clear">on remove, also undo the latest boss defeat</label>
       </div>
       <div class="event-simulator__actions">

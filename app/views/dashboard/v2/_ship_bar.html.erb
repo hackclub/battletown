@@ -5,7 +5,7 @@
     with no script); the marks are drawn on it, placed by the goal-mark controller (a custom property, no style attribute), and "now" says the time. Styles: dashboard_v2.css. -%>
 <div class="ship-bar">
   <div class="progress progress--ship ship-bar__meter">
-    <label for="ship-progress" class="visually-hidden">Coding on <%= bar.project_name %> today</label>
+    <label for="ship-progress" class="label visually-hidden">Coding on <%= bar.project_name %> today</label>
     <div class="ship-bar__track">
       <progress id="ship-progress" class="progress__bar" max="<%= bar.ship_at_seconds %>" value="<%= [ bar.seconds, bar.ship_at_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> today, of <%= Dashboard::ShipBar.duration_text(bar.ship_at_seconds) %> to ship</progress>
       <ol class="ship-marks" aria-hidden="true">

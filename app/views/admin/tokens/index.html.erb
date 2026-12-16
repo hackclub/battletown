@@ -11,7 +11,7 @@
         <h2 id="new-token-heading">Your new token</h2>
         <p>Copy it now: it is shown once. Add the server to Claude Code with:</p>
         <div data-controller="clipboard">
-          <textarea class="input" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
+          <textarea class="textarea" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
           <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
           <span class="small muted" role="status" data-clipboard-target="status"></span>
         </div>

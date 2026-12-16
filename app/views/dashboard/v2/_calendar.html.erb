@@ -33,7 +33,7 @@
             <span class="cal-prize__art" aria-hidden="true"><%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "cal-prize__image", emoji_class: "cal-prize__emoji" %></span>
             <div class="cal-prize__body">
               <p class="cal-prize__name"><%= prize.name %></p>
-              <label class="visually-hidden" for="cal-prize-bar">Coins towards the <%= prize.name %></label>
+              <label class="label visually-hidden" for="cal-prize-bar">Coins towards the <%= prize.name %></label>
               <progress id="cal-prize-bar" class="cal-prize__bar" max="<%= prize.price_coins %>" value="<%= prize.progress_value %>" aria-describedby="cal-prize-coins"><%= prize.progress_text %></progress>
               <p class="cal-prize__coins" id="cal-prize-coins"><%= prize.progress_text %></p>
             </div>

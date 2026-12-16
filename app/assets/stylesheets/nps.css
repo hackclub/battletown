@@ -251,7 +251,7 @@
 .nps-sheet__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .nps-sheet__label-row label { font-weight: 700; }
 .nps-sheet__count { flex: none; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.nps-sheet textarea { inline-size: 100%; min-block-size: 5rem; resize: vertical; }
+.nps-sheet .textarea { inline-size: 100%; min-block-size: 5rem; resize: vertical; }
 .nps-sheet__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .nps-sheet__actions { display: grid; gap: var(--space-3); }
 .nps-sheet .btn:not(.btn--primary) { --btn-bg: var(--color-surface-raised); } /* the cream face would vanish on the white card */

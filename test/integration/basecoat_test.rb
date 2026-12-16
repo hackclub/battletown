@@ -74,7 +74,8 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "a kind that is on has no root class or attribute that the site's own stylesheets and templates use" do
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
-    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover" }
+    # fields has no single root: the site's own .input, .field and .label are what the kind ports its controls onto, so its own part (.input-group) stands for it
+    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "fields" => "input-group" }
     BasecoatHelper.kinds_on.each do |kind|
       root = roots.fetch(kind, kind)
       # `this.popover` in a controller is a JS property, not a class

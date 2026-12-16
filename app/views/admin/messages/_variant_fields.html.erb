@@ -29,7 +29,7 @@
   <details class="dm-blocks"<%= " open" if variant.blocks_json.present? %>>
     <summary class="field__label">Block Kit</summary>
     <div class="field">
-      <label class="label" for="<%= dom %>-blocks" class="visually-hidden">Block Kit (JSON)</label>
+      <label for="<%= dom %>-blocks" class="label visually-hidden">Block Kit (JSON)</label>
       <%= text_area_tag "#{prefix}[blocks_json]", variant.blocks_json, id: "#{dom}-blocks", class: "textarea dm-blocks__json", rows: 10, spellcheck: false, autocomplete: "off",
             autocapitalize: "none", data: { message_editor_target: "body" }, placeholder: '{"blocks": [...]}', "aria-describedby": "#{dom}-blocks-hint" %>
       <span id="<%= dom %>-blocks-hint" class="field__hint admin-form__hint">

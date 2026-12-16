@@ -60,7 +60,7 @@
           <%= render "ships/item", key: "built", order: 10, pinned: true, label: "What you built", title: "What did you build this time?" do %>
             <%= fields_for :ship, ship do |s| %>
               <div class="field" data-controller="char-count" data-char-count-max-value="<%= Ship::DESCRIPTION_MAX %>">
-                <%= s.label :description, "What did you build this time?", class: "visually-hidden" %>
+                <%= s.label :description, "What did you build this time?", class: "label visually-hidden" %>
                 <%= s.text_area :description, class: "textarea", rows: 4, maxlength: Ship::DESCRIPTION_MAX, placeholder: "A few sentences. What can people do in it? What is new since last time?",
                                 data: { char_count_target: "input", action: "input->char-count#update" }, "aria-describedby": "ship-description-count" %>
                 <p class="ship-count" id="ship-description-count" data-char-count-target="out" aria-live="off"></p>
@@ -76,7 +76,7 @@
 
           <%= render "ships/item", key: "code", order: 30, label: "Code", title: "Your code" do %>
             <div class="field">
-              <%= f.label :repo_url, "Link to your code (GitHub or another git host)", class: "visually-hidden" %>
+              <%= f.label :repo_url, "Link to your code (GitHub or another git host)", class: "label visually-hidden" %>
               <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://github.com/you/your-project", autocomplete: "off", data: { ship_form_target: "repo" } %>
             </div>
             <%= hidden_field_tag "confirm[readme]", "0", id: nil %>
@@ -86,7 +86,7 @@
 
           <%= render "ships/item", key: "play", order: 40, label: "Link to play it", title: "Link to play it" do %>
             <div class="field">
-              <%= f.label :demo_url, "Link to play it", class: "visually-hidden" %>
+              <%= f.label :demo_url, "Link to play it", class: "label visually-hidden" %>
               <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://...", autocomplete: "off", data: { ship_form_target: "demo" } %>
             </div>
             <%= hidden_field_tag "confirm[playable]", "0", id: nil %>
@@ -117,7 +117,7 @@
           <%# Sections that are only ever done: they hold something already (the name, the quests, the coding time) and open on Change. -%>
           <%= render "ships/item", key: "name", order: 100, label: "Name", always_done: true do %>
             <div class="field">
-              <%= f.label :name, "Project name", class: "visually-hidden" %>
+              <%= f.label :name, "Project name", class: "label visually-hidden" %>
               <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", data: { ship_form_target: "name" } %>
             </div>
           <% end %>

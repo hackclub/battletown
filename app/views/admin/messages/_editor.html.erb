@@ -58,7 +58,7 @@
         </div>
         <div class="field">
           <%= form.label :lane, "Lane (how hard pacing may hold it back)", class: "label" %>
-          <%= form.select :lane, [ [ "Critical: costs coins or a streak, no daily budget", "critical" ], [ "Comfort: helpful, about 2 a day shared", "comfort" ], [ "Delight: a cheer or milestone, never alone when anything else is due", "delight" ] ], { selected: message.lane }, class: "input", "aria-describedby": "dm-lane-hint" %>
+          <%= form.select :lane, [ [ "Critical: costs coins or a streak, no daily budget", "critical" ], [ "Comfort: helpful, about 2 a day shared", "comfort" ], [ "Delight: a cheer or milestone, never alone when anything else is due", "delight" ] ], { selected: message.lane }, class: "select", "aria-describedby": "dm-lane-hint" %>
           <span id="dm-lane-hint" class="field__hint admin-form__hint">A critical message always beats a comfort one. Pacing sends at most one message per player per run.</span>
         </div>
         <div class="field">

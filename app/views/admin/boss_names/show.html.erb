@@ -34,7 +34,7 @@
         <%= form.hidden_field :version, value: @version, id: "boss_names_version" %>
         <div class="field">
           <%= form.label :names, "One name a line", class: "label" %>
-          <%= form.text_area :names, value: @text, rows: [ [ count + 2, 8 ].max, 24 ].min, class: "input admin-names-text", spellcheck: false, autocomplete: "off", "aria-describedby": "boss-names-hint",
+          <%= form.text_area :names, value: @text, rows: [ [ count + 2, 8 ].max, 24 ].min, class: "textarea admin-names-text", spellcheck: false, autocomplete: "off", "aria-describedby": "boss-names-hint",
                              "aria-invalid": (@problem_field == :names ? "true" : nil) %>
           <span id="boss-names-hint" class="field__hint admin-form__hint">To add names, type or paste them on new lines (paste as many as you like). To remove one, delete its line. Saving replaces the list with what is in the box, but an empty box is never saved (use "Remove all names" below for that): blank lines are ignored, extra spaces are tidied, and a name that appears twice (capital letters don't matter) is kept once. Up to <%= Admin::BossNamesController::MAX_NAMES %> names; each is 1 to <%= Boss::NAME_LENGTH.max %> characters.</span>
         </div>

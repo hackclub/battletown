@@ -10,28 +10,28 @@
   <th scope="row">
     <%= form_with model: option, scope: :shop_option, url: admin_shop_option_path(@item.key, group.key, option.key), method: :patch, id: form_id, class: "admin-options__row-form", multipart: true do |form| %>
       <%= form.hidden_field :lock_version, id: "#{id}-lock" %>
-      <%= form.label :label, "Name of #{option.label_was} (choice in #{group.label})", for: "#{id}-label", class: "visually-hidden" %>
+      <%= form.label :label, "Name of #{option.label_was} (choice in #{group.label})", for: "#{id}-label", class: "label visually-hidden" %>
       <%= form.text_field :label, id: "#{id}-label", class: "input", maxlength: ShopOption::LABEL_MAX, required: true, autocomplete: "off" %>
     <% end %>
     <small>Key <code><%= option.key %></code></small>
     <% unless option.active %><%= admin_badge("Archived", "badge--muted") %><% end %>
   </th>
   <td class="num admin-table__num" data-label="Extra coins">
-    <label class="label" for="<%= id %>-delta" class="visually-hidden">Extra coins for <%= option.label_was %></label>
+    <label for="<%= id %>-delta" class="label visually-hidden">Extra coins for <%= option.label_was %></label>
     <%= number_field_tag "shop_option[coins_delta]", option.coins_delta, id: "#{id}-delta", form: form_id, class: "input", min: 0, max: ShopItem::COINS_MAX, step: 1, required: true %>
   </td>
   <td class="num admin-table__num" data-label="Extra cost (USD)">
-    <label class="label" for="<%= id %>-cost" class="visually-hidden">Extra cost to Hack Club in US dollars for <%= option.label_was %></label>
+    <label for="<%= id %>-cost" class="label visually-hidden">Extra cost to Hack Club in US dollars for <%= option.label_was %></label>
     <%= text_field_tag "shop_option[extra_cost_usd]", option.extra_cost_usd, id: "#{id}-cost", form: form_id, class: "input", inputmode: "decimal", required: true, autocomplete: "off" %>
   </td>
   <td class="num admin-table__num" data-label="Extra coins before the sale">
-    <label class="label" for="<%= id %>-was" class="visually-hidden">Extra coins for <%= option.label_was %> before the sale (empty when not on sale)</label>
+    <label for="<%= id %>-was" class="label visually-hidden">Extra coins for <%= option.label_was %> before the sale (empty when not on sale)</label>
     <%= number_field_tag "shop_option[was_coins_delta]", option.was_coins_delta, id: "#{id}-was", form: form_id, class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1 %>
   </td>
   <td data-label="Picture">
     <div class="admin-options__picture">
       <% if picture %><%= image_tag picture, alt: "", class: "admin-options__thumb", width: 48, height: 48 %><% end %>
-      <label class="label" for="<%= id %>-image" class="visually-hidden"><%= picture ? "Replace the picture of" : "Picture for" %> <%= option.label_was %></label>
+      <label for="<%= id %>-image" class="label visually-hidden"><%= picture ? "Replace the picture of" : "Picture for" %> <%= option.label_was %></label>
       <%= file_field_tag "shop_option[image]", id: "#{id}-image", form: form_id, class: "admin-options__file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
       <% if picture %>
         <label class="label option"><%= check_box_tag "shop_option[remove_image]", "1", false, class: "input", id: "#{id}-remove-image", form: form_id %> Remove<span class="visually-hidden"> the picture of <%= option.label_was %></span></label>
@@ -39,7 +39,7 @@
     </div>
   </td>
   <td class="num admin-table__num" data-label="Position">
-    <label class="label" for="<%= id %>-position" class="visually-hidden">Position of <%= option.label_was %></label>
+    <label for="<%= id %>-position" class="label visually-hidden">Position of <%= option.label_was %></label>
     <%= number_field_tag "shop_option[position]", option.position, id: "#{id}-position", form: form_id, class: "input", min: 0, max: ShopOption::POSITION_MAX, step: 1 %>
   </td>
   <td data-label="Used by"><%= used.zero? ? "No orders" : pluralize(used, "order") %></td>

@@ -61,7 +61,7 @@
               <label class="label" for="nps_orpheus_<%= field %>"><%= label %></label>
               <span class="nps-sheet__count" id="nps_orpheus_<%= field %>_count" data-nps-orpheus-target="count" data-for="<%= field %>"><%= NpsResponse::TEXT_MAX %> left</span>
             </div>
-            <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
+            <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", class: "textarea", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
                               aria: { describedby: "nps_orpheus_need nps_orpheus_#{field}_count" }, data: { nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
           </div>
         <% end %>

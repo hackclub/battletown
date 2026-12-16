@@ -27,7 +27,7 @@
   <div class="tutorial-field__detail stack" data-tutorial-toggle-target="detail" id="tutorial-detail">
     <%= fields_for :ship, ship do |s| %>
       <div class="field">
-        <%= s.label :made_it_own, "What did you change or add to make it your own?" %>
+        <%= s.label :made_it_own, "What did you change or add to make it your own?", class: "label" %>
         <% if own_error %>
           <%= tag.div(**error_box.call(!answer_error)) do %><p class="field__error" id="tutorial-own-error" role="alert"><%= own_error %></p><% end %>
         <% end %>

@@ -6,7 +6,7 @@
       <div class="stage__prize-flow"><%= prize_link %></div>
     <% else %>
       <div class="progress progress--boss stage__health">
-        <label for="stage-boss-health" class="visually-hidden" data-boss-fighters-target="bossLabel"><%= boss.boss_name %>, boss, health</label>
+        <label for="stage-boss-health" class="label visually-hidden" data-boss-fighters-target="bossLabel"><%= boss.boss_name %>, boss, health</label>
         <%# The bar and what sits on it, and nothing else: the plates are positioned over this box, so they can never land on the note below it. -%>
         <div class="stage__bar-wrap">
           <progress id="stage-boss-health" class="progress__bar stage__bar" max="100" value="<%= boss.health_percent %>" aria-describedby="stage-boss-summary" data-boss-fighters-target="bar"><%= boss.health_text %></progress>
