@@ -72,8 +72,54 @@
   .basecoat .btn[data-variant="off"] { --btn-bg: transparent; --btn-border: var(--color-border); --btn-fg: var(--color-text-muted); }
   .basecoat .btn[data-variant="off"][aria-disabled="true"] { cursor: default; }
 
+  /* bcp2/admin-b: the review bar's one send button and its caret (a split button). The outcome picks the colour: .review-split carries --send / --send-dark
+     (green approve, amber changes, red reject; white text is AA on each; the controller sets data-sends). The corners are concentric with the bar
+     when inside .review-bar (--bar-inner), the plain radius elsewhere. */
+  .basecoat .review-split { --send: #15803d; --send-dark: #0f5c2b; }
+  .basecoat .review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
+  .basecoat .review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
+  .basecoat .btn[data-variant="send"] { --btn-bg: var(--send); --btn-fg: #fff; --btn-border: var(--send); border-radius: var(--bar-inner, var(--radius-md)) 0 0 var(--bar-inner, var(--radius-md)); white-space: nowrap; flex: none; }
+  .basecoat .btn[data-variant="send"]:disabled { opacity: 0.6; }
+  .basecoat .btn[data-variant="send-caret"] { --btn-bg: var(--send-dark); --btn-fg: #fff; --btn-border: var(--send-dark); border-radius: 0 var(--bar-inner, var(--radius-md)) var(--bar-inner, var(--radius-md)) 0; border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; list-style: none; cursor: pointer; }
+  .basecoat .btn[data-variant="send-caret"]::-webkit-details-marker { display: none; }
+  .basecoat .btn[data-variant="send-caret"] span { color: #fff; }
+  .basecoat .btn[data-variant="send-caret"]:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+  /* The outcome menu's items (menuitemradio buttons): flat, tinted by the outcome (data-outcome), the picked one solid, a blocked one grey, struck through and locked (reason in its title). */
+  .basecoat .btn[data-variant="outcome"] { --o-ink: #0f5c2b; --o-tint: #e3f4e8; --o-mid: #c4e8cd; --btn-bg: var(--o-tint); --btn-fg: var(--o-ink); justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad, var(--space-2))); }
+  .basecoat .btn[data-variant="outcome"][data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; --o-mid: #f9d3a3; }
+  .basecoat .btn[data-variant="outcome"][data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; --o-mid: #f9c2cd; }
+  .basecoat .btn[data-variant="outcome"]:hover, .basecoat .btn[data-variant="outcome"]:focus-visible { --btn-bg: var(--o-mid); }
+  .basecoat .btn[data-variant="outcome"][aria-checked="true"], .basecoat .btn[data-variant="outcome"][aria-checked="true"]:hover { --btn-bg: var(--o-ink); --btn-fg: #fff; }
+  .basecoat .btn[data-variant="outcome"]:disabled, .basecoat .btn[data-variant="outcome"]:disabled:hover { --btn-bg: #ececec; --btn-fg: #6b6b6b; text-decoration: line-through; cursor: not-allowed; opacity: 1; }
+  .basecoat .btn[data-variant="outcome"]:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
+
+  /* bcp2/admin-b: small icon buttons. Where a page places one (position, margin, the reveal on hover) it keeps its own class for that. */
+  /* back: the square link to the ship queue / the admin dashboard on the review pages. */
+  .basecoat .btn[data-variant="back"] { --btn-bg: var(--color-surface, #fffdf0); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 3.5rem; height: 3.5rem; min-width: 0; padding: 0; border-width: 1px; border-radius: 1.25rem; box-shadow: none; transition: none; }
+  .basecoat .btn[data-variant="back"]:hover { --btn-bg: var(--color-primary, #ec5a97); --btn-fg: #fff; box-shadow: none; }
+  /* round: the queue strip's scroll arrows (a hard shadow, was a soft blur). */
+  .basecoat .btn[data-variant="round"] { --btn-bg: var(--color-surface, #fffdf0); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 2px 0 rgb(0 0 0 / 0.15); transition: none; }
+  .basecoat .btn[data-variant="round"]:hover { box-shadow: 0 2px 0 rgb(0 0 0 / 0.15); }
+  /* scrim: the cross on a screenshot tile (dark disc, white cross). */
+  .basecoat .btn[data-variant="scrim"] { --btn-bg: rgb(0 0 0 / 0.72); --btn-fg: #fff; --btn-border: transparent; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; font-size: 1.1rem; line-height: 1; transition: none; }
+  .basecoat .btn[data-variant="scrim"]:hover { box-shadow: none; }
+  /* quiet-icon: the remove cross beside a to-do row (transparent, muted, a light fill on hover). */
+  .basecoat .btn[data-variant="quiet-icon"] { --btn-bg: transparent; --btn-fg: var(--color-text-muted); --btn-border: transparent; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0.25rem; box-shadow: none; transition: none; }
+  .basecoat .btn[data-variant="quiet-icon"]:hover { --btn-bg: var(--color-surface-raised); --btn-fg: var(--color-text); box-shadow: none; }
+  /* icon-link: a bare icon that opens a link (Slack, code, demo, Telescreen); hover and focus draw a 2px ring. "empty" = none yet: dashed, dim. */
+  .basecoat .btn[data-variant~="icon-link"] { --btn-bg: transparent; --btn-fg: currentColor; --btn-border: transparent; display: inline-flex; min-width: 0; min-height: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-sm, 0.25rem); box-shadow: none; line-height: normal; transition: none; }
+  .basecoat .btn[data-variant~="icon-link"]:hover, .basecoat .btn[data-variant~="icon-link"]:focus-visible { outline: 2px solid currentColor; outline-offset: 0; box-shadow: none; }
+  .basecoat .btn[data-variant~="icon-link"][data-variant~="empty"] { border: 1px dashed currentColor; opacity: 0.55; }
+
+  /* The icon sizes these variants' markup asks for (icon(name, size:)): the base 1em icon rule must not shrink them. */
+  .basecoat .btn[data-variant~="icon-link"] .icon { width: 22px; height: 22px; }
+  .basecoat .btn[data-variant="back"] .icon { width: 28px; height: 28px; }
+  .basecoat .btn[data-variant="round"] .icon { width: 18px; height: 18px; }
+  .basecoat .btn[data-variant="scrim"] .icon { width: 16px; height: 16px; }
+
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
+  .basecoat .btn[data-size="icon"] { --btn-pt: 0.375rem; --btn-px: 0.375rem; --btn-pb: 0.375rem; } /* bcp2/admin-b: an icon-only button (the review bar collapse) */
   .basecoat .btn[data-size="lg"] {
     --btn-edge-size: 0.1667em;
     --btn-min-h: 3.5rem;
@@ -86,6 +132,7 @@
   }
   .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+  .basecoat .btn[data-width="wide"] { min-width: 8rem; } /* bcp2/admin-b: the Yes / No answers */
   .basecoat .btn[data-width="wrap"] { max-inline-size: 100%; white-space: normal; } /* bcp2/admin: a long label wraps inside its row (the review page's tutorial rejection) */
 
   /* Motion only for people who allow it. */

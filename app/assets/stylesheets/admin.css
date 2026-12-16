@@ -132,7 +132,6 @@
 .review-check__name { font-size: var(--text-lg); font-weight: 700; }
 .review-check__shot { max-width: min(100%, 28rem); height: auto; border-radius: var(--radius-sm, 0.25rem); }
 .review-check__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.review-check__buttons .btn { min-width: 8rem; }
 .review-check__done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
 .review-check__label { flex: 1 1 auto; }
 /* The (Claude: reason), (auto) and (from ship N) tags wrap inside their own box, so a long reason never pushes Change onto a line of its own. */
@@ -143,7 +142,7 @@
 .review-check[data-state="no"] .review-check__mark::before { content: ""; display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* The floating review bar: always at the bottom of the screen while the checklist is on the page. */
-.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad) - 1px); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
+.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad) - 1px); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 4px 0 rgb(0 0 0 / 0.22); }
 .review-bar__panel { display: grid; gap: var(--space-2); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__panel[hidden] { display: none; }
 .review-bar { overflow: visible; }
@@ -186,21 +185,10 @@
 .commit-line__body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.75; }
 /* The bar's one send button with its outcome menu. */
 .review-split { position: relative; display: inline-flex; gap: 0; }
-.review-split__send { border-top-right-radius: 0; border-bottom-right-radius: 0; white-space: nowrap; flex: none; }
-.review-split__toggle { border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none; cursor: pointer; }
-.review-split__toggle::-webkit-details-marker { display: none; }
-.review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+.review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 3px 0 rgb(0 0 0 / 0.2); }
 .review-split__list [aria-checked="true"]::before { content: ""; display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* The send button takes its colour from the outcome (white text is AA on each); the caret half is a darker shade of the same colour. */
-.review-split { --send: #15803d; --send-dark: #0f5c2b; }
-.review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
-.review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
-.review-split__send { --btn-bg: var(--send); --btn-fg: #fff; background: var(--send); color: #fff; border-color: var(--send); }
-.review-split__toggle { --btn-bg: var(--send-dark); --btn-fg: #fff; background: var(--send-dark); color: #fff; border-color: var(--send-dark); border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; }
-.review-split__send:disabled { opacity: 0.6; }
-.review-split__toggle span { color: #fff; }
-.review-split__toggle:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 
 /* The Snapshot tab: the player, then one card per ship with screenshots, description, links and quests; the current ship edits in place. */
 .snapshot { display: grid; gap: var(--space-4); }
@@ -214,8 +202,6 @@
 .snapshot-card__title { margin: 0; font-size: var(--text-lg, 1.25rem); }
 .snapshot-card__meta { font-weight: 500; opacity: 0.8; }
 .snapshot-card__icons { margin-left: auto; display: inline-flex; gap: var(--space-3); }
-.snapshot-icon { display: inline-flex; padding: var(--space-1); color: inherit; border-radius: var(--radius-sm, 0.25rem); }
-.snapshot-icon:hover, .snapshot-icon:focus-visible { outline: 2px solid currentColor; }
 .snapshot-shots { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-3); align-items: stretch; }
 .snapshot-shots:has(.snapshot-shots__more:only-child) { grid-template-columns: 1fr; }
 .snapshot-shots__primary, .snapshot-shots__more { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-2); }
@@ -265,7 +251,6 @@
 .snapshot-hackatime + .snapshot-card__icons, .snapshot-telescreen + .snapshot-card__icons { margin-left: 0; }
 .snapshot-telescreen { display: inline-flex; align-items: center; color: inherit; opacity: 0.85; }
 .snapshot-telescreen:hover { opacity: 1; }
-.snapshot-icon--empty { background: none; border: 1px dashed currentColor; opacity: 0.55; cursor: pointer; color: inherit; }
 .snapshot-shots { align-items: start; }
 .snapshot-shots--solo { grid-template-columns: 1fr; }
 .snapshot-shots__primary, .snapshot-shots__more { border: 0; padding: 0; border-radius: 0; min-height: 0; }
@@ -280,13 +265,13 @@
 .snapshot-tile.is-over { outline: 3px solid currentColor; outline-offset: -3px; }
 .snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; padding: 0.1rem 0.5rem; border-radius: var(--radius-full, 999px); background: rgb(0 0 0 / 0.72); color: #fff; font-size: var(--text-sm); }
 .snapshot-tile__remove-form { position: absolute; top: var(--space-2); right: var(--space-2); margin: 0; }
-.snapshot-tile__remove { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.72); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0; }
+.snapshot-tile__remove { opacity: 0; } /* the look is the button variant "scrim"; it shows on hover or focus (next rule) */
 .snapshot-tile:hover .snapshot-tile__remove, .snapshot-tile:focus-within .snapshot-tile__remove { opacity: 1; }
 .snapshot-tile--drop { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); background: transparent; cursor: pointer; font-size: var(--text-sm); opacity: 0.8; }
 .snapshot-shots__more .snapshot-tile--drop { width: 70%; font-size: 2rem; }
 .snapshot-tile--drop:hover, .snapshot-tile--drop.is-over { border-color: currentColor; opacity: 1; }
 .snapshot-idea { margin: 0; }
-.snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }
+.snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); }
 .snapshot-quest { display: grid; gap: var(--space-1); }
 .snapshot-quest__title, .snapshot-quest__ask { margin: 0; }
 .snapshot-quest__ask { font-size: var(--text-sm); opacity: 0.8; }
@@ -315,7 +300,7 @@
 .review-queue__scroller { position: relative; }
 .review-queue__scroller[data-fade="on"] { padding-inline: 2.75rem; } /* the arrows sit in these margins, never over a card */
 .review-queue__scroller[data-fade="on"] .review-queue__cards { -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
-.review-queue__arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 2.25rem; height: 2.25rem; border-radius: 999px; border: 1px solid var(--color-border, transparent); background: var(--color-surface, #fffdf0); color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / 0.15); }
+.review-queue__arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; } /* the look is the button variant "round" */
 .review-queue__arrow[hidden] { display: none; }
 .review-queue__arrow--back { left: 0; }
 .review-queue__arrow--next { right: 0; }
@@ -327,13 +312,9 @@
 .review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }
 .review-queue__text { padding: 0 0 0 var(--space-1); }
 .review-page { position: relative; }
-.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; background: var(--color-surface, #fffdf0); color: inherit; border: 1px solid var(--color-border, transparent); box-shadow: none; text-decoration: none; }
-.review-backbtn:hover { background: var(--color-primary, #ec5a97); color: #fff; }
-.review-backbtn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; } /* the look is the button variant "back" */
 /* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding. */
 .review-bar .textarea { border-radius: var(--bar-inner); }
-.review-bar .review-split__send { border-radius: var(--bar-inner) 0 0 var(--bar-inner); }
-.review-bar .review-split__toggle { border-radius: 0 var(--bar-inner) var(--bar-inner) 0; }
 .review-bar .review-bar__panel .input { border-radius: var(--bar-inner); }
 /* The screenshot link fills its tile, so the picture fills the frame (no grey gap under it). */
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
@@ -347,12 +328,6 @@
 
 /* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
 .review-split__list { --list-pad: var(--space-2); }
-.review-split__list > .btn { --o-ink: #0f5c2b; --o-tint: #e3f4e8; --o-mid: #c4e8cd; --o-strong: #9ad5aa; justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; background: var(--o-tint); color: var(--o-ink); border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad)); }
-.review-split__list > .btn:hover, .review-split__list > .btn:focus-visible { background: var(--o-mid); }
-.review-split__list > .btn[aria-checked="true"] { background: var(--o-ink); color: #fff; }
-.review-split__list > .btn[aria-checked="true"]:hover { background: var(--o-ink); }
-.review-split__list > [data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; --o-mid: #f9d3a3; --o-strong: #f4b56a; }
-.review-split__list > [data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; --o-mid: #f9c2cd; --o-strong: #f39aab; }
 
 /* Approved hours slider. */
 
@@ -406,9 +381,6 @@
 .hours-slider__tick--end b { left: auto; right: -0.25rem; transform: none; text-align: right; }
 
 /* A blocked outcome is unmistakable: struck through, a lock, a not-allowed cursor, on a flat grey that no pastel is mistaken for. The reason is its tooltip. */
-.review-split__list > .btn:disabled { background: #ececec; color: #6b6b6b; text-decoration: line-through; cursor: not-allowed; opacity: 1; }
-.review-split__list > .btn:disabled:hover { background: #ececec; }
-.review-split__list > .btn:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
 /* Boxes inside the floating bar are concentric with it, like its inputs and buttons: radius = the bar's less the padding, no extra margin so the gap is the bar's own. */
 .review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; --alert-radius: var(--bar-inner); } /* the alert reads its corner from --alert-radius (theme/alert.css) */
 .review-bar .review-final { margin-top: 0; }
@@ -419,7 +391,7 @@
 .snapshot-shots .snapshot-tile--drop { box-sizing: border-box; font-size: 1.1rem; }
 .snapshot-shots .snapshot-tile:not(:first-child) .snapshot-tile__tag { display: none; }
 .snapshot-shots .snapshot-tile.is-ghost { opacity: 0.35; }
-.snapshot-shots .snapshot-tile.is-dragging { opacity: 0.95; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); cursor: grabbing; }
+.snapshot-shots .snapshot-tile.is-dragging { opacity: 0.95; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); cursor: grabbing; }
 .snapshot-shots .snapshot-tile[data-position]:not(.snapshot-tile--drop) { cursor: grab; }
 .snapshot-shots__empty { margin: 0; opacity: 0.6; }
 
@@ -472,12 +444,10 @@
 .hours-slider__range { z-index: 3; pointer-events: none; }
 .hours-slider__value { z-index: 4; }
 .hours-slider__value[hidden] { display: none; }
-.snapshot-tile__remove { display: grid; place-items: center; }
 
 /* The quest confirmations are driven by the checklist's quest checks (review_checklist_controller); the fieldset only shows what the checklist cannot. */
 .quest-checks:not(:has(.quest-checks__item:not([hidden]))) { display: none; }
 
-.review-bar__collapse { padding: 0.375rem; }
 .review-bar__collapse svg { transition: transform 0.15s; }
 .review-bar--collapsed .review-bar__collapse svg { transform: rotate(180deg); }
 .review-bar--collapsed .review-bar__panel { display: none; }
@@ -509,14 +479,13 @@
 /* Changes needed: the to-do list the reviewer writes (controllers/todo_list_controller). The square is the box the teen will tick. */
 .todo-list { display: grid; gap: var(--space-2); justify-items: start; }
 .todo-list__rows { display: grid; gap: var(--space-2); width: 100%; }
+.todo-list__remove { flex: none; margin-block: calc((var(--tap-size) - 2.25rem) / 2); opacity: 0; } /* the look is the button variant "quiet-icon"; it shows on row hover or focus (below) */
 .todo-list__row { display: flex; align-items: flex-start; gap: var(--space-2); }
 /* A row is a textarea that wraps and grows with its text (field-sizing, and controllers/autogrow_controller.js where it is missing). With one line it is the
    .input it replaced: the same height, and the line centered in it as an input centers it. */
 .todo-list__row :is(.input, .textarea) { flex: 1 1 auto; min-width: 0; display: block; resize: none; overflow: hidden; field-sizing: content; min-height: var(--tap-size); max-height: none; line-height: 1.4; padding-block: max(0.5em, calc((var(--tap-size) - 1lh - 4px) / 2)); }
 /* The remove button stays level with the first line, however tall the row grows. */
-.todo-list__remove { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-block: calc((var(--tap-size) - 2.25rem) / 2); padding: 0; border: 0; border-radius: 0.25rem; background: transparent; color: var(--color-text-muted); cursor: pointer; opacity: 0; }
 .todo-list__row:hover .todo-list__remove, .todo-list__row:focus-within .todo-list__remove, .todo-list__remove:focus-visible { opacity: 1; }
-.todo-list__remove:hover { background: var(--color-surface-raised); color: var(--color-text); }
 @media (hover: none) { .todo-list__remove { opacity: 1; } }
 .todo-list__add { margin-inline-start: 0; }
 .todo-list[hidden] { display: none; }

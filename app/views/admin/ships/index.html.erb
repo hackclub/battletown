@@ -2,7 +2,7 @@
 <div class="container container--wide">
   <div class="admin-page review-page ship-queue" data-controller="review-shortcuts">
     <h1 class="visually-hidden">Ship review queue</h1>
-    <%= link_to admin_root_path, class: "review-backbtn", "aria-label": "Back to the admin dashboard", title: "Admin dashboard" do %>
+    <%= link_to admin_root_path, class: "btn review-backbtn", "data-variant": "back", "aria-label": "Back to the admin dashboard", title: "Admin dashboard" do %>
       <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <% end %>
 

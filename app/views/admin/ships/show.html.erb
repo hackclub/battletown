@@ -11,7 +11,7 @@
     <% holder = ship.claimed_by&.display_name.presence || "another reviewer" %>
     <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
     <% form_values = @form || {} %>
-    <%= link_to admin_ships_path, class: "review-backbtn", "aria-label": "Back to all ships", title: "All ships" do %>
+    <%= link_to admin_ships_path, class: "btn review-backbtn", "data-variant": "back", "aria-label": "Back to all ships", title: "All ships" do %>
       <%= icon("back", size: 28) %>
     <% end %>
     <% if ship.status_submitted? && ship.user_id != current_user.id %>

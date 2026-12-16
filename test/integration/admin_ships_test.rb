@@ -180,8 +180,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-only h1", "Review: Cow Game"
     assert_select ".snapshot__realname", text: /Casey Teen/
     assert_select ".snapshot-warn[title*='Needs submission'][title*='Coins stay locked until verified']"
-    assert_select ".snapshot-icon[href=?]", REPO
-    assert_select ".snapshot-icon[href=?]", "https://play.example.com/cows"
+    assert_select ".btn[data-variant~=icon-link][href=?]", REPO
+    assert_select ".btn[data-variant~=icon-link][href=?]", "https://play.example.com/cows"
     assert_select ".snapshot-hackatime", text: /space-farm/
     assert_select ".hours-graph__title", text: /3 h coded/
     assert_select ".hours-graph__bar", 3

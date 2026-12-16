@@ -41,7 +41,7 @@
   font-size: var(--text-sm);
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 0.2rem 0 var(--color-admin-border), 0 0.4rem 1.2rem rgb(6 16 46 / 0.25);
+  box-shadow: 0 0.2rem 0 var(--color-admin-border);
 }
 .simtime-chip__link { color: var(--color-admin-ink); font-weight: 700; white-space: nowrap; }
 @media (max-width: 47.99rem) {
