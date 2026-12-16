@@ -66,7 +66,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `nps-sheet` | `data-variant="orpheus"` | |
 | bare `.modal` (project modal) | `dialog` (no variant) | |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
-| bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`; there is no variant. A file, color or range input has no part and stays bare. |
+| bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
 | bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |
 | bare `<label>` (bold by default) | `class="label"` (also `label visually-hidden`, `label option`) | bold. Every `<label>` carries it; the Basecoat label look is reset on site pages. |
 | `.field`, `.field__hint`, `.field__error`, `.field--invalid` | `.field` is the Basecoat field; the three others stay site classes (components.css) | the hint and error are paragraphs and must beat the base layer's paragraph margin. |
@@ -132,10 +132,18 @@ address its `<summary>`.
 Usage: `<div class="field"><label class="label" for="x">Name</label><input id="x" class="input"><p class="field__hint">...</p></div>`;
 `<textarea class="textarea">`; `<select class="select">`; `<label class="label option"><input class="input" type="checkbox"> Text</label>`.
 Rails helpers take the class: `f.text_field :a, class: "input"`, `f.label :a, class: "label"`, `check_box_tag ..., class: "input"`.
-The theme (`theme/fields.css`) has three blocks, none a variant of the part: (1) the site look, on every page; (2) the neutral look of
+The theme (`theme/fields.css`) has three blocks (plus the two named variants below, which are not a block of their own): (1) the site look, on every page; (2) the neutral look of
 the `/dev/basecoat` showcase (`body.basecoat-ground`); (3) a reset (`all: revert`) of Basecoat's own structure on site pages, so a part adds
 nothing the site did not have. The reset is skipped on onboarding pages, whose frame keeps the frozen whole-library leak
 (`onboarding_legacy.css`); the site look is what sat on top of it before. Delete that exception together with the frozen file.
+Named variants (`data-variant` on the control; page rules only place them, never draw their look):
+
+    <%# landing email field: borderless, recessed on a lavender row; size and inset edge stay with the landing page; disabled keeps the row look %>
+    <input class="input lc-bar__input" data-variant="recessed" type="email" name="email" placeholder="you@example.com">
+    <%# admin snapshot: a textarea or input that reads as plain text until hovered or focused; its page rules draw the border and padding %>
+    <textarea class="textarea" data-variant="inline" rows="3"></textarea>
+    <input class="input" data-variant="inline" type="url">
+
 Rules that fight the base layer (paragraph margins) live in components.css, not the theme (the theme layer ranks below base).
 The range script belongs to kind `slider` (`basecoat_loader.js`), so the site's custom sliders are not touched while fields is on.
 File, color and range inputs and the page-specific inline editors have no Basecoat part and stay as they were.

@@ -84,6 +84,12 @@
     background: var(--lc-row, var(--color-surface-raised));
     color: var(--lc-ink, var(--color-text));
   }
+  /* Disabled keeps the row's own look (the generic disabled block would turn it peach with a muted ink). */
+  :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"]:disabled {
+    background: var(--lc-row, var(--color-surface-raised));
+    color: var(--lc-ink, var(--color-text));
+    border-color: currentColor;
+  }
   :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"] {
     min-height: 0;
     border-radius: var(--radius-sm, 0.25rem);

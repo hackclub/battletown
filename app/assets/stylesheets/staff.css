@@ -68,4 +68,4 @@
 .btn.dev-only, .btn.admin-only { border-radius: var(--radius-full); padding-bottom: calc(var(--space-2) + var(--press)); } /* the staff padding must keep the slab's --press, or the base would move */
 
 /* Form fields in staff pages never outgrow a phone (a long placeholder otherwise sets the width of a text input). */
-.dev-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"]), .admin-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"]) { max-width: 100%; box-sizing: border-box; }
+.dev-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"], input[type="range"], input[type="color"], input[type="button"]), .admin-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"], input[type="range"], input[type="color"], input[type="button"]) { max-width: 100%; box-sizing: border-box; }
