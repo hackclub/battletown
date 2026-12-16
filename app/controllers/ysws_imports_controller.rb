@@ -2,7 +2,7 @@
 # one of them for a one-time coin bonus and starting something new, then the rules and the welcome coins.
 #
 #   projects  the choice (with one ship, that ship is the left card)           pick       which ship, when there are several
-#   choose    POST: makes the Battletown project from the ship, then the normal prize screen, then the rules
+#   choose    POST: makes the Battletown project from the ship, then the normal prize, coding-time and daily-goal screens, then the rules
 #   start_new POST: no bonus; the normal onboarding questions (already signed in, so no pledge and no second sign-in)
 #   rules     the pledge, "Hold to agree"; agree (POST) finishes onboarding and credits the bonus once
 #   welcome   "Welcome to Battletown" with the coins; the Continue button goes to the dashboard
@@ -39,13 +39,15 @@ class YswsImportsController < ApplicationController
   end
 
   def rules
-    redirect_to(onboarding_step_path("prize")) if current_user.prize_key.blank? # the prize comes first (the normal prize screen)
+    missing = import_missing_step(current_user) # the prize, when they code and the daily goal come first (the normal onboarding screens)
+    redirect_to(onboarding_step_path(missing)) if missing
   end
 
   # Holding the button agrees to the rules, which is the pledge of the normal flow with no second sign-in: it finishes onboarding the way the
   # normal path does (same fields, same event) and pays the welcome coins, once.
   def agree
-    return redirect_to(onboarding_step_path("prize")) if current_user.prize_key.blank?
+    missing = import_missing_step(current_user)
+    return redirect_to(onboarding_step_path(missing)) if missing
     return redirect_to(onboarding_step_path("account")) unless hackatime_ready?
 
     finished = current_user.with_lock { !current_user.onboarded? && current_user.update!(onboarded_at: Time.current, onboarding_step: User::ONBOARDING_STEPS) }
