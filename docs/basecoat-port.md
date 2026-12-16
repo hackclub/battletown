@@ -180,6 +180,10 @@ Named variants this package added. Page stylesheets (projects*.css, project_entr
 - Card (`theme/card.css`): `data-size="list"` (the card of a list of rows; sets `--radius` and `--pad`), `data-size="rows"` (hairline rows, small block padding),
   `data-variant="mini"` (a white card inside another box), `data-variant="pane"` (the pale-blue open row inside a card).
 - Alert (`theme/alert.css`): `data-variant="callout"` (the "Is this yours?" box: roomier, large corner).
+- Badge (`theme/badge.css`): `data-variant="name"` (a Hackatime project name: outlined, mono, wraps; bold inside a mini card). The `chip-name` class stays on the element only as a test hook.
+- Button (`theme/button.css`): `data-variant="toast-close"` with `data-size="icon"` (the cross inside a colored toast: no fill, the toast's ink, a white tint on hover, an inset ring in that ink).
+- Disclosure row (`components.css`, `.disclosure__summary`): `data-variant="link"` (ship history on a card), `"fold"` (edit-page folds), `"more"` ("Show N more" / "Show fewer", on a summary or a button).
+- Label (`theme/fields.css`): `.label[data-variant="option"]` (tappable row in the Hackatime dropdown) and `"option-card"` (the dashboard's inline list row, with ticked and keyboard states).
 - Fields (`theme/fields.css`): `summary.input[data-variant="dropdown"]` (the closed face of a native `<details>` dropdown, with `aria-disabled="true"` as its switched-off look),
   `data-variant="option"` on a checkbox or radio inside a tappable option row, and the slanted placeholder of `.projects-form` fields.
 
@@ -198,5 +202,9 @@ Custom parts that stay in this area (no Basecoat part fits, pixels and code unto
   Escape that closes only the dropdown (the surrounding dialog stays open) and a "nudge" on the disabled reason. Basecoat's combobox/popover would change the no-JS fallback and the keys.
 - Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room; ported together with the account menu later.
 - Edit-page folds (`.edit-summary`, drawn chevron) and `.ov-name` link with its chevron: placement and the chevron glyph only; the summary look is the shared disclosure one.
+- Hackatime dropdown panel (`.multi__panel`, `.multi__options` scroll box): a bordered box that opens under the dropdown's face; part of the custom multi-select above, no Basecoat popover (it would change the no-JavaScript open list and the keys).
+- `.project-pic` (the project picture tile and its `--sm`/`--md` sizes): an image tile with a fixed width, not a Basecoat avatar (it holds a ship screenshot or a drawn placeholder, square-cornered).
+- `.auto-switch-toast` (the one-time "Now on <project>" notice): a fixed-position card wearing the toast look of toasts.css, outside Basecoat's toaster (see "Toasts"); only its close button is a Basecoat button.
+- `.edit-row__saved` ("Saved" line that fades out): a status line with its own fade, not an alert; it wears the shared `settings-saved` look.
 - `modal_controller.js` and the `data-controller="modal"` projects dialog: the discard `confirm()`, backdrop and frame behavior are kept. The `modal` class on this dialog carried no CSS and is gone;
   other dialogs still carry `modal`/`modal--*` hooks that dashboard.css and shop.css style (not this package).

@@ -52,7 +52,7 @@
 
 /* The "Make it active" button inside a notice: white on the blue toast would vanish, so it is a white button with blue text. */
 .toasts .flash__action, .toast .flash__action { display: block; margin: var(--space-2) 0 0; }
-.toast .btn { --btn-bg: #fff; --btn-fg: var(--color-blue-edge); }
+.toast .btn:not([data-variant="toast-close"]) { --btn-bg: #fff; --btn-fg: var(--color-blue-edge); }
 
 /* ------------------------------------------------------------------ Notyf's own layout */
 .notyf {

@@ -176,7 +176,7 @@ module ProjectsHelper
 
   # The clickable line of a folded part of the edit page: its words and a chevron (drawn with icon(), turned by CSS when the <details> is open).
   def project_edit_summary(text, **options)
-    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), **options) do
+    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), data: { variant: "fold" }.merge(options.delete(:data) || {}), **options) do
       safe_join([ tag.span(text, class: "edit-summary__text"), tag.span(icon("chevron-down", size: 20), class: "edit-summary__chevron", "data-icon-box": "") ])
     end
   end

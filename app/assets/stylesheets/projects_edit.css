@@ -10,8 +10,6 @@
 .edit-head form { margin: 0; }
 
 /* ---- Folds: a native <details> whose line says what is behind it. */
-.edit-summary { justify-content: space-between; gap: var(--space-3); font-weight: 700; color: var(--color-ink-blue); border-radius: var(--radius-md); }
-.edit-summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .edit-summary__chevron { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
 .edit-summary__chevron .icon { display: block; }
 details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }

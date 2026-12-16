@@ -52,7 +52,7 @@
         <% if entry.hackatime_projects.any? %>
           <span class="snapshot-hackatime" title="Hackatime: <%= entry.hackatime_projects.join(', ') %> (<%= ship_hours(entry.coded_seconds) %>)">
             <%= icon("clock", size: 16) %>
-            <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") %>
+            <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "badge chip-name", data: { variant: "name" }) }, " ") %>
           </span>
         <% end %>
         <span class="snapshot-card__icons">

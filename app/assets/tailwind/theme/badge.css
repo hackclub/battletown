@@ -44,4 +44,23 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="destructive"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+  /* bcp2/projects. data-variant="name": a Hackatime project name (the .chip-name hook stays on the element for tests): a one-pixel outlined pill in the body's own
+     size and ink, mono type at medium weight, long names wrap. Bold inside a white mini card (the "Is this yours?" question). */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="name"] {
+    --badge-bg: var(--color-surface-raised);
+    --badge-border: var(--color-border);
+    display: inline-block;
+    align-items: normal;
+    gap: normal;
+    padding: 0 var(--space-2);
+    border-width: 1px;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] .badge[data-variant="name"] { font-weight: 700; }
 }

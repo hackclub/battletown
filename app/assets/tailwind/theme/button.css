@@ -97,6 +97,14 @@
   .basecoat .btn[data-variant="scene"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 20%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: none; }
   .basecoat .btn[data-variant="scene"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
 
+  /* "toast-close" with data-size="icon": the round-cornered square cross inside a colored toast. No fill, the toast's own ink, a 18% white tint on hover and a ring in that ink
+     inside the box (the toast's blue would swallow the site's blue ring). Page rules only place it (top right corner). */
+  .basecoat .btn[data-size="icon"] { --btn-pt: 0; --btn-px: 0; --btn-pb: 0; inline-size: var(--tap-size); block-size: var(--tap-size); border: 0 none; -webkit-tap-highlight-color: revert; }
+  .basecoat .btn[data-variant="toast-close"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: inherit; color: inherit; }
+  .basecoat .btn[data-variant="toast-close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 18%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); color: inherit; }
+  .basecoat .btn[data-variant="toast-close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="toast-close"]:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
     .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }

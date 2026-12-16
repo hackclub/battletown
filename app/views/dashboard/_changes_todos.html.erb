@@ -18,7 +18,7 @@
     <% end %>
     <% if rows.size > shown %>
       <details class="multi__more"<%= " open" if rows.drop(shown).any? { |_label, index| ticked.include?(index) } %>>
-        <summary class="multi__more-toggle">Show all <%= rows.size %></summary>
+        <summary class="disclosure__summary multi__more-toggle" data-variant="more">Show all <%= rows.size %></summary>
         <div class="multi__more-list">
           <% rows.drop(shown).each do |label, index| %>
             <%= render "dashboard/changes_todo_row", label: label, index: index, ticked: ticked %>

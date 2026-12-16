@@ -58,13 +58,13 @@
         <% if rest.any? %>
           <% long = rest.size > 7 %>
           <details class="multi__more"<%= " open" if rest.any? { |name| ticked.include?(name) } %> data-project-filter-target="more">
-            <summary class="multi__more-toggle">Show <%= rest.size %> more</summary>
+            <summary class="disclosure__summary multi__more-toggle" data-variant="more">Show <%= rest.size %> more</summary>
             <div class="multi__more-list<%= " multi__more-list--scroll" if long %>">
               <% rest.each_with_index do |name, index| %>
                 <%= render "projects/hackatime_inline_row", name: name, index: index + shown, ticked: ticked, linked: linked %>
               <% end %>
             </div>
-            <button type="button" class="multi__more-toggle multi__less" data-action="project-filter#fewer" data-project-filter-target="less" hidden>Show fewer</button>
+            <button type="button" class="disclosure__summary multi__more-toggle multi__less" data-variant="more" data-action="project-filter#fewer" data-project-filter-target="less" hidden>Show fewer</button>
           </details>
         <% end %>
         <p class="multi__none" hidden data-project-filter-target="empty">No project matches.</p>
@@ -91,7 +91,7 @@
         <fieldset class="multi__options" id="hackatime-options" aria-describedby="hackatime-projects-hint">
           <legend class="visually-hidden">Hackatime projects</legend>
           <% names.each_with_index do |name, index| %>
-            <label class="label multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
+            <label class="label multi__option" data-variant="option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
               <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check", data: { variant: "option", action: "change->multi-select#count", label: name } %>
               <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
             </label>

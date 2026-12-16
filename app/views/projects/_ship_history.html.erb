@@ -50,7 +50,7 @@
       <div class="project__ships-history"><%= list %></div>
     <% else %>
       <details class="project__ships-history">
-        <summary><%= pluralize(ships.size, "ship") %></summary>
+        <summary class="disclosure__summary" data-variant="link"><%= pluralize(ships.size, "ship") %></summary>
         <%= list %>
       </details>
     <% end %>

@@ -15,7 +15,7 @@
         <% if notice.from %>
           <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "flash__action auto-switch-toast__back" do %>Back to <%= notice.from.display_name %><% end %>
         <% end %>
-        <button type="button" class="auto-switch-toast__close" aria-label="Dismiss" hidden data-auto-switch-toast-target="close" data-action="auto-switch-toast#dismiss"><span data-icon-box><%= icon("close", size: 20) %></span></button>
+        <button type="button" class="btn auto-switch-toast__close" data-variant="toast-close" data-size="icon" aria-label="Dismiss" hidden data-auto-switch-toast-target="close" data-action="auto-switch-toast#dismiss"><span data-icon-box><%= icon("close", size: 20) %></span></button>
       </div>
     </div>
   <% end %>
