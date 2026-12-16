@@ -153,6 +153,12 @@ The toast's dismiss cross is the button variant `data-variant="bare"` (no fill, 
   `outline: none` on focus (the gear's hover is the raised cream and keeps its 3px focus ring). Taking it means overriding almost all of it, and the focus
   ring is a house rule. So the menu keeps its own panel and items; the controller already has Escape, arrow keys, Home and End. Applied from RULINGS rule 4: the
   panel's shadow is the popover's hard shadow instead of the soft one. The same classes also build the dashboard's project switcher (another package).
+  Measured, not only reasoned (2026-12-16, headless Chromium, the vendored basecoat.js on a minimal `.dropdown-menu` page): with JavaScript off a click
+  leaves the panel `aria-hidden="true"` (it never opens); with JavaScript on, one Tab from the open trigger closes the panel (the init closes it when focus
+  leaves the trigger on Tab, so Tab cannot walk the items), and Escape closes it and always refocuses the trigger. The gear works in all three ways today, and
+  RULINGS rule 4 says nothing that worked before may stop working, so the full part is not allowed without the owner's ruling. A no-JavaScript fallback cannot be
+  added to the part, because the panel's open state is only `aria-expanded`/`aria-hidden`, set by script. Taking the part needs that ruling first (accept: the
+  gear needs JavaScript, Tab closes it); the project switcher (another package) shares the same markup classes and would move with it.
 - Auto-switch notice (`projects/_auto_switch_toast`, `.auto-switch-toast__card`): wears the toast look (theme/toast.css) but its clock is its controller's (15 s,
   never while hovered or focused, paused while a pop-up is open), so it is not a Basecoat `.toast` (the script would remove it after 3 s).
 
