@@ -169,7 +169,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select ".address-step", 0
     assert_select "turbo-frame#address-card", 0
     assert_select "button[disabled]", 0
-    assert_select ".shop-note", /message you on Slack to arrange delivery/
+    assert_select ".alert.shop-alert", /message you on Slack to arrange delivery/
     key = css_select("input[name=idempotency_key]").first["value"]
     post orders_path, params: { prize_key: "keychain", idempotency_key: key }
     assert_redirected_to order_path(Order.last)

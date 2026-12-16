@@ -13,14 +13,17 @@
 
 @import "./kinds/accordion.css";
 @import "./kinds/alert.css";
+@import "./showcase/alert.css";
 @import "./kinds/attachment.css";
 @import "./kinds/avatar.css";
 @import "./kinds/badge.css";
+@import "./showcase/badge.css";
 @import "./kinds/breadcrumb.css";
 @import "./kinds/bubble.css";
 @import "./kinds/button.css";
 @import "./kinds/button-group.css";
 @import "./kinds/card.css";
+@import "./showcase/card.css";
 @import "./kinds/carousel.css";
 @import "./kinds/chart.css";
 @import "./kinds/code-block.css";
@@ -30,6 +33,7 @@
 @import "./kinds/drawer.css";
 @import "./kinds/dropdown-menu.css";
 @import "./kinds/empty.css";
+@import "./showcase/empty.css";
 @import "./kinds/fields.css";
 @import "./kinds/input-otp.css";
 @import "./kinds/item.css";
@@ -38,10 +42,12 @@
 @import "./kinds/message.css";
 @import "./kinds/popover.css";
 @import "./kinds/progress.css";
+@import "./showcase/progress.css";
 @import "./kinds/sheet.css";
 @import "./kinds/sidebar.css";
 @import "./kinds/skeleton.css";
 @import "./kinds/table.css";
+@import "./showcase/table.css";
 @import "./kinds/tabs.css";
 @import "./kinds/toast.css";
 @import "./kinds/tooltip.css";

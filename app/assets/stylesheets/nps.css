@@ -305,5 +305,4 @@
 .admin-nps__origin { display: contents; }
 .admin-nps__guess { color: var(--color-text-muted, inherit); font-style: italic; }
 .admin-nps__origins { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); align-items: start; }
-.admin-nps__meta .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .admin-nps__comment { grid-template-columns: minmax(0, 1fr); }

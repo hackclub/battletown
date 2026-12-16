@@ -14,11 +14,11 @@
 
 @layer components {
   /* Basecoat's structure: relative, full width, a minimum title height. Not on onboarding pages (frozen whole-library CSS keeps its leak). */
-  :where(.basecoat:not(:has(.onboarding-page)) .alert) { position: revert; width: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .alert) { position: revert; width: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
-  :where(.basecoat) .alert {
+  :where(.basecoat:not(.basecoat-ground)) .alert {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
@@ -26,30 +26,30 @@
   }
 
   /* An inline message. Meaning is carried by words and the heavy bottom edge, not colour alone. */
-  :where(.basecoat) .alert {
+  :where(.basecoat:not(.basecoat-ground)) .alert {
     --alert-bg: var(--color-info-bg);
     --alert-ink: var(--color-info-ink);
     --alert-edge: var(--color-secondary);
     margin-bottom: var(--space-4);
     padding: var(--space-3) var(--space-4);
     border-bottom: 0.25rem solid var(--alert-edge);
-    border-radius: var(--radius-md);
+    border-radius: var(--alert-radius, var(--radius-md)); /* a page may set --alert-radius (the review bar's concentric corner) */
     background: var(--alert-bg);
     color: var(--alert-ink);
     font-weight: 700;
   }
-  :where(.basecoat) .alert > :last-child { margin-bottom: 0; }
-  :where(.basecoat) .alert a { color: inherit; }
-  :where(.basecoat .alert) [data-title] { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
-  :where(.basecoat) .alert[data-variant="success"] { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
-  :where(.basecoat) .alert[data-variant="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
-  :where(.basecoat) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
+  :where(.basecoat:not(.basecoat-ground)) .alert > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .alert a { color: inherit; }
+  :where(.basecoat:not(.basecoat-ground) .alert) [data-title] { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="success"] { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
 
   /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
-  :where(.basecoat) .error-summary { margin-bottom: var(--space-6); }
-  :where(.basecoat) .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-  :where(.basecoat) .error-summary ul { margin: 0; padding-left: var(--space-6); }
-  :where(.basecoat) .error-summary a { font-weight: 700; }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary { margin-bottom: var(--space-6); }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary ul { margin: 0; padding-left: var(--space-6); }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary a { font-weight: 700; }
 
   /* The review page: flat panels, a 1px line instead of the heavy edge (the alert keeps its status color on it). */
   .review-page .alert { border-bottom: 1px solid var(--color-border, currentColor); border-bottom-color: var(--alert-edge); box-shadow: none; }

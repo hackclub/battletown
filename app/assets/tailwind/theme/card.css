@@ -24,13 +24,13 @@
 @layer components {
   /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). Not on
      onboarding pages: their frame still links the frozen whole-library CSS (onboarding_legacy.css) and keeps what that gave them. */
-  :where(.basecoat:not(:has(.onboarding-page)) .card) { display: revert; flex-direction: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card) { display: revert; flex-direction: revert; }
   /* ...and gives its slots (header, footer) a container, a grid, a tight line height and a flex row. The site's header and footer are its own. */
-  :where(.basecoat:not(:has(.onboarding-page)) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .card > footer) { display: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > footer) { display: revert; align-items: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
-  :where(.basecoat) .card {
+  :where(.basecoat:not(.basecoat-ground)) .card {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
@@ -38,7 +38,7 @@
   }
 
   /* Standard card: white, 28px radius and the 6px cream bottom edge of the Figma CTA wrapper. */
-  :where(.basecoat) .card {
+  :where(.basecoat:not(.basecoat-ground)) .card {
     padding: var(--space-6);
     border-radius: var(--radius-lg);
     border-bottom: var(--border-chunky) solid var(--color-cta-edge);
@@ -46,18 +46,18 @@
     box-shadow: var(--shadow-sm);
     color: var(--color-text);
   }
-  :where(.basecoat) .card > :first-child { margin-top: 0; }
-  :where(.basecoat) .card > :last-child { margin-bottom: 0; }
-  :where(.basecoat) .card[data-variant="cream"] { background: var(--color-bg); }
-  :where(.basecoat) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
-  :where(.basecoat) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
-  :where(.basecoat) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
-  :where(.basecoat) .card[data-size="sm"] { padding: var(--space-4); }
-  :where(.basecoat) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
-  :where(.basecoat) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
+  :where(.basecoat:not(.basecoat-ground)) .card > :first-child { margin-top: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
+  :where(.basecoat:not(.basecoat-ground)) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
+  :where(.basecoat:not(.basecoat-ground)) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
 
   /* Chunky blue card (the shop / prize card, 156:665): face, extruded base, product image and a pale-blue title. */
-  :where(.basecoat) .card[data-variant="chunky"] {
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] {
     margin-bottom: 0;
     border-bottom: 0.6rem solid var(--color-card-blue-edge); /* the extruded base is a darker-shade border edge, not an offset shadow */
     border-radius: var(--radius-card);
@@ -68,10 +68,10 @@
     --color-text-muted: var(--color-card-title);
     color: var(--color-bg);
   }
-  :where(.basecoat) .card[data-variant="chunky"] .card-title { color: var(--color-card-title); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-title { color: var(--color-card-title); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
   /* A link in a chunky card is pale blue; a .btn keeps its own label colour (a cream button face needs ink, not pale blue). */
-  :where(.basecoat) .card[data-variant="chunky"] a:not(.btn) { color: var(--color-card-title); }
-  :where(.basecoat) .card[data-variant="chunky"] .card-media { background: var(--color-card-blue-light); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] a:not(.btn) { color: var(--color-card-title); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-media { background: var(--color-card-blue-light); }
 
   /* Staff grounds. Staff pages tint every card's edge with their own color and set its text to the ink; the chunky shop preview keeps the
      shop card's own text color (it must look exactly like the shop's blue card). */

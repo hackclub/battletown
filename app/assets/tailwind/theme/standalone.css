@@ -43,11 +43,3 @@
   /* Display font on every heading of a standalone page. Inside a part, the part's own partial does it. */
   .basecoat :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
 }
-
-@layer components {
-  /* Basecoat's own (Vega) card text on the showcase: 14px with a 20px line. The site's card theme sets no text size, so without this the
-     showcase's cards would inherit the 16px page text and every control inside them would grow. Standalone page only. */
-  .basecoat .card { display: flex; flex-direction: column; gap: 1.5rem; font-size: var(--text-sm); line-height: 1.25rem; }
-  .basecoat .card > header { display: grid; gap: 0.25rem; }
-  .basecoat .card > header h2 { font-size: var(--text-base); line-height: 1.5rem; }
-}

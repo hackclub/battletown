@@ -18,9 +18,9 @@
 
 @layer components {
   /* Basecoat's structure makes .progress a full-width flex row that clips its content. Not on onboarding pages (frozen whole-library CSS). */
-  :where(.basecoat:not(:has(.onboarding-page)) .progress) { display: revert; width: revert; align-items: revert; overflow: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .progress) { display: revert; width: revert; align-items: revert; overflow: revert; }
 
-  :where(.basecoat) progress.progress {
+  :where(.basecoat:not(.basecoat-ground)) progress.progress {
     -webkit-appearance: none;
     appearance: none;
     display: block;
@@ -33,15 +33,15 @@
     overflow: hidden;
     transform: var(--progress-slant, none);
   }
-  :where(.basecoat) progress.progress::-webkit-progress-bar { background: var(--progress-track, var(--color-progress-track)); }
-  :where(.basecoat) progress.progress::-webkit-progress-value { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
-  :where(.basecoat) progress.progress::-moz-progress-bar { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-bar { background: var(--progress-track, var(--color-progress-track)); }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-value { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-moz-progress-bar { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
   @media (prefers-reduced-motion: no-preference) {
-    :where(.basecoat) progress.progress::-webkit-progress-value { transition: inline-size 400ms ease-out; }
+    :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-value { transition: inline-size 400ms ease-out; }
   }
 
   /* Admin tables (/admin/metrics): the admin orange on the admin ground, a thin ink rim, no inset shadow. */
-  :where(.basecoat) progress.progress[data-variant="admin"] {
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="admin"] {
     --progress-fill: var(--color-admin);
     --progress-track: var(--color-admin-bg);
     --progress-edge: var(--color-admin-ink);

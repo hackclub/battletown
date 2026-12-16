@@ -5,7 +5,7 @@
 /* A quiet button at the start of a line lines its label up with the text under it. */
 .shop-back .btn, .shop .page-header .btn--ghost { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
 .shop-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.alert.shop-note { color: var(--alert-ink); font-size: var(--text-base); }
+.shop-alert { margin: 0; } /* placement only: an alert in the shop sits flush, its look is the alert part's */
 
 .shop-lock { display: grid; gap: var(--space-2); max-width: 34rem; }
 .shop-lock p { margin: 0; }

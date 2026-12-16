@@ -451,7 +451,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shop-sums__after--low", 0, "a healthy balance is not shown as a warning"
     assert_select ".address-step", /Ship to/
     assert_select ".address-step turbo-frame#address-card[loading=lazy]", 1
-    assert_select ".shop-note", /cancel the order from Your orders on your dashboard/
+    assert_select ".alert.shop-alert", /cancel the order from Your orders on your dashboard/
     assert_select "form[action='#{orders_path}'] input[name=idempotency_key][type=hidden]", 1
     assert_select "form[action='#{orders_path}'] input[name=prize_key][value=tshirt]", 1
     assert_select "form[action='#{orders_path}'] button[type=submit]", text: /Place order for 50 coins/

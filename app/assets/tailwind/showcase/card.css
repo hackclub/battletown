@@ -1,0 +1,23 @@
+/* /dev/basecoat only: Basecoat's own look for the card kind (its Vega slice and the showcase theme it had before the site's themes were ported). The site's theme/card.css skips the showcase body (.basecoat-ground), so this page keeps its look. Imported by showcase.css after kinds/card.css. */
+@import "../vega/card.css" layer(basecoat);
+/* Theme partial "card": white flat card with a hard base. Imported by kinds/card.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.card), :where(.card) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.card) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.card) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.card) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.card) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.card, .card *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.card, .card *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.card) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.card) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* Cards: white, flat, a hard base in the ground's darker shade. No border. */
+  .basecoat .card { background-color: var(--color-surface); color: var(--color-text); border: 0; overflow: visible; /* a menu popover inside a card must not be clipped */ border-radius: var(--radius-lg); box-shadow: 0 0.25rem 0 var(--color-cool-tint-edge); }
+  .basecoat .card :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+  .basecoat .card > header h2 { font-family: var(--font-display); font-weight: 400; }
+}

@@ -618,7 +618,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .pledge__fine { text-wrap: balance; }
 
 /* kept from the old stylesheet (their dead classes dropped) */
-.onboarding__panel :is(.option-row, .option-card, .check, .card, .alert) { --color-text-muted: var(--color-muted-on-light); --color-link: var(--color-link-on-light); --color-link-hover: var(--color-link-hover-on-light); }
+.onboarding__panel :is(.option-row, .option-card, .check) { --color-text-muted: var(--color-muted-on-light); --color-link: var(--color-link-on-light); --color-link-hover: var(--color-link-hover-on-light); }
 
 
 /* ---- Onboarding additions on top of the component library's option rows and picture cards (theme: app/assets/tailwind/battletown_theme.css).

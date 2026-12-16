@@ -18,14 +18,14 @@
   /* Basecoat's structure: a full-width scroller, the caption under the table, a bottom border and a color transition on every row, middle
      alignment and no wrapping in every cell, a medium-weight heading. The site's table has none of them (the legacy rules set what they
      need). Not on onboarding pages (frozen whole-library CSS keeps its leak). */
-  :where(.basecoat:not(:has(.onboarding-page)) .table-container) { width: revert; position: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .table) { caption-side: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .table tfoot) { font-weight: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table-container) { width: revert; position: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table) { caption-side: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table tfoot) { font-weight: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
-  :where(.basecoat) .table-container {
+  :where(.basecoat:not(.basecoat-ground)) .table-container {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
@@ -34,7 +34,7 @@
 
   /* Wrap a wide table in .table-container: it scrolls sideways inside the card instead of the page. Give the wrapper
      tabindex="0" and an aria-label when the table can overflow, so keyboard users can scroll it. */
-  :where(.basecoat) .table-container {
+  :where(.basecoat:not(.basecoat-ground)) .table-container {
     max-width: 100%;
     overflow-x: auto;
     border-radius: var(--radius-lg);
@@ -42,10 +42,10 @@
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
   }
-  :where(.basecoat) .table { width: 100%; border-collapse: collapse; }
-  :where(.basecoat) .table caption { padding: var(--space-3) var(--space-4); font-family: var(--font-display); font-size: var(--text-lg); text-align: start; }
-  :where(.basecoat) .table th, :where(.basecoat) .table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
-  :where(.basecoat) .table thead th {
+  :where(.basecoat:not(.basecoat-ground)) .table { width: 100%; border-collapse: collapse; }
+  :where(.basecoat:not(.basecoat-ground)) .table caption { padding: var(--space-3) var(--space-4); font-family: var(--font-display); font-size: var(--text-lg); text-align: start; }
+  :where(.basecoat:not(.basecoat-ground)) .table th, :where(.basecoat:not(.basecoat-ground)) .table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+  :where(.basecoat:not(.basecoat-ground)) .table thead th {
     background: var(--color-surface-raised);
     color: var(--color-ink-brown);
     font-family: var(--font-display);
@@ -53,9 +53,9 @@
     font-weight: 400;
     white-space: nowrap;
   }
-  :where(.basecoat) .table tbody tr:last-child > * { border-bottom: 0; }
-  :where(.basecoat) .table[data-variant="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
-  :where(.basecoat) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
+  :where(.basecoat:not(.basecoat-ground)) .table tbody tr:last-child > * { border-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .table[data-variant="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
 
   /* Staff grounds: a hint of the staff tint on headings and the edge, so a screenshot of an admin table is never mistaken for a
      teen-facing page. The container's text takes the ink. */

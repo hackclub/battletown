@@ -35,4 +35,3 @@
 }
 #onboarding .table-container { max-width: none; }
 #onboarding td:last-child { min-inline-size: 22rem; font-size: var(--text-sm); }
-#onboarding .badge { white-space: nowrap; }

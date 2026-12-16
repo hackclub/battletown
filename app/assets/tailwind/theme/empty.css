@@ -12,18 +12,18 @@
 @layer components {
   /* Basecoat's structure: a full-width flex column that can grow (flex-1), balanced text, a header, a section and a footer that are
      flex columns with a max width. The site's box is a centered grid; the header and footer below say what they need. Not on onboarding pages. */
-  :where(.basecoat:not(:has(.onboarding-page)) .empty) { flex: revert; width: revert; min-width: revert; text-wrap: revert; align-items: revert; justify-content: revert; flex-direction: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .empty > :is(header, section, footer)) { flex-direction: revert; align-items: revert; width: revert; min-width: revert; text-wrap: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty) { flex: revert; width: revert; min-width: revert; text-wrap: revert; align-items: revert; justify-content: revert; flex-direction: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty > :is(header, section, footer)) { flex-direction: revert; align-items: revert; width: revert; min-width: revert; text-wrap: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
-  :where(.basecoat) .empty {
+  :where(.basecoat:not(.basecoat-ground)) .empty {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
     --color-focus: var(--color-focus-on-light);
   }
 
-  :where(.basecoat) .empty {
+  :where(.basecoat:not(.basecoat-ground)) .empty {
     display: grid;
     justify-items: center;
     gap: var(--space-3);
@@ -33,11 +33,11 @@
     background: var(--color-bg);
     text-align: center;
   }
-  :where(.basecoat) .empty > * { margin: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > * { margin: 0; }
   /* The header holds the title and the words, laid out as the box's own grid was: the same gap, nothing narrower than the box. */
-  :where(.basecoat) .empty > header { display: grid; justify-items: center; gap: var(--space-3); max-width: none; }
-  :where(.basecoat) .empty > header > * { margin: 0; }
-  :where(.basecoat) .empty > header > :is(h1, h2, h3) { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-  :where(.basecoat) .empty > header > p { max-width: 32rem; color: var(--color-text-muted); }
-  :where(.basecoat) .empty > footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); width: auto; max-width: none; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header { display: grid; justify-items: center; gap: var(--space-3); max-width: none; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > * { margin: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > :is(h1, h2, h3) { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > p { max-width: 32rem; color: var(--color-text-muted); }
+  :where(.basecoat:not(.basecoat-ground)) .empty > footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); width: auto; max-width: none; }
 }

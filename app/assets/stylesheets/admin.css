@@ -461,7 +461,7 @@
 .review-split__list > .btn:disabled:hover { background: #ececec; }
 .review-split__list > .btn:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
 /* Boxes inside the floating bar are concentric with it, like its inputs and buttons: radius = the bar's less the padding, no extra margin so the gap is the bar's own. */
-.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; border-radius: var(--bar-inner); }
+.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; --alert-radius: var(--bar-inner); } /* the alert reads its corner from --alert-radius (theme/alert.css) */
 .review-bar .review-final { margin-top: 0; }
 
 /* Screenshots: every picture, primary or not, is the same size in one horizontal scroller, with the dashed drop tile at the end the same size too. */
@@ -483,7 +483,6 @@
 .ship-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .ship-card:hover, .ship-card:focus-visible { outline: 2px solid currentColor; }
-.ship-card--late .badge { font-weight: 700; }
 .ship-card__thumb { flex: 0 0 auto; align-self: stretch; width: 11rem; height: auto; object-fit: cover; background: color-mix(in srgb, currentColor 10%, transparent); }
 .ship-card__body { display: grid; min-width: 0; flex: 1 1 auto; gap: 0.2rem; padding: var(--space-3) 0; }
 .ship-card__project { overflow: hidden; font-size: var(--text-lg, 1.15rem); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
