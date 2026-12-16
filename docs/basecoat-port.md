@@ -301,7 +301,8 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | `data-variant` | `row, mono, code` | a to-do row textarea; monospace areas (names, pasted JSON) |
 | `data-variant` | `dropdown` | `summary.input`: the closed face of a native `<details>` dropdown (the Hackatime picker) |
 | `data-variant` | `option, option-card` | a control inside a tappable option row; the label row (option-card is the dashboard's inline list) |
-| `data-variant` | `choice` | `label.option`: an answer as a boxed row, navy edge when picked (the tutorial question) |
+| `data-variant` | `choice` | `.option` (components.css): a bordered row of a group of a few options, pink edge and surface fill when picked (the Armoury and order colors and sizes). Not the same as `question` |
+| `data-variant` | `question` | `label.option`: an answer as a boxed row, navy edge when picked (the tutorial question) |
 | `data-variant` | `panel` | the dev event simulator's number, checkbox and radio controls |
 | role | `switch` | `input.input[type=checkbox][role=switch]`: the Settings switch |
 
