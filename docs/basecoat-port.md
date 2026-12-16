@@ -210,6 +210,7 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 | button | `panel`, `panel-danger` | the dev event simulator's buttons on its dark panel |
 | button | `toc` | a pill link in the style guide's table of contents (cream, bold body text, no edge) |
 | button | `data-width="nowrap"` | a short label never wraps (the shop item table's row actions) |
+| badge | `scrim` | `<figcaption class="badge snapshot-tile__tag" data-variant="scrim">Primary</figcaption>` dark see-through pill over a screenshot; the page places it |
 | card | `queue` (+ `current`), `ship`, `box thin` + `data-size="sm"` | review queue tile, ship list row, a review check box |
 | textarea / input | `inline` | reads as text, edge on hover and focus (snapshot fields) |
 | textarea | `row` | a to-do row: wraps, grows, 44px with one line |
@@ -224,4 +225,8 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 - Simulated-time chip (`.simtime-chip`, with its link): it is the staff frame (`.admin-only`, staff.css) that every staff-only box shares, not an alert: the frame owns the fill and edge, the chip adds only its fixed placement and a hard shadow, and its link is an inline text link (Basecoat has no inline-link part). Its dashed section divider (`.simtime-frame__section + ...`) is the one dashed rule in admin (open pick: solid like the other dividers?).
 - Review-page field ground (`.review-page :is(.input, .textarea, ...)` and `.review-bar .textarea` in theme/fields.css): one named ground for the review page, flat controls, text areas that grow, concentric corners in the bar. It is keyed on the page ground class rather than on each field because the fields come from shared partials the review page includes.
 - Outcome menu (`.review-split__list`) and link popover (`.snapshot-popover`) draw their own surface (a 1px edge and a hard shadow). Basecoat's popover surface has no edge and a 0.25rem tinted shadow, so switching would restyle both (visible, in no manifest shot): open pick, see the changelog.
+- Quest note (`.snapshot-quest__note`, ships/_snapshot and _checklist): a quoted player note with a left rule and a tint; not an alert (no edge, no icon) and not a card, the same kind as `.admin-notes__item`.
+- Reviewer avatar ring (`.review-queue__holder .avatar`, `.ship-card__holder .avatar`): sizes the shared avatar for a queue tile or a list row; a placement and size of the shared part, kept in the page because the two sizes are used nowhere else.
+- Character counter (`.limit-field`, `.limit-field__count`, ships/_checklist): a count drawn inside the corner of a field, switched on by script; Basecoat has no counter part.
+- `.admin-dl` (ships/show, the tutorial guard): a key/value grid next to `.dl.dl--key-10`. It differs in two places (it aligns rows on the text baseline and does not collapse to one column on a phone), so merging would move pixels (open pick, see the changelog).
 - Event simulator shell, `.slab-btn`, `.sg-*` style guide furniture, `/dev/basecoat` (keeps Basecoat's own look).

@@ -233,7 +233,7 @@
 .snapshot-tile[draggable="true"] { cursor: grab; }
 .snapshot-tile.is-dragging { opacity: 0.4; }
 .snapshot-tile.is-over { outline: 3px solid currentColor; outline-offset: -3px; }
-.snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; padding: 0.1rem 0.5rem; border-radius: var(--radius-full, 999px); background: rgb(0 0 0 / 0.72); color: #fff; font-size: var(--text-sm); }
+.snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; } /* the look is the badge variant "scrim" */
 .snapshot-tile__remove-form { position: absolute; top: var(--space-2); right: var(--space-2); margin: 0; }
 .snapshot-tile__remove { opacity: 0; } /* the look is the button variant "scrim"; it shows on hover or focus (next rule) */
 .snapshot-tile:hover .snapshot-tile__remove, .snapshot-tile:focus-within .snapshot-tile__remove { opacity: 1; }
@@ -283,9 +283,6 @@
 /* Text areas grow with their text; no drag handle. */
 .hours-graph__sent { cursor: help; font-size: 0.7rem; }
 .review-queue { margin-inline: 4.5rem; }
-
-/* Flat panels in the review UI: no heavy bottom edge on cards, alerts or tables. */
-.review-page .panel { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; } /* cards, alerts and tables do the same in their themes (the "review" ground) */
 
 /* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
 .review-split__list { --list-pad: var(--space-2); }

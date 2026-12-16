@@ -93,8 +93,8 @@
   .basecoat .btn[data-variant="back"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 3.5rem; height: 3.5rem; min-width: 0; padding: 0; border-width: 1px; border-radius: 1.25rem; box-shadow: none; transition: none; }
   .basecoat .btn[data-variant="back"]:focus-visible { outline-color: currentColor; } /* the ring keeps the label color, as the page rule drew it */
   .basecoat .btn[data-variant="back"]:hover { --btn-bg: var(--color-primary); --btn-fg: var(--color-surface); box-shadow: none; }
-  /* round: the queue strip's scroll arrows (a hard shadow, was a soft blur). */
-  .basecoat .btn[data-variant="round"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); transition: none; }
+  /* round: the queue strip's scroll arrows (a hard shadow, was a soft blur). The 2px top padding keeps the glyph where the old block button drew it (the flex centering alone put it 1px higher). */
+  .basecoat .btn[data-variant="round"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 2px 0 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); transition: none; }
   .basecoat .btn[data-variant="round"]:hover { box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); }
   /* scrim: the cross on a screenshot tile (dark disc, white cross). */
   .basecoat .btn[data-variant="scrim"] { --btn-bg: rgb(0 0 0 / 0.72); --btn-fg: var(--color-surface); --btn-border: transparent; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; font-size: 1.1rem; line-height: 1; transition: none; }
