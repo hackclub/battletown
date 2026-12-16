@@ -242,6 +242,6 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "no copy tells anyone to type a Hackatime project name" do
     post project_hackatime_links_path(@project), params: { hackatime_link: { hackatime_project: "" } }
     follow_redirect!
-    assert_select ".flash--alert", "Pick a Hackatime project from the list."
+    assert_select ".toast[data-category='error']", "Pick a Hackatime project from the list."
   end
 end

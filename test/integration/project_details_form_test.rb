@@ -155,7 +155,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "saving details says which project was saved" do
     save_field("name", { name: "Space Farm 2" })
     follow_redirect!
-    assert_select ".flash", "Saved Space Farm 2."
+    assert_select ".toast", "Saved Space Farm 2."
   end
 
   test "the edit form labels the name (optional) and the type, and both forms show examples (not a bare https://) in the link fields" do
@@ -180,7 +180,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     assert_equal "", @project.reload.name
     follow_redirect!
-    assert_select ".flash", "Saved Your project."
+    assert_select ".toast", "Saved Your project."
     assert_select "h1", "Your project"
   end
 
@@ -287,7 +287,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_equal [ "another-name" ], @project.reload.hackatime_project_names
     assert_equal "Space Farm 2", @project.name
     follow_redirect!
-    assert_select ".flash", /Details saved/
+    assert_select ".toast", /Details saved/
     assert_select "form.ship-form", 1, "the ship form appears once there is time to ship"
     assert_select ".ship-line", /2 hours · Not sent yet/
 

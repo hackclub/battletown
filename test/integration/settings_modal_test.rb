@@ -145,7 +145,7 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
     assert_not Notifications::Preferences.visible_settings(@user.reload).fetch("ship_approved")
     assert_nil flash[:notice], "no toast: the pop-up says it itself"
     get settings_path
-    assert_select ".flash--notice", 0
+    assert_select ".toast[data-category='notice']", 0
   end
 
   test "saving the profile from inside the pop-up draws it again with Saved and the new name" do

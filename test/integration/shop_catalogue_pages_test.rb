@@ -54,7 +54,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     get shop_item_path("keychain")
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /That item isn't in the armoury any more/
+    assert_select ".toast, .alert", /That item isn't in the armoury any more/
   end
 
   test "an item that never existed, and the free sticker, are still a plain 404 on the confirmation page" do
@@ -130,7 +130,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     post orders_path, params: { prize_key: "keychain", idempotency_key: "abc123" }
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /isn't in the armoury any more/
+    assert_select ".toast, .alert", /isn't in the armoury any more/
     assert_equal 0, Order.count
   end
 

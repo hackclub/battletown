@@ -420,7 +420,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
         post admin_user_notes_path(@teen), params: { note: body }
       end
       assert_response :unprocessable_content
-      assert_select ".flash--alert", /The note/
+      assert_select ".toast[data-category='error']", /The note/
       assert_select "textarea[name=note]", text: /\A\s*#{Regexp.escape(body)}\s*\z/ unless body.strip.empty?
     end
     post admin_user_notes_path(@teen), params: { note: "x" * 500 }
@@ -484,7 +484,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     post admin_user_hours_adjustment_path(@teen), params: form.merge(confirmed: "1")
     assert_redirected_to admin_user_path(@teen)
     follow_redirect!
-    assert_select ".flash--notice", /Hours adjusted/
+    assert_select ".toast[data-category='notice']", /Hours adjusted/
     entry = HourEntry.find_by!(user_id: @teen.id, source: "adjustment")
     assert_equal [ 1800, Date.new(2026, 11, 10), "admin:#{@staff.id}" ], [ entry.seconds, entry.local_date, entry.created_by ]
     assert_select "tr", text: /Tue 10 Nov\s*30 min\s*30 min/
@@ -511,7 +511,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     form = hours_form.merge(confirmed: "1")
     2.times { post admin_user_hours_adjustment_path(@teen), params: form }
     follow_redirect!
-    assert_select ".flash--notice", /already been applied/
+    assert_select ".toast[data-category='notice']", /already been applied/
     assert_equal 1, HourEntry.where(source: "adjustment").count
     assert_equal 1, AdminAuditEvent.where(action: "hours_adjusted").count
   end

@@ -11,7 +11,7 @@
  * navy ink, anything else = the pale card. Each has a hard bottom edge in a darker shade, no blur, no outline.
  * Without JavaScript the server-rendered toast is the card: it stays invisible for the first second (the script marks it initialized the
  * instant it runs), then shows. With JavaScript (`.toasts[data-ready]`, set by controllers/toasts_controller) it animates in and gets a dismiss cross.
- * Written in the site's `components` layer so it ranks over the layout's `.flash` band rules, which the toast element still carries as a hook.
+ * The toast element carries `notyf__toast`, a deliberate hook with no CSS: the screenshot harness (shoot.py) masks it and waits for it to leave.
  */
 
 /* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
@@ -66,7 +66,9 @@
     pointer-events: auto;
     overflow-wrap: anywhere;
   }
-  .basecoat .toasts .toast { overflow: hidden; }
+  .basecoat .toasts[data-ready] .toast { overflow: hidden; }
+  /* The no-JavaScript card is a plain static box (the cross and the leave animation only exist with the script). */
+  .basecoat .toasts:not([data-ready]) .toast { position: static; overflow-wrap: normal; }
   .basecoat .toasts .toast[data-category="notice"], .basecoat .toast[data-toast-static][data-category="notice"], .basecoat .auto-switch-toast__card { --toast-bg: var(--color-blue); --toast-ink: var(--color-surface); --toast-edge: var(--color-blue-edge); }
   .basecoat .toasts .toast[data-category="error"], .basecoat .toast[data-toast-static][data-category="error"] { --toast-bg: var(--color-pink); --toast-ink: var(--color-surface); --toast-edge: var(--color-pink-edge); }
   .basecoat .toasts .toast[data-category="warning"], .basecoat .toast[data-toast-static][data-category="warning"] { --toast-bg: var(--color-yellow); --toast-ink: var(--color-navy); --toast-edge: var(--color-yellow-edge); }
@@ -76,8 +78,11 @@
   .basecoat .toast:not(.toaster .toast) > .toast-content > section { display: block; min-width: 0; flex: 0 1 auto; gap: 0; }
   .basecoat .toast:not(.toaster .toast) > .toast-content > footer { display: contents; }
   .basecoat .toast:not(.toaster .toast) a { color: inherit; }
-  .basecoat .toast:not(.toaster .toast) .flash__action { display: block; margin: var(--space-2) 0 0; }
-  .basecoat .toast:not(.toaster .toast) .btn, .basecoat .auto-switch-toast__card .btn { --btn-bg: var(--color-surface); --btn-fg: var(--color-blue-edge); } /* white on the blue toast would vanish: a white button with blue text */
+  /* The wrapper of a button after the sentence (the "Make it active" form, the Sign in button): under the sentence in a toast, after it on the notice card. */
+  .basecoat .toast__action { display: inline-block; margin: var(--space-1) 0 0 var(--space-2); }
+  .basecoat .toast:not(.toaster .toast) .toast__action { display: block; margin: var(--space-2) 0 0; }
+  /* White on the blue toast would vanish: a white button with blue text. Only on the live toast (script running): the no-JavaScript card never had it. */
+  .basecoat .toasts[data-ready] .toast .btn:not([data-variant="bare"]), .basecoat .auto-switch-toast__card .btn { --btn-bg: var(--color-surface); --btn-fg: var(--color-blue-edge); }
   .basecoat .toast:not(.toaster .toast) > .toast-content > footer > .btn[data-variant="bare"] { --btn-fg: currentColor; }
 
   /* A phone, with the script: the toast takes the width. */

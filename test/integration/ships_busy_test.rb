@@ -42,8 +42,8 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_not_equal new_repo, @project.reload.repo_url, "precondition: the details were rolled back with the ship"
     assert_no_match(/project details were saved/i, response.body)
-    assert_select ".flash--alert", text: /Busy, please try again in a moment/
-    assert_select ".flash--alert", text: /Nothing was saved/
+    assert_select ".toast[data-category='error']", text: /Busy, please try again in a moment/
+    assert_select ".toast[data-category='error']", text: /Nothing was saved/
     assert_select "textarea[name='ship[description]']", text: /Built the cow physics\./ # what the player typed is still in the form
     assert_select "input[name='project[repo_url]'][value=?]", new_repo
     assert_equal 0, @project.ships.count
@@ -56,7 +56,7 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /Busy, please try again in a moment/
+    assert_select ".toast[data-category='error']", text: /Busy, please try again in a moment/
     assert_no_match(/project details were saved/i, response.body)
     assert_equal [ "draft", "Draft text." ], [ draft.reload.status, draft.description ]
     assert_select "textarea[name='ship[description]']", text: /Now sent\./ # the message says what was typed is still there: the unsaved edit, not the stored draft
@@ -71,7 +71,7 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
 
     assert_equal other_repo, @project.reload.repo_url
     assert_match(/project details were saved/i, response.body)
-    assert_select ".flash--alert", count: 0
+    assert_select ".toast[data-category='error']", count: 0
   end
 
   test "a refusal on a draft being sent keeps the text typed in the edit form, not the stored draft" do

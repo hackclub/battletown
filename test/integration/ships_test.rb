@@ -370,7 +370,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".badge", "Waiting for review"
     assert_select "button", text: "Withdraw ship"
-    assert_select ".flash", text: /submitted/
+    assert_select ".toast", text: /submitted/
 
     # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
@@ -673,7 +673,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert Project.exists?(@project.id)
     follow_redirect!
-    assert_select ".flash--alert", text: /has a ship waiting or approved, so it can't be deleted\./
+    assert_select ".toast[data-category='error']", text: /has a ship waiting or approved, so it can't be deleted\./
   end
 
   test "pages carry no inline styles or scripts" do

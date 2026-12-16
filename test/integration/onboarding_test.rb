@@ -701,7 +701,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_redirected_to root_path
     follow_redirect!
-    assert_select ".flash--alert form[action='/auth/hack_club'] button", "Sign in"
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] button", "Sign in"
     get root_path
     assert_select "form[action='/auth/hack_club']", 0
   end

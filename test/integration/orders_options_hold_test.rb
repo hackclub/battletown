@@ -51,7 +51,7 @@ class OrdersOptionsHoldTest < ActionDispatch::IntegrationTest
     get options_order_path(@order)
     assert_redirected_to order_path(@order)
     follow_redirect!
-    assert_select ".flash--alert, .flash", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
+    assert_select ".toast[data-category='error']", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
     assert_no_match(/can't be changed any more/, text_of_page)
   end
 

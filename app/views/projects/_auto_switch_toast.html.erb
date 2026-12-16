@@ -13,7 +13,7 @@
       <div class="auto-switch-toast__card" role="status" data-auto-switch-toast-target="card">
         <p class="auto-switch-toast__text">Now on <%= notice.to.display_name %>, because you started coding on it.</p>
         <% if notice.from %>
-          <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "flash__action auto-switch-toast__back" do %>Back to <%= notice.from.display_name %><% end %>
+          <%= button_to activate_project_path(notice.from), method: :patch, params: { return_to: return_to }, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "toast__action auto-switch-toast__back" do %>Back to <%= notice.from.display_name %><% end %>
         <% end %>
         <button type="button" class="auto-switch-toast__close" aria-label="Dismiss" hidden data-auto-switch-toast-target="close" data-action="auto-switch-toast#dismiss"><span data-icon-box><%= icon("close", size: 20) %></span></button>
       </div>

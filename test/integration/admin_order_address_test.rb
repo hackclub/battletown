@@ -109,7 +109,7 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to admin_order_path(bare)
     follow_redirect!
-    assert_select ".flash--alert", /no address on file/
+    assert_select ".toast[data-category='error']", /no address on file/
   end
 
   test "revealing is limited per staff member per hour" do
@@ -206,7 +206,7 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
 
     patch ship_admin_order_path(bare)
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /Needs an address/
+    assert_select ".toast[data-category='error']", /Needs an address/
     assert_predicate bare.reload, :requested?
     assert_equal 0, AdminAuditEvent.where(action: "order_shipped", subject_id: bare.id).count
   end

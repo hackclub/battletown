@@ -521,7 +521,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     post "/admin/projects/#{@project.id}/ok"
     assert_redirected_to "/admin/projects/#{@project.id}"
     follow_redirect!
-    assert_select ".flash", text: /Marked OK/
+    assert_select ".toast", text: /Marked OK/
     assert_select ".badge", text: "Reviewed OK"
     post "/admin/projects/#{@project.id}/ok", params: { note: "Seems real" }
     assert_equal [ "Seems real", nil ], @project.project_reviews.map(&:note)

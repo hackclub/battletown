@@ -126,11 +126,11 @@ The sliding pill (admin review) is the named variant: `<div role="tablist" data-
 Kind `toast` is on (kinds/toast.css, theme/toast.css). Every Rails flash is a Basecoat toast, server-rendered by the layout inside the `.toasts` list
 (top center, fixed). basecoat.js starts the timer from `data-duration` and `toast.close()` plays the leave animation and removes it;
 `controllers/toasts_controller.js` only adds `data-ready` (script running: animate in, dashboard offset), unhides the dismiss cross, closes all on the
-`toasts:dismiss` window event, clears before Turbo caches the page and moves the list to the end of `<body>` (the old toasts' Tab order).
+`toasts:dismiss` window event and moves the list to the end of `<body>` (the old toasts' Tab order).
 `data-category`: `notice` blue, `error` pink (alert, announced assertively: `role="alert"`), `warning` yellow, anything else the pale card.
 Durations: 5 s notice and info, 9 s alert and warning, 15 s when the message holds a button.
 
-    <div class="toasts" data-controller="toasts" data-action="toasts:dismiss@window->toasts#dismissAll turbo:before-cache@document->toasts#clear">
+    <div class="toasts" data-controller="toasts" data-action="toasts:dismiss@window->toasts#dismissAll">
       <div class="toast" data-category="notice" data-duration="5000">
         <div class="toast-content" role="status" aria-atomic="true"><section>Saved.</section>
           <footer><button type="button" class="btn" data-variant="bare" data-size="icon-sm" aria-label="Dismiss message" hidden data-toasts-target="dismiss" data-action="toasts#dismiss"></button></footer></div></div></div>
@@ -140,16 +140,19 @@ newest `inert` (`s.inert=c` with `c=l>=3||!o&&l>0`: a button in an older toast s
 hover and adds swipe to dismiss; the site's toasts were a plain list of live buttons on fixed timers. `.toast` elements outside `#toaster` still get
 their timer and close(). A `.toast` that must never be timed (the styleguide samples) carries `data-toast-static data-toast-initialized="true"`.
 The toast's dismiss cross is the button variant `data-variant="bare"` (no fill, takes the toast's ink); the cross itself is drawn in theme/toast.css.
-`notyf__toast` stays on each toast as a hook with no CSS: the screenshot harness waits for it to leave the page. Notyf is gone (importmap, vendor).
+`notyf__toast` stays on each toast as a deliberate custom hook with no CSS: the screenshot harness (`shoot.py`) masks it and waits for it to leave the page, and the harness is not ours to edit. Notyf is gone (importmap, vendor). The wrapper of a button after the sentence is `.toast__action`; the white button inside a live toast is scoped to `.toasts[data-ready]` (the no-JavaScript card keeps the plain pink button, as before). Nothing clears the list before Turbo caches a page, so a toast still showing when you leave comes back on Back, as the Notyf one did.
 
 ## Custom parts that stay (bcp2/menus)
 
-- Gear (account) menu, `layouts/_account_menu` + `account_menu.css` + `account_menu_controller.js`: a native `<details class="account-menu">`. Basecoat's
-  dropdown-menu cannot drive it without changing behavior: its script needs a `:scope > button` trigger and a `[data-popover]` panel (no JavaScript: it
-  does not open at all, and the dashboard's gear is the only way to Settings and Sign out); Tab closes the menu and returns focus to the trigger (today Tab
-  walks through the items); Escape always puts focus back on the trigger (today only when focus was inside); the items take focus through
-  aria-activedescendant, not real focus. The same panel and item classes (`.account-menu__panel`, `__item`, `__who`, controller) also build the dashboard's
-  project switcher (another package). Open pick for the owner: accept those four changes to move it onto the part.
+- Gear (account) menu, `layouts/_account_menu` + `account_menu.css` + `account_menu_controller.js`: a native `<details class="account-menu">`, kept. Two ports
+  were weighed in writing. (1) The full Basecoat dropdown-menu needs a `:scope > button` trigger and a `[data-popover]` panel; without JavaScript it does not
+  open at all (the dashboard's gear is the only way to Settings and Sign out), Tab closes it instead of walking the items, Escape always refocuses the
+  trigger, and items take focus through aria-activedescendant. (2) The hybrid (details trigger, Basecoat panel and items) cannot carry the `.dropdown-menu`
+  class: its init looks for a `button` trigger, logs a console error for a `summary`, and `.dropdown-menu` is `inline-flex`. Without the class the Basecoat
+  panel is only `[data-popover]` (theme/popover.css), which brings a no-border white surface (the gear has a 2px border and radius), an accent hover tint and
+  `outline: none` on focus (the gear's hover is the raised cream and keeps its 3px focus ring). Taking it means overriding almost all of it, and the focus
+  ring is a house rule. So the menu keeps its own panel and items; the controller already has Escape, arrow keys, Home and End. Applied from RULINGS rule 4: the
+  panel's shadow is the popover's hard shadow instead of the soft one. The same classes also build the dashboard's project switcher (another package).
 - Auto-switch notice (`projects/_auto_switch_toast`, `.auto-switch-toast__card`): wears the toast look (theme/toast.css) but its clock is its controller's (15 s,
   never while hovered or focused, paused while a pop-up is open), so it is not a Basecoat `.toast` (the script would remove it after 3 s).
 

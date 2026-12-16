@@ -178,7 +178,7 @@ class AdminSimulatedTimeTest < ActionDispatch::IntegrationTest
 
     post project_ships_path(project), params: { project: { repo_url: "https://github.com/octo/real-one", based_on_tutorial: "false" }, ship: { description: "Built it" }, ship_action: "submit" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /simulated staff time on your account.*would hurt the live boss/m
+    assert_select ".toast[data-category='error']", text: /simulated staff time on your account.*would hurt the live boss/m
     assert_equal 0, Ship.where(project_id: project.id, status: %w[submitted approved]).count
     assert_equal 0, Bosses::Damage.for(Boss.live.first)
   end
