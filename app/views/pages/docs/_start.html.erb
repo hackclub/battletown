@@ -1,40 +1,28 @@
 <h2 id="what-it-is">What Battletown is</h2>
 <p>Battletown is a You Ship, We Ship program from Hack Club. You build a project of your own, you ship it, and Hack Club ships you a prize.</p>
-<p>The time you spend coding is what you earn with. Every approved hour is worth <%= docs_game.coins_per_hour %> coins, and coins buy prizes in the Armoury.</p>
-<p>You are not building alone. Everyone's shipped hours hit the same boss, and you can code in a team with friends.</p>
+<p>Every hour a reviewer approves is worth <%= docs_game.coins_per_hour %> coins, and coins buy prizes in the Armoury. Everyone's shipped hours also hit the same boss.</p>
 <%= docs_shot "dashboard-overview" %>
 
 <h2 id="how-it-works">How it works</h2>
 <ol class="docs__steps">
-  <li><strong>Pick a prize.</strong> When you sign up, you choose a prize to work toward and how long you want to code each day.</li>
-  <li><strong>Code your project.</strong> Hackatime tracks the time you spend in your editor. The bar on your dashboard fills as you code.</li>
-  <li><strong>Commit as you go.</strong> About once every hour of coding, commit your work so there is a history of the project growing.</li>
-  <li><strong>Ship.</strong> After a few hours, send what you have to a reviewer: a link to try it, your code and a screenshot. It does not need to be finished.</li>
-  <li><strong>Get reviewed.</strong> A person on the Battletown team checks your ship. When it is approved, your hours turn into coins.</li>
-  <li><strong>Spend your coins.</strong> Order your prize in the Armoury. Then keep building, and ship again.</li>
+  <li><strong>Code your project.</strong> <%= link_to "Hackatime", "https://hackatime.hackclub.com", rel: "noopener noreferrer" %>, Hack Club's free time tracker, records the time you spend in your editor. The bar on your dashboard fills as you code.</li>
+  <li><strong>Commit about once an hour.</strong> The bar has a mark at each hour, and the dashboard asks you to commit when you reach one. New to git? <%= docs_link "GitHub Desktop", "github" %> does it with two buttons.</li>
+  <li><strong>Ship at 4 hours 30 minutes.</strong> Send a reviewer what you have: a link to try it, your code and a screenshot. It does not need to be finished. It needs to work.</li>
+  <li><strong>Get reviewed.</strong> A person on the Battletown team tries your project. When they approve it, your hours turn into coins.</li>
+  <li><strong>Spend your coins.</strong> Order a prize in the Armoury. Then keep building, and ship again.</li>
 </ol>
-<p>The rest of these docs take each step in turn. <%= docs_link "Getting set up", "setup" %> is next.</p>
+<%= docs_video "bar-fills" %>
+<p>The dashboard always tells you the one next thing to do, so you never have to work it out.</p>
 
 <h2 id="who-can-join">Who can join</h2>
 <p>Any teen aged 13 to 18. Battletown is free, and you sign in with your Hack Club account.</p>
-<p>You can build anything that you code yourself: a game, a website, an app, a command-line tool, a bot, a library. Hardware projects are not supported in Battletown.</p>
-<p>Before you spend coins, Hack Club checks your identity once. You can code, ship and earn coins before that is done.</p>
+<p>You can build anything that you code yourself: a game, a website, an app, a command-line tool, a bot, a library. Hardware projects are not supported.</p>
 
-<h2 id="what-you-need">What you need</h2>
-<ul class="docs__checks">
-  <li>A Hack Club account. Signing up makes one if you are new.</li>
-  <li><%= link_to "Hackatime", "https://hackatime.hackclub.com", rel: "noopener noreferrer" %>, Hack Club's free time tracker, in your code editor.</li>
-  <li>A place to keep your code where anyone can see it. GitHub is the easiest.</li>
-  <li>The Hack Club Slack, which is where Battletown sends you reminders and review results.</li>
-</ul>
-
-<h2 id="how-long">How long it runs</h2>
+<h2 id="dates">Dates</h2>
 <p>Battletown is in beta until <%= docs_date(docs_program_end) %>. We may extend it if it goes well.</p>
-<p>Only time you code after you sign up counts, so the sooner you start, the more hours you have.</p>
 <% if (sale_end = docs_sale_end) %>
-  <p>Prizes are on sale until <%= sale_end %>. Ship before then to buy at the sale price. <%= docs_link "The Armoury", "armoury", "sale" %> has the details.</p>
+  <p>Prizes are on sale until then. To buy at the sale price, ship before <%= sale_end %>, and not on the last day: a ship has to be reviewed before its coins arrive.</p>
 <% end %>
 
 <h2 id="help">Where to get help</h2>
 <p>Ask in <%= link_to "#battletown", "https://hackclub.enterprise.slack.com/archives/#{SlackCommunityInviteJob.channel_id}", rel: "noopener noreferrer" %> on the Hack Club Slack. The team and other players answer there.</p>
-<p>When a reviewer sends a ship back, the answer to "what do I fix?" is on the ship's own page, as a list of to-dos.</p>

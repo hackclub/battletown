@@ -1,48 +1,25 @@
 # The public docs at /docs: the list of pages, the numbers they quote (read from the same config the game uses, so a page stays
 # true when a value is tuned) and the screenshots and recordings shown in them.
 module DocsHelper
-  SNIPPETS = Rails.root.join("app/views/pages/docs/snippets").freeze
-
   Page = Data.define(:slug, :title, :lead, :sections)
 
   # The docs, in reading order: one topic per address. `sections` are [id, title]; each id is an <h2> on that page, and the
   # contents list links to it. "coding-time" keeps the address the landing FAQ and the sign-up pledge already link to.
   PAGES = [
     Page.new("start", "Start here", "Battletown is a Hack Club program for teens. Code your own project, ship it, and earn prizes for the hours you put in.",
-             [ %w[what-it-is What\ Battletown\ is], %w[how-it-works How\ it\ works], %w[who-can-join Who\ can\ join], %w[what-you-need What\ you\ need],
-               %w[how-long How\ long\ it\ runs], %w[help Where\ to\ get\ help] ]),
-    Page.new("setup", "Getting set up", "Sign up, connect Hackatime and link your project. It takes about five minutes.",
-             [ %w[sign-up Sign\ up], %w[hackatime Connect\ Hackatime], %w[project Link\ your\ project], %w[github Connect\ GitHub],
-               %w[sticker Your\ free\ sticker], %w[messages Messages\ from\ Battletown] ]),
-    Page.new("github", "Your code on GitHub", "New to git? Put your project on GitHub and commit as you go.",
-      [ [ "repository", "Make a GitHub repository" ], [ "sync", "Sync your project with the GitHub repo you just made" ], [ "commit", "Be sure to commit regularly" ],
-        [ "connect", "Connect GitHub to Battletown" ] ]),
+             [ %w[what-it-is What\ Battletown\ is], %w[how-it-works How\ it\ works], %w[who-can-join Who\ can\ join], %w[dates Dates], %w[help Where\ to\ get\ help] ]),
     Page.new("coding-time", "What counts as coding time", "Your hours come from Hackatime. Here is which time counts, and which does not.",
-             [ %w[rules The\ short\ version], %w[linked Only\ linked\ projects\ count], %w[from-sign-up From\ the\ day\ you\ sign\ up],
-               %w[not-counted What\ does\ not\ count], %w[art Art\ and\ Lapse], %w[ai AI], %w[honesty Honest\ hours] ]),
-    Page.new("daily-bar", "Your day in Battletown", "The bar on your dashboard shows what to do next: code, commit, then ship.",
-             [ %w[bar The\ progress\ bar], %w[commits Commit\ about\ once\ an\ hour], %w[how-to-commit How\ to\ commit], %w[goal Your\ daily\ goal] ]),
-    Page.new("shipping", "Shipping", "A ship sends the hours you have coded to a reviewer. Ship early and often.",
-             [ %w[when When\ to\ ship], %w[form The\ ship\ form], %w[checks Link\ checks], %w[after After\ you\ submit],
-               %w[again Shipping\ the\ same\ project\ again] ]),
-    Page.new("shipped-project", "What counts as a shipped project", "What your project needs before a reviewer can approve it.",
-             [ %w[definition Hack\ Club's\ definition], %w[playable A\ playable\ link], %w[by-type By\ project\ type], %w[code Your\ code],
-               %w[readme Your\ README], %w[screenshots Screenshots], %w[own-work Your\ own\ work], %w[other-programs Other\ programs],
-               %w[checklist Before\ you\ ship] ]),
-    Page.new("review", "Review", "A person on the Battletown team looks at every ship. Here is what they check and what can happen.",
-             [ %w[checks What\ a\ reviewer\ checks], %w[approved Approved], %w[changes Changes\ needed], %w[rejected Rejected],
-               %w[lowered When\ hours\ are\ lowered], %w[common Why\ ships\ come\ back] ]),
-    Page.new("coins", "Coins", "Approved hours turn into coins. Coins buy prizes.",
-             [ %w[rate The\ rate], %w[ship-often Why\ shipping\ often\ pays], %w[bonuses Bonuses], %w[example An\ example], %w[paid When\ coins\ arrive] ]),
-    Page.new("boosts", "Streaks, teams and quests", "Three ways to earn more coins for the same hours.",
-             [ %w[streak Streaks], %w[freeze The\ streak\ freeze], %w[team Teams], %w[quests Quests] ]),
-    Page.new("boss", "The boss", "Everyone in Battletown fights one boss together. Shipping is how you hit it.",
-             [ %w[damage How\ the\ boss\ takes\ damage], %w[multiplier The\ community\ bonus], %w[defeat When\ a\ boss\ falls] ]),
-    Page.new("armoury", "The Armoury", "Spend your coins on prizes in the Armoury.",
-             [ %w[goal Your\ goal\ prize], %w[prices Prices], %w[sale The\ sale], %w[verify Verify\ before\ you\ spend], %w[ordering Ordering], %w[orders After\ you\ order],
-               %w[regions Where\ prizes\ ship], %w[grants Grants] ]),
-    Page.new("rules", "The rules in short", "Every rule on one page.",
-             [ %w[you You], %w[time Your\ time], %w[project Your\ project], %w[conduct Playing\ fair] ])
+             [ %w[rules The\ short\ version], %w[linked Only\ linked\ projects\ count], %w[not-counted What\ does\ not\ count], %w[art Art], %w[ai AI],
+               %w[honesty Honest\ hours] ]),
+    Page.new("shipping", "Shipping and review", "A ship sends the hours you have coded to a reviewer. Here is what it needs and what can happen.",
+             [ %w[when When\ to\ ship], %w[needs What\ a\ ship\ needs], %w[own-work Your\ own\ work], %w[review Review], %w[common Why\ ships\ come\ back] ]),
+    Page.new("coins", "Coins and prizes", "Approved hours turn into coins. Coins buy prizes.",
+             [ %w[rate The\ rate], %w[bonuses Bonuses], %w[boss The\ boss], %w[armoury The\ Armoury], %w[ordering Ordering] ]),
+    Page.new("github", "GitHub Desktop", "New to git? GitHub Desktop puts your project on GitHub with a few buttons.",
+             [ %w[install Install\ GitHub\ Desktop], %w[repository Add\ your\ project], %w[commit Commit\ about\ once\ an\ hour], %w[publish Publish\ it],
+               %w[connect Connect\ it\ to\ Battletown] ]),
+    Page.new("faq", "FAQ", "Short answers to the questions players ask most.",
+             [ %w[time Your\ time], %w[project Your\ project], %w[prizes Prizes] ])
   ].freeze
   SLUGS = PAGES.map(&:slug).freeze
 
@@ -137,20 +114,6 @@ module DocsHelper
   end
 
   # A short silent recording that loops while it is on screen (controllers/docs_video_controller.js), with a button to pause it.
-  # A block of terminal commands from pages/docs/snippets/<name>.sh, with a Copy button (docs_code_controller.js) that shows once
-  # the script runs. A <placeholder> in a command is marked, so it is plain what to swap for your own.
-  def docs_code(name)
-    lines = SNIPPETS.join("#{name}.sh").read.chomp
-    marked = ERB::Util.html_escape(lines).gsub(/&lt;[a-z-]+&gt;/) { |placeholder| tag.mark(placeholder.html_safe, class: "docs__code-blank") }
-    tag.div(class: "docs__code", data: { controller: "docs-code" }) do
-      tag.div(class: "docs__code-bar") do
-        tag.span("Terminal", class: "docs__code-name") +
-          tag.button("Copy", type: "button", class: "btn btn--sm docs__code-copy", hidden: true, "aria-label": "Copy the commands",
-                             data: { docs_code_target: "button", action: "docs-code#copy" })
-      end + tag.pre(tag.code(marked.html_safe, data: { docs_code_target: "code" }), tabindex: 0)
-    end
-  end
-
   def docs_video(slug)
     entry = DocsHelper.media[slug]
     return unless entry && DocsHelper.media_file?("videos/docs/#{slug}.mp4")

@@ -1,7 +1,8 @@
 require "test_helper"
 
-# The public docs at /docs: one topic per address, a numbered contents list, previous and next links, and pictures under the
-# sentences they show (Armand, 2026-12-15).
+# The public docs at /docs: a few short pages, one topic per address, a numbered contents list, previous and next links, and
+# pictures under the sentences they show (Armand, 2026-12-15). Six pages, about the size of Fallen's docs, with no sign-up
+# walk-through and no terminal commands (Armand, 2026-12-16).
 class DocsTest < ActionDispatch::IntegrationTest
   PARTIALS = Rails.root.join("app/views/pages/docs")
 
@@ -24,13 +25,13 @@ class DocsTest < ActionDispatch::IntegrationTest
     get docs_section_path("shipping")
     numbered = DocsHelper::PAGES.each_with_index.map { |page, index| "#{index + 1}#{page.title}" }
     assert_equal numbered, css_select(".docs__pages > li > a").map { |link| link.text.strip }
-    assert_select ".docs__pages a[aria-current=page]", text: "#{DocsHelper::SLUGS.index("shipping") + 1}Shipping", count: 1
+    assert_select ".docs__pages a[aria-current=page]", text: "#{DocsHelper::SLUGS.index("shipping") + 1}Shipping and review", count: 1
   end
 
   test "previous and next walk the pages in order, with no previous on the first and no next on the last" do
     get docs_path
     assert_select "a[rel=prev]", 0
-    assert_select "a[rel=next][href=?]", docs_section_path("setup")
+    assert_select "a[rel=next][href=?]", docs_section_path(DocsHelper::PAGES[1].slug)
     get docs_section_path(DocsHelper::PAGES.last.slug)
     assert_select "a[rel=next]", 0
     assert_select "a[rel=prev][href=?]", docs_section_path(DocsHelper::PAGES[-2].slug)
@@ -52,8 +53,13 @@ class DocsTest < ActionDispatch::IntegrationTest
     game = Game::Config.current
     get docs_section_path("coins")
     assert_select "#rate + p", /worth #{game.coins_per_hour} coins/
-    get docs_section_path("boosts")
-    assert_select ".table tbody tr", game.ramp_bps.size
+    assert_select "#bonuses ~ ul li", /#{Teams::Config.current.max_size} friends/
+  end
+
+  test "the docs stay short: at most six pages, none of them a sign-up walk-through, and no terminal commands" do
+    assert_operator DocsHelper::PAGES.size, :<=, 6
+    assert_not_includes DocsHelper::SLUGS, "setup"
+    PARTIALS.glob("*.erb").each { |file| assert_no_match(/git (add|commit|push|init)|docs_code/, file.read, file.basename.to_s) }
   end
 
   test "the copy says Battletown and team, never the old names" do

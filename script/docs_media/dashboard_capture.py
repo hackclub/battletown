@@ -51,6 +51,17 @@ def convert(png, slug, max_w=1400):
         q -= 6
     meta[slug] = dict(kind="shot", width=im.width, height=im.height); print(slug, im.size, out.stat().st_size // 1024, "KB q", q, flush=True)
 
+def frames_to_mp4(slug, frames, fps=30, crf=22):
+    """Frames are real settled pictures, one per video frame (repeats make a hold). No dissolves: the last frame is the poster."""
+    import shutil
+    fr = TMP / f"{slug}_frames"; shutil.rmtree(fr, ignore_errors=True); fr.mkdir()
+    for k, f in enumerate(frames): shutil.copyfile(f, fr / f"f{k:04d}.png")
+    w, h = Image.open(frames[0]).size; w -= w % 2; h -= h % 2
+    out = VID / f"{slug}.mp4"
+    subprocess.run(["/opt/homebrew/bin/ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(fr / "f%04d.png"), "-vf", f"crop={w}:{h}:0:0", "-an", "-c:v", "libx264", "-crf", str(crf), "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], check=True)
+    Image.open(frames[-1]).convert("RGB").save(IMG / f"{slug}-poster.webp", "WEBP", quality=88, method=6)
+    meta[slug] = dict(kind="video", width=w // 2, height=h // 2); print(slug, "file", (w, h), "display", (w // 2, h // 2), out.stat().st_size // 1024, "KB", len(frames), "frames", flush=True)
+
 MAT_PX = 24   # CSS px of flat mat on every side of a pop-up
 
 def mat_color():

@@ -107,30 +107,12 @@
   width: 0.75rem; height: 0.875rem; border: 0; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); translate: 0.0625rem;
 }
 
-/* Terminal commands: a navy block with its own Copy button. A <placeholder> to swap is marked in yellow. */
-.docs__code { margin: var(--space-4) 0 var(--space-6); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-bg); overflow: hidden; }
-.docs__code-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-1) 0 var(--space-4); }
-.docs__code-name { font-size: var(--text-sm); font-weight: 700; opacity: 0.75; }
-.docs__code-copy { --btn-min-h: var(--tap-size); min-width: 5.5rem; }
-.docs__code pre { margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); overflow-x: auto; font: 0.9375rem/1.7 var(--font-mono); tab-size: 2; }
-.docs__code code { font: inherit; background: none; padding: 0; color: inherit; }
-.docs__code pre:focus-visible { outline-offset: -3px; outline-color: var(--color-yellow); }
-.docs__code-blank { background: none; color: var(--color-yellow); }
+/* A question in the FAQ: body type, heavier, with room above so each question and its answer read as a pair. */
+.docs__prose h3 { margin: var(--space-6) 0 var(--space-1); font-family: inherit; font-size: 1.0625rem; font-weight: 800; line-height: 1.4; color: var(--color-navy); }
+.docs__prose h2 + h3 { margin-top: var(--space-4); }
+.docs__prose h3 + p { margin-top: 0; }
 .docs__prose :not(pre) > code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--color-bg); font-size: 0.875em; overflow-wrap: anywhere; }
 
-/* The computer picker: the site's pill toggles as radios. Only the picked computer's steps show. */
-.docs__os { margin: 0 0 var(--space-4); padding: 0; border: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.docs__os-legend { float: inline-start; padding: 0; font-weight: 800; }
-/* On a phone the three choices share one row in equal parts; on the narrowest screens they stack. */
-@media (max-width: 30rem) {
-  .docs__os .toggle-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); inline-size: 100%; }
-  .docs__os .toggle { display: flex; }
-  .docs__os .toggle__label { inline-size: 100%; padding-inline: 0.4em; font-size: var(--text-sm); }
-}
-@media (max-width: 22rem) { .docs__os .toggle-group { grid-template-columns: minmax(0, 1fr); } }
-.docs__prose:has(#docs-os-macos:checked) [data-os]:not([data-os="macos"]),
-.docs__prose:has(#docs-os-windows:checked) [data-os]:not([data-os="windows"]),
-.docs__prose:has(#docs-os-linux:checked) [data-os]:not([data-os="linux"]) { display: none; }
 
 /* Steps and checklists */
 .docs__steps { list-style: none; padding-inline-start: 0 !important; counter-reset: docs-step; }

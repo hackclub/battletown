@@ -30,24 +30,65 @@ def commit_due(p, state, m):
     c.shot("commit-due", clip=band_clip(c), max_w=1600); c.b.close()
     m.ALT["commit-due"] = "The progress bar at 1 hour 5 minutes: the Commit mark at 1 hour has turned pink and says due, because an hour has passed with no commit found."
 
+# bar-fills is rendered, never screen-recorded: ONE REAL, FULLY SETTLED PAGE PER VIDEO FRAME (a recording of a page that reloads shows half-loaded frames, and dissolving
+# between stills ghosts the time pill). The coded time is seeded in seconds, so the fill moves a little further in every frame (the bar's value is in seconds).
+BAR_FRAMES = 240                                  # distinct frames of movement, at 30 fps = 8 s
+BAR_FROM, BAR_TO = 8.0, 269.5                     # minutes coded: the first frame, and the last (the fill ends at the Ship mark, just before the mark itself is reached)
+BAR_EASE_IN, BAR_EASE_OUT = 15, 21                # frames: 0.5 s ease in, 0.7 s ease out, constant speed between
+BAR_HOLD_FIRST, BAR_HOLD_LAST = 18, 45            # frames: 0.6 s on the first picture, 1.5 s on the last
+BAR_COMMITS = [80, 140, 200]                      # minutes of coding at which the player's commit lands: each Commit mark is pink (due) for 20 minutes of coding (about 17 frames), then gold
+
+def bar_schedule():
+    n = BAR_FRAMES; v = [min(1.0, (k + 0.5) / BAR_EASE_IN, (n - 1 - k + 0.5) / BAR_EASE_OUT) for k in range(n - 1)]
+    scale = (BAR_TO - BAR_FROM) / sum(v); pos = [BAR_FROM]
+    for x in v: pos.append(pos[-1] + x * scale)
+    return pos
+
+SETTLE = """async()=>{await document.fonts.ready;
+  const im=[...document.images].filter(i=>i.getClientRects().length);await Promise.all(im.map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,4000)})));
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  for(let k=0;k<40;k++){const run=document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.getComputedTiming().iterations!==Infinity);if(!run.length)break;await new Promise(r=>setTimeout(r,100))}
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}"""
+BAR_ASSERT = """()=>{const band=document.querySelector('.stage__next');if(!band)return 'no band';
+  const vis=e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&cs.opacity!=='0'};
+  const labels=[...band.querySelectorAll('.ship-mark__label')];if(labels.length!==5)return 'labels '+labels.length;
+  const want=['Streak','Commit','Commit','Commit','Ship'];
+  for(let i=0;i<5;i++){if(!vis(labels[i]))return 'label hidden '+i;if(!labels[i].textContent.includes(want[i]))return 'label text '+i}
+  const xs=labels.map(l=>l.getBoundingClientRect().left);for(let i=1;i<5;i++)if(!(xs[i]>xs[i-1]+20))return 'labels not placed '+xs.join(',');
+  if(!vis(band.querySelector('progress'))||!vis(band.querySelector('.ship-now'))||!vis(band.querySelector('.project-switch__button')))return 'bar hidden';
+  if([...document.querySelectorAll('dialog')].some(d=>d.open))return 'dialog open';
+  if([...document.querySelectorAll('.event-simulator,.stage__dev-form')].some(vis))return 'dev chrome visible';
+  if(band.querySelector('.ship-cta'))return 'ship button in band';
+  return 'ok'}"""
+BAR_GEOM = """()=>{const q=s=>document.querySelector(s).getBoundingClientRect();const b=q('.stage__next'),c=q('.stage__next .project-switch__button'),n=q('.ship-now');return {x:b.x,y:b.y,w:b.width,h:b.height,chip:c.y-b.y,pill:n.bottom-b.y}}"""
+# layout aids only (no state changes): no pop-up can show (a ship or commit dialog would dim the page), the development-only bars stay hidden, and the yellow "Ship within ..."
+# note (it shows from about 4 hours and makes the band 12 px taller, which would move the whole band under a fixed crop) is hidden, because this clip is about the bar filling
+BAR_STYLE = "dialog{display:none!important}.event-simulator,.stage__dev-form,[class*=simulat],[class*=debug]{display:none!important}.stage__next .alert{display:none!important}"
+
 def bar_fills(p, state, m):
-    with_state(m, [(8, 8)], [])
-    c = m.Ctx(p, 760, 1000, video=True, state=state)
-    # layout aid only: hold the band at its final (with Ship button) height so the fixed crop never reaches the scene above it
-    c.c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.stage__next{min-height:304px!important}';document.head.appendChild(s)})")
-    c.go("/dashboard")
-    pg = c.pg
-    def step(rows, commits, hold=750):
-        m.coding(rows, commits); m.check_again(pg) if commits else None; pg.reload(wait_until="load"); pg.wait_for_timeout(hold)
-    c.mark(); pg.wait_for_timeout(700)
-    step([(20, 3)], [])
-    step([(65, 5)], [])
-    step([(65, 5)], [1])
-    step([(65, 210), (60, 120), (60, 60), (90, 5)], [180, 105, 50], hold=900)
-    c.click("#ship-dialog .ship-modal__not-now"); pg.wait_for_timeout(900)
-    a = pg.locator(".stage__next").first.bounding_box()
-    c.finish("bar-fills", (a["x"], a["y"], a["width"], a["height"]), poster_at=0.4, speed=1.25)
-    m.ALT["bar-fills"] = "Screen recording: the progress bar fills through a session, from 8 minutes coded, past the Streak mark, to a pink due Commit mark, a gold Commit mark after a commit, and finally the Ship mark at 4 hours 30 minutes with the Ship button under the bar."
+    pos = bar_schedule(); c = m.Ctx(p, 760, 1000, state=state); pg = c.pg; frames = []; clip = None
+    c.c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=%r;document.head.appendChild(s)})" % BAR_STYLE)
+    c.go("/dashboard")   # a first load, so the page exists for the commit check request
+    for n, t in enumerate(pos):
+        commits = [t - cp + 2 for cp in BAR_COMMITS if t >= cp]     # minutes ago, the coding row having been recorded 2 minutes ago
+        m.coding([(t, 2)], commits)
+        if commits: m.check_again(pg)
+        for attempt in range(6):
+            c.go("/dashboard", wait=False); pg.evaluate(SETTLE); pg.wait_for_timeout(120)
+            res = pg.evaluate(BAR_ASSERT); g = pg.evaluate(BAR_GEOM)
+            if res == "ok" and clip is None:
+                # the crop: the band's top edge down to just under the time pill, with the same gap under the pill as above the project chip
+                clip = dict(x=g["x"], y=g["y"], width=g["w"], height=g["pill"] + g["chip"]); print("crop", clip, flush=True)
+            if res == "ok" and (abs(g["y"] - clip["y"]) > 0.5 or abs(g["pill"] + g["chip"] - clip["height"]) > 0.5): res = "band moved %s" % g
+            if res == "ok": break
+            print("retake", n, round(t, 2), res, flush=True)
+        else:
+            raise SystemExit("could not settle at frame %d (%.1f min): %s" % (n, t, res))
+        f = m.TMP / ("bf_%03d.png" % n); pg.screenshot(path=str(f), clip=clip); frames.append(f)
+        if n % 20 == 0: print("frame", n, round(t, 2), flush=True)
+    c.b.close()
+    m.frames_to_mp4("bar-fills", [frames[0]] * (BAR_HOLD_FIRST - 1) + frames + [frames[-1]] * (BAR_HOLD_LAST - 1))
+    m.ALT["bar-fills"] = "Screen recording: the progress bar fills smoothly from 8 minutes coded to the Ship mark at 4 hours 30 minutes. The Streak mark turns gold at 15 minutes, and each Commit mark turns pink (due) once its hour has passed with no commit and gold once a commit is found."
 
 FULL = ([(65, 210), (60, 120), (60, 60), (90, 5)], [180, 105, 50])   # 4h35m coded, all three commits found
 
@@ -139,4 +180,4 @@ def boss_hit(p, state, m):
 SHOTS = {"dashboard-overview": overview, "bar-fills": bar_fills, "commit-due": commit_due, "commit-popup": commit_popup, "ship-prompt": ship_prompt,
          "streak-freeze": streak_freeze, "quest-set-active": quest_set_active, "team-members": team_members, "daily-goal": daily_goal, "boss-hit": boss_hit}
 # Not in the docs (too tall for what it adds): settings_notifications is kept above but no longer in the run list.
-_UNUSED = {"settings-notifications": settings_notifications, "bar-marks": bar_marks}
+_UNUSED = {"bar-marks": bar_marks}

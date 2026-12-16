@@ -6,6 +6,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import human  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("BASE", "http://localhost:3192")
 IMG = REPO / "app/assets/images/docs"
@@ -18,16 +21,7 @@ for d in (IMG, VID, TMP):
 PERSONAS = {"mira": ("dev-none", "none@example.com"), "theo": ("dev-empty", "empty@example.com"), "noah": ("dev-terra-none", "terra-none@example.com")}
 MANIFEST = {}
 
-POINTER_JS = """(() => {
-  const dot = document.createElement('div');
-  dot.id = '__docs_pointer';
-  dot.style.cssText = 'position:fixed;left:-50px;top:-50px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(20,20,20,.55);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);z-index:2147483647;pointer-events:none;transition:transform .08s';
-  const add = () => document.documentElement.appendChild(dot);
-  (document.documentElement ? add() : document.addEventListener('DOMContentLoaded', add));
-  document.addEventListener('mousemove', e => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }, true);
-  document.addEventListener('mousedown', () => dot.style.transform = 'scale(.7)', true);
-  document.addEventListener('mouseup', () => dot.style.transform = '', true);
-})();"""
+POINTER_JS = human.CURSOR_JS  # the macOS-style arrow overlay (stills hide it)
 # Development-only chrome: the staff/dev tools and the Rails error console. Nothing a player sees.
 HIDE_CSS = "#dashboard-simulator, .dev-bar, .simulator, [data-dev-only], #web-console-iframe {display:none !important}"
 
@@ -174,8 +168,6 @@ def reset_fresh():
           "Project.where(name: ['Space Farm','Star Tracker','Brick Breaker']).update_all(repo_url: nil, demo_url: nil, based_on_tutorial: nil, tutorial_url: nil); ActiveQuest.delete_all")
 
 
-SPEED = float(os.environ.get("SPEED", "2"))
-VSTART = float(os.environ.get("VSTART", "3.0"))
 SHOT = str(TMP / "shots/space-farm-1.png")
 README_REPO = "https://github.com/hackclub/hackclub"  # a real public repository, so the repository checks can pass
 DESC = "A small farming game on a tiny planet. You plant seeds, water them and sell the crops to buy a bigger dome. I drew the planet and the plants myself."
@@ -237,7 +229,6 @@ def fill_basics(pg, desc=DESC, repo=README_REPO, demo="https://hackclub.com", de
         click(pg, pg.locator(".ship-shot__add").first)
     fc.value.set_files(shot_file)
     pg.wait_for_timeout(5000)
-    print("shot state:", pg.locator(".ship-shot").first.get_attribute("data-state"), flush=True)
     click(pg, pg.locator("#ship-form textarea[name='ship[description]']")); pg.keyboard.type(desc, delay=delay); pg.wait_for_timeout(3000)
     if pg.locator("#confirm-shots").is_visible():
         click(pg, pg.locator("#confirm-shots")); idle(pg, pend)
@@ -248,30 +239,61 @@ def fill_basics(pg, desc=DESC, repo=README_REPO, demo="https://hackclub.com", de
     click(pg, pg.locator("#confirm-playable")); idle(pg, pend)
 
 
+# The picture uploaded in the recording. None = no picture this pass (the recording ends before the screenshot step). Set it to the path of a
+# real, person-made project screenshot to add the upload step first.
+UPLOAD_SHOT = None
+FILL_TEXT = "added a tractor you can drive, and crops grow faster at night"
+FILL_ALT = ("Screen recording: filling in the ship form in real time. The pointer moves to the description box and the description is typed, "
+            "a couple of typos are fixed, the code link is pasted, the checks run, and the README box is ticked.")
+
+
 def fill_video(b):
     reset_fresh()
     pid = project_id("Space Farm")
-    vdir = TMP / "vid-fill"
-    PACE.update(steps=7, after=330)
-    ctx = context(b, "mira", 700, 900, video_dir=vdir, dsf=1)
+    ctx = context(b, "mira", 700, 900, dsf=1)
     pg = ctx.new_page()
-    goto(pg, f"/projects/{pid}/ships/new")
-    pg.wait_for_timeout(900)
-    fill_basics(pg, desc="A small farming game on a tiny planet. You plant seeds, water them and sell the crops. I drew it all myself.", delay=7, slow=False)
-    print("before tutorial:", pg.evaluate("document.querySelector('.ship-bar-line, .ship-phone-bar')?.innerText"), pg.locator(".ship-shot").first.get_attribute("data-state"), flush=True)
-    pg.wait_for_timeout(1200)
-    lab = pg.locator("label:has(input[name='project[based_on_tutorial]'][value='false'])")
-    lab.scroll_into_view_if_needed()
-    click(pg, lab)
-    if not pg.locator("input[name='project[based_on_tutorial]'][value='false']").is_checked():
-        lab.click()
-    pg.wait_for_timeout(2200)
-    pg.screenshot(path=str(TMP / "debug-fill-end.png"), full_page=True)
-    print(pg.evaluate("[...document.querySelectorAll('.ship-left li')].map(l => l.dataset.todo + ':' + l.className)"), flush=True)
+    goto(pg, f"/projects/{pid}/ships/new")  # the one and only page load
+    pg.wait_for_timeout(1500)
+    pend = watch_saves(pg)
+    h = human.Human(pg, start=(486.0, 58.0), seed=int(os.environ.get("SEED", "7")))
+    rec = human.Recorder(pg, 700, 900, folder=str(TMP / "frames"))
+    rec.start()
+    t_start = time.time()
+    h.rest(400, 600)
+    if UPLOAD_SHOT:
+        with pg.expect_file_chooser() as fc:
+            h.click(pg.locator(".ship-shot__add").first)
+        fc.value.set_files(UPLOAD_SHOT)
+        idle(pg, pend, 1200)
+    area = pg.locator("#ship-form textarea[name='ship[description]']")
+    h.click(area)
+    h.rest_off(area)
+    h.type(FILL_TEXT, typos=2)
+    assert area.input_value() == FILL_TEXT, area.input_value()
+    idle(pg, pend, 900)
+    h.rest(250, 400)
+    repo = pg.locator("#ship-form input[name='project[repo_url]']")
+    h.scroll_to(repo)
+    h.click(repo)
+    h.paste(README_REPO)
+    pg.wait_for_selector("#ship-item-code .ship-check", timeout=30000)
+    h.rest(600, 900)
+    tick = pg.locator("#confirm-readme")
+    h.scroll_to(tick)
+    h.click(tick)
+    idle(pg, pend)
+    h.rest(500, 700)
+    rec.stop()
+    t_end = time.time()
+    n = rec.encode(VID / "ship-form-fill.mp4", fps=30)
+    print("frames captured:", n, "jump px:", round(human.max_pointer_jump(h.log, t_start + 0.3, t_end - 0.3), 1), flush=True)
     ctx.close()
-    PACE.update(steps=18, after=700)
-    webm = sorted(vdir.glob("*.webm"))[-1]
-    to_mp4(webm, "ship-form-fill", "Screen recording: filling in the ship form. The description is typed, a screenshot is added and its box ticked, the code link is typed and the README box ticked, the playable link is typed and its box ticked, and the tutorial question is answered No. The items move from Not done to Done and the Submit button turns pink.", poster_at=0.4, start=VSTART, speed=SPEED)
+    mp4 = VID / "ship-form-fill.mp4"
+    png = TMP / "ship-form-fill-poster.png"
+    subprocess.run(["/opt/homebrew/bin/ffmpeg", "-y", "-loglevel", "error", "-sseof", "-0.2", "-i", str(mp4), "-frames:v", "1", str(png)], check=True)
+    w, hh = save_webp(Image.open(png), "ship-form-fill-poster")
+    MANIFEST["ship-form-fill"] = dict(kind="video", width=w, height=hh, alt=FILL_ALT)
+    print(f"ship-form-fill: video {w}x{hh} {mp4.stat().st_size // 1024} KB", flush=True)
 
 
 def checks_and_tutorial(b):

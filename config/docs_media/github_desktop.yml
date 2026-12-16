@@ -1,0 +1,22 @@
+# Real screenshots of GitHub Desktop 4.0 on a Mac, signed out, with a demo project in /Users/Shared (Armand, 2026-12-16: "a guide on
+# github desktop with images of github desktop"). Sizes are the files' own pixels; the page shows a still at half that.
+github-desktop-add:
+  kind: shot
+  width: 896
+  height: 590
+  alt: "The Add Local Repository dialog in GitHub Desktop with a folder path typed into the Local Path field. A red message under it says the directory does not appear to be a Git repository and asks whether to create a repository here instead, with a blue link reading create a repository, plus Cancel and Add Repository buttons."
+github-desktop-changes:
+  kind: shot
+  width: 1280
+  height: 876
+  alt: "GitHub Desktop's Changes tab listing three changed files, game.js, index.html and style.css, with index.html selected and its diff showing one new green line. The summary box holds Add the tractor and the blue button below it reads Commit 3 files to main."
+github-desktop-publish:
+  kind: shot
+  width: 918
+  height: 98
+  alt: "GitHub Desktop's toolbar before the project is on GitHub. Next to Current Branch main, the button reads Publish repository, Publish this repository to GitHub."
+github-desktop-push:
+  kind: shot
+  width: 918
+  height: 98
+  alt: "GitHub Desktop's toolbar after a commit. The same button now reads Push origin, with a badge showing 1 and an up arrow for the one commit waiting to be sent."

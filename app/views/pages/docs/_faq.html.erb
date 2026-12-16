@@ -1,0 +1,33 @@
+<h2 id="time">Your time</h2>
+<h3>My bar is not moving. Why?</h3>
+<p>The Hackatime project you are coding in is not linked to your Battletown project. Link it in <%= link_to "Projects", projects_path %>.</p>
+<h3>Do hours from before I signed up count?</h3>
+<p>No. Time counts from the day you join.</p>
+<h3>Can I use AI?</h3>
+<p>Yes, for the parts where you are stuck. AI coding time counts at a third, and at most a third of a project can be AI.</p>
+<h3>Does art count?</h3>
+<p>Up to <%= Ships::Limits::ART_CAP_PERCENT %>% of your approved hours, recorded with Lapse.</p>
+
+<h2 id="project">Your project</h2>
+<h3>Does my project have to be finished?</h3>
+<p>No. It has to work, and each ship has to show something new.</p>
+<h3>Can I follow a tutorial?</h3>
+<p>You can start from one. Add your own features or your own idea before you ship: a tutorial followed exactly as written cannot be shipped.</p>
+<h3>Can I continue a project from another Hack Club program?</h3>
+<p>Yes. Only the time you code after joining Battletown counts, and the same hours can never count for two programs.</p>
+<h3>Can I have more than one project?</h3>
+<p>Yes, up to 10. One is active at a time, and each has its own ships.</p>
+<h3>Why were my hours lowered?</h3>
+<p>The ship's page says why. It is usually AI time, art time, or more time than the project shows.</p>
+
+<h2 id="prizes">Prizes</h2>
+<h3>When do I get my coins?</h3>
+<p>The moment a reviewer approves your ship.</p>
+<h3>Why can't I spend my coins?</h3>
+<p>Hack Club has to verify your identity first, at <%= link_to "auth.hackclub.com", "https://auth.hackclub.com", rel: "noopener noreferrer" %>. Your coins are saved while you wait.</p>
+<h3>Do I pay customs?</h3>
+<p>Yes. Hack Club cannot pay customs or import duties.</p>
+<% if (sale_end = docs_sale_end) %>
+  <h3>When does the sale end?</h3>
+  <p>On <%= sale_end %>, when Battletown ends. Ship before then to buy at the sale price.</p>
+<% end %>

@@ -13,7 +13,8 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
   def rules_items
     get coding_time_docs_path
     assert_response :success
-    css_select(".prose ul > li").map { |li| li.text.squish }
+    # The rules list is the shared partial (pages/_coding_time_rules), which sits inside the docs page's own .prose sheet.
+    css_select(".prose .prose ul > li").map { |li| li.text.squish }
   end
 
   test "the landing FAQ gives a short coding time answer and links to the rules page" do
