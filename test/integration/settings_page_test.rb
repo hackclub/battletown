@@ -56,7 +56,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     patch settings_notifications_path, params: { preferences: { ship_approved: "0" } }
     assert_redirected_to settings_path(anchor: "notifications")
     follow_redirect!
-    assert_select ".flash--notice", /Saved/
+    assert_select ".toast[data-category='notice']", /Saved/
     assert_select "input[name='preferences[ship_approved]'][checked]", 0
   end
 
@@ -108,12 +108,12 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_path(anchor: "profile")
     assert_equal "Cool Kid", @user.reload.profile_name
     follow_redirect!
-    assert_select ".flash--notice", /Other players see you as Cool Kid/
+    assert_select ".toast[data-category='notice']", /Other players see you as Cool Kid/
     assert_select "#profile input[name=profile_name][value='Cool Kid']", 1
     patch settings_profile_path, params: { profile_name: "" }
     assert_nil @user.reload.profile_name
     follow_redirect!
-    assert_select ".flash--notice", /Other players see you as #{PublicProfile.handle_for(@user.public_slug)}/
+    assert_select ".toast[data-category='notice']", /Other players see you as #{PublicProfile.handle_for(@user.public_slug)}/
   end
 
   test "the address never changes when the name does" do

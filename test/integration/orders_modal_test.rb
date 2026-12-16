@@ -240,7 +240,7 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--orders .settings-sheet__body > p.orders-dialog__note[role=status][tabindex='-1'][autofocus][data-modal-target=note]",
                   { text: "You already claimed your sticker.", count: 1 }
     assert_select "dialog.modal--orders p.orders-dialog__note + turbo-frame#orders", 1, "above the list, outside the frame (the frame's content is replaced when it loads)"
-    assert_select ".toasts, .flash", 0, "not also a toast: it would sit behind the pop-up's backdrop"
+    assert_select ".toasts, .toast", 0, "not also a toast: it would sit behind the pop-up's backdrop"
     get your_orders_path
     assert_select ".orders-dialog__note", 0, "said once"
   end
@@ -251,13 +251,13 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert_redirected_to your_orders_path
     follow_redirect!
     assert_select "dialog.modal--orders p.orders-dialog__note.alert[role=alert][autofocus]", /can't be canceled/
-    assert_select ".toasts, .flash", 0
+    assert_select ".toasts, .toast", 0
     unlock_sticker!(@user)
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false) # claimed with no address step
     post shop_sticker_path
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash--notice", /Sticker claimed/
+    assert_select ".toast[data-category='notice']", /Sticker claimed/
     assert_select ".orders-dialog__note", 0, "no ?orders=1, so the message is only the page's toast"
   end
 

@@ -346,12 +346,12 @@
   <%# ------------------------------------------------------------ Alerts %>
   <section class="sg-section" id="alerts" aria-labelledby="h-alerts">
     <h2 id="h-alerts">Alerts and flash messages</h2>
-    <p class="sg-note">The layout renders each Rails flash as a toast (Notyf, top center; <code>controllers/toasts_controller</code>, <code>toasts.css</code>): blue for a notice, pink for an alert, yellow for a warning. Without JavaScript the same messages stay on the page as these cards. <code>.alert</code> is the inline version.</p>
+    <p class="sg-note">The layout renders each Rails flash as a toast (Basecoat's toast part, top center; <code>controllers/toasts_controller</code>, <code>theme/toast.css</code>): blue for a notice, pink for an alert, yellow for a warning. Without JavaScript the same messages stay on the page as these cards. <code>.alert</code> is the inline version.</p>
     <div class="sg-flash-stack">
-      <div class="toast toast--notice" role="status">Saved. This is a notice toast.</div>
-      <div class="toast toast--alert" role="status">Something went wrong. This is an alert toast.</div>
-      <div class="toast toast--warning" role="status">Heads up. A warning toast.</div>
-      <div class="toast" role="status">Plain info toast (any other type).</div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="notice"><div class="toast-content" role="status"><section>Saved. This is a notice toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="error"><div class="toast-content" role="status"><section>Something went wrong. This is an alert toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="warning"><div class="toast-content" role="status"><section>Heads up. A warning toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="info"><div class="toast-content" role="status"><section>Plain info toast (any other type).</section></div></div>
     </div>
     <div class="alert" data-variant="success"><p data-title>Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
     <div class="alert" data-variant="destructive"><p data-title>We could not save that</p><p>Fix the highlighted fields and try again.</p></div>

@@ -267,7 +267,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
   test "a visitor sent home by a sign-in-to-continue alert still gets a Sign in button, inside the alert" do
     get dashboard_path
     follow_redirect!
-    assert_select ".flash--alert form[action='/auth/hack_club'] button", text: "Sign in", count: 1
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] button", text: "Sign in", count: 1
   end
 
   test "people still onboarding see the progress strip as the top of the page: no header, no footer, no account links" do

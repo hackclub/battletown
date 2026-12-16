@@ -73,6 +73,9 @@
   }
   .basecoat .btn[data-variant="strip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="strip"]:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
+  /* Bare: no fill, no edge, no hover change; takes the ink of what it sits on. A quiet icon button on a colored ground (the toast's dismiss cross; its look is drawn by the toast partial). */
+  .basecoat .btn[data-variant="bare"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: currentColor; }
+  .basecoat .btn[data-variant="bare"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
   /* Basecoat's own extra variants, themed for the showcase and for new parts (no site page uses them yet). */
   .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
   .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }
@@ -281,14 +284,6 @@
   .basecoat .btn[data-variant="scene"] > .btn__count { font: 700 var(--text-sm) / 1 var(--font-body); }
   .basecoat .btn[data-variant="scene"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 20%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: none; }
   .basecoat .btn[data-variant="scene"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
-
-  /* "toast-close" with data-size="icon": the round-cornered square cross inside a colored toast. No fill, the toast's own ink, a 18% white tint on hover and a ring in that ink
-     inside the box (the toast's blue would swallow the site's blue ring). Page rules only place it (top right corner). */
-  .basecoat .btn[data-size="icon"] { --btn-pt: 0; --btn-px: 0; --btn-pb: 0; inline-size: var(--tap-size); block-size: var(--tap-size); border: 0 none; -webkit-tap-highlight-color: revert; }
-  .basecoat .btn[data-variant="toast-close"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: inherit; color: inherit; }
-  .basecoat .btn[data-variant="toast-close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 18%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); color: inherit; }
-  .basecoat .btn[data-variant="toast-close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
-  .basecoat .btn[data-variant="toast-close"]:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
 
   /* bcp2/ships. Named variants of the ship form's buttons; page rules (ship_form.css, ships.css) only place them.
      "round": the white round back button of the ship form (a link): 3.25rem circle, hard 3px edge, no hover or pressed tint (it never had one). Its icon is 20px.

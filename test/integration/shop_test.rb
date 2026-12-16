@@ -223,7 +223,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal "tshirt", @user.reload.prize_key
     assert_equal "#{Prize.find('tshirt').name} is your goal now.", flash[:notice]
     follow_redirect!
-    assert_select ".flash--notice", text: /#{Regexp.escape(Prize.find('tshirt').name)} is your goal now\./
+    assert_select ".toast[data-category='notice']", text: /#{Regexp.escape(Prize.find('tshirt').name)} is your goal now\./
   end
 
   test "Set as goal refuses a prize that does not exist and keeps the old goal" do
@@ -509,7 +509,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     post_order_as @user, key: key
     assert_redirected_to order_path(Order.last)
     follow_redirect!
-    assert_select ".flash--notice", /Order placed/
+    assert_select ".toast[data-category='notice']", /Order placed/
     assert_select "h1", /8BitDo Pro 2/
     assert_select ".shop-status--requested", text: "Requested"
     assert_select ".shop-note", /The team will post it to the address you chose/

@@ -213,7 +213,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships"
       follow_redirect!
     end
-    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
+    assert_select ".toast[data-category='notice']", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
     @ship.reload
     assert_equal "approved", @ship.status
     assert_equal 3 * HOUR, @ship.approved_seconds
@@ -235,7 +235,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships/#{@ship.id}"
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal 2, CoinTransaction.where(user_id: @teen.id).count
     assert_equal 31, Coins::Balance.total(@teen)
   end
@@ -248,14 +248,14 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
         assert_response :unprocessable_content
         assert_select "input[name=approved_hours][value='#{text}']" if text == "lots" || text == "3.5"
       end
-      assert_select ".flash--alert", minimum: 1
+      assert_select ".toast[data-category='error']", minimum: 1
       assert_equal "submitted", @ship.reload.status, text
     end
     assert_equal 0, CoinTransaction.count
 
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75" } }
     assert_equal "submitted", @ship.reload.status
-    assert_select ".flash--alert", text: /why/
+    assert_select ".toast[data-category='error']", text: /why/
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75", approved_hours_reason: "Idle time" } }
     assert_equal 6300, @ship.reload.approved_seconds
     assert_equal "Idle time", @ship.approved_hours_reason
@@ -293,10 +293,10 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
     patch "/admin/ships/#{@ship.id}/approve"
     assert_response :unprocessable_content
-    assert_select ".flash", /You can't review your own ship/
+    assert_select ".toast", /You can't review your own ship/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "Nope" }
     assert_response :unprocessable_content
-    assert_select ".flash", /You can't review your own ship/
+    assert_select ".toast", /You can't review your own ship/
 
     assert_equal "submitted", @ship.reload.status
     assert_equal 0, CoinTransaction.count
@@ -309,7 +309,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal "withdrawn", @ship.reload.status
     assert_equal 0, CoinTransaction.count
   end
@@ -326,17 +326,17 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CoinTransaction.count
 
     follow_redirect!
-    assert_select ".flash--notice", text: /rejected/
+    assert_select ".toast[data-category='notice']", text: /rejected/
   end
 
   test "a rejection without a reason, or with one that is too long, is refused" do
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: "", reason_note: "  " }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /Give a reason/
+    assert_select ".toast[data-category='error']", text: /Give a reason/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 1001 }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /up to 1000 characters/
+    assert_select ".toast[data-category='error']", text: /up to 1000 characters/
     assert_select "textarea[name=reason_note]", text: /\Ax{1001}\z/
     assert_equal "submitted", @ship.reload.status
   end

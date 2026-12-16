@@ -541,7 +541,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__link .next-step__title", "Pick your project"
     assert_select ".stage__link input[name='hackatime_link[hackatime_projects][]'][value='only-one'][checked]", 1
     assert_select ".stage__link button", text: "Link it"
-    assert_select ".flash", text: /Linked/, count: 0
+    assert_select ".toast", text: /Linked/, count: 0
     assert_difference -> { @user.projects.count }, 1 do
       patch link_projects_path, params: { hackatime_link: { hackatime_projects: [ "only-one" ] } }
     end

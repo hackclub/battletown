@@ -88,7 +88,7 @@
 /* @import "./kinds/message.css"; held back by: .message */
 /* @import "./kinds/sheet.css"; held back by: .sheet */
 /* @import "./kinds/sidebar.css"; held back by: .sidebar */
-/* @import "./kinds/toast.css"; held back by: .toast, #toaster */
+@import "./kinds/toast.css";
 
 /* Where utilities are looked for. Empty on purpose in step 0: no site file is ported yet, so the site build emits no utility.
    Add a file here when it is ported to Basecoat parts (basecoat_toast_controller.js is only used by /dev/basecoat, see showcase.css). */

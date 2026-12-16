@@ -256,13 +256,13 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         post claim_path
         assert_redirected_to merch_path
         follow_redirect!
-        assert_select ".flash", /Claimed: Week 1 sticker. The team will message you on Slack to arrange delivery./
+        assert_select ".toast", /Claimed: Week 1 sticker. The team will message you on Slack to arrange delivery./
         assert_select "#merch-week-1 .merch-message", /Claimed. The team will message you on Slack/
         assert_select "#merch-week-1 form", 0
 
         post claim_path
         follow_redirect!
-        assert_select ".flash", /already claimed/
+        assert_select ".toast", /already claimed/
         assert_equal 1, MerchClaim.where(user_id: @user.id).count
       end
     end
@@ -276,7 +276,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         post claim_path
         assert_redirected_to merch_path
         follow_redirect!
-        assert_select ".flash--alert", /verify your identity with Hack Club/
+        assert_select ".toast[data-category='error']", /verify your identity with Hack Club/
         assert_equal 0, MerchClaim.count
       end
     end
@@ -400,7 +400,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       assert_select "#merch-claim-#{cancelled.id}", 0
       patch "/admin/merch/#{cancelled.id}/fulfill"
       follow_redirect!
-      assert_select ".flash--alert", /canceled claim can't be fulfilled/
+      assert_select ".toast[data-category='error']", /canceled claim can't be fulfilled/
     end
   end
 

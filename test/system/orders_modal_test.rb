@@ -307,7 +307,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     Shop::ClaimSticker.call(user: @user)
     visit new_shop_sticker_path # already claimed: sent to the pop-up with "You already claimed your sticker."
     assert_selector "dialog.modal--orders[open] .orders-dialog__note", text: "You already claimed your sticker."
-    assert_no_selector ".notyf__toast"
+    assert_no_selector ".toast"
     assert_focus(/orders-dialog__note/, "the message takes focus when the pop-up opens")
     page.driver.browser.action.send_keys(:escape).perform
     assert_no_selector "dialog.modal--orders[open]"
