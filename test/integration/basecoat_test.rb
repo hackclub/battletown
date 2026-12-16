@@ -76,7 +76,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
     roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "kbd" => ".kbd" }
     # Kinds the site itself is ported to (docs/basecoat-port.md): its markup IS the part, and the legacy rules are gone, so the site using the class is the point.
-    ported = %w[button card badge alert table progress empty]
+    ported = %w[button card badge alert table progress empty dialog tabs]
     # ...but none of the legacy modifier classes may survive in markup: they have no CSS any more (a `badge--success` once rendered plain).
     legacy = /class="(?:[^"]*\s)?(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))(?=[\s"])/
     assert_no_match(legacy, site_text, "a legacy modifier class of a ported kind is still in a template")
@@ -85,6 +85,17 @@ class BasecoatTest < ActionDispatch::IntegrationTest
       # `this.popover` in a controller is a JS property, not a class
       text = site_text.gsub("this.popover", "")
       assert_no_match(/(?<![A-Za-z0-9_-])#{Regexp.escape(root)}(?![A-Za-z0-9_-])/, text, "kind #{kind} is on but the site already uses #{root}: switch it on only with docs/basecoat-port.md")
+    end
+  end
+
+  test "a ported kind has none of its old shell rules left in the site's stylesheets" do
+    css = Dir[Rails.root.join("app/assets/stylesheets/*.css")].map { |f| File.read(f) }.join("\n")
+    # the dialog shell lives in theme/dialog.css; the page files only style what is inside a pop-up
+    assert_no_match(/^\.modal(\.modal--[a-z]+)*(\.nps-sheet)? \{/, css)
+    assert_no_match(/\.modal[a-z-]*(\.[a-z-]+)*::backdrop/, css)
+    assert_no_match(/^\.review-tabs[ :{]/, css)
+    Dir[Rails.root.join("app/views/**/*.erb")].each do |f|
+      File.read(f).scan(/<dialog[^>]*class="([^"]*)"/).flatten.each { |klass| assert_includes klass.split, "dialog", "#{f}: a <dialog> without the Basecoat dialog class" unless f.include?("dev/") }
     end
   end
 

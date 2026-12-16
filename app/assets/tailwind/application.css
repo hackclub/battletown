@@ -58,6 +58,7 @@
 @import "./kinds/card.css";
 @import "./kinds/carousel.css";
 @import "./kinds/code-block.css";
+@import "./kinds/dialog.css";
 @import "./kinds/dropdown-menu.css";
 @import "./kinds/empty.css";
 @import "./kinds/input-otp.css";
@@ -66,6 +67,7 @@
 @import "./kinds/progress.css";
 @import "./kinds/skeleton.css";
 @import "./kinds/table.css";
+@import "./kinds/tabs.css";
 @import "./kinds/tooltip.css";
 @import "./kinds/trace.css";
 
@@ -79,7 +81,6 @@
 /* @import "./kinds/chart.css"; held back by: .chart */
 /* @import "./kinds/combobox.css"; held back by: (unused by the site; held back with the popover-driven form controls) */
 /* @import "./kinds/command.css"; held back by: .command */
-/* @import "./kinds/dialog.css"; held back by: .dialog */
 /* @import "./kinds/drawer.css"; held back by: .sheet, .drawer (its script also takes .sheet) */
 /* @import "./kinds/fields.css"; held back by: .input .textarea .select .field .fieldset .label, checkbox/radio/switch/range */
 /* @import "./kinds/item.css"; held back by: .item */
@@ -87,7 +88,6 @@
 /* @import "./kinds/message.css"; held back by: .message */
 /* @import "./kinds/sheet.css"; held back by: .sheet */
 /* @import "./kinds/sidebar.css"; held back by: .sidebar */
-/* @import "./kinds/tabs.css"; held back by: .tabs */
 /* @import "./kinds/toast.css"; held back by: .toast, #toaster */
 
 /* Where utilities are looked for. Empty on purpose in step 0: no site file is ported yet, so the site build emits no utility.

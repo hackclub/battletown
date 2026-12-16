@@ -11,7 +11,7 @@
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts empty layout staff assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -315,6 +315,34 @@
     <div class="alert" data-variant="warning"><p>Waiting for review: usually within a day.</p></div>
     <div class="alert"><p>Info alert: cream with an ink-blue edge.</p></div>
     <div class="callout"><p class="callout__title">Code for 15 minutes to start your streak.</p><p>A <code>.callout</code> is the yellow sign plate for the one thing to do or to celebrate on a card.</p></div>
+  </section>
+
+  <%# ------------------------------------------------------------ Pop-ups and tabs %>
+  <section class="sg-section" id="popups" aria-labelledby="h-popups">
+    <h2 id="h-popups">Pop-ups and tabs</h2>
+    <p>One shell for every pop-up: <code>&lt;dialog class="dialog" data-variant="..."&gt;</code> (the Basecoat dialog kind, themed in <code class="sg-code">theme/dialog.css</code>). Variants: none (the project card), <code>sheet</code>, <code>goal</code>, <code>guide</code>, <code>item</code>, <code>orpheus</code>; <code>staff</code> and <code>crew</code> add to a sheet or goal. Tabs are the Basecoat tabs kind; <code>data-variant="pill"</code> is the sliding pink pill.</p>
+    <div class="cluster">
+      <% %w[project goal].each do |name| %>
+        <button type="button" class="btn" data-variant="outline" commandfor="sg-dialog-<%= name %>" command="show-modal">Open the <%= name == "project" ? "project card" : "goal sheet" %></button>
+      <% end %>
+    </div>
+    <% [ [ "project", nil ], [ "goal", "goal" ] ].each do |name, variant| %>
+      <dialog id="sg-dialog-<%= name %>" class="dialog modal<%= " modal--goal" if variant %>" <%= %(data-variant="#{variant}").html_safe if variant %> aria-labelledby="sg-dialog-<%= name %>-title" closedby="any">
+        <div class="<%= variant ? "settings-sheet" : "dialog__body" %>">
+          <h2 id="sg-dialog-<%= name %>-title" class="<%= "dialog__title" unless variant %>"><%= variant ? "A goal sheet" : "A project card" %></h2>
+          <p>Escape or a click outside closes it.</p>
+          <button type="button" class="btn" commandfor="sg-dialog-<%= name %>" command="close">Close</button>
+        </div>
+      </dialog>
+    <% end %>
+    <div class="tabs" data-controller="tabs" data-variant="pill">
+      <div role="tablist" data-variant="pill" aria-label="Pill tabs">
+        <button type="button" role="tab" id="sg-tab-a" aria-controls="sg-panel-a" aria-selected="true" tabindex="0">History</button>
+        <button type="button" role="tab" id="sg-tab-b" aria-controls="sg-panel-b" aria-selected="false" tabindex="-1">Review</button>
+      </div>
+      <div role="tabpanel" id="sg-panel-a" aria-labelledby="sg-tab-a"><p>First panel.</p></div>
+      <div role="tabpanel" id="sg-panel-b" aria-labelledby="sg-tab-b" hidden><p>Second panel.</p></div>
+    </div>
   </section>
 
   <%# ------------------------------------------------------------ Empty %>

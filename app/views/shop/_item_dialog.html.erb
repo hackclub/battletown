@@ -14,7 +14,7 @@
 <% aimed = goal if swap && mine %>
 <% picker = (Shop::Options::Form.for_item(prize, picks: (mine ? goal.picks : {}), id_prefix: "shop-item-#{prize.key}-") if !swap && option_choices_in_popup?(prize)) %>
 <% price = aimed&.coins || picker&.floor_total || prize.coins %>
-<dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
+<dialog class="dialog modal modal--item" data-variant="item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
         data-controller="modal" data-modal-see-through-value="true" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <%= tag.div class: "item-sheet", data: (option_picker_data(picker, balance: total, art: "cutout", meter: true, saved: (option_picks_signature(picker.picks) if mine)) if picker) do %>
     <div class="item-sheet__stage">

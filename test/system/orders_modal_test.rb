@@ -70,7 +70,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_current_path dashboard_path # path and query: waits until ?orders=1 is gone
     assert_equal "", search
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName"), "focus goes to the gear (the pop-up was not opened from it)"
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # emptied for the next open
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # emptied for the next open
   end
 
   test "cancelling an order from inside the pop-up refunds it, keeps the pop-up open with the message, and closing it shows the new balance behind" do
@@ -131,7 +131,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     page.driver.browser.action.send_keys(:escape).perform
     assert_no_selector "dialog.modal--orders[open]"
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName")
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # closed means emptied, as before
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # closed means emptied, as before
   end
 
   test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Canceled" do
@@ -252,7 +252,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     sleep 0.5
     assert_current_path dashboard_path
     assert_no_text "Routing Error"
-    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders .modal__loading", visible: :all
+    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders .dialog__loading", visible: :all
   end
 
   test "nothing is fetched in the background for someone signed out" do
@@ -299,7 +299,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: (before + @order.coins).to_s, wait: 6
     assert_predicate @order.reload, :cancelled?
     assert_no_selector "dialog.modal--orders[open]"
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # the late answer did not stay in the closed pop-up
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # the late answer did not stay in the closed pop-up
   end
 
   test "a redirect's message is shown at the top of the pop-up, not as a toast behind it" do

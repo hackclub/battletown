@@ -40,29 +40,10 @@
 /* ---- The Settings pop-up (settings/_dialog), and the "Your orders" pop-up (orders/_dialog), which is the same sheet with a different frame: the Armoury's item sheet family. A blue panel with the same paper-cut facet as the shelf tiles carries the title and the round
    close button; the sheet under it is the dashboard's sky with the same white cards, pink buttons and display-font headings. Full screen on a phone, a centred sheet
    from 48rem. Only the body scrolls, so the title and the close button never leave. */
-.modal--settings, .modal--orders {
-  inline-size: 100vw;
-  max-inline-size: none;
-  block-size: 100dvh;
-  max-block-size: none;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--color-page);
-  box-shadow: none;
-  overflow: hidden;
-  --color-text-muted: var(--color-muted-on-light);
-}
-.modal--settings[open], .modal--orders[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
-.modal--settings::backdrop, .modal--orders::backdrop { background: rgb(6 16 46 / 0.78); }
 .settings-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
 .settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate;
   background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }
 .settings-sheet__title { display: flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
-/* The round button is a flex item inside the header's padding: the same room above it as to its right, so it can never meet the sheet's rounded corner. It also reuses the Armoury
-   sheet's .shop-sheet__close, which is position: absolute at 4px from the corner and loads after this file (shop.css), so the two rules have the same weight and the later one won:
-   the button sat 4px from the corner of the sheet. The extra .settings-sheet__head in the selector makes this rule win whatever the load order. */
-.settings-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
 .settings-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4) var(--space-8); scroll-padding-block: var(--space-4); }
 .settings-frame { display: grid; gap: var(--space-8); }
 turbo-frame[id^="settings_"] { display: block; }
@@ -72,21 +53,10 @@ turbo-frame[id^="settings_"] { display: block; }
 .settings-frame .settings__section > .lead { font-size: var(--text-base); }
 .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 1 1 100%; }
 @media (min-width: 48rem) {
-  .modal--settings, .modal--orders { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
   .settings-sheet__head { padding-inline-start: var(--space-8); }
   .settings-sheet__body { padding: var(--space-8); }
   .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
-  /* Opened before its content is there (the background copy is not back yet): the centred sheet starts near the height it will have, so the content
-     does not make it jump. Settings always fills the sheet's maximum; a list of orders is at least a card or two. */
-  .modal--settings .modal__loading { min-block-size: 40rem; }
-  .modal--orders .modal__loading { min-block-size: 16rem; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .modal--settings[open], .modal--orders[open] { animation: settings-in 0.2s ease-out; }
-  @keyframes settings-in { from { opacity: 0; transform: translateY(1.5rem); } }
-}
-/* The dashboard's stage is .on-map, which turns every quiet (ghost) button cream; the pop-up sits in that markup but is a light sheet (.on-light, components.css, restores the navy label; the cream hover fill is only these two sheets'). */
-.modal--settings :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]), .modal--orders :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
 /* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
 .notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
 

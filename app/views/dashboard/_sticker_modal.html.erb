@@ -5,7 +5,7 @@
     same <dialog> and modal controller as the guide question; it opens by itself, and once put away (Not now, the close button, Escape, a click
     outside) it stays away for the rest of this browser session (data-modal-remember-value). Claiming is the Armoury's redeem button (shop/_redeem with
     claim: true, hold: false: one click, the same boom as the end of a hold): a posted sticker shows the compact address step above it, and with no address (or Hack Club Auth down) the button opens the sticker's own page. -%>
-<dialog id="sticker-offer-dialog" class="modal modal--sticker" aria-labelledby="sticker-title" closedby="any"
+<dialog id="sticker-offer-dialog" class="dialog modal modal--sticker" data-variant="item" aria-labelledby="sticker-title" closedby="any"
         data-controller="modal" data-modal-auto-open-value="true" data-modal-remember-value="sticker-offer" data-modal-see-through-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
   <div class="item-sheet">

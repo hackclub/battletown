@@ -1,21 +1,146 @@
 /* Theme partial "dialog": modal dialog. Imported by kinds/dialog.css. */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+/* Reset, limited to this kind's own parts (preflight's job): the dialog and the header, section and footer of Basecoat's own markup. It never reaches the page content a
+   pop-up carries (fields, links, images, lists keep the site's own look), which the showcase's broad reset covers on /dev/basecoat. Zero specificity, in the first layer. */
 @layer bc-reset {
-  :where(.dialog), :where(.dialog) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.dialog) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.dialog) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.dialog) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.dialog) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.dialog, .dialog *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.dialog, .dialog *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.dialog) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.dialog) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+  :where(.dialog), :where(.dialog > *), :where(.dialog > * > :is(header, section, footer)) { box-sizing: border-box; }
+  :where(.dialog > * > :is(header, section, footer)) :where(h1, h2, h3, h4, h5, h6, p) { margin: 0; }
+  :where(.dialog > * > :is(header, section, footer)) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.dialog > * > :is(header, section, footer)) :where(button) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; cursor: pointer; }
 }
 
+/* The pop-up's own frame (the <dialog> element) is NOT in a cascade layer, on purpose, and every selector is wrapped in :where() so it weighs nothing: it beats the
+   site's layered rules (a pop-up inside a .stack would otherwise lose its margin to `.stack > *`) exactly as the old unlayered .modal did, and any unlayered site rule
+   still beats it. The rules about what is INSIDE the pop-up stay in the battletown layer, below the site's own. */
+  /* ONE shell for every pop-up. The <dialog class="dialog"> is the panel itself (Basecoat's own markup makes its first child the panel; the
+     site's pop-ups are laid out on the dialog, so the part's inner-structure rules are switched off below and nothing else changes).
+     Named variants, set in data-variant (several may be combined, e.g. "goal crew"):
+       (none)   the project modal: a white card, 34rem wide      sheet   Settings, orders, staff time: full screen on a phone, a centered sheet from 48rem
+       goal     a sheet hanging from the top on a phone, centered from 40rem (goal, boosts, team, quests, ship)
+       guide    the wide question                                  item    the see-through item and sticker pop-ups
+       orpheus  the survey sheet                                   staff   the orange bottom edge of the sheet
+       crew, boosts, quests, ship   what a goal sheet adds for itself */
+  :where(.basecoat .dialog) {
+    inline-size: min(34rem, calc(100vw - var(--space-4) * 2));
+    max-block-size: calc(100dvh - var(--space-4) * 2);
+    margin: auto; padding: 0; overflow: auto;
+    border: 3px solid var(--color-border); border-radius: var(--radius-lg);
+    background: var(--color-surface); color: var(--color-text);
+    box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent);
+    opacity: 1; transition: revert;
+  }
+  /* The browser's own cap on an open modal dialog (Basecoat's layer sets max-width: none on every .dialog, which would drop it). */
+  :where(.basecoat .dialog:modal) { max-inline-size: calc(100% - 6px - 2em); }
+  :where(.basecoat .dialog:focus), :where(.basecoat .dialog:focus-visible) { outline: 0 !important; } /* Safari puts focus on the dialog itself */
+  :where(.basecoat .dialog)::backdrop { background: color-mix(in srgb, var(--color-ink-night) 78%, transparent); backdrop-filter: none; transition: none; }
+  @media (max-width: 30rem) { :where(.basecoat .dialog) { inline-size: calc(100vw - var(--space-2) * 2); max-block-size: calc(100dvh - var(--space-2) * 2); } }
+
+
+  /* sheet: Settings, "Your orders", staff time. Full screen on a phone; only the body scrolls. */
+  :where(.basecoat .dialog[data-variant~="sheet"]) {
+    inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; margin: 0;
+    border: 0; border-radius: 0; background: var(--color-page); box-shadow: none; overflow: hidden;
+    --color-text-muted: var(--color-muted-on-light);
+  }
+  :where(.basecoat .dialog[data-variant~="sheet"][open]) { display: grid; grid-template-rows: minmax(0, 1fr); }
+  @media (min-width: 48rem) {
+    :where(.basecoat .dialog[data-variant~="sheet"]) { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+    :where(.basecoat .dialog[data-variant~="sheet"][data-variant~="staff"]) { border-bottom-color: var(--color-admin-border); }
+  }
+
+  /* goal: a sheet hanging from the top on a phone, centered from 40rem. */
+  :where(.basecoat .dialog[data-variant~="goal"]) {
+    inline-size: 100vw; max-inline-size: none; block-size: fit-content; max-block-size: 100dvh; margin: 0 0 auto; padding: 0;
+    border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-page); box-shadow: none; overflow: hidden;
+    --color-text-muted: var(--color-muted-on-light);
+  }
+  :where(.basecoat .dialog[data-variant~="goal"][open]) { display: grid; grid-template-rows: minmax(0, 1fr); }
+  @media (min-width: 40.01rem) {
+    :where(.basecoat .dialog[data-variant~="goal"]) { inline-size: min(32rem, calc(100vw - var(--space-8))); max-block-size: min(40rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+  }
+  :where(.basecoat .dialog[data-variant~="crew"]) { --sheet-pad: var(--space-3); --sheet-radius: var(--radius-lg); position: relative; background: var(--color-bg); max-block-size: calc(100dvh - var(--space-4)); }
+  @media (min-width: 40.01rem) { :where(.basecoat .dialog[data-variant~="crew"]) { max-block-size: calc(100dvh - var(--space-8)); } }
+  :where(.basecoat .dialog[data-variant~="ship"]) { color: var(--color-navy); }
+  @media (min-width: 40.01rem) { :where(.basecoat .dialog[data-variant~="ship"]) { inline-size: min(33.75rem, calc(100vw - var(--space-8))); } }
+
+  /* guide: the project card, wider, no border. */
+  :where(.basecoat .dialog[data-variant~="guide"]) { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
+
+  /* item: see-through, three parts stacked (the Armoury item and the free sticker). !important so a page recolorer cannot paint a card behind the stage. */
+  :where(.basecoat .dialog[data-variant~="item"]) { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0 !important; background-color: transparent !important; background-image: none !important; box-shadow: none !important; }
+  @media (max-width: 30rem) { :where(.basecoat .dialog[data-variant~="item"]) { inline-size: calc(100vw - var(--space-2) * 2); margin-block: auto var(--space-2); } }
+
+  /* orpheus: the survey sheet. */
+  :where(.basecoat .dialog[data-variant~="orpheus"]) {
+    inline-size: 100vw; max-inline-size: none; block-size: fit-content; max-block-size: 100dvh; margin: 0 0 auto;
+    border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-surface); box-shadow: none; overflow: hidden;
+    --color-text-muted: var(--color-muted-on-light);
+  }
+  :where(.basecoat .dialog[data-variant~="orpheus"][open]) { display: flex; flex-direction: column; }
+  @media (min-width: 40.01rem) {
+    :where(.basecoat .dialog[data-variant~="orpheus"]) { inline-size: min(34rem, calc(100vw - var(--space-8))); block-size: fit-content; max-block-size: min(44rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+  }
+
+  /* Opening: each family slides up as before; reduced motion gets none. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat .dialog[open]) { animation: modal-in 0.15s ease-out; }
+    :where(.basecoat .dialog[data-variant~="sheet"][open]) { animation: settings-in 0.2s ease-out; }
+    :where(.basecoat .dialog[data-variant~="goal"][open]) { animation: goal-sheet-in 0.2s ease-out; }
+    :where(.basecoat .dialog[data-variant~="orpheus"][open]) { animation: nps-sheet-in 0.2s ease-out; }
+    :where(.basecoat .dialog[data-variant~="item"][open]) { animation: sheet-in 0.2s ease-out; }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(0.5rem); } }
+    @keyframes settings-in { from { opacity: 0; transform: translateY(1.5rem); } }
+    @keyframes goal-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+    @keyframes nps-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+    @keyframes sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+  }
+
+  /* What every pop-up carries inside its frame. The head, body and "Loading..." line of the project modal and of the pop-ups opened as a Turbo Frame (project, link, guide, pledge). */
+  .dialog__body { display: block; padding: var(--space-6); }
+  .dialog__body[busy] { opacity: 0.7; }
+  .dialog__loading { margin: 0; color: var(--color-text-muted); font-weight: 700; }
+  .dialog__header { display: grid; gap: var(--space-2); margin: 0; }
+  .dialog__title, .dialog__header h1 { margin: 0; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  .dialog__header .lead { margin: 0; }
+  @media (max-width: 30rem) { .dialog__body { padding: var(--space-4); } }
+  /* guide: its body is two equal choices (stacked on a phone). */
+  dialog[data-variant~="guide"] .dialog__body { display: grid; gap: var(--space-5, var(--space-4)); padding: var(--space-6); }
+  @media (max-width: 40rem) { dialog[data-variant~="guide"] .dialog__body { padding: var(--space-4); } }
+  /* A pop-up opened before its content is there (the background copy is not back yet) starts near the height it will have, so the content does not make it jump.
+     Settings always fills the sheet's maximum; a list of orders is at least a card or two. */
+  @media (min-width: 48rem) {
+    dialog[data-variant~="settings"] .dialog__loading { min-block-size: 40rem; }
+    dialog[data-variant~="orders"] .dialog__loading { min-block-size: 16rem; }
+  }
+  /* staff: the title band is a flat orange with its hard darker edge. */
+  dialog[data-variant~="staff"] .simtime-sheet__head { background: var(--color-admin); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
+  /* boosts hugs its content: the shared goal-sheet grid stretched one row to the 40rem cap, leaving an empty band under the last group. */
+  dialog[data-variant~="boosts"][open] { grid-template-rows: auto; }
+  dialog[data-variant~="boosts"] .settings-sheet { max-block-size: 100dvh; }
+  @media (min-width: 40.01rem) { dialog[data-variant~="boosts"] .settings-sheet { max-block-size: min(40rem, calc(100dvh - var(--space-8))); } }
+  /* ship: its body is a stack of two cards and the Ship button. */
+  dialog[data-variant~="ship"] .settings-sheet__body { display: grid; gap: var(--space-3); }
+  /* quests: the list scrolls; on a wide window the sheet is not a dialog, so it stays out of sight until opened. */
+  dialog[data-variant~="quests"] .settings-sheet__body { overflow-y: auto; }
+  @media (min-width: 64rem) { dialog[data-variant~="quests"]:not([open]) { display: none; } }
+
 @layer battletown {
-  /* Dialogs: white, a hard offset shadow in a navy tint, zero blur. No border. */
-  .basecoat .dialog > div { background-color: var(--color-surface); color: var(--color-text); border: 0; box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent); border-radius: var(--radius-lg); }
+  /* The page behind a pop-up does not scroll. */
+  html:has(.dialog:modal) { overflow: hidden; scrollbar-gutter: stable; animation: none; }
   .basecoat .dialog :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
-  .basecoat .dialog::backdrop { background-color: color-mix(in srgb, var(--color-navy) 60%, transparent); backdrop-filter: none; }
+  /* Basecoat's inner structure (the first child is the panel; header, section, footer and a close button have layouts) is not used: the dialog is the
+     panel, so every direct child lays itself out as it did before. These only undo what the part would add. */
+  .basecoat .dialog > * {
+    position: static; inset: auto; z-index: auto; translate: none; scale: none; transition: revert; outline: revert;
+    inline-size: auto; max-inline-size: none; max-block-size: none; gap: normal; padding: 0; border-radius: 0; background-color: transparent; background-image: none; box-shadow: none;
+    color: inherit; font-size: inherit; line-height: inherit; display: revert; flex-direction: revert;
+  }
+  .basecoat .dialog > * > header { display: revert; flex-direction: revert; gap: 0; }
+  .basecoat .dialog > * > section { flex: revert; }
+  .basecoat .dialog > * > footer { display: revert; flex-direction: revert; gap: 0; }
+  .basecoat .dialog > * > :is(button, form[method="dialog"]) { position: revert; inset: auto; }
+  .basecoat .dialog > * > :is(button, form[method="dialog"] > button) { opacity: 1; transition: none; }
+  .basecoat .dialog > * > header > h2, .basecoat .dialog > * > [data-title] { line-height: revert; font-weight: revert; }
+  .basecoat .dialog > * > header > p, .basecoat .dialog > * > [data-description] { color: inherit; font-size: inherit; line-height: revert; }
+  .basecoat .dialog > * > header > p a, .basecoat .dialog > * > [data-description] a { text-decoration: revert; }
 }

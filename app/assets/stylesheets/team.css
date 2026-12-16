@@ -4,11 +4,6 @@
    rows (a round chip and one line each: the team's people, who asked to join, how it works), "Your invite link:" with the link in a rounded field and a Copy button inside, and the quiet ones last. Cream sheet, flat colors, hard edges. Corners are
    concentric: the picture's radius is the sheet's minus the sheet's padding, and the Copy button's is the field's minus the field's padding. Spacing is two steps only:
    --space-3 inside a group (a label and what it labels, one row and the next), --space-6 between groups. */
-.modal.modal--goal.modal--crew { --sheet-pad: var(--space-3); --sheet-radius: var(--radius-lg); position: relative; background: var(--color-bg); max-block-size: calc(100dvh - var(--space-4)); }
-@media (min-width: 40.01rem) { .modal.modal--goal.modal--crew { max-block-size: calc(100dvh - var(--space-8)); } }
-/* The close button sits inside the picture, the same inset from its top and right edges (the sheet's padding plus --space-3), and its focus ring stays inside the button. */
-.modal--crew .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
-.modal--crew .crew-sheet__close:focus-visible { outline-offset: -3px; }
 turbo-frame.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; overflow: hidden; }
 .crew-sheet__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) 0; }
 .crew-sheet__head .crew-invite__title { margin-inline: var(--space-3); outline: none; }

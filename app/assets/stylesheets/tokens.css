@@ -16,6 +16,7 @@
   --color-pink-deep: #860d41; /* health lost, the pink's deep variant; cream on it 9.66:1 */
   --color-navy: #10285a; /* the one navy: text on light and yellow, dark fills; 14.1:1 on cream, 9.9:1 on sky, 9.7:1 on yellow */
   --color-navy-edge: #0a1a40; /* the navy's darker shade */
+  --color-ink-night: #06102e; /* the night ink under every pop-up (its backdrop, at 78%); also the sheet title's text shadow */
   --color-blue: #1472d5; /* the one bright blue: map, signs, secondary fills, focus ring; cream text on it 4.7:1, ring 3.3:1 on sky */
   --color-blue-edge: #0f5fc0; /* the blue's darker shade; cream on it 6.1:1 */
   --color-royal: #0e3f91; /* deep blue: shop cards, prize ground; cream on it 9.7:1 */

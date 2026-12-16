@@ -145,17 +145,17 @@
   .stage__quest-rows .quest-row { --quest-row-h: 4.9rem; min-block-size: var(--quest-row-h); }
 }
 /* The sheet (the goal pop-up's frame, with the rows inside): the rows stack at the sheet's width; the cap is the dialog's own. */
-.modal--quests .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
-.modal--quests .quest-list { gap: var(--space-3); }
-.modal--quests .quest-row { --quest-gap: 0.5rem; --quest-row-h: 7.5rem; min-block-size: var(--quest-row-h); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
-.modal--quests .quest-row__tab { grid-area: tab; }
-.modal--quests .quest-row__text { grid-area: text; padding-inline-end: var(--quest-gap); padding-block-end: 0; }
-.modal--quests .quest-row__action { grid-area: action; justify-self: end; padding-block-start: 0.25rem; }
-.modal--quests .quest-row__error { grid-column: 1 / -1; }
-.modal--quests .quest-row__percent, .modal--quests .quest-row__title { font-size: var(--text-lg); }
-.modal--quests .quest-row__desc { font-size: 0.8125rem; line-height: 1.25; }
-.modal--quests .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
-.modal--quests .settings-sheet__body { overflow-y: auto; }@media (min-width: 64rem) { .modal--quests:not([open]) { display: none; } }
+dialog[data-variant~="quests"] .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
+dialog[data-variant~="quests"] .quest-list { gap: var(--space-3); }
+dialog[data-variant~="quests"] .quest-row { --quest-gap: 0.5rem; --quest-row-h: 7.5rem; min-block-size: var(--quest-row-h); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
+dialog[data-variant~="quests"] .quest-row__tab { grid-area: tab; }
+dialog[data-variant~="quests"] .quest-row__text { grid-area: text; padding-inline-end: var(--quest-gap); padding-block-end: 0; }
+dialog[data-variant~="quests"] .quest-row__action { grid-area: action; justify-self: end; padding-block-start: 0.25rem; }
+dialog[data-variant~="quests"] .quest-row__error { grid-column: 1 / -1; }
+dialog[data-variant~="quests"] .quest-row__percent, dialog[data-variant~="quests"] .quest-row__title { font-size: var(--text-lg); }
+dialog[data-variant~="quests"] .quest-row__desc { font-size: 0.8125rem; line-height: 1.25; }
+dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
+
 
 /* ---- Ship form picker ---- */
 .quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }

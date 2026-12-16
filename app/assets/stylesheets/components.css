@@ -230,6 +230,8 @@
   .band--map :where(.btn)[data-variant="ghost"]:hover, .band--ink :where(.btn)[data-variant="ghost"]:hover, .on-map :where(.btn)[data-variant="ghost"]:hover, .on-ink :where(.btn)[data-variant="ghost"]:hover { --btn-bg: transparent; }
   /* A light sheet (.on-light: the pop-up dialogs) inside the dark stage (.on-map) takes its quiet buttons back to navy. Same specificity as the rule above, so it comes after it. */
   .on-light :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
+  /* Only the Settings and orders sheets also give a quiet button a cream hover fill (goal and staff time never had it); it must outrank the .on-map hover above. */
+  dialog[data-variant~="settings"] :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]), dialog[data-variant~="orders"] :where(.btn)[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
   .band--map { --band-bg: var(--color-map); }
   .band--ink { --band-bg: var(--color-ink-blue); }
 

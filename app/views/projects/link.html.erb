@@ -2,7 +2,7 @@
 <div class="container projects projects--narrow stack">
   <%= project_modal_frame do %>
   <div class="stack">
-  <header class="page-header modal__header">
+  <header class="page-header dialog__header">
     <%= project_modal_heading(@linked.present? ? "Change your Hackatime projects" : "Link your Hackatime project") %>
     <p class="lead">Pick the project you code in. Time you log on it counts toward your ship.<%= " Your project takes its name from it." if @project.name.blank? %></p>
   </header>

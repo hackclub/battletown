@@ -10,7 +10,7 @@
       <h2 id="stage-quests-title" class="stage__quests-title">Quests</h2>
       <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
     </section>
-    <dialog class="modal modal--goal modal--quests on-light" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
+    <dialog class="dialog modal modal--goal modal--quests on-light" data-variant="goal quests" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
       <div class="settings-sheet">
         <header class="settings-sheet__head">
           <h2 class="settings-sheet__title" id="quest-sheet-title">Quests</h2>

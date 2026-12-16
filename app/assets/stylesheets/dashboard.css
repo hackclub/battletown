@@ -623,13 +623,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 
 /* The "Change goal" pop-up (dashboard/_pace_dialog): the Settings sheet's head and body (settings.css) in a small sheet that hangs from the top on a phone
    and is centred from 40rem, like Orpheus's survey (nps.css). It holds onboarding's pace question (onboardings/_pace_frame). */
-.modal.modal--goal {
-  inline-size: 100vw; max-inline-size: none; block-size: fit-content; max-block-size: 100dvh; margin: 0 0 auto; padding: 0;
-  border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-page); box-shadow: none; overflow: hidden;
-  --color-text-muted: var(--color-muted-on-light);
-}
-.modal--goal[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
-.modal--goal::backdrop { background: rgb(6 16 46 / 0.78); }
 .goal-frame { display: block; }
 .goal-form { --stack-gap: var(--space-4); }
 .goal-form p { margin: 0; }
@@ -642,9 +635,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .pace-choices__text { display: grid; gap: 0.125rem; }
 .pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
 .pace-choices__actions { display: flex; justify-content: center; }
-@media (min-width: 40.01rem) {
-  .modal.modal--goal { inline-size: min(32rem, calc(100vw - var(--space-8))); max-block-size: min(40rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
-}
 /* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
 @media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0; } }
 
@@ -685,8 +675,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 
 @media (prefers-reduced-motion: no-preference) {
   /* The "Change goal" pop-up slides up as it opens (dashboard/_pace_dialog). */
-  .modal--goal[open] { animation: goal-sheet-in 0.2s ease-out; }
-  @keyframes goal-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
   .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
   /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
   .stage__prize { transition: --prize-lift 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -757,14 +745,11 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 
 
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
-.modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
-.modal__body.guide { display: grid; gap: var(--space-5, var(--space-4)); padding: var(--space-6); }
 .guide__title { font-family: var(--font-display); }
 .guide__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .guide__form { display: grid; margin: 0; }
 .guide__form .btn { justify-content: center; min-block-size: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
 @media (max-width: 40rem) {
-  .modal__body.guide { padding: var(--space-4); }
   .guide__choices { grid-template-columns: minmax(0, 1fr); }
   .guide__form .btn { min-block-size: 4.5rem; white-space: normal; }
 }
@@ -905,10 +890,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts__invite .input { inline-size: 100%; }
 .boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
 .shop-free-merch { margin: 0; color: var(--color-text-muted); }
-/* The boosts sheet hugs its content: the shared goal-sheet grid stretched one row to the 40rem cap, leaving an empty band under the last group. */
-.modal--boosts[open] { grid-template-rows: auto; }
-.modal--boosts .settings-sheet { max-block-size: 100dvh; }
-@media (min-width: 40.01rem) { .modal--boosts .settings-sheet { max-block-size: min(40rem, calc(100dvh - var(--space-8))); } }
 
 /* The boost tracks (dashboard/_boost_track: streak, free merch), after the game's "Weekly" and "Daily" tracks: a dark pill with the time left, a big badge on the
    left with the count, a thick gold bar with a hard bottom edge, and reward markers on the bar, each with a dark rounded label under it. Flat, no blur. */

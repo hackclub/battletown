@@ -9,7 +9,7 @@
     (data-modal-return-focus-value, found in the goal bar just before this dialog), or to today's minutes when a save left nothing else to choose and the
     link is gone (.goal-card__focus, focusable only then). A save answered after the pop-up was closed is handled like the orders
     pop-up's late cancel (turbo:frame-load->modal#loaded). Styles: dashboard.css (.modal--goal). -%>
-<dialog id="pace-dialog" class="modal modal--goal on-light" aria-labelledby="pace-dialog-title" closedby="any"
+<dialog id="pace-dialog" class="dialog modal modal--goal on-light" data-variant="goal" aria-labelledby="pace-dialog-title" closedby="any"
         data-controller="modal" data-modal-frame-value="pace" data-modal-return-focus-value="<%= return_focus %>"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
   <div class="settings-sheet">
@@ -21,7 +21,7 @@
     </header>
     <div class="settings-sheet__body">
       <turbo-frame id="pace" class="goal-frame">
-        <p class="modal__loading" role="status">Loading...</p>
+        <p class="dialog__loading" role="status">Loading...</p>
       </turbo-frame>
     </div>
   </div>

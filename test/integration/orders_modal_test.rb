@@ -57,7 +57,7 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
       assert_select "dialog.modal--orders button[type=button][aria-label='Close your orders'][data-action='modal#close']", 1
       assert_select "dialog.modal--orders .settings-sheet > header.settings-sheet__head + .settings-sheet__body > turbo-frame#orders", 1, "the Settings pop-up's sheet"
       assert_select "dialog.modal--orders turbo-frame#orders[src]", 0, "nothing is fetched until it is opened"
-      assert_select "dialog.modal--orders turbo-frame#orders .modal__loading[role=status]", text: "Loading..."
+      assert_select "dialog.modal--orders turbo-frame#orders .dialog__loading[role=status]", text: "Loading..."
       assert_select "dialog.modal--orders .shop-order", 0, "no order is in the page itself"
       assert_select "dialog.modal--orders [style], dialog.modal--orders script, dialog.modal--orders [onclick]", 0
     end
