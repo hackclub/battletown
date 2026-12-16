@@ -30,46 +30,8 @@
 .admin-grid { --grid-min: min(100%, 20rem); align-items: start; }
 .admin-grid > * { min-width: 0; }
 
-/* Tables */
-.admin-table td, .admin-table th { overflow-wrap: anywhere; }
-.admin-table tbody th { font-weight: 700; text-align: start; }
-.admin-table td small { color: var(--color-text-muted); }
-.admin-table__nowrap { white-space: nowrap; }
-/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
-.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-actions form { margin: 0; }
-/* position: relative keeps the visually hidden column headings inside the scrolling box instead of widening the page.
-   Wide tables scroll inside .table-container on a phone; cells keep a single line so nothing squeezes into a letter a line. */
-@media (max-width: 40rem) {
-  .admin-table th, .admin-table td { white-space: nowrap; }
-  .admin-table .card-title, .admin-table caption { white-space: normal; }
-  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
-  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
-  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
-}
-
-/* The ship queue on a phone: one card per ship (the name, then label and value pairs, then the Review button) instead of an 1100px table that hides the
-   status and the button off to the right. Each cell names itself in data-label. The headings stay for screen readers. */
-@media (max-width: 40rem) {
-  .admin-table--cards thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .admin-table--cards, .admin-table--cards tbody { display: block; }
-  .admin-table--cards tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
-  .admin-table--cards tbody tr:last-child { border-bottom: 0; }
-  .admin-table--cards th, .admin-table--cards td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
-  .admin-table--cards[data-variant=zebra] tbody tr:nth-child(even) { background: var(--color-bg); }
-  .admin-table--cards[data-variant=zebra] tbody tr:nth-child(even) > * { background: transparent; }
-  .admin-table--cards td[data-label]::before { content: attr(data-label); font-weight: 700; }
-  .admin-table--cards td.admin-table__num { text-align: start; }
-  .admin-table--cards .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
-  .admin-table--cards .admin-card__action { justify-content: flex-start; padding-top: var(--space-2); }
-  /* The table is a block here, so its caption is the whole width of it (as a table-caption it shrank to about 100px and wrapped over five lines). */
-  .admin-table--cards caption { display: block; inline-size: 100%; }
-  /* A name with no spaces (up to 60 letters) breaks anywhere instead of running off the card: the row heading's own rule above breaks only at
-     a space, and a grid or flex item never gets narrower than its longest word unless it is told it may. */
-  .admin-table--cards tr > * { min-width: 0; }
-  .admin-table--cards tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
-}
 
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */
 .admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -117,12 +79,10 @@
 /* Previous / next under a long list. The disabled end is plain muted text in the same size, not a dead link. */
 .admin-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .admin-pager__where { font-weight: 700; }
-.admin-pager__off { background: transparent; border-color: var(--color-border); color: var(--color-text-muted); cursor: default; }
 
 /* Project review: the one-line "flagged project" warning on ship pages. */
 .admin-flagged-chip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-weight: 700; }
 .admin-flagged-chip a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
-.admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }
 
 /* Person page: ships listed inside a project row, and the private notes. */
 .admin-inline-list, .admin-notes { margin: 0; padding: 0; list-style: none; }

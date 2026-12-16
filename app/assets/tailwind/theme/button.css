@@ -68,6 +68,9 @@
   .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+  /* bcp2/admin: "off", the disabled end of a pager (Previous on page 1): no fill, the line color for an edge, muted label, a plain arrow cursor. Use with aria-disabled="true" on a span. */
+  .basecoat .btn[data-variant="off"] { --btn-bg: transparent; --btn-border: var(--color-border); --btn-fg: var(--color-text-muted); }
+  .basecoat .btn[data-variant="off"][aria-disabled="true"] { cursor: default; }
 
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }

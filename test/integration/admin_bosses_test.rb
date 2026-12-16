@@ -241,8 +241,10 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
       end
       assert_select "thead th", 9 # the headings stay for screen readers and the desktop table
     end
-    css = File.read(Rails.root.join("app/assets/stylesheets/admin.css"))
-    assert_includes css, ".admin-table--cards td[data-label]::before", "the card layout the table opts into exists"
+    css = File.read(Rails.root.join("app/assets/tailwind/theme/table.css"))
+    assert_includes css, ' td[data-label]::before'
+    assert_select "table.admin-table[data-variant~=cards]"
+    assert_includes css, "[data-variant~=\"cards\"]", "the card layout the table opts into exists"
   end
 
   test "a boss from before the chain that ended without being defeated is labelled so" do

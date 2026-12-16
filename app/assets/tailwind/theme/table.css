@@ -7,7 +7,7 @@
  *   <div class="table-container" tabindex="0" role="region" aria-label="..."> <!-- scrolls sideways inside its box; AdminHelper#table_region -->
  *     <table class="table" data-variant="zebra"> ... <td class="num">12</td> ... </table>
  *   </div>
- *   no data-variant = plain rows. Legacy: table-wrap > table-container, table--zebra > data-variant="zebra". `.num` (right aligned,
+ *   no data-variant = plain rows. Legacy: table-wrap > table-container, table--zebra > data-variant="zebra". data-variant takes space-separated tokens: `zebra`, `cards`. `.num` (right aligned,
  *   tabular figures) is a cell helper of this theme. A table inside .admin-page / .dev-page takes that ground's heading tint and edge.
  *
  * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 14px text, 8px cells, middle alignment and row hover are
@@ -54,7 +54,7 @@
     white-space: nowrap;
   }
   :where(.basecoat:not(.basecoat-ground)) .table tbody tr:last-child > * { border-bottom: 0; }
-  :where(.basecoat:not(.basecoat-ground)) .table[data-variant="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .table[data-variant~="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
   :where(.basecoat:not(.basecoat-ground)) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
 
   /* Staff grounds: a hint of the staff tint on headings and the edge, so a screenshot of an admin table is never mistaken for a
@@ -67,3 +67,49 @@
   /* The review page: flat panels, a 1px line instead of the heavy edge. */
   .review-page .table-container { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
 }
+
+/* ---- bcp2/admin: the admin table helpers and the "cards" variant (moved from admin.css; same selectors, same order, same specificity) ----
+ * UNLAYERED on purpose: they beat the `components` layer above exactly as the page stylesheet rules did.
+ * The cell helpers (`.admin-table`, `.admin-table__num`, `__nowrap`, `__wrap`, `__row-action`) belong to the staff ground of the table.
+ * data-variant="cards" (the legacy class `admin-table--cards` stays on the element as the same hook and is still honored): on a phone (40rem
+ * and under) the table becomes one card per row; each cell names itself in data-label, the headings stay for screen readers.
+ *   <table class="table admin-table" data-variant="zebra cards"> ... <td data-label="State"> ... */
+/* Tables */
+.admin-table td, .admin-table th { overflow-wrap: anywhere; }
+.admin-table tbody th { font-weight: 700; text-align: start; }
+.admin-table td small { color: var(--color-text-muted); }
+.admin-table__nowrap { white-space: nowrap; }
+/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
+.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
+/* position: relative keeps the visually hidden column headings inside the scrolling box instead of widening the page.
+   Wide tables scroll inside .table-container on a phone; cells keep a single line so nothing squeezes into a letter a line. */
+@media (max-width: 40rem) {
+  .admin-table th, .admin-table td { white-space: nowrap; }
+  .admin-table .card-title, .admin-table caption { white-space: normal; }
+  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
+  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
+}
+
+/* The ship queue on a phone: one card per ship (the name, then label and value pairs, then the Review button) instead of an 1100px table that hides the
+   status and the button off to the right. Each cell names itself in data-label. The headings stay for screen readers. */
+@media (max-width: 40rem) {
+  :is(.admin-table--cards, [data-variant~="cards"]) thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(.admin-table--cards, [data-variant~="cards"]), :is(.admin-table--cards, [data-variant~="cards"]) tbody { display: block; }
+  :is(.admin-table--cards, [data-variant~="cards"]) tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
+  :is(.admin-table--cards, [data-variant~="cards"]) tbody tr:last-child { border-bottom: 0; }
+  :is(.admin-table--cards, [data-variant~="cards"]) th, :is(.admin-table--cards, [data-variant~="cards"]) td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
+  :is(.admin-table--cards, [data-variant~="cards"])[data-variant~=zebra] tbody tr:nth-child(even) { background: var(--color-bg); }
+  :is(.admin-table--cards, [data-variant~="cards"])[data-variant~=zebra] tbody tr:nth-child(even) > * { background: transparent; }
+  :is(.admin-table--cards, [data-variant~="cards"]) td[data-label]::before { content: attr(data-label); font-weight: 700; }
+  :is(.admin-table--cards, [data-variant~="cards"]) td.admin-table__num { text-align: start; }
+  :is(.admin-table--cards, [data-variant~="cards"]) .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  :is(.admin-table--cards, [data-variant~="cards"]) .admin-card__action { justify-content: flex-start; padding-top: var(--space-2); }
+  /* The table is a block here, so its caption is the whole width of it (as a table-caption it shrank to about 100px and wrapped over five lines). */
+  :is(.admin-table--cards, [data-variant~="cards"]) caption { display: block; inline-size: 100%; }
+  /* A name with no spaces (up to 60 letters) breaks anywhere instead of running off the card: the row heading's own rule above breaks only at
+     a space, and a grid or flex item never gets narrower than its longest word unless it is told it may. */
+  :is(.admin-table--cards, [data-variant~="cards"]) tr > * { min-width: 0; }
+  :is(.admin-table--cards, [data-variant~="cards"]) tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
+}
+.admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }
