@@ -176,13 +176,13 @@ The six site themes (card, badge, alert, table, progress, empty) are scoped with
 Named variants this package added. Page stylesheets (projects*.css, project_entry.css) only place these parts; they no longer draw them.
 
 - Button grounds (`theme/button.css`): "pale ground" (a cream or secondary `.btn` inside `.ov-list` or `.edit` takes the pale-blue face, and the cream face on the row of a picked radio),
-  "open row" (the edit header's next step steps back to pale blue while a row is open), `data-variant="scene"` (the quiet "All projects" button on the painted band).
+  "open row" (the edit header's next step steps back to pale blue while a row is open), `data-variant="scene"` (the quiet "All projects" button on the painted band; an optional `<span class="btn__count">` after the label gets the bold small body-font count).
 - Card (`theme/card.css`): `data-size="list"` (the card of a list of rows; sets `--radius` and `--pad`), `data-size="rows"` (hairline rows, small block padding),
   `data-variant="mini"` (a white card inside another box), `data-variant="pane"` (the pale-blue open row inside a card).
 - Alert (`theme/alert.css`): `data-variant="callout"` (the "Is this yours?" box: roomier, large corner).
 - Badge (`theme/badge.css`): `data-variant="name"` (a Hackatime project name: outlined, mono, wraps; bold inside a mini card). The `chip-name` class stays on the element only as a test hook.
 - Button (`theme/button.css`): `data-variant="toast-close"` with `data-size="icon"` (the cross inside a colored toast: no fill, the toast's ink, a white tint on hover, an inset ring in that ink).
-- Disclosure row (`components.css`, `.disclosure__summary`): `data-variant="link"` (ship history on a card), `"fold"` (edit-page folds), `"more"` ("Show N more" / "Show fewer", on a summary or a button).
+- Disclosure row (`components.css`, `.disclosure__summary`): `data-variant="fold"` (edit-page folds), `"more"` ("Show N more" / "Show fewer", on a summary or a button).
 - Label (`theme/fields.css`): `.label[data-variant="option"]` (tappable row in the Hackatime dropdown) and `"option-card"` (the dashboard's inline list row, with ticked and keyboard states).
 - Fields (`theme/fields.css`): `summary.input[data-variant="dropdown"]` (the closed face of a native `<details>` dropdown, with `aria-disabled="true"` as its switched-off look),
   `data-variant="option"` on a checkbox or radio inside a tappable option row, and the slanted placeholder of `.projects-form` fields.
@@ -194,6 +194,7 @@ Named variants this package added. Page stylesheets (projects*.css, project_entr
 <summary class="input" data-variant="dropdown">Choose projects</summary>
 <%= check_box_tag "x[]", v, false, class: "input", data: { variant: "option" } %>
 <%= link_to "All projects", path, class: "btn", "data-variant": "scene", "data-size": "sm" %>
+<span class="btn__count">3</span>                                 <%# inside a scene button, after the label %>
 ```
 
 Custom parts that stay in this area (no Basecoat part fits, pixels and code untouched):

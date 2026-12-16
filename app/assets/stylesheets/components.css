@@ -399,10 +399,8 @@
 .disclosure__summary { display: flex; align-items: center; min-height: var(--tap-size); cursor: pointer; list-style: none; }
 .disclosure__summary::-webkit-details-marker { display: none; }
 /* bcp2/projects. Named looks of the disclosure row (data-variant). The pages only place it; they never draw it.
-   "link": a quiet line in the link color, as long as its words (the ship history on a project card).
    "fold": a fold of the edit page: bold navy words with a chevron at the far end; its chevron glyph is drawn by the page.
    "more": the "Show N more" / "Show fewer" row under a long list of option rows: bold muted words, a drawn chevron, a pale fill on hover. A <button> may wear it too. */
-.disclosure__summary[data-variant="link"] { display: inline-flex; color: var(--color-link); font-weight: 700; }
 .disclosure__summary[data-variant="fold"] { justify-content: space-between; gap: var(--space-3); font-weight: 700; color: var(--color-ink-blue); border-radius: var(--radius-md); }
 .disclosure__summary[data-variant="fold"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .disclosure__summary[data-variant="more"] { padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); color: var(--color-text-muted); font-weight: 700; }

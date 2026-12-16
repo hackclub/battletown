@@ -54,7 +54,6 @@
 /* ---- "All projects" under the card when there is no active project: quiet, centered under it (the card is centered on both bands) ---- */
 .project-none { display: flex; justify-content: center; margin-block-start: var(--space-1); }
 .project-all { flex: none; margin: 0; } /* only its place: the look is the button's "scene" variant (theme/button.css) */
-.project-all__count { font: 700 var(--text-sm) / 1 var(--font-body); }
 
 @media (prefers-reduced-motion: reduce) {
   .account-menu--up[open] .account-menu__panel { animation: none; }

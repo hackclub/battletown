@@ -94,6 +94,8 @@
   /* "scene": a quiet button on a painted band (the dashboard's "All projects"). Ghost, but its words are cream with a soft navy drop so they read on the sky,
      and the hover is a 20% white tint over the picture, with no underline. */
   .basecoat .btn[data-variant="scene"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-bg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+  /* The count that may follow the label inside a scene button (<span class="btn__count">): bold small body type, so it reads as a number next to the display-font label. */
+  .basecoat .btn[data-variant="scene"] > .btn__count { font: 700 var(--text-sm) / 1 var(--font-body); }
   .basecoat .btn[data-variant="scene"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 20%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: none; }
   .basecoat .btn[data-variant="scene"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
 

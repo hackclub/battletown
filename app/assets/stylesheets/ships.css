@@ -3,8 +3,6 @@
 /* The ship form: one calm column. The header line ("4 hours coded since Dec 6 · about 40 coins") is plain text. */
 .ship-summary { margin: 0; color: var(--color-text-muted); font-weight: 700; }
 /* The two links side by side once there is room (the details body). */
-.ship-pair { display: grid; gap: var(--space-4); align-items: start; }
-@media (min-width: 40rem) { .ship-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ship-hint { margin: 0; }
 
 /* "Your coins unlock when you verify": the identity-lock note, a callout with a title */

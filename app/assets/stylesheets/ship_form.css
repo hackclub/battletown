@@ -39,7 +39,6 @@
 .ship-item__edit { display: grid; gap: var(--space-3); min-width: 0; }
 .ship-item__edit > * { margin: 0; }
 .ship-item__row { display: none; }
-.ship-item[data-state="open"] .ship-item__row { display: none; }
 .ship-item[data-state="open"] .ship-item__edit { display: grid; }
 
 .ship-item[data-state="done"] { padding-block: var(--space-2); }
@@ -55,7 +54,7 @@
   .ship-item__value { grid-column: 2 / -1; }
   .ship-item__change { grid-column: 3; grid-row: 1; }
 }
-.ship-item .field__hint, .ship-count { color: var(--color-text-muted); }
+.ship-count { color: var(--color-text-muted); }
 .ship-count { margin: var(--space-2) 0 0; text-align: right; font-weight: 800; }
 
 /* The reviewer's to-dos sit as the first open section. */
