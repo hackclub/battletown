@@ -85,9 +85,9 @@
      page rule keeps only the tile's own padding and inner layout. "tile": 28px corners, 5px lift. "tile-sm": 16px corners, 3px lift. "tile-chart": 18px corners, 5px lift.
      "note": a cream box with a 2px line all round and no lift. */
   :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="tile"], [data-variant="tile-sm"], [data-variant="tile-chart"]) {
-    border-bottom-width: 0; background: var(--color-bg); box-shadow: 0 var(--tile-lift, 0.3125rem) 0 var(--color-cream-edge); border-radius: var(--tile-radius, var(--radius-lg)); color: var(--color-navy);
+    border-bottom-width: 0; background: var(--color-bg); box-shadow: 0 0.3125rem 0 var(--color-cream-edge); border-radius: var(--tile-radius, var(--radius-lg)); color: var(--color-navy);
   }
-  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-sm"] { --tile-radius: 1rem; --tile-lift: 0.1875rem; color: inherit; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-sm"] { --tile-radius: 1rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); color: inherit; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-chart"] { --tile-radius: 1.125rem; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="note"] { border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: none; }
 }
