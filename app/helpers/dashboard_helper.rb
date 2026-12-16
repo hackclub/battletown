@@ -134,4 +134,19 @@ module DashboardHelper
   GUIDES_URL = Jams::URL
   # Hack Club's Slack sign-up page.
   SLACK_JOIN_URL = "https://slack.hackclub.com".freeze
+
+  # --- development-only layout previews for the band under the stage (dashboard/_bottom_mock) ---
+  BOTTOM_MOCKS = %w[a b c].freeze
+
+  # "a", "b" or "c" while a preview is chosen (?bottom=a; it sticks in the session so the other pages follow, ?bottom=current clears it), else nil: the real layout.
+  # Always nil outside development.
+  def bottom_mock
+    return unless Rails.env.development?
+
+    session[:bottom_mock] = params[:bottom].presence_in(BOTTOM_MOCKS) if params.key?(:bottom)
+    session[:bottom_mock]
+  end
+
+  # Where the Slack invite is still open (the player has not linked Slack).
+  def slack_invite_open?(user) = user.slack_id.blank?
 end

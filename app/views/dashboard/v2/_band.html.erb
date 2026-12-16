@@ -16,22 +16,24 @@
                                     note: (connect == :reconnect ? "Your time isn't syncing right now." : "It counts the time you spend coding.") %>
 <% end %>
 <section class="stage__next stage__next--v2" aria-label="Your ship" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
-  <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
+  <%# The band's pieces are drawn into named parts first, so the layout can be changed in one place: the real one (the default) puts them in the order they always had;
+      a development-only preview (?bottom=a|b|c, see dashboard/_bottom_mock) lays the same parts out another way. -%>
+  <% mock = bottom_mock %>
+  <% offer_html = capture do %><%= render((mock ? "dashboard/bottom_mocks/offer" : "ysws_imports/offer"), program: ysws_offer) if ysws_offer %><% end %>
 
   <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
-  <% if project %>
-    <%= render "dashboard/project_entries/menu", project: project, note: true %>
-  <% end %>
+  <% menu_html = capture do %><%= render "dashboard/project_entries/menu", project: project, note: true if project %><% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
-  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+  <% todos_html = capture do %><%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %><% end %>
 
   <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot). -%>
   <%# Read here and only here, so a page that draws no bar never asks GitHub for its commits. -%>
   <% bar = d.ship_bar if connect.nil? && stage.cta != :rejected %>
-  <%= render "dashboard/v2/ship_bar", bar: bar if bar %>
+  <% bar_html = capture do %><%= render "dashboard/v2/ship_bar", bar: bar if bar %><% end %>
 
   <%# The one spot for a button, under the bar. -%>
+  <% step_html = capture do %>
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
@@ -65,15 +67,22 @@
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
     <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
   <% end %>
-  <%# No active project: the plain "All projects" link under the card. -%>
-  <%= render "dashboard/project_entries/none" if project.nil? %>
-  <%= connect_step if connect && stage.cta != :guide %>
-  <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
-  <%= render "dashboard/deflation_note", d: d if project %>
-  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <%= render "ysws_imports/milestone", promise: terra_line %>
   <% end %>
+  <%# No active project: the plain "All projects" link under the card. -%>
+  <% none_html = capture do %><%= render "dashboard/project_entries/none" if project.nil? %><% end %>
+  <% connect_html = capture do %><%= connect_step if connect && stage.cta != :guide %><% end %>
+  <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
+  <% deflation_html = capture do %><%= render "dashboard/deflation_note", d: d if project %><% end %>
+  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
+  <% terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true) %>
+  <% terra_html = capture do %><%= render "ysws_imports/milestone", promise: terra_line if terra_line %><% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
+  <% slack_html = capture do %><%= render "dashboard/slack_toast", d: d %><% end %>
+
+  <% if mock %>
+    <%= render "dashboard/bottom_mock", mock: mock, d: d, project: project, terra_line: terra_line, offer: offer_html, menu: menu_html, v2: true,
+                                        primary: safe_join([ todos_html, bar_html, step_html, none_html, connect_html, deflation_html ]) %>
+  <% else %>
+    <%= offer_html %><%= menu_html %><%= todos_html %><%= bar_html %><%= step_html %><%= none_html %><%= connect_html %><%= deflation_html %><%= terra_html %><%= slack_html %>
+  <% end %>
 </section>

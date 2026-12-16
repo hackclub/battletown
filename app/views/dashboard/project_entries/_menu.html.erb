@@ -1,4 +1,4 @@
-<%# locals: (project:, note: false) -%>
+<%# locals: (project:, note: false, terra: nil) -%>
 <%# The project name as a switcher: the band's top line becomes a menu button, the name with a chevron, whose menu hangs UP from the band. It is the gear's
     own component: a native <details> with the account-menu Stimulus controller (Escape, a click outside, the arrow keys, aria-expanded) and the account menu's panel
     and item classes, with .account-menu--up for the direction (project_entry.css). Inside, in order: "Your projects" (the live projects by name, the active one checked,
@@ -14,6 +14,10 @@
     <span class="project-switch__chevron" data-icon-box><%= icon("chevron-down", size: 20) %></span>
   </summary>
   <div class="account-menu__panel project-switch__panel" data-project-switch-target="panel">
+    <%# Development-only band preview c: the Terra bonus progress is a note at the top of this menu (dashboard/_bottom_mock). -%>
+    <% if terra %>
+      <p class="account-menu__who band-terra"><span class="account-menu__who-label">From Terra</span> <strong class="account-menu__name"><%= terra_hours_done_text(terra) %> of <%= terra.hours_needed %> hours approved, then <%= terra_coins_text(terra) %></strong></p>
+    <% end %>
     <p class="account-menu__who" id="project-switch-heading"><span class="account-menu__who-label">Your projects</span></p>
     <div class="account-menu__items" role="menu" aria-labelledby="project-switch-heading" data-account-menu-target="items">
       <div class="project-switch__list" role="presentation" data-project-switch-target="list">

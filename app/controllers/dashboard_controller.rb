@@ -2,6 +2,7 @@
 # finished days first (lazily, the same call `rake game:settle` makes for everyone) and hands the presenter to the view.
 class DashboardController < ApplicationController
   before_action :require_login, :require_onboarded
+  around_action :mock_v2, only: :show
 
   def show
     Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
@@ -35,6 +36,15 @@ class DashboardController < ApplicationController
 
   private
 
+
+  # Development mock preview only: ?v2=1 shows the redesigned (flag dashboard_v2) dashboard to anyone, without touching the stored flag.
+  def mock_v2
+    Thread.current[:mock_dashboard_v2] = Rails.env.development? && params[:v2] == "1"
+    yield
+  ensure
+    Thread.current[:mock_dashboard_v2] = nil
+  end
+
   # Someone with no project at all is asked which Hackatime project to link: the dashboard shows the "Pick your project" card with what Hackatime has
   # seen, and even a single name is only ticked in it, never linked here. The player chooses, so nothing is linked without a tap (this used to
   # link the only project by itself, behind their back).
@@ -64,4 +74,5 @@ class DashboardController < ApplicationController
   rescue StandardError => error
     Rails.logger.error("dashboard settle failed error=#{error.class}")
   end
+
 end

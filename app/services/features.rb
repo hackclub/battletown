@@ -68,6 +68,7 @@ module Features
 
   class << self
     def enabled?(name, actor = nil)
+      return true if name.to_sym == :dashboard_v2 && Thread.current[:mock_dashboard_v2] # development mock preview only (DashboardController#mock_v2)
       Flipper.enabled?(validate!(name), actor)
     rescue ActiveRecord::ActiveRecordError => error
       Rails.logger.error("Features: could not read flag #{name}: #{error.class}")

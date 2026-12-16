@@ -21,12 +21,14 @@
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
       <%# The way to the projects page, on the Armoury (the dashboard's own way in is the project name in its band). -%>
-      <%= nav_link "Projects", projects_path, css: "account-menu__item", role: "menuitem" if current_user&.onboarded? && dashboard %>
+      <%= nav_link "Projects", projects_path, css: "account-menu__item", role: "menuitem" if current_user&.onboarded? && (dashboard || bottom_mock == "b") %>
       <%# With JavaScript "Your orders" opens as a pop-up over this page (orders/_dialog below, loading GET /shop/orders into its frame); opened in a new tab it
           lands on the same pop-up over the dashboard (/shop/orders redirects there). Without the pop-up it goes straight to the dashboard's. -%>
       <%= nav_link "Your orders", (settings_modal ? orders_path : your_orders_path), section: [], css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "orders" } : {}) if has_orders %>
       <%# With JavaScript Settings opens as a pop-up over this page (settings/_dialog below); the link is still the real page, for everything else. -%>
       <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "settings" } : {}) %>
+      <%# Development-only band previews (dashboard/_bottom_mock): the Slack invite lives here instead of a card on the dashboard. -%>
+      <%= link_to "Join Hack Club's Slack", DashboardHelper::SLACK_JOIN_URL, class: "account-menu__item", role: "menuitem", target: "_blank", rel: "noopener" if bottom_mock.in?(%w[b c]) && current_user && slack_invite_open?(current_user) %>
       <%# Players only, with flag `nps` on: the feedback page (FeedbackController), open any time. Staff and test accounts can open the link
           but are not offered it. -%>
       <%= nav_link "Give feedback", feedback_path, css: "account-menu__item", role: "menuitem" if feature?(:nps) && Nps::Eligibility.participant?(current_user) %>

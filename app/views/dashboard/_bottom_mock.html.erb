@@ -1,0 +1,33 @@
+<%# locals: (mock:, d:, project:, terra_line:, offer:, menu:, primary:, v2: false) -%>
+<%# DEVELOPMENT ONLY, nothing ships: three calmer layouts for the band under the stage, chosen with ?bottom=a|b|c (dashboard/_next and dashboard/v2/_band render this
+    instead of their usual order). The next step itself (`primary`: the changes to do, the step row or the bar, the Hackatime step, the rate warning) is the same in all three
+    and is never touched; the three differ in where the secondary things go: the project's name and switcher, the Terra progress and the Slack invite.
+      a  one quiet row under the step holds all three
+      b  the band is only the step; the switcher goes to the gear menu and the projects page, Terra to the projects page, Slack to the gear menu
+      c  the band is the project name and the step; Terra is a note inside the project menu, Slack is in the gear menu -%>
+<% slack_open = slack_invite_open?(d.user) %>
+<% case mock %>
+<% when "a" %>
+  <%= offer %>
+  <%= primary %>
+  <% if project || terra_line || slack_open %>
+    <div class="band-row">
+      <%= menu %>
+      <% if terra_line %>
+        <p class="next-step__note band-row__terra">From Terra: <%= terra_hours_done_text(terra_line) %> of <%= terra_line.hours_needed %> h, then <%= terra_coins_text(terra_line) %>.</p>
+      <% end %>
+      <%= link_to "Join Hack Club's Slack", DashboardHelper::SLACK_JOIN_URL, class: "goal-card__change band-row__link", target: "_blank", rel: "noopener" if slack_open %>
+    </div>
+  <% end %>
+<% when "b" %>
+  <%= offer %>
+  <%# The project's name stays as a plain label over what the bar counts (no menu): the same top line, not a control. -%>
+  <% if project %>
+    <p class="stage__edit band-name"><span class="stage__edit-name"><%= project.name %></span><% if v2 %><span class="stage__edit-note">this ship</span><% end %></p>
+  <% end %>
+  <%= primary %>
+<% when "c" %>
+  <%= offer %>
+  <%= render "dashboard/project_entries/menu", project: project, note: v2, terra: terra_line if project %>
+  <%= primary %>
+<% end %>

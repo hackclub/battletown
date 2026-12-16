@@ -22,16 +22,18 @@
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
-  <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
+  <%# The band's pieces are drawn into named parts first, so the layout can be changed in one place: the real one (the default) puts them in the order they always had;
+      a development-only preview (?bottom=a|b|c, see dashboard/_bottom_mock) lays the same parts out another way. -%>
+  <% mock = bottom_mock %>
+  <% offer_html = capture do %><%= render((mock ? "dashboard/bottom_mocks/offer" : "ysws_imports/offer"), program: ysws_offer) if ysws_offer %><% end %>
 
   <%# The band's top line: the active project's name, one quiet line. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
-  <% if project %>
-    <%= render "dashboard/project_entries/menu", project: project %>
-  <% end %>
+  <% menu_html = capture do %><%= render "dashboard/project_entries/menu", project: project if project %><% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
-  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+  <% todos_html = capture do %><%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %><% end %>
 
+  <% step_html = capture do %>
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
@@ -79,13 +81,15 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
+  <% end %>
   <%# No active project: the plain "All projects" link under the card. -%>
-  <%= render "dashboard/project_entries/none" if project.nil? %>
-  <%= connect_step if connect && stage.cta != :guide %>
+  <% none_html = capture do %><%= render "dashboard/project_entries/none" if project.nil? %><% end %>
+  <% connect_html = capture do %><%= connect_step if connect && stage.cta != :guide %><% end %>
   <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
-  <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>
+  <% deflation_html = capture do %><%= render "dashboard/deflation_note", d: d unless d.goal_bar? %><% end %>
 
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
+  <% bar_html = capture do %>
   <% if d.goal_bar? %>
     <%= render "dashboard/goal", d: d %>
     <%# Its Change goal pop-up comes right after it, so closing it finds the link again (data-modal-return-focus-value looks in earlier siblings). -%>
@@ -93,10 +97,17 @@
         somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
     <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
-  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <%= render "ysws_imports/milestone", promise: terra_line %>
   <% end %>
+  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
+  <% terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true) %>
+  <% terra_html = capture do %><%= render "ysws_imports/milestone", promise: terra_line if terra_line %><% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
+  <% slack_html = capture do %><%= render "dashboard/slack_toast", d: d %><% end %>
+
+  <% if mock %>
+    <%= render "dashboard/bottom_mock", mock: mock, d: d, project: project, terra_line: terra_line, offer: offer_html, menu: menu_html,
+                                        primary: safe_join([ todos_html, step_html, none_html, connect_html, deflation_html, bar_html ]) %>
+  <% else %>
+    <%= offer_html %><%= menu_html %><%= todos_html %><%= step_html %><%= none_html %><%= connect_html %><%= deflation_html %><%= bar_html %><%= terra_html %><%= slack_html %>
+  <% end %>
 </section>

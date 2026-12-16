@@ -1,0 +1,21 @@
+/* Development-only previews of the band under the stage (dashboard/_bottom_mock, ?bottom=a|b|c). Tokens only; every part reuses the band's own classes. Nothing here is used
+   unless a preview is chosen. */
+
+/* a: one quiet row under the step, wrapping on a phone. */
+.band-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); }
+.band-row .project-switch { --lift: 0px; inline-size: auto; flex: none; }
+.band-row .project-switch > .project-switch__button,
+.stage--v2 .band-row .project-switch > .project-switch__button { margin-inline: 0; }
+.band-row__terra { white-space: nowrap; }
+.band-row__link { display: inline-flex; align-items: center; min-block-size: var(--tap-size); }
+
+/* b: the project's name as a plain label (the switcher's look, without the control). */
+.band-name { margin: 0; }
+.stage__next .band-name { justify-content: center; }
+.stage--v2 .stage__next--v2 .band-name { justify-content: flex-start; }
+
+/* the offer as a plain line with two small buttons. */
+.band-offer { display: grid; justify-items: center; gap: var(--space-2); }
+.band-offer .next-step__note { text-align: center; }
+.band-offer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.band-offer__form { margin: 0; }
