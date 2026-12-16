@@ -43,8 +43,8 @@
   .basecoat body:has(.stage) .toasts[data-ready], .basecoat:has(.stage) .toasts[data-ready] { inset-block-start: 6rem; }
   @media (max-width: 30rem) { .basecoat .toasts[data-ready] { inset-inline: var(--space-3); } }
 
-  /* The toast (the real element, and the static notice card and styleguide sample that share its look). */
-  .basecoat .toasts .toast, .basecoat .auto-switch-toast__card, .basecoat .toast[data-toast-static] {
+  /* The toast (the real element, and the static ones that share its look: the "Now on <project>" notice card and the styleguide samples, marked data-toast-static). */
+  .basecoat .toasts .toast, .basecoat .toast[data-toast-static] {
     --toast-bg: var(--color-cool-tint);
     --toast-ink: var(--color-navy);
     --toast-edge: var(--color-cool-tint-edge);
@@ -69,7 +69,7 @@
   .basecoat .toasts[data-ready] .toast { overflow: hidden; }
   /* The no-JavaScript card is a plain static box (the cross and the leave animation only exist with the script). */
   .basecoat .toasts:not([data-ready]) .toast { position: static; overflow-wrap: normal; }
-  .basecoat .toasts .toast[data-category="notice"], .basecoat .toast[data-toast-static][data-category="notice"], .basecoat .auto-switch-toast__card { --toast-bg: var(--color-blue); --toast-ink: var(--color-surface); --toast-edge: var(--color-blue-edge); }
+  .basecoat .toasts .toast[data-category="notice"], .basecoat .toast[data-toast-static][data-category="notice"] { --toast-bg: var(--color-blue); --toast-ink: var(--color-surface); --toast-edge: var(--color-blue-edge); }
   .basecoat .toasts .toast[data-category="error"], .basecoat .toast[data-toast-static][data-category="error"] { --toast-bg: var(--color-pink); --toast-ink: var(--color-surface); --toast-edge: var(--color-pink-edge); }
   .basecoat .toasts .toast[data-category="warning"], .basecoat .toast[data-toast-static][data-category="warning"] { --toast-bg: var(--color-yellow); --toast-ink: var(--color-navy); --toast-edge: var(--color-yellow-edge); }
 
@@ -82,7 +82,7 @@
   .basecoat .toast__action { display: inline-block; margin: var(--space-1) 0 0 var(--space-2); }
   .basecoat .toast:not(.toaster .toast) .toast__action { display: block; margin: var(--space-2) 0 0; }
   /* White on the blue toast would vanish: a white button with blue text. Only on the live toast (script running): the no-JavaScript card never had it. */
-  .basecoat .toasts[data-ready] .toast .btn:not([data-variant="bare"]), .basecoat .auto-switch-toast__card .btn { --btn-bg: var(--color-surface); --btn-fg: var(--color-blue-edge); }
+  .basecoat .toasts[data-ready] .toast .btn:not([data-variant="bare"]), .basecoat .toast[data-toast-static] .btn:not([data-variant="bare"]) { --btn-bg: var(--color-surface); --btn-fg: var(--color-blue-edge); }
   .basecoat .toast:not(.toaster .toast) > .toast-content > footer > .btn[data-variant="bare"] { --btn-fg: currentColor; }
 
   /* A phone, with the script: the toast takes the width. */

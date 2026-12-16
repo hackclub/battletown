@@ -138,7 +138,7 @@ Durations: 5 s notice and info, 9 s alert and warning, 15 s when the message hol
 Not inside Basecoat's `#toaster`, on purpose. Its script (vendor/javascript/basecoat.js) stacks toasts in a collapsing pile, marks every toast but the
 newest `inert` (`s.inert=c` with `c=l>=3||!o&&l>0`: a button in an older toast stops working, and the message is no longer announced), pauses timers on
 hover and adds swipe to dismiss; the site's toasts were a plain list of live buttons on fixed timers. `.toast` elements outside `#toaster` still get
-their timer and close(). A `.toast` that must never be timed (the styleguide samples) carries `data-toast-static data-toast-initialized="true"`.
+their timer and close(). A `.toast` that must never be timed (the styleguide samples) carries `data-toast-static data-toast-initialized="true"`; one whose clock belongs to a controller (the "Now on <project>" notice) carries `data-toast-static` and `data-duration="-1"`.
 The toast's dismiss cross is the button variant `data-variant="bare"` (no fill, takes the toast's ink); the cross itself is drawn in theme/toast.css.
 `notyf__toast` stays on each toast as a deliberate custom hook with no CSS: the screenshot harness (`shoot.py`) masks it and waits for it to leave the page, and the harness is not ours to edit. Notyf is gone (importmap, vendor). The wrapper of a button after the sentence is `.toast__action`; the white button inside a live toast is scoped to `.toasts[data-ready]` (the no-JavaScript card keeps the plain pink button, as before). Nothing clears the list before Turbo caches a page, so a toast still showing when you leave comes back on Back, as the Notyf one did.
 
@@ -159,8 +159,18 @@ The toast's dismiss cross is the button variant `data-variant="bare"` (no fill, 
   RULINGS rule 4 says nothing that worked before may stop working, so the full part is not allowed without the owner's ruling. A no-JavaScript fallback cannot be
   added to the part, because the panel's open state is only `aria-expanded`/`aria-hidden`, set by script. Taking the part needs that ruling first (accept: the
   gear needs JavaScript, Tab closes it); the project switcher (another package) shares the same markup classes and would move with it.
-- Auto-switch notice (`projects/_auto_switch_toast`, `.auto-switch-toast__card`): wears the toast look (theme/toast.css) but its clock is its controller's (15 s,
-  never while hovered or focused, paused while a pop-up is open), so it is not a Basecoat `.toast` (the script would remove it after 3 s).
+- Auto-switch notice (`projects/_auto_switch_toast`): now a real Basecoat toast, the static one: `.toast` with `data-toast-static data-category="notice" data-duration="-1"`
+  (basecoat.js starts no timer for -1, so the 15 s clock, the pausing while hovered, focused or a pop-up is open, and Escape stay in `auto_switch_toast_controller.js`).
+  Its look is the theme's (theme/toast.css, the `[data-toast-static]` rules, white button inside). What stays custom, and why: the wrapper `.auto-switch-toast`
+  (fixed position, under the boss banner on the dashboard) and the dismiss button `.auto-switch-toast__close` (a 44px tap target with a tint on hover and the
+  close icon; the toast's own cross is the drawn `data-variant="bare"` button, which is smaller and looks different, and swapping them would change the card), both in
+  `stylesheets/auto_switch_toast.css`. The card is not in `.toasts` and does not use its animation (it has its own 160 ms fade).
+
+        <div class="auto-switch-toast" data-controller="auto-switch-toast">
+          <div class="toast auto-switch-toast__card" data-toast-static data-category="notice" data-duration="-1" data-auto-switch-toast-target="card">
+            <div class="toast-content" role="status"><section>Now on X, because you started coding on it.
+              <form class="toast__action auto-switch-toast__back">...<button class="btn" data-variant="cream" data-size="sm">Back to Y</button></form></section>
+              <button type="button" class="auto-switch-toast__close" aria-label="Dismiss" hidden data-auto-switch-toast-target="close" data-action="auto-switch-toast#dismiss">...</button></div></div></div>
 
 ## Fields (input, textarea, select, checkbox, radio, switch, label, field)
 
