@@ -1,14 +1,9 @@
-<h2 id="rules">The short version</h2>
-<%= render "pages/coding_time_rules" %>
-
-<h2 id="linked">Only linked projects count</h2>
-<p>Battletown counts the time on a Hackatime project only after you link it to one of your Battletown projects. That goes for your bar, your streak and the hours you ship.</p>
+<h2 id="linking">Linking projects</h2>
+<p>Battletown counts the time on Hackatime projects linked to your Battletown project. You can link Hackatime projects <%= link_to "here", projects_path %>.</p>
 <%= docs_shot "hackatime-link" %>
-<p>If your bar is not moving while you code, open <%= link_to "Projects", projects_path %> and check which Hackatime project is linked.</p>
-<p>At most <%= docs_hours(Hours::Config.current.daily_cap_seconds) %> count for one day.</p>
 
 <h2 id="art">Art</h2>
-<p>The exact limit for art is <%= Ships::Limits::ART_CAP_PERCENT %>% of the hours a reviewer approves. Record it with <%= link_to "Lapse", Lapse::PAGE, rel: "noopener noreferrer" %>, Hack Club's timelapse recorder, and Battletown shows your recordings to the reviewer.</p>
+<p>Art can make up at most <%= Ships::Limits::ART_CAP_PERCENT %>% of the hours a reviewer approves. Record it with <%= link_to "Lapse", Lapse::PAGE, rel: "noopener noreferrer" %>, Hack Club's timelapse recorder, and Battletown shows your recordings to the reviewer.</p>
 
 <h2 id="ai">AI</h2>
 <p>You can use AI tools, but the project has to be mostly your own work. Time coding with AI counts at a third: three hours count as one.</p>
@@ -16,5 +11,5 @@
 
 <h2 id="checked">How hours are checked</h2>
 <p>Reviewers compare your Hackatime activity and your commits with what you built, and lower hours that do not fit.</p>
-<p>Debugging counts, and so does testing your own project. Work for school or work you are paid for does not.</p>
+<p>Debugging counts, and so does testing your own project. Reading docs, watching videos, school work and paid work do not.</p>
 <p>Faked time is fraud: the ship is rejected, and that project can never be shipped again.</p>
