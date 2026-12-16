@@ -116,6 +116,11 @@
         <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
       </div>
       <div class="sg-row">
+        <%# dashboard stage: the next-step button, as a slim row and as a content-wide pill %>
+        <a href="#buttons" class="btn" data-variant="row">Row (next step)</a>
+        <a href="#buttons" class="btn" data-variant="pill">Pill (next step)</a>
+      </div>
+      <div class="sg-row">
         <button type="button" class="btn" data-variant="primary" disabled>Primary disabled</button>
         <button type="button" class="btn" data-variant="cream" disabled>Secondary disabled</button>
         <button type="button" class="btn" data-variant="primary" aria-disabled="true">aria-disabled</button>
@@ -247,6 +252,7 @@
       <span class="badge" data-variant="plain">Default</span><span class="badge" data-variant="primary">Active</span><span class="badge" data-variant="info">Info</span>
       <span class="badge" data-variant="success">Approved</span><span class="badge" data-variant="warning">Waiting</span>
       <span class="badge" data-variant="destructive">Rejected</span><span class="badge" data-variant="muted">Muted</span>
+      <span class="badge" data-variant="streak">&times;1.13</span><span class="badge" data-variant="success" data-size="sm">On track</span><span class="badge" data-variant="due">due</span><span class="badge" data-variant="missed">missed</span><span class="badge" data-variant="today-cell">today</span><span class="badge" data-variant="date">Dec 31</span><button type="button" class="btn" data-variant="text">Not now</button><span class="badge" data-variant="tier-easy">Easy &middot; +5%</span><span class="badge" data-variant="tier-medium">Medium &middot; +10%</span><span class="badge" data-variant="tier-hard">Hard &middot; +15%</span><button type="button" class="btn" data-variant="copy">Copy</button><button type="button" class="btn" data-variant="primary" data-size="choice">Yes, guide me</button>
     </div>
   </section>
 
@@ -314,6 +320,7 @@
     <div class="alert" data-variant="destructive"><p data-title>We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
     <div class="alert" data-variant="warning"><p>Waiting for review: usually within a day.</p></div>
     <div class="alert"><p>Info alert: cream with an ink-blue edge.</p></div>
+    <aside class="alert" data-variant="notice"><div class="stage__toast-words"><p data-title>Join Hack Club's Slack</p><p class="alert-text">The notice variant: a row with a button.</p></div><a class="btn" data-variant="primary" data-size="sm" href="#alerts">Join Slack</a></aside>
     <div class="callout"><p class="callout__title">Code for 15 minutes to start your streak.</p><p>A <code>.callout</code> is the yellow sign plate for the one thing to do or to celebrate on a card.</p></div>
   </section>
 

@@ -69,9 +69,26 @@
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
 
+  /* Dashboard stage (package bcp2/dashboard): the next-step button of the stage's band. Pink like primary (the base above); only the shape is named.
+     "row": a slim full-width row (label and arrow), the shape of the progress bar it stands in for. Width and alignment stay with the band's page rule.
+     "pill": the same row narrowed to a content-wide pill in the display type (the v2 band and its ship spot). */
+  .basecoat .btn[data-variant="row"], .basecoat .btn[data-variant="pill"] {
+    --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0;
+    gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start;
+  }
+  .basecoat .btn[data-variant="pill"] { --btn-px: 1.375rem; font-size: var(--text-lg); letter-spacing: -0.02em; }
+  @media (max-width: 63.99rem) { .basecoat .btn[data-variant="pill"] { font-size: 1.0625rem; } }
+
+  /* Dashboard stage, fix round 1. "text": a quiet underlined text button in the body type ("Not now" under the ship prompt): no fill, no edge, navy, underline that thickens on hover. */
+  .basecoat .btn[data-variant="text"] {
+    --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-navy); --btn-px: var(--space-3); --btn-pt: 0; --btn-pb: 0;
+    border-width: 0; font: inherit; text-decoration: underline; text-underline-offset: 0.1875rem;
+  }
+  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration-thickness: 2px; }
+
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
-  .basecoat .btn[data-size="lg"] {
+  .basecoat .btn:is([data-size="lg"], [data-size="choice"]) {
     --btn-edge-size: 0.1667em;
     --btn-min-h: 3.5rem;
     --btn-pt: 0.35em;
@@ -81,8 +98,38 @@
     font-size: var(--text-md);
     letter-spacing: var(--tracking-display);
   }
-  .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
+  .basecoat .btn:is([data-size="lg"], [data-size="choice"]):where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+
+  /* "close": the round close button of every pop-up (the pre-approved round ghost close button): a ghost button with a cream face, a navy cross, no padding and a
+     full radius. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css. The legacy hook class .shop-sheet__close, still on
+     the close buttons of other pop-ups, takes the same look until their markup says data-variant="close". Keyboard focus is the site ring (3px, offset 2px), except over the team picture, where dialog.css draws it inside the button (offset -3px). */
+  .basecoat .btn:is([data-variant="close"], .shop-sheet__close) { --btn-bg: var(--color-bg); --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
+  .basecoat .btn[data-variant="close"] { --btn-border: transparent; --btn-edge: transparent; }
+  .basecoat .btn[data-variant="close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+
+  /* Dashboard pop-ups (package bcp2/dashboard-dialogs). "copy": the pink Copy button set inside the team pop-up's link field: small, a hard inset pink edge
+     instead of the press tint, and a radius concentric with the field (the field's radius less its padding, --field-pad, set by the page). A disabled one
+     takes the standard 55%. "choice": the large pink button of a two-way question (the guide pop-up): 96px tall, 20px label, centered, never wraps; on a
+     phone 72px tall and it may wrap. The page only places the buttons (a grid). */
+  .basecoat .btn[data-variant="copy"] {
+    --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; min-width: 5.5rem; font-size: var(--text-sm);
+    border-radius: calc(var(--radius-lg) - var(--field-pad, var(--space-2))); box-shadow: inset 0 -0.2em 0 var(--color-pink-edge);
+  }
+  .basecoat .btn[data-size="choice"] { --btn-min-h: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
+  @media (max-width: 40rem) { .basecoat .btn[data-size="choice"] { --btn-min-h: 4.5rem; white-space: normal; } }
+
+  /* Sticker gate (package bcp2/dashboard-dialogs). "plate": the pink link of the free-sticker corner: the stage plate's shape (the page sets --chip-pad and --chip-radius on the corner)
+     with a hard pink lift of 0.25rem (the corner's lift), bold small type in the body font, a hover tint instead of the inset step, and a 3px-offset focus ring. */
+  .basecoat .btn[data-variant="plate"] {
+    --btn-min-h: 0; --btn-pt: var(--chip-pad); --btn-px: var(--chip-pad); --btn-pb: var(--chip-pad);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); box-sizing: border-box; min-width: 0; border-width: 0; border-radius: var(--chip-radius);
+    box-shadow: 0 0.25rem 0 var(--color-pink-edge); font-family: inherit; font-size: var(--text-sm); font-weight: 700; line-height: 1.2;
+  }
+  .basecoat .btn[data-variant="plate"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="plate"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  @media (max-width: 47.99rem) { .basecoat .btn[data-variant="plate"] { font-size: var(--text-xs); } }
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {

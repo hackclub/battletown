@@ -9,9 +9,7 @@
         data-controller="modal" data-modal-frame-value="crew_invite" data-modal-return-focus-value=".stage__slot"
         data-modal-open-param-value="crew" data-modal-src-value="<%= new_crew_invite_path %>"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
-  <button type="button" class="btn shop-sheet__close crew-sheet__close" data-variant="ghost" aria-label="Close the team" data-action="modal#close">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-  </button>
+  <%= render "shared/dialog_close", label: "Close the team", action: "modal#close", classes: "shop-sheet__close crew-sheet__close" %>
   <turbo-frame id="crew_invite" class="goal-frame crew-sheet">
     <p class="dialog__loading crew-sheet__loading" role="status">Loading...</p>
   </turbo-frame>

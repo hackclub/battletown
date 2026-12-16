@@ -40,4 +40,8 @@
   :where(.basecoat:not(.basecoat-ground)) .empty > header > :is(h1, h2, h3) { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
   :where(.basecoat:not(.basecoat-ground)) .empty > header > p { max-width: 32rem; color: var(--color-text-muted); }
   :where(.basecoat:not(.basecoat-ground)) .empty > footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); width: auto; max-width: none; }
+  /* Dashboard stage, fix round 1. "plain": the line of words that stands in for a missing boss, set on the scene with no box: no dashed edge, no fill, no padding, the scene's own text color. */
+  :where(.basecoat:not(.basecoat-ground)) .empty[data-variant="plain"] { display: block; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--text-lg); }
+  :where(.basecoat:not(.basecoat-ground)) .empty[data-variant="plain"] > header { display: block; }
+  :where(.basecoat:not(.basecoat-ground)) .empty[data-variant="plain"] > header > p { max-width: none; color: inherit; }
 }

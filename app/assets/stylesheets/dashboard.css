@@ -80,7 +80,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   mask-repeat: no-repeat;
 }
 .stage__health { align-self: start; position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
-.stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
 /* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
 .stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1; text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
@@ -225,19 +224,14 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    in the gear's own column on a phone, and from 64rem hung under the gear with both edges on that row's. The track's radius is the plate's minus its padding. */
 .sticker-gate { inline-size: 100%; color: var(--color-primary-contrast); }
 .sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
-.sticker-gate__locked, .sticker-gate__claim {
+.sticker-gate__locked {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--chip-pad);
   box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
 }
-.sticker-gate__locked { --progress-track: var(--color-navy); --progress-fill: var(--color-primary-contrast); --progress-radius: calc(var(--chip-radius) - var(--chip-pad)); --progress-rim: 0px; --progress-shadow: none; }
-.sticker-gate .sticker-gate__locked .meter__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
 .sticker-gate .meter__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
 .sticker-gate .meter__label, .sticker-gate .meter__text { color: inherit; font-weight: 700; white-space: nowrap; }
-@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } .sticker-gate .sticker-gate__claim { font-size: var(--text-xs); } } /* a phone's row is narrow: the plate must not be wider than it */
-/* Unlocked: the one pink call to action of the corner. */
-.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 var(--chip-lift) 0 var(--color-pink-edge); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
-.sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
-.sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } } /* a phone's row is narrow: the plate must not be wider than it */
+/* Unlocked: the one pink call to action of the corner is a link button, data-variant="plate" (theme/button.css). */
 /* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone, as wide as the row above; from 64rem it hangs under the gear
    without taking any room from the row (the right-hand column below the banner is open sky). */
 .stage__gear-flow { display: grid; justify-items: end; justify-self: stretch; gap: var(--space-2); }
@@ -255,7 +249,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
 .stage__coins .item-tag__price { font-size: var(--text-2xl); }
 /* The streak multiplier ("1.09×"): a small yellow chip (the shared .badge) pinned to the tag's top right corner, outside the flow, so it moves nothing. */
-.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; --badge-bg: var(--color-yellow); --badge-fg: var(--color-navy); --badge-border: var(--color-yellow-edge); font-variant-numeric: tabular-nums; transform: rotate(4deg); box-shadow: 0 0.15rem 0 var(--color-yellow-edge); }
+.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; } /* placement; the look is the badge variant "streak" (theme/badge.css) */
 
 /* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
    card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
@@ -631,7 +625,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .pace-choices__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
 .pace-choices__row:has(:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent); }
 .pace-choices__row:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.pace-choices__radio { flex: none; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--color-primary); }
 .pace-choices__text { display: grid; gap: 0.125rem; }
 .pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
 .pace-choices__actions { display: flex; justify-content: center; }
@@ -643,27 +636,11 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__next { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
 .stage__actions { margin-top: var(--space-2); }
 .stage__cta { min-width: 14rem; }
-.stage__cta[disabled] {
-  --btn-bg: color-mix(in srgb, var(--color-bg) 22%, var(--color-map));
-  --btn-fg: color-mix(in srgb, var(--color-bg) 70%, var(--color-map));
-  --btn-border: color-mix(in srgb, var(--color-bg) 35%, var(--color-map));
-  --btn-edge: transparent;
-  border-style: dashed;
-  box-shadow: none;
-  opacity: 1;
-  cursor: not-allowed;
-}
 .stage__reason { max-width: 30rem; margin: 0; font-size: var(--text-sm); }
 .stage__project { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--space-1) var(--space-3); max-width: 30rem; margin: 0; font-size: var(--text-sm); }
 .stage__project-name { overflow-wrap: anywhere; }
 .stage__project-links { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); }
 .stage__project-links a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
-.stage__add-form { margin: 0; }
-.stage__slack { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); max-inline-size: 15rem; }
-.stage__slack-title { margin: 0; font-size: var(--text-base); }
-.stage__slack-text { margin: 0; font-size: var(--text-sm); }
-.stage__details { max-width: 30rem; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
-.stage__details a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
 /* Development only: the dev strip under the page. The page stops above it, and the simulator (event_simulator.css) and this pill sit in it, so neither covers anything. */
 body:has(.stage__dev) { --dev-strip: 3rem; }
 body:has(.stage__dev)::after { content: ""; position: fixed; z-index: -1; inset: auto 0 0; block-size: var(--dev-strip); background: color-mix(in srgb, #6d6593 78%, #1f1d7a); } /* the band's end color (--world-stone-deep and the band tint, set on .stage) */
@@ -744,32 +721,26 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 }
 
 
-/* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
+/* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone); the buttons are the "choice" size (theme/button.css). */
 .guide__title { font-family: var(--font-display); }
 .guide__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .guide__form { display: grid; margin: 0; }
-.guide__form .btn { justify-content: center; min-block-size: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
 @media (max-width: 40rem) {
   .guide__choices { grid-template-columns: minmax(0, 1fr); }
-  .guide__form .btn { min-block-size: 4.5rem; white-space: normal; }
 }
 .stage__start { margin: 0; gap: var(--space-3); }
 .stage__start .btn { inline-size: 100%; justify-content: center; } /* the Connect button sits in a form, so it needs the stretch the link button gets from stage__cta */
 .stage__start-why { margin: 0; font-weight: 700; }
 .stage__start-wait { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted, inherit); }
 .stage__start-check { text-decoration: underline; text-underline-offset: 0.2em; }
-.stage__link { color: var(--color-text); padding: var(--space-4); gap: var(--space-3); }
+.stage__link { gap: var(--space-3); }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 
 /* The Slack notice: the site's alert, last in the band's scroll, after the cards, as wide as they are, so it never covers or crowds anything. */
 .stage__notice { display: grid; justify-items: center; }
-.stage__toast { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(100%, 34rem); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
-.stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
-.stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
+.stage__toast { inline-size: min(100%, 34rem); margin: 0; } /* placement; the look is the alert variant "notice" (theme/alert.css) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
-.stage__toast [data-title] { margin: 0; font-size: var(--text-base); }
-.stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
 
 
 /* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
@@ -830,7 +801,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
    Own block: the dashboard rework edits the rest of this file. */
 .next-step { display: grid; gap: var(--space-2); margin: 0; }
 .next-step__form { display: grid; margin: 0; }
-.stage__next .next-step__row { --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0; inline-size: 100%; min-inline-size: 0; justify-content: space-between; gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start; }
+.stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; justify-content: space-between; text-align: start; } /* placement only: the look is the button variants "row" and "pill" (theme/button.css) */
 .next-step__label { min-inline-size: 0; overflow-wrap: anywhere; }
 .next-step__arrow { flex: none; inline-size: 1.25em; block-size: 1.25em; }
 .next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
@@ -877,7 +848,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts > * { margin: 0; }
 .boosts__group { display: grid; gap: var(--space-2); }
 .boosts__group > * { margin: 0; }
-.boosts__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); color: var(--color-navy); }
 .boosts__big { font-weight: 700; font-size: var(--text-lg); }
 .boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
 .boosts__actions { display: flex; }
@@ -886,8 +856,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
 .boosts__member-state { color: var(--color-text-muted); }
 .boosts__member.is-coded .boosts__member-state { color: var(--color-success); font-weight: 700; }
-.boosts__invite { display: grid; gap: var(--space-1); justify-items: start; }
-.boosts__invite .input { inline-size: 100%; }
 .boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
 .shop-free-merch { margin: 0; color: var(--color-text-muted); }
 
@@ -1015,10 +983,10 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts__paste[open] > summary { margin-block-end: var(--space-2); }
 /* "Changes from your reviewer": the to-dos above the next step, plain tick boxes (the same look as the ship form's reviewer notes). */
 .changes-todos { inline-size: 100%; margin-block-start: var(--space-3); }
-.changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-lg, 1rem); background: var(--color-bg); color: var(--color-text); text-align: start; min-inline-size: 0; }
+.changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); text-align: start; min-inline-size: 0; }
 .changes-todos__title { margin: 0 0 var(--space-1); font-family: inherit; font-size: var(--text-sm); font-weight: 700; }
 .changes-todos__quote { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-3); border-inline-start: 4px solid var(--color-border); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .changes-todos__row { display: flex; align-items: flex-start; gap: var(--space-3); min-block-size: 2.25rem; padding-block: var(--space-1); font-size: var(--text-sm); font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
-.changes-todos__row > .input { margin-block-start: 0.05rem; inline-size: 1.25rem; block-size: 1.25rem; }
+.changes-todos__row > .input { margin-block-start: 0.05rem; }
 .changes-todos__row > span { padding-block-start: 0.05rem; }
 .changes-todos a { color: var(--color-link-on-light, var(--color-ink-blue)); text-decoration: underline; text-underline-offset: 0.2em; }

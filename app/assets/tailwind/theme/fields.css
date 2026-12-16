@@ -70,6 +70,10 @@
     accent-color: var(--color-primary);
   }
 
+  /* Named variant "compact" (package bcp2/dashboard-dialogs): a checkbox or radio at 20px instead of 24px, for the pace rows of the daily goal pop-up and the
+     to-do ticks of the review changes box (small text rows). The page only places it. */
+  :where(.basecoat:not(.basecoat-ground)) input.input[data-variant="compact"]:is([type="checkbox"], [type="radio"]) { width: 1.25rem; height: 1.25rem; }
+
   /* Label: bold. */
   :where(.basecoat:not(.basecoat-ground)) .label { font-weight: 700; }
 

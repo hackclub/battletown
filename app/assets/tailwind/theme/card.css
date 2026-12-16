@@ -46,8 +46,8 @@
     box-shadow: var(--shadow-sm);
     color: var(--color-text);
   }
-  :where(.basecoat:not(.basecoat-ground)) .card > :first-child { margin-top: 0; }
-  :where(.basecoat:not(.basecoat-ground)) .card > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :first-child:not(.visually-hidden) { margin-top: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :last-child:not(.visually-hidden) { margin-bottom: 0; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
@@ -81,4 +81,13 @@
   :is(.dev-page .card, .card[data-variant="dev"]):not([data-variant="chunky"]) { color: var(--color-text); }
   /* The review page: flat panels, a 1px line instead of the heavy edge. */
   :is(.review-page .card, .card[data-variant="review"]) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+  /* Dashboard stage, fix round 1: the cream tiles of the stage (prize, ship rewards, pace chart) and the reviewer-notes box. Fill, edge, radius and lift are here; each
+     page rule keeps only the tile's own padding and inner layout. "tile": 28px corners, 5px lift. "tile-sm": 16px corners, 3px lift. "tile-chart": 18px corners, 5px lift.
+     "note": a cream box with a 2px line all round and no lift. */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="tile"], [data-variant="tile-sm"], [data-variant="tile-chart"]) {
+    border-bottom-width: 0; background: var(--color-bg); box-shadow: 0 0.3125rem 0 var(--color-cream-edge); border-radius: var(--tile-radius, var(--radius-lg)); color: var(--color-navy);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-sm"] { --tile-radius: 1rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); color: inherit; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-chart"] { --tile-radius: 1.125rem; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="note"] { border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: none; }
 }
