@@ -54,9 +54,9 @@ mira = person!("dev-none", "Mira Chen", "none@example.com", prize: "pinecil")
 today = Hours::Days.today("UTC")
 
 # ---- Quests for today (one of each difficulty, titles of at most 22 characters)
-[["Make some noise", "easy", "Add a sound effect or music to your project."],
- ["Weather report", "medium", "Make the weather change something in your project."],
- ["Fortune cookie", "hard", "Hide a fortune cookie that gives a random message."]].each do |title, difficulty, text|
+[ [ "Make some noise", "easy", "Add a sound effect or music to your project." ],
+ [ "Weather report", "medium", "Make the weather change something in your project." ],
+ [ "Fortune cookie", "hard", "Hide a fortune cookie that gives a random message." ] ].each do |title, difficulty, text|
   Quest.find_or_create_by!(starts_on: today, title: title) { |q| q.difficulty = difficulty; q.description = text }
 end
 
@@ -108,8 +108,8 @@ unless tetris.ships.exists?
 end
 fb = tetris.ships.order(:id).last
 if fb.status_submitted?
-  todos = ["Add to your README what the game is and how to play it, with a link to your itch.io page",
-           "Commit as you work, about once every hour of coding, so the history shows the project growing and not one big upload"]
+  todos = [ "Add to your README what the game is and how to play it, with a link to your itch.io page",
+           "Commit as you work, about once every hour of coding, so the history shows the project growing and not one big upload" ]
   Ships::RequestChanges.call(ship: fb, reviewer: reviewer, todos: todos)
 end
 
@@ -128,10 +128,10 @@ Ships::Reject.call(ship: cw, reviewer: reviewer, reason: "The code is a copy of 
 mira.projects.where(name: "Space Farm").update_all(name: "space game", idea: "A space game you can play in the browser.")
 HackatimeLink.where(user_id: mira.id, hackatime_project: "space-farm").update_all(hackatime_project: "space-game")
 # the old entries keep their old idempotency keys, so drop them and let code! below write the entries again under the new name
-HourEntry.where(user_id: mira.id, hackatime_project: ["space-farm", "space-game"]).delete_all
-[["space game", "space-game", [[1, 5400], [0, 3600]], "A space game you can play in the browser."],
- ["Star Tracker", "star-tracker", [[1, 2400], [0, 1800]], "See which stars are above you tonight."],
- ["Brick Breaker", "brick-breaker", [[1, 3000], [0, 1800]], "Break bricks with a ball that changes color."]].each do |name, ht, days, idea|
+HourEntry.where(user_id: mira.id, hackatime_project: [ "space-farm", "space-game" ]).delete_all
+[ [ "space game", "space-game", [ [ 1, 5400 ], [ 0, 3600 ] ], "A space game you can play in the browser." ],
+ [ "Star Tracker", "star-tracker", [ [ 1, 2400 ], [ 0, 1800 ] ], "See which stars are above you tonight." ],
+ [ "Brick Breaker", "brick-breaker", [ [ 1, 3000 ], [ 0, 1800 ] ], "Break bricks with a ball that changes color." ] ].each do |name, ht, days, idea|
   days.each { |back, secs| code!(mira, "fresh-#{ht}-#{back}", today - back, secs, ht) }
   project!(mira, name, hackatime: ht, idea: idea)
 end
