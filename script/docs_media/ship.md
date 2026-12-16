@@ -12,9 +12,14 @@ Everything is captured headless from a local development copy with fake people (
    (no group = all). `--relogin` signs the fake people in again (script/docs_media/ship_persona.rb restores their names).
    Stills: device scale 2, WebP; the manifest is config/docs_media/ship.yml. The `armoury` still is no longer captured (armoury-sale shows the shelf).
    The `fill` recording (ship-form-fill) is recorded quickly for real, never time-stretched: it uses `script/docs_media/human.py` (the real macOS
-   cursors, exported by `swift script/docs_media/export_cursors.swift` into script/docs_media/cursors/ and embedded as data: URIs; Bezier arcs with
-   minimum-jerk speed and a quick Fitts's-law time; about 38 ms a key with no typos, since Armand does not want them; a pasted URL) and its own 60 Hz
-   DevTools screencast, encoded at 30 fps with ffmpeg. The clip is about 8 s and ends on the README box ticked, held 0.8 s. Use `human.py` for every
+   cursors, exported by `swift script/docs_media/export_cursors.swift` into script/docs_media/cursors/; pointer model: the sigma-lognormal, two-submovement
+   model of aimed hand movement, i.e. Fitts's-law time 130 + 105 x log2(D/W+1) ms (floored at about 1.7 ms per px so a 60 fps frame step stays under
+   40 px), a primary stroke that covers about 94 percent of the distance with a tiny aim error and a 1 to 2.5 percent bow, plus an overlapping corrective
+   stroke that lands it, each stroke a lognormal cumulative curve; no Bezier arcs, no tremor; samples sent at 120 Hz; a click is press, a 0.5 to 1.5 px
+   slip, release; the cursor hides on the first keystroke or paste and reappears on the next move; about 38 ms a key with no typos, since Armand does not
+   want them; a pasted URL) and its own DevTools screencast for the page. The real cursor is composited onto every output frame at 60 fps from the
+   120 Hz pointer log (`Recorder.encode_with_cursor`), because the screencast alone only delivers a frame when the page changes. Encoded at 60 fps with
+   ffmpeg, yuv420p. The clip is about 8 s and ends on the README box ticked, held 0.8 s. Use `human.py` for every
    later recording.
    `UPLOAD_SHOT` at the top of the fill section of ship_capture.py is the project picture uploaded in the recording; it is `None` for now, so the
    recording stops before the screenshot step. `SEED=n` changes the pointer and typing variation.

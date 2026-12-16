@@ -4,12 +4,11 @@ Used by every docs recording:
 
     h = Human(pg, start=(470, 60), seed=7)      # pointer rests at a plausible spot, inside the frame
     rec = Recorder(pg, 700, 900); rec.start()
-    h.click(pg.locator("textarea"))             # Bezier arc, minimum-jerk speed, Fitts time, overshoot, dwell, press, release
-    h.rest_off(pg.locator("textarea"))          # pointer moves aside while typing
-    h.type("some text")                         # log-normal gaps, rhythm, typos that get corrected
+    h.click(pg.locator("textarea"), lower=True) # two overlapping strokes (sigma-lognormal), Fitts time, press with a slip, release
+    h.type("some text")                         # log-normal gaps, rhythm (the cursor hides while typing)
     h.paste("https://github.com/...")           # the whole value at once
     h.scroll_to(pg.locator("#x"))               # wheel bursts
-    rec.stop(); rec.encode("out.mp4", fps=30)
+    rec.stop(); rec.encode("out.mp4", fps=60)
 
 Typos are OFF by default (Armand does not want typos in recordings); Human(typos=2) turns the typo-and-fix behavior on.
 All waiting goes through page.wait_for_timeout so Playwright keeps delivering events (screencast frames) while the script sleeps.
@@ -43,7 +42,10 @@ def _cursor_js():
   const img = document.createElement('img');
   img.style.cssText = 'position:absolute;display:block;max-width:none;max-height:none;pointer-events:none';
   el.appendChild(img);
-  let shape = '';
+  let shape = '', state = 'hidden';
+  window.__cursorLog = [];  // [epoch ms, shape or 'hidden'] whenever the cursor's look changes, for compositing it in post (see Recorder.encode)
+  const stamp = () => performance.timeOrigin + performance.now();
+  window.__docsHideCursor = () => { el.style.display = 'none'; state = 'hidden'; window.__cursorLog.push([stamp(), 'hidden']); };
   const kind = (x, y) => {
     const t = document.elementFromPoint(x, y);
     if (!t) return 'arrow';
@@ -58,7 +60,7 @@ def _cursor_js():
   const set = k => { if (k === shape) return; shape = k; const [src, w, h, hx, hy] = SHAPES[k]; img.src = src; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.left = -hx + 'px'; img.style.top = -hy + 'px'; };
   const add = () => document.documentElement.appendChild(el);
   (document.documentElement ? add() : document.addEventListener('DOMContentLoaded', add));
-  document.addEventListener('mousemove', e => { set(kind(e.clientX, e.clientY)); el.style.display = 'block'; el.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, true);
+  document.addEventListener('mousemove', e => { const k = kind(e.clientX, e.clientY); set(k); if (state !== k) { state = k; window.__cursorLog.push([stamp(), k]); } el.style.display = window.__docsOverlay === false ? 'none' : 'block'; el.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, true);
 })();"""
 
 
@@ -66,19 +68,6 @@ CURSOR_JS = _cursor_js()
 
 QWERTY = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 COMMON = {"th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or", "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "ou", "ha", "se", "ve", "me"}
-
-
-def min_jerk(t):
-    t = max(0.0, min(1.0, t))
-    return 10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5
-
-
-def bezier(p0, p1, p2, p3, u):
-    a = (1 - u) ** 3
-    b = 3 * (1 - u) ** 2 * u
-    c = 3 * (1 - u) * u ** 2
-    d = u ** 3
-    return (a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1])
 
 
 def neighbours(ch):
@@ -92,19 +81,27 @@ def neighbours(ch):
 
 
 class Human:
-    def __init__(self, pg, start=(470.0, 70.0), seed=7, hz=60, fitts=(60, 70), dwell=(50, 110), hold=(40, 70), after=(70, 160),
-                 key_median=38, key_clamp=(18, 110), space_pause=(60, 120), comma_pause=(120, 220), typos=0, thinking=False):
-        """Defaults are the quick hand Armand asked for (2026-12-16): Fitts a=60 ms, b=70 ms; dwell 50-110 ms; press held 40-70 ms; 70-160 ms after a
-        click; typing median 38 ms a key (clamp 18-110) with short pauses only. `typos` (default 0 = OFF; Armand does not want typos in recordings)
-        sets how many typos are made and fixed per type() call; `thinking` (default False) adds long pauses at commas."""
-        self.fitts, self.dwell, self.hold, self.after = fitts, dwell, hold, after
+    def __init__(self, pg, start=(470.0, 70.0), seed=7, hz=120, fitts=(130, 105), min_ms_per_px=1.68, g_max=1.0, ang_sd=0.6, ang_max=1.1, bow_range=(0.01, 0.025),
+                 key_median=38, key_clamp=(18, 110), space_pause=(60, 120), comma_pause=(120, 220), typos=0, thinking=False, composite=False):
+        """Pointer model (2026-12-16): the sigma-lognormal, two-submovement model of aimed hand movement. Move time MT = a + b*log2(D/W+1), a=130 ms,
+        b=105 ms, x random 0.88-1.12 (W = the target's smaller side, 12-200 px), never below `min_ms_per_px` ms per pixel of distance (about 1.6, so
+        the peak speed stays near 2,300 px/s: a lognormal stroke peaks at about 2.8 x its length / its duration, and a 330+ px move onto a wide box
+        would otherwise be faster than a hand). Samples go out at `hz` (120). Typing: median 38 ms a key (clamp 18-110), short pauses only.
+        `typos` (default 0 = OFF; Armand does not want typos in recordings) sets how many typos are made and fixed per type() call; `thinking`
+        (default False) adds long pauses at commas."""
+        self.fitts, self.min_ms_per_px = fitts, min_ms_per_px
+        self.g_max, self.ang_sd, self.ang_max, self.bow_range = g_max, ang_sd, ang_max, bow_range
         self.key_median, self.key_clamp, self.space_pause, self.comma_pause = key_median, key_clamp, space_pause, comma_pause
         self.typos, self.thinking = typos, thinking
         self.pg = pg
         self.r = random.Random(seed)
         self.hz = hz
         self.x, self.y = start
-        self.log = []  # (time.time(), x, y) for every pointer position sent
+        self.keys_pending = False  # the hand is coming back from the keyboard: wait a little longer before the next move
+        self.log = []  # (epoch seconds, x, y) for every pointer position sent
+        self.moves = []  # one dict per aimed move: start/end time, start point, aim point, samples
+        if composite:
+            pg.evaluate("window.__docsOverlay = false")  # no overlay in the page: the cursor is composited in post, at the full frame rate
         pg.mouse.move(self.x, self.y)
         self.log.append((time.time(), self.x, self.y))
 
@@ -117,86 +114,99 @@ class Human:
         self.sleep(self.r.uniform(lo, hi))
 
     # ---- pointer --------------------------------------------------------------------------------------------------------------------------
-    def _aim(self, box):
+    def _aim(self, box, lower=False):
+        """A random point in the middle 50 percent of the box (its lower half for a big text box, so the pointer is not on the text)."""
         w, h = box["width"], box["height"]
-        return box["x"] + w * self.r.uniform(0.25, 0.75), box["y"] + h * self.r.uniform(0.25, 0.75)
+        y = self.r.uniform(0.55, 0.8) if lower else self.r.uniform(0.25, 0.75)
+        fx = (0.4, 0.6) if w > 300 else (0.25, 0.75)  # a very wide box: the middle 20 percent, so the moves stay a hand's length
+        return box["x"] + w * self.r.uniform(*fx), box["y"] + h * y
 
-    def _duration(self, dist, width):
-        a, b = self.fitts
-        b *= self.r.uniform(0.9, 1.1)
-        t = a + b * math.log2(dist / max(width, 8) + 1)
-        return t * self.r.uniform(0.85, 1.15) / 1000
+    @staticmethod
+    def _stroke(tau, T, sigma):
+        """Progress 0..1 of one stroke along its own line: a lognormal cumulative curve s = Phi((ln tau - mu)/sigma), with mu chosen so the stroke
+        reaches 99 percent of its distance at its own duration T (then scaled to end at exactly 1). Fast start, slow finish."""
+        if tau <= 0:
+            return 0.0
+        if tau >= T:
+            return 1.0
+        mu = math.log(T) - 2.326 * sigma
+        phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
+        return phi((math.log(tau) - mu) / sigma) / phi(2.326)
 
-    def _travel(self, tx, ty, T, tremor=True):
+    def move_to(self, box, lower=False):
+        """Aim at a box with a primary stroke (usually a little short, a hair off line, with a slight bow) and an overlapping corrective stroke
+        that finishes the job. No Bezier arc, no tremor. Waits 140-300 ms first (220-380 after typing or pasting)."""
+        self.sleep(self.r.uniform(220, 380) if self.keys_pending else self.r.uniform(140, 300))
+        self.keys_pending = False
+        tx, ty = self._aim(box, lower)
         p0 = (self.x, self.y)
-        p3 = (tx, ty)
-        dx, dy = p3[0] - p0[0], p3[1] - p0[1]
-        D = math.hypot(dx, dy)
-        if D < 0.5:
+        vx, vy = tx - p0[0], ty - p0[1]
+        D = math.hypot(vx, vy)
+        if D < 1:
             return
-        nx, ny = -dy / D, dx / D
-        side = self.r.choice((-1, 1))
-        off = D * self.r.uniform(0.05, 0.15) * side
-        p1 = (p0[0] + dx * 0.33 + nx * off, p0[1] + dy * 0.33 + ny * off)
-        p2 = (p0[0] + dx * 0.67 + nx * off * self.r.uniform(0.8, 1.2), p0[1] + dy * 0.67 + ny * off * self.r.uniform(0.8, 1.2))
-        amp = self.r.uniform(0.5, 1.5)
-        f = [self.r.uniform(2.5, 6.5) for _ in range(4)]
-        ph = [self.r.uniform(0, 6.28) for _ in range(4)]
+        W = max(12, min(200, min(box["width"], box["height"])))
+        a, b = self.fitts
+        MT = (a + b * math.log2(D / W + 1)) * self.r.uniform(0.88, 1.12) / 1000
+        MT = max(MT, self.min_ms_per_px * D / 1000 * self.r.uniform(1.0, 1.02), 0.3)
+        # primary stroke: covers g of the distance (usually short), direction off by a couple of degrees
+        g = min(self.g_max, max(0.85, self.r.gauss(0.94, 0.04)))
+        ang = math.radians(max(-self.ang_max, min(self.ang_max, self.r.gauss(0, self.ang_sd))))
+        c, sn = math.cos(ang), math.sin(ang)
+        px, py = (vx * c - vy * sn) * g, (vx * sn + vy * c) * g
+        # corrective stroke: from where the primary would end to the real aim point
+        qx, qy = tx - (p0[0] + px), ty - (p0[1] + py)
+        T1 = 0.72 * MT
+        t0c = self.r.uniform(0.55, 0.68) * MT
+        Tc = MT - t0c
+        sig1, sig2 = self.r.uniform(0.33, 0.35), self.r.uniform(0.33, 0.48)
+        plen = math.hypot(px, py)
+        nx, ny = -py / plen, px / plen
+        bow = self.r.uniform(*self.bow_range) * D * (-1 if ang > 0 else 1)  # the bow leans against the aiming error, so the two never add up
+        t_epoch = time.time()
         t0 = time.perf_counter()
         tick = 1.0 / self.hz
         k = 1
+        samples = []
         while True:
             now = time.perf_counter() - t0
-            if now >= T:
+            if now >= MT:
                 break
-            u = min_jerk(now / T)
-            x, y = bezier(p0, p1, p2, p3, u)
-            if tremor and T - now > 0.040:
-                x += amp * (math.sin(6.28 * f[0] * now + ph[0]) + 0.5 * math.sin(6.28 * f[1] * now + ph[1])) / 1.5
-                y += amp * (math.sin(6.28 * f[2] * now + ph[2]) + 0.5 * math.sin(6.28 * f[3] * now + ph[3])) / 1.5
+            s1 = self._stroke(now, T1, sig1)
+            s2 = self._stroke(now - t0c, Tc, sig2)
+            x = p0[0] + px * s1 + qx * s2 + nx * bow * math.sin(math.pi * s1)
+            y = p0[1] + py * s1 + qy * s2 + ny * bow * math.sin(math.pi * s1)
             self.pg.mouse.move(x, y)
-            self.log.append((time.time(), x, y))
+            self.log.append((t_epoch + now, x, y))
+            samples.append((round(now, 4), round(x, 2), round(y, 2)))
             self.x, self.y = x, y
             nxt = k * tick - (time.perf_counter() - t0)
             k += 1
             if nxt > 0:
                 self.pg.wait_for_timeout(nxt * 1000)
         self.pg.mouse.move(tx, ty)
-        self.log.append((time.time(), tx, ty))
+        self.log.append((t_epoch + MT, tx, ty))
+        samples.append((round(MT, 4), round(tx, 2), round(ty, 2)))
         self.x, self.y = tx, ty
+        self.moves.append(dict(t_start=t_epoch, MT=MT, p0=p0, aim=(tx, ty), D=D, samples=samples))
 
-    def move_to(self, box, width=None):
-        """Move onto a bounding box ({x,y,width,height}): arc, minimum-jerk speed, Fitts time, sometimes an overshoot and a correction."""
-        tx, ty = self._aim(box)
-        D = math.hypot(tx - self.x, ty - self.y)
-        T = self._duration(D, width or min(box["width"], box["height"]))
-        if D > 300 and self.r.random() < 1 / 3:
-            ux, uy = (tx - self.x) / D, (ty - self.y) / D
-            over = self.r.uniform(6, 14)
-            self._travel(tx + ux * over, ty + uy * over, T)
-            self.sleep(self.r.uniform(40, 80))
-            self._travel(tx, ty, self.r.uniform(0.12, 0.2), tremor=False)
-        else:
-            self._travel(tx, ty, T)
-
-    def hover(self, loc):
-        loc.scroll_into_view_if_needed()
-        self.move_to(loc.bounding_box())
-
-    def click(self, loc):
-        box = loc.bounding_box()
-        self.move_to(box)
-        self.sleep(self.r.uniform(*self.dwell))
+    def click(self, loc, lower=False):
+        """Move onto the element, wait 70-150 ms, press, slip 0.5-1.5 px while the button is down, release after 50-90 ms."""
+        self.move_to(loc.bounding_box(), lower)
+        self.sleep(self.r.uniform(70, 150))
         self.pg.mouse.down()
-        self.sleep(self.r.uniform(*self.hold))
+        hold = self.r.uniform(50, 90)
+        self.sleep(hold * 0.3)
+        ang, dist = self.r.uniform(0, 6.283), self.r.uniform(0.5, 1.5)
+        sx, sy = self.x + dist * math.cos(ang), self.y + dist * math.sin(ang)
+        self.pg.mouse.move(sx, sy)
+        self.log.append((time.time(), sx, sy))
+        self.x, self.y = sx, sy
+        self.sleep(hold * 0.7)
         self.pg.mouse.up()
-        self.sleep(self.r.uniform(*self.after))
 
-    def rest_off(self, loc, below=34):
-        """Slide the pointer to blank space just below a field, as people do before typing."""
-        b = loc.bounding_box()
-        self.move_to({"x": b["x"] + b["width"] * 0.55, "y": b["y"] + b["height"] + below, "width": 80, "height": 8}, width=60)
-        self.sleep(self.r.uniform(60, 120))
+    def _hide_cursor(self):
+        """macOS hides the mouse cursor while you type in a text field; the next pointer move shows it again where it was left."""
+        self.pg.evaluate("window.__docsHideCursor && window.__docsHideCursor()")
 
     # ---- scrolling ------------------------------------------------------------------------------------------------------------------------
     def scroll_by(self, dy):
@@ -265,6 +275,7 @@ class Human:
         """Type one key at a time on an absolute schedule (so the key rate holds whatever each call costs). No typos unless `typos` (or the
         constructor's) is above 0. Returns (characters, seconds) for the rate."""
         typos = self.typos if typos is None else typos
+        self._hide_cursor()
         plan = self._plan(text, typos) if typos else [("k", c) for c in text]
         thinks = self.r.choice((1, 2)) if self.thinking else 0
         wordf, prev, wordlen = 1.0, "", 0
@@ -296,13 +307,15 @@ class Human:
             prev = ch
             due += gap / 1000
             self.sleep(due * 1000 - (time.perf_counter() - t0) * 1000)
+        self.keys_pending = True
         return len(text), time.perf_counter() - t0
 
     def paste(self, text):
         """Cmd+V style: a short pause, then the whole value at once."""
+        self._hide_cursor()
         self.sleep(self.r.uniform(80, 160))
         self.pg.keyboard.insert_text(text)
-        self.sleep(self.r.uniform(60, 120))
+        self.keys_pending = True
 
 
 class Recorder:
@@ -334,7 +347,7 @@ class Recorder:
         self.pg.wait_for_timeout(200)
         self.cdp.send("Page.stopScreencast")
 
-    def encode(self, out, fps=30, crf=24, hold_end=0.6):
+    def encode(self, out, fps=60, crf=24, hold_end=0.6):
         lst = self.dir / "list.txt"
         lines = []
         for k, (ts, path) in enumerate(self.frames):
@@ -346,6 +359,54 @@ class Recorder:
                         f"fps={fps},scale=trunc(iw/2)*2:trunc(ih/2)*2:in_range=full:out_range=tv,format=yuv420p", "-color_range", "tv", "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",
                         "-movflags", "+faststart", "-r", str(fps), str(out)], check=True)
         return len(self.frames)
+
+
+    def encode_with_cursor(self, out, human, cursor_log, fps=60, crf=22, hold_end=0.8, work="tmp/docs_media/cframes"):
+        """Like a screen recorder: the page frames come from the screencast (as fast as the browser delivers them); the real macOS cursor image is
+        composited on every output frame at `fps` from the logged pointer positions (120 Hz, interpolated) and the page's cursor-shape log
+        (arrow, pointing hand, I-beam, hidden while typing). The pointer is therefore smooth even where the page itself is not changing."""
+        import bisect
+        from PIL import Image
+        wd = Path(work)
+        wd.mkdir(parents=True, exist_ok=True)
+        for f in wd.glob("*.png"):
+            f.unlink()
+        sprites = {}
+        for k, (f, w, h, hx, hy) in CURSORS.items():
+            sprites[k] = (Image.open(CURSOR_DIR / f).convert("RGBA").resize((round(w), round(h)), Image.LANCZOS), hx, hy)
+        ts = [t for t, _ in self.frames]
+        pl = sorted(human.log)
+        pt = [t for t, _, _ in pl]
+        cl = sorted((ms / 1000.0, st) for ms, st in cursor_log)
+        ct = [t for t, _ in cl]
+        t0, t_end = ts[0], ts[-1] + hold_end
+        n = int((t_end - t0) * fps)
+        cache = {}
+        for i in range(n):
+            t = t0 + i / fps
+            fi = max(0, bisect.bisect_right(ts, t) - 1)
+            if fi not in cache:
+                cache = {fi: Image.open(self.frames[fi][1]).convert("RGB")}
+            im = cache[fi].copy()
+            j = bisect.bisect_right(ct, t) - 1
+            shape = cl[j][1] if j >= 0 else "arrow"
+            if shape != "hidden":
+                k = bisect.bisect_right(pt, t) - 1
+                if k < 0:
+                    x, y = pl[0][1], pl[0][2]
+                elif k + 1 >= len(pl):
+                    x, y = pl[k][1], pl[k][2]
+                else:
+                    a, b = pl[k], pl[k + 1]
+                    f = (t - a[0]) / max(b[0] - a[0], 1e-6)
+                    x, y = a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f
+                spr, hx, hy = sprites[shape]
+                im.paste(spr, (round(x - hx), round(y - hy)), spr)
+            im.save(wd / f"{i:05d}.png")
+        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(wd / "%05d.png"), "-an", "-vf",
+                        "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",
+                        "-movflags", "+faststart", "-r", str(fps), str(out)], check=True)
+        return n
 
 
 def max_pointer_jump(log, t_start, t_end, fps=30):

@@ -255,23 +255,21 @@ def fill_video(b):
     goto(pg, f"/projects/{pid}/ships/new")  # the one and only page load
     pg.wait_for_timeout(1500)
     pend = watch_saves(pg)
-    h = human.Human(pg, start=(486.0, 58.0), seed=int(os.environ.get("SEED", "7")))
+    h = human.Human(pg, start=(592.0, 478.0), seed=int(os.environ.get("SEED", "7")), composite=True)  # at rest, lower right of the form area
     rec = human.Recorder(pg, 700, 900, folder=str(TMP / "frames"))
     rec.start()
     t_start = time.time()
-    h.rest(250, 350)  # the first frame holds about 0.3 s
+    h.rest(100, 200)  # the first frame holds about 0.3 s (with the pause before the first move)
     if UPLOAD_SHOT:
         with pg.expect_file_chooser() as fc:
             h.click(pg.locator(".ship-shot__add").first)
         fc.value.set_files(UPLOAD_SHOT)
         idle(pg, pend, 400)
     area = pg.locator("#ship-form textarea[name='ship[description]']")
-    h.click(area)
-    h.rest_off(area)
-    chars, secs = h.type(FILL_TEXT)  # no typos: Human(typos=0) is the default
+    h.click(area, lower=True)  # aim in the lower half of the big box, so the pointer is not on the text
+    chars, secs = h.type(FILL_TEXT)  # no typos; the pointer hides while typing, like macOS
     print(f"typing: {chars} characters in {secs:.2f} s = {chars / secs:.1f} characters a second", flush=True)
     assert area.input_value() == FILL_TEXT, area.input_value()
-    idle(pg, pend, 250)
     repo = pg.locator("#ship-form input[name='project[repo_url]']")
     h.scroll_to(repo)
     h.click(repo)
@@ -279,15 +277,16 @@ def fill_video(b):
     pg.wait_for_selector("#ship-item-code .ship-check", timeout=30000)  # the check rows appear straight away; they finish later
     tick = pg.locator("#confirm-readme")
     h.scroll_to(tick)
-    h.click(tick)
-    h.move_to({"x": 590.0, "y": 505.0, "width": 70.0, "height": 40.0})  # the pointer ends on calm blank space
-    h.rest(250, 350)
+    h.click(tick)  # the pointer stays on the ticked box
+    h.sleep(200)
     rec.stop()
     t_end = time.time()
-    n = rec.encode(VID / "ship-form-fill.mp4", fps=30, hold_end=0.8)  # the last frame holds 0.8 s
-    print("frames captured:", n, "jump px:", round(human.max_pointer_jump(h.log, t_start + 0.3, t_end - 0.3), 1), flush=True)
+    cursor_log = pg.evaluate("window.__cursorLog")
+    n = rec.encode_with_cursor(VID / "ship-form-fill.mp4", h, cursor_log, fps=60, hold_end=0.8)  # the cursor is composited at 60 fps; the last frame holds 0.8 s
+    t0 = rec.frames[0][0]
+    print("page frames delivered by the screencast:", len(rec.frames), "output frames:", n, "jump px at 60 fps:", round(human.max_pointer_jump(h.log, t0 + 0.3, t_end - 0.3, fps=60), 1), flush=True)
     import json as _json
-    (TMP / "fill-pointer-log.json").write_text(_json.dumps([[round(t - t_start, 4), round(x, 1), round(y, 1)] for t, x, y in h.log]))
+    (TMP / "fill-moves.json").write_text(_json.dumps(dict(t_start=t0, moves=h.moves, cursor_log=cursor_log, log=[[round(t - t0, 4), round(x, 2), round(y, 2)] for t, x, y in h.log])))
     ctx.close()
     mp4 = VID / "ship-form-fill.mp4"
     png = TMP / "ship-form-fill-poster.png"
