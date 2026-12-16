@@ -109,7 +109,7 @@
           <ul class="snapshot-quests">
             <% quests.each do |link| %>
               <li class="snapshot-quest">
-                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge" data-variant="muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge badge--success") if link.confirmed? %></p>
+                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge" data-variant="muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge", data: { variant: "success" }) if link.confirmed? %></p>
                 <p class="snapshot-quest__ask"><%= link.quest.description %></p>
                 <blockquote class="snapshot-quest__note"><%= link.note.presence || "They didn't describe what they did for this quest." %></blockquote>
               </li>
