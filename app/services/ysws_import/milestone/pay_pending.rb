@@ -9,7 +9,7 @@ module YswsImport
       module_function
 
       def scan
-        return Result.new(scanned: 0, paid: 0) unless Features.enabled?(:terra_bonus)
+        return Result.new(scanned: 0, paid: 0) unless Milestone.live?
 
         return Result.new(scanned: 0, paid: 0) unless YswsParticipant.exists?(ysws: PROGRAM)
 

@@ -3,7 +3,7 @@
 # table check (test/services/job_schedule_test.rb) can see that it records its runs.
 module YswsImportRake
   def self.sync(program_key, run)
-    program = YswsImport::Program.find(program_key)
+    program = YswsImport::Program.lookup(program_key)
     result = YswsImport::Sync.perform(run, program: program)
     puts result == :skipped ? "#{program.sync_job} skipped" : "#{program.sync_job} fetched=#{result.fetched} created=#{result.created} screenshots=#{result.screenshots}"
   end
@@ -32,8 +32,8 @@ namespace :terra do
   task pay_milestones: :environment do
     JobRun.record("terra:pay_milestones") do |run|
       result = YswsImport::Milestone::PayPending.scan
-      run.merge!(enabled: Features.enabled?(:terra_bonus), scanned: result.scanned, paid: result.paid)
-      puts "terra:pay_milestones enabled=#{Features.enabled?(:terra_bonus)} scanned=#{result.scanned} paid=#{result.paid}"
+      run.merge!(enabled: YswsImport::Milestone.live?, scanned: result.scanned, paid: result.paid)
+      puts "terra:pay_milestones enabled=#{YswsImport::Milestone.live?} scanned=#{result.scanned} paid=#{result.paid}"
     end
   end
 end

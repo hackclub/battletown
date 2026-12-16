@@ -12,7 +12,7 @@
     <% if participants? %>
       <section aria-labelledby="participants-heading">
         <h2 id="participants-heading"><%= program.ysws_name %> participant list</h2>
-        <p class="admin-dashboard__note" id="participants-status"><strong><%= pluralize(@participants_count, "email") %> on the list.</strong> <%= pluralize(@milestone_paid, "milestone bonus") %> paid so far. The <%= YswsImport::Milestone.config.coins %>-coin bonus at <%= YswsImport::Milestone.config.hours %> approved hours is <%= @bonus_on ? "on" : "off (the terra_bonus flag)" %>; until a list is loaded nobody gets it.</p>
+        <p class="admin-dashboard__note" id="participants-status"><strong><%= pluralize(@participants_count, "email") %> on the list.</strong> <%= pluralize(@milestone_paid, "milestone bonus") %> paid so far. The <%= YswsImport::Milestone.config.coins %>-coin bonus at <%= YswsImport::Milestone.config.hours %> approved hours is <%= @bonus_on ? "on" : "off (the terra_bonus and terra_path flags)" %>; until a list is loaded nobody gets it.</p>
         <%= form_with url: participants_admin_imports_path, method: :post, class: "card card--tight admin-form" do %>
           <div class="field">
             <%= label_tag :list_emails, "#{program.ysws_name} participant emails" %>

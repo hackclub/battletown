@@ -65,7 +65,7 @@ class ApplicationController < ActionController::Base
   # The Terra bonus a screen may speak of for this program (YswsImport::Milestone::Promise): nil for any other program, for someone not on Terra's list,
   # and while the flag is off. So Crescent's screens never see it.
   def terra_promise(program, unpaid: false)
-    return unless program.key == YswsImport::Milestone::PROGRAM && current_user
+    return unless program&.key == YswsImport::Milestone::PROGRAM && current_user
 
     unpaid ? YswsImport::Milestone::Promise.unpaid_for(current_user) : YswsImport::Milestone::Promise.for(current_user)
   end

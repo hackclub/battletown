@@ -8,7 +8,7 @@ module YswsImport
       module_function
 
       def for(user)
-        return unless Features.enabled?(:terra_bonus)
+        return unless Milestone.live?
 
         Status.for(user)
       end

@@ -7,9 +7,9 @@
 #   rules     the pledge, "Hold to agree"; agree (POST) finishes onboarding and credits the bonus once
 #   welcome   "Welcome to Battletown" with the coins; the Continue button goes to the dashboard
 class YswsImportsController < ApplicationController
+  before_action :set_program # first: a program that is dark (Terra, flag off) is a 404 for everyone, signed in or not
   before_action :require_login
   before_action -> { response.headers["Cache-Control"] = "no-store" }
-  before_action :set_program
   before_action :require_unfinished, except: %i[welcome screenshot import dismiss_import]
   before_action :require_existing_offer, only: %i[import dismiss_import]
   before_action :require_offer, only: %i[projects pick choose start_new]
@@ -91,7 +91,10 @@ class YswsImportsController < ApplicationController
 
   private
 
-  def set_program = @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+  # Terra's screens do not exist while its flag is off (YswsImport::Program.find is nil): a plain 404.
+  def set_program
+    @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+  end
 
   # This program's route (ysws_path(:projects) is crescent_projects_path or terra_projects_path).
   def ysws_path(name, *args) = public_send("#{@program.key}_#{name}_path", *args)
