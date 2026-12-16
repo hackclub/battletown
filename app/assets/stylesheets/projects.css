@@ -171,3 +171,6 @@
 .projects-jams a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
 /* Inside a sentence the link stays inline, so the lines keep the same height as the paragraph above. */
 .empty__text.projects-jams a { display: inline; padding-block: 0; }
+
+/* The pop-up's "Project" select takes the Hackatime picker's box (same padding, border, corners, fill, weight) so the two sit as siblings. */
+.link-project .select { padding: var(--space-2) var(--space-4); border: 2px solid var(--color-field-border); border-radius: var(--radius-md); background-color: var(--color-bg); font-weight: 700; }

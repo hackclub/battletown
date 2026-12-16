@@ -14,7 +14,7 @@
 .account-menu--up .account-menu__items { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
 .project-switch[data-direction="down"] .account-menu__panel { top: var(--panel-top, 100%); bottom: auto; } /* no room above the name: the panel opens below it (project_switch_controller.js) */
 .stage:has(.project-switch[open]) { z-index: 55; } /* the stage is its own stacking context: while the menu is open it stands above the staff bar and the dev chips that come later in the page */
-.project-switch__list { display: grid; gap: var(--space-1); flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.project-switch__list { display: grid; gap: var(--space-1); flex: 1 1 auto; min-block-size: 0; max-block-size: var(--list-room, none); overflow-y: auto; overscroll-behavior: contain; }
 .project-switch__list + .project-switch__rule, .project-switch__rule ~ .project-switch__item { flex: none; }
 .account-menu--up[open] .account-menu__panel { animation: project-entry-in 140ms ease-out; }
 @keyframes project-entry-in {

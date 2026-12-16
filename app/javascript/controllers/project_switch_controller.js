@@ -27,6 +27,20 @@ export default class extends Controller {
     this.element.dataset.direction = down ? "down" : "up"
     this.panelTarget.style.setProperty("--panel-room", `${room}px`)
     if (down) this.panelTarget.style.setProperty("--panel-top", `${button.bottom - this.element.getBoundingClientRect().top + GAP}px`)
+    this.peek(row)
+  }
+
+  // A list that scrolls must look like one: when the projects do not all fit, the list is cut through the middle of a row (never between two rows),
+  // so the next project shows at its edge and the player knows there are more. The cut is measured, never a guess: it is the tallest whole-rows-plus-half
+  // that still fits the room the panel was given.
+  peek(row) {
+    const list = this.listTarget
+    list.style.removeProperty("--list-room")
+    if (!row || list.scrollHeight <= list.clientHeight) return
+    const half = row.offsetHeight / 2
+    const pitch = row.offsetHeight + parseFloat(getComputedStyle(list).rowGap || 0)
+    const whole = Math.max(1, Math.floor((list.clientHeight - half) / pitch))
+    list.style.setProperty("--list-room", `${whole * pitch + half}px`)
   }
 
   // The edges the panel may not cross: the window's, and the stage's when the stage clips what hangs out of it (the redesigned band does).
