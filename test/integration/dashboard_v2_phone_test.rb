@@ -157,7 +157,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     v2_dashboard
     band = css_select("section.stage__next--v2").first
     parts = band.element_children.map { |node| node["class"].to_s.split.first.presence || node["id"] }
-    assert_equal %w[stage__edit ship-bar ship-spot], parts.first(3) # the project name is a plain label
+    assert_equal %w[account-menu ship-bar ship-spot], parts.first(3) # the project name is the menu button
     assert_select "section.stage__next--v2 #ship-spot a.next-step__row[href='#{new_project_ship_path(project.id)}']", 1
     assert_select ".ship-mark--streak .ship-mark__label small .ship-mark__long", text: /\A\s*\d+m ·\s*\z/
     # The same words as before for everyone: the long form is the short one with its length in front.

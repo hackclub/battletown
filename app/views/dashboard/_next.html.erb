@@ -24,9 +24,9 @@
 
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name, a plain label over what the bar counts (not a control). Switching projects and editing one are on the projects page, from the gear menu's "Projects". -%>
+  <%# The band's top line: the active project's name, one quiet line. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
-    <p class="stage__edit band-name"><span class="stage__edit-name"><%= project.name %></span></p>
+    <%= render "dashboard/project_entries/menu", project: project %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>

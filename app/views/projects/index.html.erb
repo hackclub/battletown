@@ -7,10 +7,6 @@
 <div class="container container--narrow projects projects--narrow stack stack--lg">
   <%= render "projects/overviews/header", empty: empty %>
   <%= render "projects/overviews/notes" %>
-  <%# A player on Terra's list who is not paid yet: one quiet line with the projects it is earned on (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <p class="ov-hint">From Terra: <%= terra_hours_done_text(terra_line) %> of <%= terra_line.hours_needed %> hours approved, then <%= terra_coins_text(terra_line) %>.</p>
-  <% end %>
 
   <% if empty %>
     <%= render "projects/overviews/empty" %>

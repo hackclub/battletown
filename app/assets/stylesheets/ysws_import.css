@@ -68,5 +68,9 @@
 .ysws-offer .next-step__note { text-align: center; }
 .ysws-offer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .ysws-offer__actions form { margin: 0; }
-/* On the redesigned band the boss's letter circle hangs over the band's top edge: the offer starts a step lower so its line clears it. */
-.stage--v2 .ysws-offer { padding-block-start: var(--space-3); }
+/* The redesigned band reads from its left edge (the project name, the marks, the bar), so the offer does too. */
+.stage--v2 .ysws-offer { justify-items: start; }
+.stage--v2 .ysws-offer .next-step__note { text-align: start; }
+.stage--v2 .ysws-offer__actions { justify-content: flex-start; }
+/* The boss's letter circle hangs over the band's top edge on both bands: the offer starts a step lower so its line clears it, and a step of air under it sets it apart from the project name and the bar, which belong together. */
+.ysws-offer { padding-block-start: var(--space-4); margin-block-end: var(--space-2); }
