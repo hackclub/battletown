@@ -44,11 +44,6 @@
 .settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate;
   background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }
 .settings-sheet__title { display: flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
-/* The round button is a flex item inside the header's padding: the same room above it as to its right, so it can never meet the sheet's rounded corner. It also reuses the Armoury
-   sheet's .shop-sheet__close, which is position: absolute at 4px from the corner and loads after this file (shop.css), so the two rules have the same weight and the later one won:
-   the button sat 4px from the corner of the sheet. The extra .settings-sheet__head in the selector makes this rule win whatever the load order. */
-.settings-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
-.nps-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
 .settings-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4) var(--space-8); scroll-padding-block: var(--space-4); }
 .settings-frame { display: grid; gap: var(--space-8); }
 turbo-frame[id^="settings_"] { display: block; }
@@ -63,12 +58,12 @@ turbo-frame[id^="settings_"] { display: block; }
   .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
   /* Opened before its content is there (the background copy is not back yet): the centred sheet starts near the height it will have, so the content
      does not make it jump. Settings always fills the sheet's maximum; a list of orders is at least a card or two. */
-  .modal--settings .modal__loading { min-block-size: 40rem; }
-  .modal--orders .modal__loading { min-block-size: 16rem; }
+  dialog[data-variant~="settings"] .modal__loading { min-block-size: 40rem; }
+  dialog[data-variant~="orders"] .modal__loading { min-block-size: 16rem; }
 }
 /* The dashboard's stage is .on-map, which turns every quiet (ghost) button cream; the pop-up sits in that markup but is a light sheet. */
-.modal--settings .btn--ghost, .modal--orders .btn--ghost { --btn-fg: var(--color-ink-blue); }
-.modal--settings .btn--ghost:hover:not(:disabled, [aria-disabled="true"]), .modal--orders .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
+dialog[data-variant~="settings"] .btn--ghost, dialog[data-variant~="orders"] .btn--ghost { --btn-fg: var(--color-ink-blue); }
+dialog[data-variant~="settings"] .btn--ghost:hover:not(:disabled, [aria-disabled="true"]), dialog[data-variant~="orders"] .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
 /* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
 .notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
 

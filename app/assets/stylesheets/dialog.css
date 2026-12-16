@@ -1,0 +1,10 @@
+/* The one close button of every pop-up (the round ghost button): the button keeps its .btn markup, and its placement is decided here and nowhere else.
+   By default it sits 4px from the pop-up's top right corner (the item and sticker pop-ups, the calendar panel). In a sheet's title band (.settings-sheet__head, the survey's
+   .nps-sheet__head) it is a flex item inside the band's own padding, the same room above it as to its right, so it can never meet the sheet's rounded corner; the extra
+   head class in those selectors makes them win whatever the load order. In the team pop-up it sits inside the picture, the same inset from its top and right edges
+   (the sheet's padding plus --space-3), and its focus ring stays inside the button. The shell itself is theme/dialog.css (app/assets/tailwind). */
+.shop-sheet__close { position: absolute; inset: var(--space-1) var(--space-1) auto auto; z-index: 3; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
+.settings-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
+.nps-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
+dialog[data-variant~="crew"] .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
+dialog[data-variant~="crew"] .crew-sheet__close:focus-visible { outline-offset: -3px; }

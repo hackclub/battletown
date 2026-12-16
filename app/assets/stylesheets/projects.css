@@ -135,13 +135,13 @@
 .modal__header .lead { margin: 0; }
 /* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
    far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
-.modal .multi__options { max-block-size: min(14rem, 32dvh); }
-.modal .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
+.dialog .multi__options { max-block-size: min(14rem, 32dvh); }
+.dialog .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
 /* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
-@media (min-height: 44rem) and (min-width: 30.01rem) { .modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
+@media (min-height: 44rem) and (min-width: 30.01rem) { .dialog .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
 @media (max-width: 30rem) {
   .modal__body { padding: var(--space-4); }
-  .modal .projects-actions > .btn, .modal .projects-actions > form { flex: 1 1 100%; }
+  .dialog .projects-actions > .btn, .dialog .projects-actions > form { flex: 1 1 100%; }
 }
 .project__details { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 .project__details a { display: inline-flex; align-items: center; min-height: var(--tap-size); font-weight: 700; }

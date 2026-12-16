@@ -80,7 +80,8 @@ confirm, Turbo frame, focus return) stays in `modal_controller.js`: `showModal()
     <%# see-through item %>  <dialog class="dialog" data-variant="item" ...>
     <%# survey sheet %>      <dialog class="dialog" data-variant="orpheus" ...>
 
-The close button is the round ghost `.btn.btn--ghost.shop-sheet__close.settings-sheet__close`.
+The close button is the round ghost `.btn.btn--ghost.shop-sheet__close.settings-sheet__close`; its one placement stylesheet is `app/assets/stylesheets/dialog.css`.
+The pop-up's own frame rules in `theme/dialog.css` are unlayered and wrapped in `:where()` (zero weight): they beat the site's layered rules (`.stack > *`) like the old unlayered `.modal` did, and any unlayered site rule still beats them. Variants `settings`, `orders`, `staff`, `goal`, `boosts`, `quests`, `crew`, `ship`, `item` replace the old `.modal--*` classes in CSS; the classes stay on the elements only as hooks for JS, tests and the screenshot manifest.
 
 ## How to use tabs
 

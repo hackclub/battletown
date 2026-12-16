@@ -181,7 +181,6 @@
 .item-sheet__image, .item-sheet__emoji { position: absolute; inset-inline: 0; bottom: 14%; margin-inline: auto; transform-origin: 50% 100%; }
 .item-sheet__image { inline-size: 74%; block-size: 78%; object-fit: contain; object-position: center bottom; }
 .item-sheet__emoji { display: block; inline-size: fit-content; font-size: 28cqw; line-height: 1; text-align: center; }
-.shop-sheet__close { position: absolute; inset: var(--space-1) var(--space-1) auto auto; z-index: 3; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
 /* The tag straddles the seam: it shares the card's grid row and is pulled up by a third of its own height (it sits mostly on the card, clear of the photo), so it takes no room of its own and the card meets the stage with no gap. */
 .item-sheet > .item-tag { grid-row: 2; grid-column: 1; align-self: start; margin-top: 0; translate: 0 -35%; }
 .item-sheet > .item-tag.item-tag--centered { justify-self: center; margin-inline: 0; } /* the free sticker's tag has no price line, so it sits in the middle of the sheet, not at the left like the Armoury's */
@@ -245,10 +244,10 @@
   .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
   .shelf-item__open:active .shelf-item__image { --lift: 0; --tilt: 0deg; --grow: 0.97; }
 
-  .modal--item[open] .item-sheet__image, .modal--item[open] .item-sheet__emoji { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards, item-float 3.6s ease-in-out 0.7s infinite; }
-  .modal--item[open] .item-sheet > .item-tag, .modal--sticker[open] .item-sheet > .item-tag { animation: tag-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards; }
-  .modal--item[open] .item-tag__coin, .modal--sticker[open] .item-tag__coin { animation: coin-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s backwards; }
-  .modal--item[open] .item-sheet__glow, .modal--sticker[open] .item-sheet__glow { animation: glow-breathe 4.5s ease-in-out infinite; }
+  dialog[data-variant~="item"][open] .item-sheet__image, dialog[data-variant~="item"][open] .item-sheet__emoji { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards, item-float 3.6s ease-in-out 0.7s infinite; }
+  dialog[data-variant~="item"][open] .item-sheet > .item-tag { animation: tag-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards; }
+  dialog[data-variant~="item"][open] .item-tag__coin { animation: coin-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s backwards; }
+  dialog[data-variant~="item"][open] .item-sheet__glow { animation: glow-breathe 4.5s ease-in-out infinite; }
   @keyframes item-pop { from { opacity: 0; transform: translateY(2rem) scale(0.8) rotate(-5deg); } }
   @keyframes item-float { 50% { transform: translateY(-0.45rem) rotate(0.8deg); } }
   @keyframes tag-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg); } }
@@ -256,7 +255,7 @@
   @keyframes glow-breathe { 50% { opacity: 0.7; transform: scale(1.05); } }
 }
 /* The free sticker, in the item pop-up's look: the three welcome stickers stand on the blue stage like a photo does (sizes and places follow the sheet's width, cqw).
-   Used in the dashboard's offer pop-up (.modal--sticker) and on the claim page (.sticker-claim). */
+   Used in the dashboard's offer pop-up (dialog[data-variant~="item"]) and on the claim page (.sticker-claim). */
 .sticker-art { position: absolute; inset: 0; pointer-events: none; }
 .sticker-art__img { position: absolute; display: block; max-inline-size: none; block-size: auto; filter: drop-shadow(0 0.35rem 0.4rem rgb(6 16 46 / 0.35)); }
 .sticker-art__img--mac { inline-size: 27cqw; inset: auto auto 21% 17%; rotate: -7deg; z-index: 1; }
@@ -276,9 +275,9 @@
 @media (min-width: 48rem) { .shop-hud__title--long { font-size: var(--text-2xl); line-height: 1.1; } }
 @media (min-width: 56rem) { .sticker-claim { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: var(--space-12); } .sticker-claim__side { margin-block-start: 5rem; } } /* level with the stickers, not with the empty top of the stage; top-aligned so a longer card (the preview) grows downward */
 @media (prefers-reduced-motion: no-preference) {
-  .modal--sticker[open] .sticker-art__img { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards; }
-  .modal--sticker[open] .sticker-art__img--red { animation-delay: 0.12s; }
-  .modal--sticker[open] .sticker-art__img--black { animation-delay: 0.19s; }
+  dialog[data-variant~="item"][open] .sticker-art__img { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards; }
+  dialog[data-variant~="item"][open] .sticker-art__img--red { animation-delay: 0.12s; }
+  dialog[data-variant~="item"][open] .sticker-art__img--black { animation-delay: 0.19s; }
 }
 /* Choices on an item or an order (colour, size): one fieldset per group, plain labels, the price in the label's words. Nothing is colour-only. */
 .shop-notice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); max-inline-size: 40rem; }
