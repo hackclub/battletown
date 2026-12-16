@@ -34,7 +34,6 @@
 .admin-options__table .input { min-width: 6rem; }
 .admin-options__table td.admin-table__num .input { max-width: 7rem; }
 .admin-options__row--archived th, .admin-options__row--archived td { color: var(--color-text-muted); }
-.admin-options__archived > summary { cursor: pointer; font-weight: 700; min-height: var(--tap-size); display: flex; align-items: center; }
 .admin-options__archived .stack { margin-top: var(--space-3); }
 .admin-shop-options-link h2 { margin-top: 0; }
 /* The staff change-choices form on an order (the fieldsets are the buyer's own, shop.css .shop-options*), and the choices line in the queue.

@@ -80,6 +80,9 @@
   .review-page :is(.input, .textarea, .select, input[type="submit"], input[type="file"], input[type="range"], input[type="color"], input[type="button"], input[type="hidden"]) { box-shadow: none; }
   .review-page .textarea, .review-bar .textarea { resize: none; field-sizing: content; min-height: calc(5lh + 1.5rem); max-height: 16rem; overflow-y: auto; }
   .review-bar .textarea, .review-bar .review-bar__panel .input { border-radius: var(--bar-inner); }
+  /* bcp2/admin-b: "panel": a control on the dev event simulator's dark panel. A number box is cream with the small padding; a tick or radio is 1.5rem with the yellow accent. */
+  :where(.basecoat:not(.basecoat-ground)) input.input[type="number"][data-variant="panel"] { box-sizing: border-box; padding: var(--space-1) var(--space-2); background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) input.input:is([type="checkbox"], [type="radio"])[data-variant="panel"] { accent-color: var(--color-highlight); }
   /* Named variants. "recessed": the landing email field, borderless on a lavender row (its size and its inset edge stay with the landing page).
      "inline": a field that reads as plain text until hovered or focused (the admin ship snapshot); its page rules draw the border and padding. */
   :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"] {

@@ -40,5 +40,8 @@
   :where(.basecoat:not(.basecoat-ground)) .accordion:is([data-variant~="boxed"], [data-variant~="plain"]) > details > :not(summary) { padding-block-start: 0; font-size: inherit; line-height: inherit; }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="plain"] > details > :not(summary) { padding-block-end: 0; }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="quiet"] > details > summary { font-size: var(--text-sm); color: var(--color-text-muted); }
+  /* bcp2/admin-b: tokens "bold" (a bold summary) and "tap" (a summary at least a tap target tall, label centered). */
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="bold"] > details > summary { font-weight: 700; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="tap"] > details > summary { display: flex; align-items: center; min-height: var(--tap-size); }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="spaced"] > details[open] > summary { margin-block-end: var(--space-2); }
 }

@@ -41,7 +41,6 @@
 .admin-queue__summary { margin: 0; }
 .admin-queue__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .admin-queue__form { display: inline; margin: 0; }
-.admin-queue__keys { flex-basis: 100%; margin: 0; }
 
 /* Review page */
 .admin-dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
@@ -147,7 +146,6 @@
 .review-bar__panel[hidden] { display: none; }
 .review-bar { overflow: visible; }
 .review-bar__panel { max-height: calc(80vh - 6rem); overflow-y: auto; overflow-x: hidden; }
-.review-bar__label { font-weight: 700; }
 .review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__status { margin: 0; font-weight: 700; }
 .review-checklist { padding-bottom: 9rem; }
@@ -156,11 +154,9 @@
 .review-check__pair .review-check__shot { max-width: min(100%, 20rem); }
 .review-final { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .review-final[hidden] { display: none; }
-.review-final__ready { margin: 0; padding-left: var(--space-5); }
 
 /* Review page tabs and the ship history list. */
 .review-panel[hidden] { display: none; }
-.review-history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .review-timeline { width: 0; min-width: 100%; }
 .commit-scroller { overflow-x: auto; }
 .commit-zoom { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
@@ -193,7 +189,6 @@
 .snapshot { display: grid; gap: var(--space-4); }
 .snapshot__player { display: flex; align-items: center; gap: var(--space-3); }
 .snapshot__player p { margin: 0; }
-.snapshot__username { font-size: var(--text-sm); opacity: 0.75; }
 .snapshot__realname { font-size: var(--text-lg, 1.25rem); font-weight: 700; }
 .snapshot__status { margin-left: auto !important; }
 .snapshot-card { display: grid; gap: var(--space-3); padding: var(--space-4); }
@@ -202,21 +197,9 @@
 .snapshot-card__meta { font-weight: 500; opacity: 0.8; }
 .snapshot-card__icons { margin-left: auto; display: inline-flex; gap: var(--space-3); }
 .snapshot-shots { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-3); align-items: stretch; }
-.snapshot-shots:has(.snapshot-shots__more:only-child) { grid-template-columns: 1fr; }
-.snapshot-shots__primary, .snapshot-shots__more { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-2); }
-.snapshot-shots__primary { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; align-content: flex-start; min-height: 12rem; }
-.snapshot-shots__primary > a { flex: 1 0 100%; }
-.snapshot-shots__primary img { width: 100%; max-height: 24rem; object-fit: contain; display: block; }
 .snapshot-shots__empty { margin: auto; opacity: 0.6; }
-.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; align-items: flex-start; }
-.snapshot-shots__item { flex: 0 0 70%; display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.snapshot-shots__item > a { flex: 1 0 100%; }
-.snapshot-shots__item img { width: 100%; max-height: 18rem; object-fit: contain; display: block; }
-.snapshot-shots__remove { display: inline; }
-.snapshot-shots__add { flex: 0 0 auto; align-self: center; }
 .snapshot-section { display: grid; gap: var(--space-1); }
 .snapshot-section__label { margin: 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
-.snapshot-links__row { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: var(--space-2); }
 .snapshot-quests { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
 @media (max-width: 40rem) { .snapshot-shots { grid-template-columns: 1fr; } }
 
@@ -244,12 +227,7 @@
 .snapshot-telescreen { display: inline-flex; align-items: center; color: inherit; opacity: 0.85; }
 .snapshot-telescreen:hover { opacity: 1; }
 .snapshot-shots { align-items: start; }
-.snapshot-shots--solo { grid-template-columns: 1fr; }
-.snapshot-shots__primary, .snapshot-shots__more { border: 0; padding: 0; border-radius: 0; min-height: 0; }
-.snapshot-shots__primary { display: block; }
-.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; }
 .snapshot-tile { position: relative; margin: 0; flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-md, 0.5rem); scroll-snap-align: start; background: color-mix(in srgb, currentColor 6%, transparent); }
-.snapshot-shots__more .snapshot-tile { width: 70%; }
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
 .snapshot-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .snapshot-tile[draggable="true"] { cursor: grab; }
@@ -260,7 +238,6 @@
 .snapshot-tile__remove { opacity: 0; } /* the look is the button variant "scrim"; it shows on hover or focus (next rule) */
 .snapshot-tile:hover .snapshot-tile__remove, .snapshot-tile:focus-within .snapshot-tile__remove { opacity: 1; }
 .snapshot-tile--drop { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); background: transparent; cursor: pointer; font-size: var(--text-sm); opacity: 0.8; }
-.snapshot-shots__more .snapshot-tile--drop { width: 70%; font-size: 2rem; }
 .snapshot-tile--drop:hover, .snapshot-tile--drop.is-over { border-color: currentColor; opacity: 1; }
 .snapshot-idea { margin: 0; }
 .snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); }
@@ -277,11 +254,8 @@
 .hours-graph__bar { position: absolute; inset: auto 0 0 0; display: block; height: calc(7rem * var(--share, 0)); background: var(--color-primary, #cc0052); border-radius: var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0 0; }
 .hours-graph__ship { display: flex; justify-content: space-between; grid-row: 4; grid-column: 1 / -1; margin-top: var(--space-2); padding-top: 0.15rem; border-top: 2px solid currentColor; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 .hours-graph__date { grid-row: 5; text-align: center; }
-.hours-graph__marker { grid-row: 6; text-align: center; }
 .hours-graph__value, .hours-graph__date { font-size: var(--text-sm); white-space: nowrap; }
 .hours-graph__date { opacity: 0.75; }
-.hours-graph__day--submitted .hours-graph__date { font-weight: 700; }
-.hours-graph__marker { font-size: 0.75rem; opacity: 0.8; white-space: nowrap; }
 .hours-graph__note { margin-top: var(--space-2); font-size: var(--text-sm); opacity: 0.85; }
 
 /* The review page has no staff frame (the dashed box): the queue cards and the tabs sit centred, the page title is only for screen readers. */
@@ -297,8 +271,6 @@
 .review-queue__arrow--back { left: 0; }
 .review-queue__arrow--next { right: 0; }
 .review-back { text-align: center; margin: 0; font-size: var(--text-sm); }
-.review-queue__all { align-self: center; }
-.review-queue__back { font-size: var(--text-sm); white-space: nowrap; }
 
 .review-queue__thumb { flex: 0 0 auto; align-self: stretch; width: auto; aspect-ratio: 1; height: 100%; object-fit: cover; border-radius: calc(var(--q-r) - var(--q-pad) - var(--q-border)); background: color-mix(in srgb, currentColor 10%, transparent); }
 .review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }
@@ -331,8 +303,6 @@
 
 /* AI coding: the note under the slider, the override disclosure, and the graph caption */
 .hours-slider__ai { margin: 0; color: var(--color-text-muted, #555); }
-.ai-override summary { cursor: pointer; font-size: 0.85rem; color: var(--color-text-muted, #555); }
-.ai-override__form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .hours-graph__ai { font-weight: 400; opacity: 0.8; }
 .snapshot-telescreen span { margin-left: 0.35rem; }
 
@@ -490,3 +460,11 @@
 .readme-inline__body th, .readme-inline__body td { border: 1px solid #d9d2c3; padding: 0.25rem 0.5rem; }
 .readme-inline__body h1, .readme-inline__body h2, .readme-inline__body h3 { font-size: 1.1em; margin: 0.8em 0 0.3em; }
 .readme-inline__body h1:first-child { margin-top: 0; }
+
+/* bcp2/admin-b: the review verdict palette. The button variants "send", "send-caret" and "outcome" (theme/button.css) read these; the colors are the page's. */
+.review-split { --send: #15803d; --send-dark: #0f5c2b; }
+.review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
+.review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
+.btn[data-variant="outcome"] { --o-ink: #0f5c2b; --o-tint: #e3f4e8; --o-mid: #c4e8cd; --o-off-bg: #ececec; --o-off-fg: #6b6b6b; }
+.btn[data-variant="outcome"][data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; --o-mid: #f9d3a3; }
+.btn[data-variant="outcome"][data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; --o-mid: #f9c2cd; }
