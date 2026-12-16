@@ -60,6 +60,7 @@
     --progress-radius: 0px;
     --progress-shadow: none;
     margin: 0;
+    border: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"]::-webkit-progress-value { transition: inline-size 500ms ease; }

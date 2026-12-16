@@ -111,8 +111,11 @@
      button on this ground (its own page rules used to restyle it). */
   .onboarding-page .btn { flex-shrink: 0; white-space: nowrap; -webkit-user-select: none; user-select: none; }
   .onboarding-page .btn svg { pointer-events: none; flex-shrink: 0; }
+  /* Fades on the ground keep Basecoat's curve. (No 1px press nudge: buttons are flat, see button_press_stylesheet_test.) */
+  .onboarding-page :is(.btn, .badge) { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
   .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] {
     --btn-bg: var(--color-blue);
+    --btn-fg: var(--color-surface);
     gap: 0.36em;
     border: 0;
     border-radius: var(--radius-md);

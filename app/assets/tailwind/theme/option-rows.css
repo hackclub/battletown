@@ -45,6 +45,8 @@
   }
   /* A picture card is a <label>, and a label is bold on the site (the bare label rule went to .label). Not in the showcase, which never had it. */
   .basecoat:not(.basecoat-ground) .option-card { font-weight: 700; }
+  /* A picture card that is a <button> (it posts: the YSWS import picks): none of the browser's button chrome, the page's text face. */
+  .basecoat:not(.basecoat-ground) button.option-card { border: 0; box-shadow: none; font: inherit; color: inherit; }
   .basecoat .option-card__art { display: grid; place-items: center; width: 100%; min-height: 6rem; }
   .basecoat .option-card__art img { width: 100%; max-height: 7rem; object-fit: contain; }
   .basecoat .option-card__name { font-weight: 700; }
