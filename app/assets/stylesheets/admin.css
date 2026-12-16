@@ -304,7 +304,6 @@
 /* AI coding: the note under the slider, the override disclosure, and the graph caption */
 .hours-slider__ai { margin: 0; color: var(--color-text-muted, #555); }
 .hours-graph__ai { font-weight: 400; opacity: 0.8; }
-.snapshot-telescreen span { margin-left: 0.35rem; }
 
 /* The approved-hours bar (sketch): one thick bar, coloured by what it holds. Orange = AI, green = art, blue = approved, white = the rest. */
 .hours-slider { --h-ai: #d2712f; --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --h-bar: 3rem; --tw: 0.9rem; /* the handle's width: its centre runs from half of it to the bar's width less half of it */ }

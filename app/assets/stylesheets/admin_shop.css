@@ -2,7 +2,6 @@
 .admin-shop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .admin-shop-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-shop-table .admin-actions { flex-wrap: nowrap; }
-.admin-shop-table .admin-actions .btn { white-space: nowrap; }
 .admin-shop-counts { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .admin-form__readonly { margin: 0; }
 .admin-shop-facts { --grid-min: 9rem; margin: 0; }

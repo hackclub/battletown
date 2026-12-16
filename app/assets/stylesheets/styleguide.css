@@ -9,7 +9,6 @@
 .sg-section > h2 { margin: 0; padding-bottom: var(--space-2); border-bottom: 3px solid var(--color-ink-blue); }
 .sg-section > h3 { margin: var(--space-4) 0 0; }
 .sg-toc { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.sg-toc a { display: inline-flex; align-items: center; min-height: var(--tap-size); padding-inline: var(--space-3); border-radius: var(--radius-full); background: var(--color-bg); font-weight: 700; text-decoration: none; }
 .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .sg-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .sg-note code, .sg-code { padding: 0 0.3em; border-radius: var(--radius-sm); background: var(--color-bg); font-family: var(--font-mono); font-size: 0.85em; overflow-wrap: anywhere; }

@@ -208,6 +208,8 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 | button | `icon-link` (+ token `empty`) | `<a class="btn" data-variant="icon-link">` 22px icon link in the snapshot; `empty` is dashed and dim |
 | button | `data-size="icon"`, `data-width="wide"` | square icon padding; 8rem minimum width (Yes / No) |
 | button | `panel`, `panel-danger` | the dev event simulator's buttons on its dark panel |
+| button | `toc` | a pill link in the style guide's table of contents (cream, bold body text, no edge) |
+| button | `data-width="nowrap"` | a short label never wraps (the shop item table's row actions) |
 | card | `queue` (+ `current`), `ship`, `box thin` + `data-size="sm"` | review queue tile, ship list row, a review check box |
 | textarea / input | `inline` | reads as text, edge on hover and focus (snapshot fields) |
 | textarea | `row` | a to-do row: wraps, grows, 44px with one line |
@@ -219,4 +221,7 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 - Review tab pill (sliding), Lapse player, commit timeline, hours slider, lapse split, hours graph: drawn or scripted for this page, no Basecoat part does it.
 - Screenshot tile grid and drop tile, README box inner, shop preview chunky card, staff frame: layout of this one page.
 - Outcome menu (`.review-split__list`) and the link popover (`.snapshot-popover`): hand-built `<details>` menus that need no JavaScript and keep the page's position; Basecoat's dropdown-menu and popover scripts would move focus and positioning (open pick). Their shadows are hard now.
+- Simulated-time chip (`.simtime-chip`, with its link): it is the staff frame (`.admin-only`, staff.css) that every staff-only box shares, not an alert: the frame owns the fill and edge, the chip adds only its fixed placement and a hard shadow, and its link is an inline text link (Basecoat has no inline-link part). Its dashed section divider (`.simtime-frame__section + ...`) is the one dashed rule in admin (open pick: solid like the other dividers?).
+- Review-page field ground (`.review-page :is(.input, .textarea, ...)` and `.review-bar .textarea` in theme/fields.css): one named ground for the review page, flat controls, text areas that grow, concentric corners in the bar. It is keyed on the page ground class rather than on each field because the fields come from shared partials the review page includes.
+- Outcome menu (`.review-split__list`) and link popover (`.snapshot-popover`) draw their own surface (a 1px edge and a hard shadow). Basecoat's popover surface has no edge and a 0.25rem tinted shadow, so switching would restyle both (visible, in no manifest shot): open pick, see the changelog.
 - Event simulator shell, `.slab-btn`, `.sg-*` style guide furniture, `/dev/basecoat` (keeps Basecoat's own look).

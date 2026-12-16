@@ -12,7 +12,7 @@
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
       <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff admin assets].each do |id| %>
-        <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
+        <li><a class="btn" data-variant="toc" href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
   </nav>
