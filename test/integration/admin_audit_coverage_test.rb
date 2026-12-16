@@ -149,6 +149,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/terra/participants" => [ "ysws_participants_loaded", -> { post "/admin/terra/participants", params: { list_emails: "audit.one@example.com\naudit.two@example.com", mode: "add" } } ],
       "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
       "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
       "POST /admin/messages" => [ "dm_message_created", -> { post "/admin/messages", params: { message: { key: "audit_probe", name: "Audit probe", trigger: "scheduled", audience: "everyone", cooldown_hours: "1", holdout_percent: "0", variants: { "1" => { label: "a", body: "Hi", weight: "1", active: "1" } } } } } ],

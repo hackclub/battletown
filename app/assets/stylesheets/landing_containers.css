@@ -56,7 +56,7 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-hero__lockup-logo { width: auto; height: clamp(3.5rem, 8vw, 6rem); max-width: 42vw; object-fit: contain; }
 .landing--lc .lc-hero__lockup-x { font: 400 2rem/1 var(--font-display); }
 .landing--lc .lc-hero__lockup-name { font: 400 clamp(1.75rem, 4vw, 2.75rem)/1 var(--font-display); letter-spacing: -0.03em; }
-.landing--lc .lc-hero__program { max-width: 24rem; font: 700 clamp(1.05rem, 1.4vw, 1.3rem)/1.3 var(--font-body); }
+.landing--lc .lc-hero__program { max-width: 24rem; font: 700 clamp(1.05rem, 1.4vw, 1.3rem)/1.3 var(--font-body); text-wrap: balance; }
 .landing--lc .lc-hero__program span { color: var(--color-blue); }
 
 /* The three lines: chunky, each in its color with a white outline painted behind the fill. */
@@ -479,6 +479,11 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* ---- Shared by voyage and haven: the painting keeps its full strength and is darkened with a deep blue multiply tint, deepest behind the words, never washed toward the sky. White text, no dark strokes. ---- */
 .landing--lc[data-hero="haven"] .lc-hero__tagline { color: #fff; font-family: var(--font-display); letter-spacing: -0.01em; text-shadow: none; }
 .landing--lc[data-hero="voyage"] .lc-hero__eligibility, .landing--lc[data-hero="haven"] .lc-hero__eligibility { color: #fff; }
+/* Program landings (/crescent, /terra): the "x", a program named in words and the line under the tagline are white on the dimmed painting like the rest of the hero's
+   small text, with the call in the tagline's yellow (the navy and blue they had on the light hero were 1.3:1 and 2:1 here). */
+.landing--lc[data-hero="voyage"] .lc-hero__lockup-x, .landing--lc[data-hero="voyage"] .lc-hero__lockup-name, .landing--lc[data-hero="voyage"] .lc-hero__program,
+.landing--lc[data-hero="haven"] .lc-hero__lockup-x, .landing--lc[data-hero="haven"] .lc-hero__lockup-name, .landing--lc[data-hero="haven"] .lc-hero__program { color: #fff; }
+.landing--lc[data-hero="voyage"] .lc-hero__program span, .landing--lc[data-hero="haven"] .lc-hero__program span { color: var(--color-yellow); }
 .landing--lc[data-hero="haven"] .lc-backdrop::after { background: linear-gradient(to right, #33498f, #4a68b4 55%, #6a8ad0); mix-blend-mode: multiply; }
 .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(9rem, 52cqw, 16rem); }
 .landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.25rem, 6.2cqw, 2rem); line-height: 1.15; }
@@ -510,6 +515,9 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
 .landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.3rem; }
+/* The program landings' sign-in is a button_to (its own little form): it lays out like a plain button, so the button fills the bar. */
+.landing--lc[data-hero="voyage"] .lc-btn > form { display: contents; }
+.landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) { width: min(100%, 24rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.15rem/1.1 var(--font-display); }
 /* the two captions under the bar are one style: same size, weight and color */
 .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 1.06rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
@@ -546,9 +554,11 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 21rem; max-width: 100%; }
   .landing--lc[data-hero="voyage"] .lc-bar { flex-direction: row; align-items: stretch; gap: 0.5rem; --bar-pad: 0.5rem; }
   .landing--lc[data-hero="voyage"] .lc-bar__input { flex: 1 1 auto; padding-block: 0.8rem; }
-  .landing--lc[data-hero="voyage"] .lc-btn { flex: none; }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: none; }
-  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; }
+  /* Beside the email box the button is only as wide as its words and as tall as the box. With no box (program landings, signed-in visitors) it fills the bar at its own height. */
+  .landing--lc[data-hero="voyage"] form.lc-bar .lc-btn { flex: none; }
+  .landing--lc[data-hero="voyage"] form.lc-bar .lc-btn .cta { flex: none; }
+  .landing--lc[data-hero="voyage"] form.lc-bar .lc-btn .slab-btn__face { padding-block: 0; }
+  .landing--lc[data-hero="voyage"] div.lc-bar .lc-btn { flex: 1 1 auto; }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.15rem; }
   .landing--lc[data-hero="voyage"] .lc-fan { font-size: 0.72rem; right: 6rem; }
   .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
@@ -578,8 +588,13 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
   .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.25em; padding: 0.68em 0.8em; }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.25em; }
-  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; padding-inline: 1em 0.9em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-inline: 1em 0.9em; }
+  .landing--lc[data-hero="voyage"] form.lc-bar .lc-btn .slab-btn__face { padding-block: 0; }
   .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.1em; }
+  /* No email box: a shorter bar, with the sticker fan pulled in to match so it still clears the "Free stickers!" tab. */
+  .landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) { width: 24em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions:has(> div.lc-bar) .lc-fan { font-size: 0.95em; right: 7em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__program span { display: block; } /* its own line, so it never runs over the fighter beside the words */
   .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.05em; right: 8.4em; }
   .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.04em; }
   .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
