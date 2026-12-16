@@ -34,7 +34,7 @@
 .admin-actions form { margin: 0; }
 
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */
-.admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-filters, .admin-boss-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* Review queue: the live summary, Review next, and on a ship page its place in the queue and the soft lock */
 .admin-queue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
@@ -102,7 +102,6 @@
 
 /* /admin/bosses (the boss chain, its pictures and its names). The three pages share a row of tab links; the chain page has the live boss as a
    card, the library is a grid of pictures, and the names are one wide text box. The boss art is a cut-out, so it sits on the card colour. */
-.admin-boss-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-boss-card { display: grid; gap: var(--space-4); align-items: start; }
 @media (min-width: 40rem) { .admin-boss-card { grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); } }
 .admin-boss-card > * { min-width: 0; }

@@ -17,12 +17,10 @@
       <% end %>
     </nav>
     <%= button_to "Refresh the numbers", admin_analytics_refresh_path(range: @range, report: @report), method: :post, class: "btn", "data-variant": "cream", "data-size": "sm" %>
-    <nav aria-label="Reports">
-      <ul class="admin-filters">
-        <% Analytics::Report::KEYS.each do |key| %>
-          <li><%= link_to Analytics::Report.label(key), admin_analytics_path(range: @range, report: key), "aria-current": (@report == key ? "page" : nil) %></li>
-        <% end %>
-      </ul>
+    <nav class="admin-filters" aria-label="Reports">
+      <% Analytics::Report::KEYS.each do |key| %>
+        <%= link_to Analytics::Report.label(key), admin_analytics_path(range: @range, report: key), class: "btn", "data-variant": (@report == key ? "primary" : "cream"), "data-size": "sm", "aria-current": (@report == key ? "page" : nil) %>
+      <% end %>
     </nav>
   </div>
 

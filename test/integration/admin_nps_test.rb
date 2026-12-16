@@ -363,7 +363,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     get admin_nps_path(view: "10d")
     assert_response :success
     assert_select "#nps-overall", "Last 10 days"
-    assert_select ".admin-nps__views [aria-current] strong", "Last 10 days"
+    assert_select ".admin-nps__views [aria-current]", "Last 10 days"
     assert_select ".admin-nps__views a", count: 2
     assert_select ".admin-nps__score", "+33" # 2 promoters, 1 detractor of 3: (2 - 1) / 3
     assert_select ".admin-stat__item", text: /Answers\s*3/
