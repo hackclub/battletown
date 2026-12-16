@@ -204,4 +204,9 @@ Deleted: `.stage__cta[disabled]` (no view ever rendered a disabled next-step but
 - Streak chip, gear and quests opener skins, week day tiles, prize cell, calendar day cells, sticker plates: the game's cream tile and corner family (a button or card part would lose the tilt, lift and states). Open pick: one tile variant would need the lifts and radii unified (not pre-approved).
 - The quests count (`.stage__quests-count`, a green number on the corner of the quest opener): part of the quest button, which is custom by ruling; its look lives in quests.css with the button.
 - The calendar panel: a non-modal `section[role=dialog]` (open pick: do not make it modal); its shadow is now hard.
+- The coin tag (`.stage__coins`, dashboard_v2.css): the painted coin tag shared with the Armoury (a painted image with a number on it, not a badge).
+- The calendar grid (`table.cal-grid`, dashboard_v2.css): a month grid of tappable day cells with tilt and states; Basecoat's table part is rows of text data, so it would lose the cell look (inventory TB1: custom keep).
+- The invite slot "+" (`.stage__slot`, dashboard.css): a dashed empty-seat tile in the team strip, drawn like the seats around it; not a button look.
+- The dev strip (`details.stage__dev` and its summary, dashboard.css): a dev-only native disclosure with its own strip look; it is not shown to players.
+- The "Edit project" link (`.stage__edit`, dashboard.css): a small text link set into the stage scene beside the project name, not a button.
 - The fighter hover card `.stage__tip` and the boss-bar tip: Basecoat's tooltip is text only.

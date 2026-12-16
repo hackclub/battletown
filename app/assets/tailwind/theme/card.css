@@ -46,8 +46,8 @@
     box-shadow: var(--shadow-sm);
     color: var(--color-text);
   }
-  :where(.basecoat:not(.basecoat-ground)) .card > :first-child { margin-top: 0; }
-  :where(.basecoat:not(.basecoat-ground)) .card > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :first-child:not(.visually-hidden) { margin-top: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :last-child:not(.visually-hidden) { margin-bottom: 0; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
