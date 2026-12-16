@@ -11,10 +11,10 @@ module DocsHelper
     Page.new("coding-time", "What counts as coding time", "Your hours come from Hackatime. Here is which time counts, and which does not.",
              [ %w[linking Linking\ projects], %w[art Art], %w[ai AI], %w[checked How\ hours\ are\ checked] ]),
     Page.new("shipping", "Shipping and review", "A ship sends the hours you have coded to a reviewer. Here is what it needs and what can happen.",
-             [ %w[when When\ to\ ship], %w[needs What\ a\ ship\ needs], %w[own-work Your\ own\ work], %w[review Review] ]),
+             [ %w[shipping Shipping], %w[needs What\ a\ ship\ needs], %w[own-work Your\ own\ work], %w[review Review] ]),
     Page.new("coins", "Coins and prizes", "Approved hours turn into coins. Coins buy prizes.",
              [ %w[rate The\ rate], %w[bonuses Bonuses], %w[boss The\ boss], %w[armoury The\ Armoury], %w[ordering Ordering] ]),
-    Page.new("github", "GitHub Desktop", "New to git? GitHub Desktop puts your project on GitHub with a few buttons.",
+    Page.new("github", "Committing", "New to git? GitHub Desktop puts your project on GitHub with a few buttons.",
              [ %w[install Install\ GitHub\ Desktop], %w[repository Add\ your\ project], %w[commit Commit\ about\ once\ an\ hour], %w[publish Publish\ it],
                %w[connect Connect\ it\ to\ Battletown] ]),
     Page.new("faq", "FAQ", "Short answers to the questions players ask most.",
@@ -124,7 +124,7 @@ module DocsHelper
       tag.div(class: class_names("docs__video", "docs__video--tall": tall)) do
         safe_join([
         tag.video(tag.source(src: video_path("docs/#{slug}.mp4"), type: "video/mp4"),
-                  class: "docs__shot", width: entry["width"], height: entry["height"], poster: poster, muted: true, playsinline: true,
+                  class: "docs__shot", width: entry["width"], height: entry["height"], poster: poster, muted: true, loop: true, playsinline: true,
                   preload: "none", "aria-label": entry["alt"], data: { docs_video_target: "video" }),
         tag.button(type: "button", class: "docs__video-toggle", hidden: true, "aria-label": "Pause the recording",
                    data: { docs_video_target: "toggle", action: "docs-video#toggle", state: "playing" })

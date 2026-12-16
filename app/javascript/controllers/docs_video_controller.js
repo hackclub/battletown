@@ -5,9 +5,9 @@ import { Controller } from "@hotwired/stimulus"
 // Clicking it (or Enter/Space on it) pauses it, and a pause mark shows on it until it is clicked again. With "reduce motion"
 // set it never starts by itself: the still picture shows with the pause mark. Without JavaScript the still shows.
 //
-// The loop is done here, not with the loop attribute: at the end the file is loaded afresh and played again. Safari can only
-// seek back to the start when the server answers byte-range requests, and a server that does not (the development asset
-// server) left it showing an empty frame at the end.
+// The video tag loops by itself. Safari loops (and plays again after a pause) only when the server answers byte-range
+// requests: production does, and config/initializers/dev_asset_byte_ranges.rb makes development do the same. Should a
+// browser still reach the end, the recording is wound back and played again here.
 export default class extends Controller {
   static targets = ["video", "toggle"]
 
@@ -45,7 +45,7 @@ export default class extends Controller {
   }
 
   restart() {
-    this.videoTarget.load()
+    this.videoTarget.currentTime = 0
     this.sync()
   }
 
