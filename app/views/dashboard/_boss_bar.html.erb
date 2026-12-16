@@ -2,7 +2,7 @@
 <%# The boss's health bar and what hangs on it (shared by the stage and the v2 stage, so both draw the same HTML). With no boss, the message and the prize. -%>
   <div class="stage__top">
     <% if boss.state == :none %>
-      <p class="stage__none">A boss is on its way.</p>
+      <div class="empty" data-variant="plain"><header><p class="stage__none">A boss is on its way.</p></header></div>
       <div class="stage__prize-flow"><%= prize_link %></div>
     <% else %>
       <div class="meter meter--boss stage__health">

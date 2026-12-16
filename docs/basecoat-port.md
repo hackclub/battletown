@@ -183,6 +183,14 @@ Named variants added (all in the theme partials; the dashboard page rules only p
 | alert | `data-variant="notice"` | the cream Slack notice in the band: flex row, tight padding, soft cream edge, soft card shadow; a `.btn` inside keeps its own label color; inner text `.alert-text` | `<aside class="alert stage__toast" data-variant="notice"><div class="stage__toast-words"><h2 data-title>..</h2><p class="alert-text">..</p></div><a class="btn" ...>` |
 | badge | `data-variant="streak"` | the yellow, tilted streak multiplier chip | `<span class="badge stage__multiplier" data-variant="streak">` |
 | badge | `data-size="sm"` | a small status badge set in a title: body type 13px, tight padding | `<span class="badge cal-badge" data-variant="success" data-size="sm">` |
+| button | `data-variant="text"` | quiet underlined navy text button in body type, underline thickens on hover ("Not now" in the ship prompt) | `<button class="btn" data-variant="text">Not now</button>` |
+| badge | `data-variant="today"` / `"today-cell"` | the "today" tag hung under today's week tile (pointer up) / the small tag on today's calendar cell; the page places them | `<span class="badge week-day__tag" data-variant="today">today</span>` |
+| badge | `data-variant="due"` / `"missed"` | the pill beside a ship-bar step; missed is neutral navy-grey | `<span class="badge ship-mark__due" data-variant="due">due</span>` |
+| badge | `data-variant="date"` | the day the pace slider lands, in a chip | `<b class="badge cal-goal__date" data-variant="date">` |
+| card | `data-variant="tile"` / `"tile-sm"` / `"tile-chart"` | cream tiles with a hard cream-edge lift: 28px corners and 5px lift (ship rewards) / 16px and 3px (prize tile) / 18px and 5px (pace chart). Page rules keep padding and inner layout | `<li class="card ship-reward" data-variant="tile">` |
+| card | `data-variant="note"` | cream box with a 2px line all round, no lift (reviewer to-dos) | `<div class="card changes-todos__box" data-variant="note">` |
+| progress | `data-variant="slim"` | 12px pink bar, no rim, faint ink track (prize tile in the calendar) | `<progress class="progress" data-variant="slim" max value>` |
+| empty | `data-variant="plain"` | words on the scene with no box ("A boss is on its way.") | `<div class="empty" data-variant="plain"><header><p>..</p></header></div>` |
 | card | `data-size="sm"` (existing) | the "link your project" card in the band: 16px padding | `form_with ..., class: "card ...", data: { size: "sm" }` |
 
 Deleted: `.stage__cta[disabled]` (no view ever rendered a disabled next-step button).
@@ -193,7 +201,7 @@ Deleted: `.stage__cta[disabled]` (no view ever rendered a disabled next-step but
 - Goal bar (v1) with ticks and marks, ship bar (v2) with its marks, `due`/`missed` pills and the "now" marker: chart annotations positioned by `goal-mark`; the stripes and rim are the bar's look.
 - Goal slider (`.slider`, native range under a custom track and thumb): Basecoat has no slider part for this look.
 - The raised slab Ship button `.slab-btn.ship-cta`: house-ruled custom (RULINGS rule 3).
-- Streak chip, gear and quests opener skins, week day tiles, prize cell, calendar day cells, today tags, coin tag, sticker plates: the game's cream tile and corner family (a button or card part would lose the tilt, lift and states). Open pick: one tile variant would need the lifts and radii unified (not pre-approved).
-- Cream tiles `.cal-prize`, `.ship-reward`, `.pace-chart` and the changes box: hard-lifted cream tiles of the same family; their lifts and radii differ by accident, left as they are (open pick).
+- Streak chip, gear and quests opener skins, week day tiles, prize cell, calendar day cells, sticker plates: the game's cream tile and corner family (a button or card part would lose the tilt, lift and states). Open pick: one tile variant would need the lifts and radii unified (not pre-approved).
+- The quests count (`.stage__quests-count`, a green number on the corner of the quest opener): part of the quest button, which is custom by ruling; its look lives in quests.css with the button.
 - The calendar panel: a non-modal `section[role=dialog]` (open pick: do not make it modal); its shadow is now hard.
-
+- The fighter hover card `.stage__tip` and the boss-bar tip: Basecoat's tooltip is text only.

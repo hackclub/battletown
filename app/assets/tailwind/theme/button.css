@@ -79,6 +79,13 @@
   .basecoat .btn[data-variant="pill"] { --btn-px: 1.375rem; font-size: var(--text-lg); letter-spacing: -0.02em; }
   @media (max-width: 63.99rem) { .basecoat .btn[data-variant="pill"] { font-size: 1.0625rem; } }
 
+  /* Dashboard stage, fix round 1. "text": a quiet underlined text button in the body type ("Not now" under the ship prompt): no fill, no edge, navy, underline that thickens on hover. */
+  .basecoat .btn[data-variant="text"] {
+    --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-navy); --btn-px: var(--space-3); --btn-pt: 0; --btn-pb: 0;
+    border-width: 0; font: inherit; text-decoration: underline; text-underline-offset: 0.1875rem;
+  }
+  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration-thickness: 2px; }
+
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
   .basecoat .btn[data-size="lg"] {

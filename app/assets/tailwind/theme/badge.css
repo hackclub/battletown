@@ -53,4 +53,22 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-size="sm"] {
     gap: 0.375rem; padding: 0.0625rem 0.75rem 0.125rem; font: 700 0.8125rem/1.6 var(--font-body); letter-spacing: 0; text-shadow: none; white-space: normal;
   }
+  /* Dashboard stage, fix round 1: the pills that sat on the week strip, the calendar and the ship bar, now named variants. The page rules only place them
+     (position, margin). "today": the tag hung under today's day tile, with its pointer up. "today-cell": the small tag on today's calendar cell.
+     "due" / "missed": the marks beside a ship-bar step (missed is the same pill in neutral navy-grey). "date": the day the pace slider lands, in a chip. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="today"], [data-variant="today-cell"], [data-variant="due"], [data-variant="missed"], [data-variant="date"]) {
+    --badge-bg: var(--color-pink-edge); --badge-fg: var(--color-primary-contrast); border-width: 0; gap: 0; letter-spacing: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today"] {
+    padding: 0.125rem 0.625rem 0.1875rem; box-shadow: 0 0.1875rem 0 var(--color-pink-deep); font: 400 var(--text-sm)/1.2 var(--font-display); /* small cream text: on the darker pink, 4.88:1 (the plain pink is 3.14:1, large text only) */
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today"]::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: -0.375rem; margin-inline-start: -0.375rem; border: 0.375rem solid transparent; border-block-start: 0; border-block-end-color: var(--color-pink-edge); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today-cell"] { padding: 0 0.375rem 0.0625rem; font: 700 var(--text-xs)/1.4 var(--font-body); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="due"], [data-variant="missed"]) {
+    display: inline-block; padding: 0 0.4375rem 0.0625rem; box-shadow: 0 2px 0 var(--color-pink-deep); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="missed"] { --badge-bg: var(--color-muted-on-light); box-shadow: 0 2px 0 var(--color-navy); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="date"] {
+    --badge-bg: var(--color-surface); --badge-fg: var(--color-pink-deep); display: inline-block; padding: 0.125rem 0.625rem 0.1875rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); font: 400 var(--text-lg)/1.2 var(--font-display); letter-spacing: -0.01em;
+  }
 }

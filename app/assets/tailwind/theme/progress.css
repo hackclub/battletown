@@ -49,4 +49,12 @@
     --progress-height: var(--space-3);
     --progress-shadow: none;
   }
+  /* Dashboard stage, fix round 1. "slim": the bar inside the calendar's prize tile: 12px, no rim, no inset shadow, a faint ink track under the pink fill. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="slim"] {
+    --progress-fill: var(--color-pink);
+    --progress-track: color-mix(in srgb, var(--color-ink-blue) 14%, transparent);
+    --progress-rim: 0;
+    --progress-height: 0.75rem;
+    --progress-shadow: none;
+  }
 }
