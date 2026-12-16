@@ -4,12 +4,12 @@ github-desktop-add:
   kind: shot
   width: 896
   height: 590
-  alt: "The Add Local Repository dialog in GitHub Desktop with a folder path typed into the Local Path field. A red message under it says the directory does not appear to be a Git repository and asks whether to create a repository here instead, with a blue link reading create a repository, plus Cancel and Add Repository buttons."
+  alt: "The Add Local Repository dialog in GitHub Desktop with the folder path /Users/Shared/space-game typed in. A red message says This directory does not appear to be a Git repository, and asks whether to create a repository here instead, with a blue link reading create a repository."
 github-desktop-changes:
   kind: shot
   width: 1280
-  height: 876
-  alt: "GitHub Desktop's Changes tab listing three changed files, game.js, index.html and style.css, with index.html selected and its diff showing one new green line. The summary box holds Add the tractor and the blue button below it reads Commit 3 files to main."
+  height: 781
+  alt: "GitHub Desktop's Changes tab for the space-game project, listing three changed files under game/player, with jetstream.gd selected and its diff showing a removed line and new green lines. The summary box holds Fix the jetstream trail and the blue button reads Commit 3 files to main."
 github-desktop-publish:
   kind: shot
   width: 918
