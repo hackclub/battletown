@@ -78,7 +78,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     # Kinds the site itself is ported to (bcp/surfaces): its markup IS the part, and the legacy rules are gone, so the site using the class is the point.
     ported = %w[card badge alert table progress empty]
     # ...but none of the legacy modifier classes may survive in markup: they have no CSS any more (a `badge--success` once rendered plain).
-    legacy = /class="[^"]*\b(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))\b/
+    legacy = /class="(?:[^"]*\s)?(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))(?=[\s"])/
     assert_no_match(legacy, site_text, "a legacy modifier class of a ported kind is still in a template")
     (BasecoatHelper.kinds_on - ported).each do |kind|
       root = roots.fetch(kind, kind)
