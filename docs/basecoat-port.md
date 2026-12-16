@@ -148,6 +148,19 @@ Rules that fight the base layer (paragraph margins) live in components.css, not 
 The range script belongs to kind `slider` (`basecoat_loader.js`), so the site's custom sliders are not touched while fields is on.
 File, color and range inputs and the page-specific inline editors have no Basecoat part and stay as they were.
 
+## Shop, orders, merch, plinko (bcp2/shop)
+
+Named variants added (their look lives in the theme or components.css, never in shop.css):
+
+- Button `data-variant="tint"`: the round, icon-only back arrow (Armoury, sticker claim page); the same tint as the gear in account_menu.css.
+  `<%= link_to path, class: "btn shop-hud__back", data: { variant: "tint" } do %><svg ...></svg><% end %>` (`.shop-hud__back` only stops it shrinking in the row).
+- Button ground "prize card" (`theme/button.css`): any `.btn` inside `.shop-item` keeps a pink edge when primary and stays readable (cream tint, full opacity) when disabled.
+- Badge status marks (`theme/badge.css`): `.badge.shop-status.shop-status--<status>` adds the mark in front of the word and the dashed/dotted border. The class names are the named variant and stay as test hooks; admin lists use them too.
+- Option row `data-variant="choice"` (components.css): the bordered radio row of an item's or order's choices; picked = pink edge + surface fill.
+
+Custom parts that stay (no Basecoat part fits): the Armoury shelf tile and price tag plate (`.shelf*`, `.item-tag*`, painted game art with clip-paths); the sale banner (painted sign); the item pop-up stage, glow and photo (`.item-sheet*`) and the sticker art (`.sticker-art*`); the hold-to-redeem slab (`.redeem*`, a charge-up mechanic with shake and burst); the merch day dots (`.merch-day*`, a 7-state glyph display); Plinko (canvas) and its leaderboard list (`.plinko__list`, a counter-numbered list with a highlighted row); the verify line pill (`.verify-line`, a cream pill with a hard shadow and an info mark that holds a link: no badge variant has its shape); the prize price pill (`.shop-item__price`, shared with dashboard pieces); the order and merch definition-list rows (`.shop-sums`, `.shop-timeline`).
+Cancel order keeps the native `confirm()` (owner ruling pending).
+
 ## Rebuild / upgrade
 
 `bin/rails tailwindcss:build` builds both entries. After upgrading Basecoat: replace the vendored files, `bin/rails basecoat:split`,

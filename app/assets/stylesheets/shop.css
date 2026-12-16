@@ -17,10 +17,8 @@
 .shop-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left gear" "title title"; align-items: center; gap: var(--space-3) var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
 .shop-hud__gear { grid-area: gear; justify-self: end; position: relative; z-index: 6; }
 .shop-hud__left { grid-area: left; justify-self: start; display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
-/* The back button: the same round tint as the gear on the right (account_menu.css), with its arrow centered in it. */
-.shop-hud__back { flex: none; display: grid; place-items: center; inline-size: var(--tap-size); block-size: var(--tap-size); border-radius: 50%; background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); transition: background-color 0.15s ease; }
-.shop-hud__back:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
-.shop-hud__back:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* The back button is the button part's round tint variant (data-variant="tint", theme/button.css); the row only keeps it from shrinking. */
+.shop-hud__back { flex: none; }
 .shop-hud__back-icon { display: block; }
 /* The title is centered on the page, over the middle of the grid, whatever is at its sides: the two side columns are equal (1fr) from 48rem, and on a phone it drops under
    the row (it would run into the coin tag) and stays centered. */
@@ -38,9 +36,7 @@
 .shop-item__description { flex: 1; margin: 0; }
 .shop-item__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
 .shop-item__price { padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.6; font-variant-numeric: tabular-nums; }
-.shop-item :where(.btn)[data-variant="primary"] { --btn-border: var(--color-primary); }
-/* A button you cannot press yet stays fully readable: dashed cream outline instead of a washed-out fill. */
-.shop-item .btn:disabled { --btn-bg: rgb(255 254 245 / 0.16); --btn-fg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; opacity: 1; }
+/* A button on a prize card keeps its pink edge and stays readable when it cannot be pressed: the button part's "prize card" ground (theme/button.css). */
 
 /* Confirmation */
 .shop-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -67,16 +63,7 @@
 .shop-order__meta { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
 .shop-order .shop-note { margin-bottom: var(--space-3); }
 .shop-order form { margin: 0; }
-.shop-status::before { margin-inline-end: 0.2em; font-weight: 700; }
-.shop-status--requested, .shop-status--on_hold { border-style: dashed; }
-.shop-status--requested::before { content: "\2026"; }
-.shop-status--on_hold::before { content: "\2016"; }
-.shop-status--shipped::before { content: "\2192"; }
-.shop-status--fulfilled::before { content: "\2713"; }
-.shop-status--cancelled, .shop-status--refunded { border-style: dotted; }
-.shop-status--cancelled::before { content: "\2715"; }
-.shop-status--refunded::before { content: "\21A9"; }
-.shop-status--overdue::before { content: "!"; }
+/* The status mark and border style in front of the word are the badge part's "status" marks (theme/badge.css). */
 .shop-order__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .shop-order__name a { color: inherit; }
 
@@ -287,10 +274,7 @@
 .shop-options { display: grid; gap: var(--space-6); }
 .shop-options__group { display: grid; gap: var(--space-1); }
 .shop-options__need { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
-/* Each row is the tap target, at least 44px tall and the full width of the card. */
-.shop-options__choice { align-items: center; padding-inline: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
-.shop-options__choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface); }
-.shop-options__choice:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+/* A choice row is the option row's "choice" variant (data-variant="choice", components.css): each row is the tap target, bordered, the picked one marked. */
 .shop-options__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .shop-options__price { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .shop-options__retired { color: var(--color-text-muted); font-weight: 500; }

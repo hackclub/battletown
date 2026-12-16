@@ -110,6 +110,12 @@
     cursor: pointer;
   }
   .option > .input { margin-top: 0.1rem; }
+  /* bcp2/shop: the "choice" variant, a bordered row for a group of a few options (the Armoury's and an order's colors and sizes): at least 44px tall and
+     the full width of the card; the picked row takes the pink edge and the surface fill; keyboard focus rings the whole row. Open pick: the picked
+     look differs from the onboarding option rows (solid blue, white words); not unified without a ruling. */
+  .option[data-variant="choice"] { align-items: center; padding-inline: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+  .option[data-variant="choice"]:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+  .option[data-variant="choice"]:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
   /* Pill toggle (the day picker): a checkbox or radio inside a label; the pill is the visible control. When checked it
      fills and shows a tick, so state is never colour alone. */

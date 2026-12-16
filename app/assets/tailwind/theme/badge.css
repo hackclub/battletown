@@ -44,4 +44,18 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="destructive"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+
+  /* bcp2/shop: status marks. A status badge (an order's status, on the buyer's pages and in staff's lists) carries a mark in front of its word and a
+     border style, so the status never rests on color alone: requested and on hold dashed, canceled and refunded dotted. The word is always written
+     out; these class names (.shop-status, .shop-status--<status>) are the named variant and stay as hooks for tests and the admin lists. */
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status::before { margin-inline-end: 0.2em; font-weight: 700; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--requested, :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--on_hold { border-style: dashed; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--requested::before { content: "\2026"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--on_hold::before { content: "\2016"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--shipped::before { content: "\2192"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--fulfilled::before { content: "\2713"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--cancelled, :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--refunded { border-style: dotted; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--cancelled::before { content: "\2715"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--refunded::before { content: "\21A9"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--overdue::before { content: "!"; }
 }

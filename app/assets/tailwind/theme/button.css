@@ -69,6 +69,30 @@
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
 
+  /* bcp2/shop: round tint (the Armoury's and the sticker claim page's back arrow, the same tint as the gear in account_menu.css). Icon only: a 44px
+     circle, no label, its arrow centered in it; hover deepens the tint instead of the inset step. */
+  .basecoat .btn[data-variant="tint"] {
+    --btn-bg: color-mix(in srgb, var(--color-ink-blue) 40%, transparent);
+    --btn-border: transparent;
+    --btn-edge: transparent;
+    --btn-fg: var(--color-bg);
+    --btn-pt: 0;
+    --btn-px: 0;
+    --btn-pb: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--tap-size);
+    block-size: var(--tap-size);
+    border-width: 0; /* no edge at all, as the gear has none: a transparent 2px border would shift the circle's antialiasing */
+    border-radius: 50%;
+  }
+  .basecoat .btn[data-variant="tint"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+
+  /* bcp2/shop: the prize-card ground. A button inside a .shop-item (the item pop-up, the confirm page, the admin preview and the dashboard's prize
+     pieces) keeps its edge in the pink, and a button that cannot be pressed yet stays readable on the blue (a cream tint, full opacity) instead of washed out. */
+  .basecoat .shop-item .btn[data-variant~="primary"] { --btn-border: var(--color-primary); }
+  .basecoat .shop-item .btn:disabled { --btn-bg: color-mix(in srgb, var(--color-bg) 16%, transparent); --btn-fg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; opacity: 1; }
+
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
   .basecoat .btn[data-size="lg"] {
