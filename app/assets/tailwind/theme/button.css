@@ -68,6 +68,15 @@
   .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+  /* Text: plain bold words in the body font on the page, no fill, no edge, no lift. Hover underlines them in the link-hover color. The funnel's "Sign in". */
+  .basecoat .btn[data-variant="text"] {
+    --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-text); --btn-pt: 0; --btn-pb: 0; --btn-px: var(--space-2);
+    border: 0; border-radius: 0; box-shadow: none; flex-shrink: 1; white-space: normal; -webkit-user-select: auto; user-select: auto;
+    font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; line-height: inherit;
+  }
+  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); color: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="text"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="text"]:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
 
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
@@ -91,10 +100,9 @@
 
   /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css) leak properties this theme does not
      set: a fixed height, nowrap, shrink, select-none, pointer-events, the press nudge, background-clip, transition. Each is put back to
-     what the button had before the port (`revert`: back to the browser's own value, which differs for <input type=submit>). Not on onboarding pages: their frame still links the frozen whole-library CSS
-     (onboarding_legacy.css) and those buttons keep exactly what that leak gave them. Zero specificity in the scope, so the rules above and
+     what the button had before the port (`revert`: back to the browser's own value, which differs for <input type=submit>). Zero specificity in the scope, so the rules above and
      the motion rule win ties. */
-  :where(.basecoat:not(:has(.onboarding-page))) .btn {
+  :where(.basecoat) .btn {
     height: revert;
     flex-shrink: revert;
     white-space: revert;
@@ -105,5 +113,44 @@
     background-clip: revert;
     transition: revert;
   }
-  :where(.basecoat:not(:has(.onboarding-page))) .btn svg { pointer-events: revert; flex-shrink: revert; }
+  :where(.basecoat) .btn svg { pointer-events: revert; flex-shrink: revert; }
+
+  /* ---- The onboarding ground (.onboarding-page: the sign-up funnel, and the YSWS import pages that render its frame) ----
+     Named ground: every .btn on it keeps what these pages have always shown. The funnel's blue flat Continue is the primary large
+     button on this ground (its own page rules used to restyle it). */
+  .onboarding-page .btn { flex-shrink: 0; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+  .onboarding-page .btn svg { pointer-events: none; flex-shrink: 0; }
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] {
+    --btn-bg: var(--color-blue);
+    gap: 0.36em;
+    border: 0;
+    border-radius: var(--radius-md);
+    color: var(--color-surface);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  /* The primary in the funnel's action row is a little shorter on a short window (and on a phone), whatever its size. */
+  .onboarding-page .onboarding__actions > :where(.btn)[data-variant="primary"] { --btn-min-h: clamp(2.75rem, 7vh, 3.5rem); }
+  @media (max-width: 39.99rem) { .onboarding-page .onboarding__actions > :where(.btn)[data-variant="primary"] { --btn-min-h: 3rem; } }
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"]:focus-visible { outline: 3px solid var(--color-ink-blue); outline-offset: 4px; }
+  /* Hover and press are one fill step of the face, on every primary of the ground (not a ring, not a lift). */
+  .onboarding-page :where(.btn)[data-variant="primary"]:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--color-blue) 90%, var(--color-ink-blue)); }
+  .onboarding-page :where(.btn)[data-variant="primary"]:not([aria-disabled="true"]):active { background: color-mix(in srgb, var(--color-blue) 78%, var(--color-ink-blue)); }
+  /* Not ready yet (a choice is still to make): a face barely off the ground, muted text, no raised edge, no arrow. */
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"],
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:hover,
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]:active {
+    background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge));
+    color: color-mix(in srgb, var(--color-text-muted) 70%, var(--color-cool-ground));
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+  .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"][aria-disabled="true"]::after { content: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] { transition: background-color 150ms ease, color 150ms ease; }
+  }
 }

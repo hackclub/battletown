@@ -15,9 +15,12 @@
 
 @layer components {
   /* Basecoat's structure: width fit-content, no shrink, centered content, overflow hidden, and no pointer events on an icon. The site's
-     badge sets none of them. Not on onboarding pages (they keep what the frozen whole-library CSS gave them). */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .badge svg) { pointer-events: revert; }
+     badge sets none of them. */
+  :where(.basecoat:not(.basecoat-ground) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
+  :where(.basecoat:not(.basecoat-ground) .badge svg) { pointer-events: revert; }
+  /* The onboarding ground (.onboarding-page) keeps the structure Basecoat gave its badges (the prize cards' sale tag): one line, clipped, centered, 20px tall. */
+  .onboarding-page .badge { height: 1.25rem; flex-shrink: 0; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .onboarding-page .badge svg { pointer-events: none; }
 
   :where(.basecoat:not(.basecoat-ground)) .badge {
     --badge-bg: var(--color-primary);

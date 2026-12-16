@@ -176,13 +176,12 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/<script/, view)
   end
 
-  test "the frozen onboarding leak resets exactly the variables theme/core.css sets, and onboarding links it first" do
-    core = Rails.root.join("app/assets/tailwind/theme/core.css").read
-    block = core[/\n\.basecoat \{\n(.*?)\n\}\n/m, 1]
-    names = block.scan(/^\s*(--[a-z0-9-]+)\s*:/).flatten
-    legacy = Rails.root.join("app/assets/tailwind/onboarding_legacy.css").read
-    assert_equal names.sort, legacy[/body\.basecoat:has\(\.onboarding-page\) \{\n(.*?)\n\}/m, 1].scan(/(--[a-z0-9-]+): initial/).flatten.sort
-    assert_equal names.sort, legacy[/\n\.choice-wrap \{\n(.*?)\n\}/m, 1].scan(/^\s*(--[a-z0-9-]+)\s*:/).flatten.sort
+  test "the onboarding pages link no whole-library stylesheet of their own and no theme rule skips them (they are a named ground)" do
+    assert_not Rails.root.join("app/assets/tailwind/onboarding_legacy.css").exist?
+    assert_no_match(/onboarding_legacy/, Rails.root.join("app/views/onboardings/_frame.html.erb").read)
+    Dir[Rails.root.join("app/assets/tailwind/theme/*.css")].each do |file|
+      assert_no_match(/:not\([^)]*:has\(\.onboarding-page\)/, File.read(file), "#{File.basename(file)}: the onboarding ground is a named block, never an exception")
+    end
   end
 
   test "Basecoat is vendored at its recorded version with its license" do

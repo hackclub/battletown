@@ -12,9 +12,7 @@
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
 <%# The component library (Basecoat, themed in app/assets/tailwind/theme/) is on every page now: the application layout links its build first.
-    This page also keeps the whole-library CSS it has always had (onboarding_legacy.css: a frozen leak, see its header), tracked, so a visit from
-    a page without it is a full load and the sheet sits BEFORE the site's own sheets, as before. %>
-<% content_for :head, stylesheet_link_tag("onboarding_legacy", "data-turbo-track": "reload") %>
+    Nothing else is linked here: the onboarding look is named variants in the theme partials plus onboarding*.css. %>
 <%# Turbo keeps no copy of an onboarding page, so Back re-asks the server, which sends anyone who has finished to the dashboard. %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
@@ -38,7 +36,7 @@
     <%# Kept in place by Turbo between steps (data-turbo-permanent): the onboarding-top controller moves its bar to the new step's value, so the fill slides instead of being redrawn. The count and the step's name are for screen readers only. %>
     <div class="onboarding-top" id="onboarding-top" data-turbo-permanent data-controller="onboarding-top"
          data-action="turbo:before-render@document->onboarding-top#prepare turbo:render@document->onboarding-top#update">
-      <progress class="onboarding-top__bar" max="<%= total %>" value="<%= position %>" aria-labelledby="onboarding-progress-label" aria-describedby="onboarding-progress-step">Step <%= position %> of <%= total %>: <%= copy[:label] %></progress>
+      <progress class="progress onboarding-top__bar" data-variant="strip" max="<%= total %>" value="<%= position %>" aria-labelledby="onboarding-progress-label" aria-describedby="onboarding-progress-step">Step <%= position %> of <%= total %>: <%= copy[:label] %></progress>
       <div class="visually-hidden">
         <span class="onboarding-top__label" id="onboarding-progress-label"><%= editing ? "editing your plan" : copy[:progress] %></span>
         <span class="onboarding-top__step" id="onboarding-progress-step">Step <%= position %> of <%= total %></span>
@@ -49,7 +47,7 @@
         <div class="onboarding-top__side">
           <% unless signed_in? %>
             <%# Turbo is off: the OmniAuth redirect goes cross-origin. %>
-            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "onboarding-top__signin", form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
+            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "btn onboarding-top__signin", "data-variant": "text", form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
           <% end %>
         </div>
       </div>

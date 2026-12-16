@@ -4,26 +4,36 @@
    1. The site (every page): the Battletown look of a control. It is what the bare-element defaults in components.css used to give
       every <input>, <textarea>, <select> and <label>; the control now says what it is with its Basecoat class instead.
    2. The Basecoat showcase (/dev/basecoat, body.basecoat-ground): the neutral look it always had. It has none of the site's CSS.
-   3. A reset of Basecoat's own structure on site pages, so the parts add nothing the site did not already have (parity first).
-      Not on the onboarding pages: their frame keeps the whole-library leak it always had (onboarding_legacy.css, frozen), and the
-      site look below is exactly what sat on top of that leak before, so those pages come out the same without a reset.
-      Remove the onboarding exception together with onboarding_legacy.css. */
+   3. A reset of Basecoat's own structure on site pages, so the parts add nothing the site did not already have (parity first). */
 
 @layer battletown {
-  /* ---------------------------------------------------------------- 3. Reset of Basecoat's structure, site pages except onboarding */
+  /* ---------------------------------------------------------------- 3. Reset of Basecoat's structure, every page but the showcase */
   /* Zero specificity and in a layer above Basecoat's: Basecoat's width, flex, font, ring, transition, select-none and so on stop
      here, and every rule of the site look (block 1) and every site rule outranks it. `revert` is the browser's own default. */
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(
+  :where(body.basecoat:not(.basecoat-ground)) :where(
     .input, .textarea, select.select, .label,
     .field, .field > :is(input, textarea, select, label, p, section),
     .field :is(h2, h3, [role="alert"])
   ) { all: revert; }
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(.input, .textarea, .field > input)::before,
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(.input, .textarea, .field > input)::after,
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(.input, .field > input)::file-selector-button { all: revert; }
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(select.select option, select.select optgroup) { all: revert; }
+  :where(body.basecoat:not(.basecoat-ground)) :where(.input, .textarea, .field > input)::before,
+  :where(body.basecoat:not(.basecoat-ground)) :where(.input, .textarea, .field > input)::after,
+  :where(body.basecoat:not(.basecoat-ground)) :where(.input, .field > input)::file-selector-button { all: revert; }
+  :where(body.basecoat:not(.basecoat-ground)) :where(select.select option, select.select optgroup) { all: revert; }
   /* Basecoat gives every child of a field the full width; the site's own rule (block 1) widens only the text controls. */
-  :where(body.basecoat:not(.basecoat-ground, :has(.onboarding-page))) :where(.field > *) { width: revert; }
+  :where(body.basecoat:not(.basecoat-ground)) :where(.field > *) { width: revert; }
+
+  /* ---------------------------------------------------------------- 4. The onboarding ground (.onboarding-page) */
+  /* What Basecoat's own structure gave the fields of the sign-up funnel and what they have always kept: a 14px one-line flex label, a
+     36px-tall input that takes its minimum from the site look, a quick color and ring fade, a field child as wide as the field. The tan
+     border and the white fill are the funnel's field look (it never used the site's cream inner edge as the field border). */
+  .onboarding-page .label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; line-height: 1; -webkit-user-select: none; user-select: none; }
+  .onboarding-page .input:where(:not([type="checkbox"], [type="radio"], [type="hidden"])) { height: 2.25rem; min-width: 0; transition-property: color, box-shadow; transition-duration: 150ms; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  .onboarding-page .label { width: fit-content; }
+  .onboarding-page .field > div { width: 100%; }
+  .onboarding-page .field > p { line-height: 1.5; }
+  .onboarding-page :is(.input:not([type="checkbox"], [type="radio"], [type="hidden"]), .textarea, .select) { border-color: var(--color-border); background-color: var(--color-surface); }
+  .onboarding-page .field--invalid :is(.input, .textarea, .select),
+  .onboarding-page :is(.input, .textarea, .select)[aria-invalid="true"] { border-color: var(--color-danger); }
 
   /* ---------------------------------------------------------------- 1. The site look */
   /* Text controls: white, the 2px field border, 44px tall, a 3.2px cream inner bottom edge. */

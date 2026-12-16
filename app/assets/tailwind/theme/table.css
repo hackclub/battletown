@@ -17,12 +17,12 @@
 @layer components {
   /* Basecoat's structure: a full-width scroller, the caption under the table, a bottom border and a color transition on every row, middle
      alignment and no wrapping in every cell, a medium-weight heading. The site's table has none of them (the legacy rules set what they
-     need). Not on onboarding pages (frozen whole-library CSS keeps its leak). */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table-container) { width: revert; position: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table) { caption-side: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .table tfoot) { font-weight: revert; }
+     need). */
+  :where(.basecoat:not(.basecoat-ground) .table-container) { width: revert; position: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table) { caption-side: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table tfoot) { font-weight: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat:not(.basecoat-ground)) .table-container {

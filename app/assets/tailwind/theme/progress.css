@@ -17,8 +17,8 @@
  */
 
 @layer components {
-  /* Basecoat's structure makes .progress a full-width flex row that clips its content. Not on onboarding pages (frozen whole-library CSS). */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .progress) { display: revert; width: revert; align-items: revert; overflow: revert; }
+  /* Basecoat's structure makes .progress a full-width flex row that clips its content. */
+  :where(.basecoat:not(.basecoat-ground) .progress) { display: revert; width: revert; align-items: revert; overflow: revert; }
 
   :where(.basecoat:not(.basecoat-ground)) progress.progress {
     -webkit-appearance: none;
@@ -48,5 +48,20 @@
     --progress-rim: 2px;
     --progress-height: var(--space-3);
     --progress-shadow: none;
+  }
+
+  /* The sign-up funnel's strip across the top of the window: a hairline, square, flat, the logo blue on the pale tint, no rim and no shadow.
+     The fill slides (inline-size over 500ms, motion allowed only). The class onboarding-top__bar stays on the element as a hook. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"] {
+    --progress-fill: var(--color-blue);
+    --progress-track: var(--color-cool-tint);
+    --progress-rim: 0px;
+    --progress-height: 4px;
+    --progress-radius: 0px;
+    --progress-shadow: none;
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"]::-webkit-progress-value { transition: inline-size 500ms ease; }
   }
 }

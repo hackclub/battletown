@@ -11,9 +11,9 @@
 
 @layer components {
   /* Basecoat's structure: a full-width flex column that can grow (flex-1), balanced text, a header, a section and a footer that are
-     flex columns with a max width. The site's box is a centered grid; the header and footer below say what they need. Not on onboarding pages. */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty) { flex: revert; width: revert; min-width: revert; text-wrap: revert; align-items: revert; justify-content: revert; flex-direction: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty > :is(header, section, footer)) { flex-direction: revert; align-items: revert; width: revert; min-width: revert; text-wrap: revert; }
+     flex columns with a max width. The site's box is a centered grid; the header and footer below say what they need. */
+  :where(.basecoat:not(.basecoat-ground) .empty) { flex: revert; width: revert; min-width: revert; text-wrap: revert; align-items: revert; justify-content: revert; flex-direction: revert; }
+  :where(.basecoat:not(.basecoat-ground) .empty > :is(header, section, footer)) { flex-direction: revert; align-items: revert; width: revert; min-width: revert; text-wrap: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat:not(.basecoat-ground)) .empty {

@@ -22,12 +22,11 @@
  */
 
 @layer components {
-  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). Not on
-     onboarding pages: their frame still links the frozen whole-library CSS (onboarding_legacy.css) and keeps what that gave them. */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card) { display: revert; flex-direction: revert; }
+  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). */
+  :where(.basecoat:not(.basecoat-ground) .card) { display: revert; flex-direction: revert; }
   /* ...and gives its slots (header, footer) a container, a grid, a tight line height and a flex row. The site's header and footer are its own. */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > footer) { display: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground) .card > footer) { display: revert; align-items: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat:not(.basecoat-ground)) .card {
