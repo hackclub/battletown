@@ -95,6 +95,38 @@
     @keyframes sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
   }
 
+  /* What every pop-up carries inside its frame. The head, body and "Loading..." line of the project modal and of the pop-ups opened as a Turbo Frame (project, link, guide, pledge). */
+  .dialog__body { display: block; padding: var(--space-6); }
+  .dialog__body[busy] { opacity: 0.7; }
+  .dialog__loading { margin: 0; color: var(--color-text-muted); font-weight: 700; }
+  .dialog__header { display: grid; gap: var(--space-2); margin: 0; }
+  .dialog__title, .dialog__header h1 { margin: 0; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  .dialog__header .lead { margin: 0; }
+  @media (max-width: 30rem) { .dialog__body { padding: var(--space-4); } }
+  /* guide: its body is two equal choices (stacked on a phone). */
+  dialog[data-variant~="guide"] .dialog__body { display: grid; gap: var(--space-5, var(--space-4)); padding: var(--space-6); }
+  @media (max-width: 40rem) { dialog[data-variant~="guide"] .dialog__body { padding: var(--space-4); } }
+  /* A pop-up opened before its content is there (the background copy is not back yet) starts near the height it will have, so the content does not make it jump.
+     Settings always fills the sheet's maximum; a list of orders is at least a card or two. */
+  @media (min-width: 48rem) {
+    dialog[data-variant~="settings"] .dialog__loading { min-block-size: 40rem; }
+    dialog[data-variant~="orders"] .dialog__loading { min-block-size: 16rem; }
+  }
+  /* The dashboard's stage is .on-map, which turns every quiet (ghost) button cream; these pop-ups sit in that markup but are light sheets. */
+  dialog[data-variant~="settings"] .btn--ghost, dialog[data-variant~="orders"] .btn--ghost, dialog[data-variant~="goal"] .btn--ghost, dialog[data-variant~="staff"] .btn--ghost { --btn-fg: var(--color-ink-blue); }
+  dialog[data-variant~="settings"] .btn--ghost:hover:not(:disabled, [aria-disabled="true"]), dialog[data-variant~="orders"] .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
+  /* staff: the title band is a flat orange with its hard darker edge. */
+  dialog[data-variant~="staff"] .simtime-sheet__head { background: var(--color-admin); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
+  /* boosts hugs its content: the shared goal-sheet grid stretched one row to the 40rem cap, leaving an empty band under the last group. */
+  dialog[data-variant~="boosts"][open] { grid-template-rows: auto; }
+  dialog[data-variant~="boosts"] .settings-sheet { max-block-size: 100dvh; }
+  @media (min-width: 40.01rem) { dialog[data-variant~="boosts"] .settings-sheet { max-block-size: min(40rem, calc(100dvh - var(--space-8))); } }
+  /* ship: its body is a stack of two cards and the Ship button. */
+  dialog[data-variant~="ship"] .settings-sheet__body { display: grid; gap: var(--space-3); }
+  /* quests: the list scrolls; on a wide window the sheet is not a dialog, so it stays out of sight until opened. */
+  dialog[data-variant~="quests"] .settings-sheet__body { overflow-y: auto; }
+  @media (min-width: 64rem) { dialog[data-variant~="quests"]:not([open]) { display: none; } }
+
 @layer battletown {
   /* The page behind a pop-up does not scroll. */
   html:has(.dialog:modal) { overflow: hidden; scrollbar-gutter: stable; animation: none; }

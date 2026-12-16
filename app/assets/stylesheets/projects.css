@@ -125,14 +125,7 @@
 .multi__more-list--scroll { padding-block: 3px; } /* room for the keyboard focus ring of the first and last row inside the scroll box */
 .multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
-/* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that
-   is almost full width on a phone and 34rem on a desktop, with its own scroll when the Hackatime list is long. */
-.modal__body { display: block; padding: var(--space-6); }
-.modal__body[busy] { opacity: 0.7; }
-.modal__loading { margin: 0; color: var(--color-text-muted); font-weight: 700; }
-.modal__header { display: grid; gap: var(--space-2); margin: 0; }
-.modal__title, .modal__header h1 { margin: 0; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-.modal__header .lead { margin: 0; }
+/* Inside the "Add a project" / "Link a Hackatime project" pop-up (app/views/projects/_modal.html.erb); its frame, header and body are theme/dialog.css. */
 /* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
    far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
 .dialog .multi__options { max-block-size: min(14rem, 32dvh); }
@@ -140,7 +133,6 @@
 /* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
 @media (min-height: 44rem) and (min-width: 30.01rem) { .dialog .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
 @media (max-width: 30rem) {
-  .modal__body { padding: var(--space-4); }
   .dialog .projects-actions > .btn, .dialog .projects-actions > form { flex: 1 1 100%; }
 }
 .project__details { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }

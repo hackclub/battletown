@@ -328,8 +328,8 @@
     </div>
     <% [ [ "project", nil ], [ "goal", "goal" ] ].each do |name, variant| %>
       <dialog id="sg-dialog-<%= name %>" class="dialog modal<%= " modal--goal" if variant %>" <%= %(data-variant="#{variant}").html_safe if variant %> aria-labelledby="sg-dialog-<%= name %>-title" closedby="any">
-        <div class="<%= variant ? "settings-sheet" : "modal__body" %>">
-          <h2 id="sg-dialog-<%= name %>-title" class="<%= "modal__title" unless variant %>"><%= variant ? "A goal sheet" : "A project card" %></h2>
+        <div class="<%= variant ? "settings-sheet" : "dialog__body" %>">
+          <h2 id="sg-dialog-<%= name %>-title" class="<%= "dialog__title" unless variant %>"><%= variant ? "A goal sheet" : "A project card" %></h2>
           <p>Escape or a click outside closes it.</p>
           <button type="button" class="btn" commandfor="sg-dialog-<%= name %>" command="close">Close</button>
         </div>

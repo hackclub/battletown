@@ -3,7 +3,7 @@
     dialog. Rendered once per page, never inside a frame response. -%>
 <dialog class="dialog modal" aria-labelledby="modal-title" closedby="any"
         data-controller="modal" data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit">
-  <turbo-frame id="new_project" class="modal__body">
-    <p class="modal__loading" role="status">Loading...</p>
+  <turbo-frame id="new_project" class="dialog__body">
+    <p class="dialog__loading" role="status">Loading...</p>
   </turbo-frame>
 </dialog>

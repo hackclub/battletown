@@ -9,8 +9,6 @@
 .account-menu__item--staff:hover { background: var(--color-admin-bg); color: var(--color-admin-ink); }
 
 /* The pop-up: the Settings sheet (settings.css dialog[data-variant~="settings"]), full screen on a phone and a centred sheet from 48rem. */
-dialog[data-variant~="staff"] .btn--ghost { --btn-fg: var(--color-ink-blue); }
-dialog[data-variant~="staff"] .simtime-sheet__head { background: linear-gradient(112deg, var(--color-admin) 0 64%, var(--color-admin-ink) 64%); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
 /* The panel (a page of its own, or the pop-up's frame). */
 .simtime-frame { display: grid; gap: var(--space-6); }
 .simtime-frame > * { margin: 0; }

@@ -5,7 +5,7 @@
   <% unless turbo_frame_request? %><p class="projects-back"><%= link_to "Back to your projects", projects_path %></p><% end %>
   <%= project_modal_frame do %>
   <div class="stack">
-    <header class="<%= class_names("page-header", "modal__header": turbo_frame_request?) %>">
+    <header class="<%= class_names("page-header", "dialog__header": turbo_frame_request?) %>">
       <%= project_modal_heading("New project") %>
     </header>
 

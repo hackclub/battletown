@@ -71,7 +71,7 @@ module ProjectsHelper
   # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
   # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.
   def project_modal_frame(&block)
-    turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
+    turbo_frame_request? ? turbo_frame_tag("new_project", class: "dialog__body", &block) : capture(&block)
   end
 
   # The picture beside a project's name on its own page (Projects::Pictures), or nil. Two small queries; the edit pages show one project.
@@ -82,7 +82,7 @@ module ProjectsHelper
 
   # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
   def project_modal_heading(text)
-    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
+    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "dialog__title") : tag.h1(text, id: "modal-title")
   end
 
   # What the Hackatime dropdown can do right now: :ready (there are names to pick, or already linked ones to show), or why it is switched off:

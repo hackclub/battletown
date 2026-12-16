@@ -155,7 +155,7 @@ dialog[data-variant~="quests"] .quest-row__error { grid-column: 1 / -1; }
 dialog[data-variant~="quests"] .quest-row__percent, dialog[data-variant~="quests"] .quest-row__title { font-size: var(--text-lg); }
 dialog[data-variant~="quests"] .quest-row__desc { font-size: 0.8125rem; line-height: 1.25; }
 dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
-dialog[data-variant~="quests"] .settings-sheet__body { overflow-y: auto; }@media (min-width: 64rem) { dialog[data-variant~="quests"]:not([open]) { display: none; } }
+
 
 /* ---- Ship form picker ---- */
 .quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }

@@ -289,7 +289,6 @@
 
 /* ---- The ship pop-up (dashboard/v2/_ship_modal): the Change goal sheet's shell (dialog[data-variant~="goal"]: a sheet from the top on a phone, centred from 40rem), with two reward
    cards and the Ship button. It stands outside .stage--v2 (a dialog in the top layer), so every rule here hangs on dialog[data-variant~="ship"]. ---- */
-dialog[data-variant~="ship"] .settings-sheet__body { display: grid; gap: var(--space-3); }
 .ship-modal p { margin: 0; }
 .ship-modal__big { font: 700 var(--text-lg)/1.3 var(--font-body); color: var(--color-navy); }
 .ship-modal__sub { font: 500 var(--text-base)/1.5 var(--font-body); color: var(--color-text-muted); }
