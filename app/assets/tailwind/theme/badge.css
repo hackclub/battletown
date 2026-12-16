@@ -3,7 +3,7 @@
  * The whole look of every .badge on the site: the legacy rules of components.css moved here, same variables (--badge-bg, --badge-fg,
  * --badge-border: a page can still set them on a badge) and same values.
  *
- * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted" data-size="lg">Words</span>  (data-size lg: the "Saved" status line, see below)
+ * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted|score|disc" data-size="lg">Words</span>  (data-size lg: the "Saved" status line, see below)
  *   no data-variant = Basecoat's default, pink (the same pink as primary). Every site badge names its variant; the old default
  *   (cream pill, navy words) is data-variant="plain".
  *   Legacy: bare .badge > plain, badge--primary and badge--active > primary, badge--info > info, badge--success > success,
@@ -62,6 +62,34 @@
   }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-size="lg"] > svg { flex: none; }
   :where(.basecoat:not(.basecoat-ground)) .badge[hidden] { display: none; }
+
+  /* bcp2/settings-misc: "score", the survey's "Your score" chip: a cream pill on a hard cream-edge shadow with a label and a number disc at its end (a
+     data-variant="disc" badge inside it). "disc" is a round blue number in the display font, a hard blue-edge shadow under it. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="score"] {
+    --badge-bg: var(--color-bg);
+    --badge-fg: var(--color-ink-blue);
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    border: 0;
+    box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+    font-size: inherit;
+    line-height: inherit;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="disc"] {
+    --badge-bg: var(--color-blue);
+    --badge-fg: var(--color-primary-contrast);
+    justify-content: center;
+    min-inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0 var(--space-2);
+    border: 0;
+    box-shadow: 0 0.15rem 0 var(--color-blue-edge);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    line-height: 1;
+  }
 
   /* bcp2/shop: status marks. A status badge (an order's status, on the buyer's pages and in staff's lists) carries a mark in front of its word and a
      border style, so the status never rests on color alone: requested and on hold dashed, canceled and refunded dotted. The word is always written

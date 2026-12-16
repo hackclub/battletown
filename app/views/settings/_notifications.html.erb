@@ -16,7 +16,7 @@
     <ul class="notification-settings__list">
       <% @settings.each do |kind, enabled| %>
         <% label = @config.label(kind) %>
-        <li class="notification-settings__item">
+        <li class="option-setting">
           <%= hidden_field_tag "preferences[#{kind}]", "0", id: nil %>
           <%= check_box_tag "preferences[#{kind}]", "1", enabled, id: "preferences_#{kind}", class: "input notification-settings__box", role: "switch", aria: { describedby: "preferences_#{kind}_hint" } %>
           <label class="label notification-settings__label" for="preferences_<%= kind %>">
@@ -29,7 +29,7 @@
           <li class="notification-settings__time-row"><%= render "settings/reminder_time" %></li>
         <% end %>
       <% end %>
-      <li class="notification-settings__item">
+      <li class="option-setting">
         <%= hidden_field_tag "dms_enabled", "0", id: nil %>
         <%= check_box_tag "dms_enabled", "1", !current_user.dms_muted?, id: "dms_enabled", class: "input notification-settings__box", role: "switch", aria: { describedby: "dms_enabled_hint" } %>
         <label class="label notification-settings__label" for="dms_enabled">
@@ -37,7 +37,7 @@
           <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize.</span>
         </label>
       </li>
-      <li class="notification-settings__item">
+      <li class="option-setting">
         <%= hidden_field_tag "dms_critical_only", "0", id: nil %>
         <%= check_box_tag "dms_critical_only", "1", current_user.dms_critical_only?, id: "dms_critical_only", class: "input notification-settings__box", role: "switch", aria: { describedby: "dms_critical_only_hint" } %>
         <label class="label notification-settings__label" for="dms_critical_only">
@@ -54,7 +54,7 @@
         <p class="alert notification-settings__note" data-variant="warning" role="note">We can't email you yet because your Hack Club account has no usable email address. Your choices are saved for when it does.</p>
       <% end %>
       <ul class="notification-settings__list">
-        <li class="notification-settings__item">
+        <li class="option-setting">
           <%= hidden_field_tag "email_enabled", "0", id: nil %>
           <%= check_box_tag "email_enabled", "1", @email_on, id: "email_enabled", class: "input notification-settings__box", role: "switch", aria: { describedby: "email_enabled_hint" } %>
           <label class="label notification-settings__label" for="email_enabled">
@@ -64,7 +64,7 @@
         </li>
         <% @email_settings.each do |kind, enabled| %>
           <% label = @email_config.label(kind) %>
-          <li class="notification-settings__item">
+          <li class="option-setting">
             <%= hidden_field_tag "email_preferences[#{kind}]", "0", id: nil %>
             <%= check_box_tag "email_preferences[#{kind}]", "1", enabled, id: "email_preferences_#{kind}", class: "input notification-settings__box", role: "switch", aria: { describedby: "email_preferences_#{kind}_hint" } %>
             <label class="label notification-settings__label" for="email_preferences_<%= kind %>">

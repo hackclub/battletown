@@ -32,9 +32,9 @@
         <% end %>
         <div class="feedback__scale">
           <% NpsResponse::ASKED_SCORES.each do |value| %>
-            <label class="label feedback__choice">
-              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input feedback__radio" %>
-              <span class="feedback__number"><%= value %></span>
+            <label class="label option-score">
+              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input" %>
+              <span class="option-score__number"><%= value %></span>
             </label>
           <% end %>
         </div>

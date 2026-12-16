@@ -61,4 +61,28 @@
   }
   .basecoat :is(.option-row, .option-card) > input:checked { border-color: var(--color-primary); background-color: var(--color-primary); color: var(--color-surface); }
   .basecoat :is(.option-row, .option-card) > input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  /* bcp2/settings-misc: two more of Battletown's own option parts (no Basecoat part: it has no option row or radio card).
+     option-setting: one setting of the Settings page (a switch and its words) as a bordered row; the row's label stretches over it so the whole row taps, a ticked row
+     is tinted, keyboard focus rings the row. Markup: <li class="option-setting"> switch + .notification-settings__label (the page places the inside).
+     option-score: one number of the feedback page's 1 to 10 question: a real radio and its number in a bordered box; the picked box fills blue.
+     Markup: <label class="label option-score"><input class="input" type="radio"><span class="option-score__number">7</span></label>. */
+  .basecoat .option-setting {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: var(--tap-size);
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+  .basecoat .option-setting:has(:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+  .basecoat .option-setting:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat .option-setting:has(:focus-visible) :focus-visible { outline: none; }
+
+  .basecoat .option-score { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border: 2px solid var(--color-field-border); border-radius: var(--radius-md); cursor: pointer; }
+  .basecoat .option-score:has(input:checked) { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-bg); }
+  .basecoat .option-score:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat .option-score__number { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
 }

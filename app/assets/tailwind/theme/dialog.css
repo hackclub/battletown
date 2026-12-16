@@ -114,8 +114,6 @@
   }
   /* staff: the title band is a flat orange with its hard darker edge. */
   dialog[data-variant~="staff"] .simtime-sheet__head { background: var(--color-admin); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
-  /* orpheus: the survey sheet's ground for a ghost button (its round close button on the blue head) is the raised surface, not cream. */
-  dialog[data-variant~="orpheus"] .btn[data-variant="ghost"] { --btn-bg: var(--color-surface-raised); }
   /* boosts hugs its content: the shared goal-sheet grid stretched one row to the 40rem cap, leaving an empty band under the last group. */
   dialog[data-variant~="boosts"][open] { grid-template-rows: auto; }
   dialog[data-variant~="boosts"] .settings-sheet { max-block-size: 100dvh; }

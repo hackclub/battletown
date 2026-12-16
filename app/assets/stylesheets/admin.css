@@ -386,7 +386,6 @@
 .review-queue { margin-inline: 4.5rem; }
 
 /* Flat panels in the review UI: no heavy bottom edge on cards, alerts or tables. */
-.review-page .panel { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; } /* cards, alerts and tables do the same in their themes (the "review" ground) */
 
 /* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
 .review-split__list { --list-pad: var(--space-2); }

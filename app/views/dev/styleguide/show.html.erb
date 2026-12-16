@@ -113,6 +113,7 @@
         <button type="button" class="btn" data-variant="cream">Secondary</button>
         <button type="button" class="btn" data-variant="ghost">Ghost</button>
         <button type="button" class="btn" data-variant="text">Text</button>
+        <button type="button" class="btn" data-variant="close" aria-label="Close"><%= tag.svg(tag.path(d: "M6 6l12 12M18 6L6 18"), viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", aria: { hidden: true }, focusable: "false") %></button>
         <button type="button" class="btn" data-variant="destructive">Danger</button>
         <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
       </div>
@@ -218,7 +219,7 @@
         <span class="badge" data-variant="warning">20 coins</span>
       </article>
     </div>
-    <section class="panel stack"><h3>.panel</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>.panel--white</code> for white and <code>.panel--narrow</code> for a centred 42rem column.</p></section>
+    <section class="card stack" data-variant="panel"><h3>.card[data-variant=panel]</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>data-variant="panel-white"</code> for white and <code>.card-narrow</code> for a centred 42rem column.</p></section>
   </section>
 
   <%# ------------------------------------------------------------ Bands %>
@@ -250,6 +251,7 @@
       <span class="badge" data-variant="success">Approved</span><span class="badge" data-variant="warning">Waiting</span>
       <span class="badge" data-variant="destructive">Rejected</span><span class="badge" data-variant="muted">Muted</span>
     </div>
+    <p class="badge" data-variant="score">Your score <strong class="badge" data-variant="disc">8</strong></p>
     <p class="badge" data-variant="success" data-size="lg" role="status">Saved: <code>data-size="lg"</code> status line</p>
   </section>
 

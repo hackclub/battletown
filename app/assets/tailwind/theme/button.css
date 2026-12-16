@@ -5,7 +5,7 @@
  * on the button (a page rule is unlayered or in `components`, which both rank above this layer).
  *
  * Markup contract (see docs/basecoat-port.md, "How to use button"):
- *   <button class="btn" data-variant="primary|cream|ghost|destructive|text|tint|secondary|blue|outline|link" data-size="sm|lg" data-width="block">
+ *   <button class="btn" data-variant="primary|cream|ghost|destructive|text|tint|close|secondary|blue|outline|link" data-size="sm|lg" data-width="block">
  *   no data-variant = primary (pink). The legacy modifiers map one to one: btn--primary > primary, bare .btn > cream, btn--ghost > ghost,
  *   btn--danger > destructive, btn--sm / btn--lg > data-size, btn--block > data-width="block".
  *
@@ -62,6 +62,11 @@
   .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="ghost"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+  /* bcp2/settings-misc: close, the one close button of every pop-up (the ghost button made round, on a cream face): a circle the size of the tap target, the
+     label an icon. Its placement (corner, or a flex item in a title band) is dialog.css. Hover underlines, as ghost does. */
+  .basecoat .btn[data-variant="close"] { --btn-bg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
+  .basecoat .btn[data-variant="close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
   /* Basecoat's own extra variants, themed for the showcase and for new parts (no site page uses them yet). */
   .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
   .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }

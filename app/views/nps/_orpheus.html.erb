@@ -43,14 +43,14 @@
     <div class="nps-sheet__inner">
       <header class="nps-sheet__head">
         <h2 class="nps-sheet__title" id="nps-dialog-title" tabindex="-1" data-nps-orpheus-target="title"><%= copy["dialog_title"] %></h2>
-        <button type="button" class="btn shop-sheet__close settings-sheet__close nps-sheet__close" data-variant="ghost" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
+        <button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </header>
       <%= form_with url: nps_responses_path, method: :post, class: "nps-sheet__body", data: { turbo: false, nps_orpheus_target: "form", action: "submit->nps-orpheus#send" } do %>
         <%= hidden_field_tag :window, window, id: nil %>
         <div class="nps-sheet__score">
-          <p class="nps-chip"><span class="nps-chip__label"><%= copy["score_label"] %></span> <strong class="nps-chip__num" data-nps-orpheus-target="chip"></strong></p>
+          <p class="badge" data-variant="score"><span><%= copy["score_label"] %></span> <strong class="badge" data-variant="disc" data-nps-orpheus-target="chip"></strong></p>
           <button type="button" class="btn nps-sheet__change" data-variant="text" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
         </div>
         <p class="alert nps-sheet__error" data-variant="destructive-outline" role="alert" data-nps-orpheus-target="error" hidden></p>

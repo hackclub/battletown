@@ -2,7 +2,7 @@
 <%# The "Use my Slack name and picture" choice (SlackProfiles::Choice), inside the profile form (_profile.html.erb). It is on until the player
     turns it off and only decides what is shown: the profile page exists either way. The stored Slack name is only echoed back to its owner. -%>
 <% slack_profile = SlackProfile.for(current_user) %>
-<div class="notification-settings__item">
+<div class="option-setting">
   <%= hidden_field_tag "use_slack", "0", id: nil %>
   <%= check_box_tag "use_slack", "1", SlackProfiles::Choice.use_slack?(current_user), id: "use_slack", class: "input notification-settings__box", role: "switch", aria: { describedby: "use_slack_hint" } %>
   <div class="notification-settings__text">

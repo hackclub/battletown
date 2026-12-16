@@ -15,8 +15,7 @@
    close button; the sheet under it is the dashboard's sky with the same white cards, pink buttons and display-font headings. Full screen on a phone, a centred sheet
    from 48rem. Only the body scrolls, so the title and the close button never leave. */
 .settings-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
-.settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate;
-  background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }
+.settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate; }
 .settings-sheet__title { display: flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
 .settings-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4) var(--space-8); scroll-padding-block: var(--space-4); }
 .settings-frame { display: grid; gap: var(--space-8); }

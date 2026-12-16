@@ -109,7 +109,7 @@ confirm, Turbo frame, focus return) stays in `modal_controller.js`: `showModal()
     <%# see-through item %>  <dialog class="dialog" data-variant="item" ...>
     <%# survey sheet %>      <dialog class="dialog" data-variant="orpheus" ...>
 
-The close button is the round ghost `.btn[data-variant=ghost].shop-sheet__close.settings-sheet__close`; its one placement stylesheet is `app/assets/stylesheets/dialog.css`.
+The close button is `.btn.shop-sheet__close[data-variant=close]` (the round ghost button; its look is the button theme, only its placement is in the stylesheet) (`app/assets/stylesheets/dialog.css`).
 The pop-up's own frame rules in `theme/dialog.css` are unlayered and wrapped in `:where()` (zero weight): they beat the site's layered rules (`.stack > *`) like the old unlayered `.modal` did, and any unlayered site rule still beats them. Variants `settings`, `orders`, `staff`, `goal`, `boosts`, `quests`, `crew`, `ship`, `item` replace the old `.modal--*` classes in CSS; the classes stay on the elements only as hooks for JS, tests and the screenshot manifest.
 
 ## How to use tabs
@@ -176,9 +176,14 @@ Named variants added (each replaces page rules that restyled a shared kind; the 
 | alert `destructive-outline` | red 2px outlined inline error (was `.nps-sheet__error`) | `<p class="alert" data-variant="destructive-outline" role="alert">Say something first.</p>` |
 | card `stat` | small outlined number tile (was `.profile__stat` look) | `<div class="card" data-variant="stat"><dl>...</dl></div>` |
 | textarea `compact` | 5rem minimum height (was `.nps-sheet .textarea`) | `<textarea class="textarea" data-variant="compact"></textarea>` |
-| ghost button in an Orpheus sheet | raised ground, in `theme/dialog.css` (was `.nps-sheet .btn:not([data-variant=primary])`) | automatic inside `dialog[data-variant~="orpheus"]` |
+| button `close` | the one close button of every pop-up: the round ghost button on a cream face (was the `.shop-sheet__close` look rule in dialog.css; placement stays there) | `<button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="Close"><%= close_icon %></button>` |
+| badge `score` + `disc` | the survey's "Your score" chip: a cream pill with a hard edge, and a round blue number disc inside it (was `.nps-chip`, `.nps-chip__num`) | `<p class="badge" data-variant="score">Your score <strong class="badge" data-variant="disc">8</strong></p>` |
+| card `panel` / `panel-white` | the large sheet for a page section or form, cream or white (was `.panel`, `.panel--white`); `.card-narrow` only places it in a 42rem column | `<article class="card card-narrow" data-variant="panel-white">` |
+| option `option-setting` | one setting of the Settings page, a bordered row, ticked = tinted (was `.notification-settings__item`; theme/option-rows.css) | `<li class="option-setting"> switch + label </li>` |
+| option `option-score` | one number of the feedback page's 1 to 10 question, a radio in a bordered box, picked = blue (was `.feedback__choice`; theme/option-rows.css) | `<label class="label option-score"><input class="input" type="radio"><span class="option-score__number">7</span></label>` |
+| sheet title band | the blue paper-cut band with the royal edge on `.settings-sheet__head` and `.nps-sheet__head`, one rule in dialog.css (was written in settings.css and nps.css; not in the theme, whose house rule is no gradients); the pages keep only its layout | automatic |
 
-Custom parts that stay (no Basecoat part fits): Orpheus mascot, speech bubble, confetti canvas and the sheet head art (painted game art); the NPS score boxes (`.nps-scale__box`, raised press physics) and chips (`.nps-chip`, a label plus a number disc); the notification setting rows (`.notification-settings__item`, a whole-row tap overlay and a different box model from the shop choice rows: open pick); the feedback score boxes (`.feedback__choice`, no Basecoat radio-card or segmented control); the profile ship list and empty lines (`.profile__ships`, `.profile__empty`, placement of plain lines, not an empty state); the avatar (`.avatar` kind is held back, used across many areas); flame, prize and sticker art.
+Custom parts that stay (no Basecoat part fits): Orpheus mascot, speech bubble, confetti canvas and the sheet head art (painted game art); the NPS score boxes (`.nps-scale__box`, raised press physics); the option parts `option-setting` and `option-score` (Battletown's own, in theme/option-rows.css next to the onboarding option rows and picture cards: Basecoat has no option row or radio card; they differ from the shop choice rows in radius and padding, an open pick); the profile ship list and empty lines (`.profile__ships`, `.profile__empty`, placement of plain lines, not an empty state); the avatar (`.avatar`: a generated initial or Slack picture in a 12-color palette, 2.5rem and 5rem, used by the dashboard's stage fighters and the team picture too; Basecoat's avatar is an image or fallback span at 24, 32 and 40px with its own group and badge slots, so neither its sizes nor its markup fit, and the kind stays held back); flame, prize and sticker art.
 
 ## Rebuild / upgrade
 

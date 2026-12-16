@@ -44,7 +44,7 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
   test "the close button sits inside the header's padding: in the flow, never absolutely placed at the sheet's corner, with the same room above it as to its right" do
     dialog_css = Rails.root.join("app/assets/stylesheets/dialog.css").read
     css = Rails.root.join("app/assets/stylesheets/settings.css").read
-    close_rule = dialog_css[/^\.settings-sheet__head \.settings-sheet__close \{[^}]*\}/]
+    close_rule = dialog_css[/^\.settings-sheet__head \.shop-sheet__close \{[^}]*\}/]
     assert close_rule, "the close button's rule (dialog.css) must out-rank the base .shop-sheet__close (position: absolute) whatever the load order"
     assert_match(/position: static/, close_rule)
     assert_no_match(/(?:^|[\s;{])(?:top|right|bottom|left|margin[a-z-]*|translate|transform): *-/, close_rule, "no negative offsets on the close button")

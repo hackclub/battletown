@@ -165,25 +165,15 @@
 @layer components {
   /* Light surfaces inside a dark band put the light-surface colours back. (.card, .empty, .table-container and .alert do the same in
      their theme partials, app/assets/tailwind/theme/.) */
-  .panel, .flash, .on-light {
+  .flash, .on-light {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
     --color-focus: var(--color-focus-on-light);
   }
 
-  /* Large cream sheet for a whole page section or a form: Figma's CTA wrapper at page scale (48px radius). */
-  .panel {
-    padding: clamp(var(--space-6), 4vw, var(--space-12));
-    border-radius: var(--radius-xl);
-    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-  .panel > :first-child { margin-top: 0; }
-  .panel > :last-child { margin-bottom: 0; }
-  .panel--white { background: var(--color-surface); }
-  .panel--narrow { max-width: 42rem; margin-inline: auto; }
+  /* Placement only: a card narrowed to a reading column and centered (the static pages). The sheet look is card[data-variant=panel|panel-white], theme/card.css. */
+  .card-narrow { max-width: 42rem; margin-inline: auto; }
 
   /* Full-bleed band for a landing or section background. Dark bands (map, ink) swap link and focus colours so
      everything inside still passes AA. Variants: band--cream, band--map, band--ink. Default is the sky page. */
