@@ -631,7 +631,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user, seconds: 7 * 60)
     dashboard
     assert_select ".stage__gear .sticker-gate", 1
-    assert_select ".sticker-gate progress.meter__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
+    assert_select ".sticker-gate progress.progress[data-variant=plate]#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
     assert_select ".sticker-gate label.sticker-gate__label[for='sticker-gate-bar']", text: "Free sticker unlock", count: 1 # "unlock" is for assistive tech only
     assert_select ".sticker-gate label .visually-hidden", text: "unlock"
     assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"

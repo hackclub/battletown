@@ -57,4 +57,14 @@
     --progress-height: 0.75rem;
     --progress-shadow: none;
   }
+  /* Dashboard dialogs, fix round 3. "plate": the free-sticker bar inside the blue plate under the gear: a full pill whose radius is the plate's own radius minus its
+     padding (--chip-radius and --chip-pad come from the page's stage), a navy track, a white fill, no rim, no inset shadow. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="plate"] {
+    --progress-fill: var(--color-primary-contrast);
+    --progress-track: var(--color-navy);
+    --progress-radius: calc(var(--chip-radius) - var(--chip-pad));
+    --progress-rim: 0px;
+    --progress-height: calc(2 * (var(--chip-radius) - var(--chip-pad)));
+    --progress-shadow: none;
+  }
 }

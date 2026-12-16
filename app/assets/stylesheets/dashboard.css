@@ -228,8 +228,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--chip-pad);
   box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
 }
-.sticker-gate__locked { --progress-track: var(--color-navy); --progress-fill: var(--color-primary-contrast); --progress-radius: calc(var(--chip-radius) - var(--chip-pad)); --progress-rim: 0px; --progress-shadow: none; }
-.sticker-gate .sticker-gate__locked .meter__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
 .sticker-gate .meter__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
 .sticker-gate .meter__label, .sticker-gate .meter__text { color: inherit; font-weight: 700; white-space: nowrap; }
 @media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } } /* a phone's row is narrow: the plate must not be wider than it */

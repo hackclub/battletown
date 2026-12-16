@@ -103,7 +103,7 @@
 
   /* "close": the round close button of every pop-up (the pre-approved round ghost close button): a ghost button with a cream face, a navy cross, no padding and a
      full radius. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css. The legacy hook class .shop-sheet__close, still on
-     the close buttons of other pop-ups, takes the same look until their markup says data-variant="close". Keyboard focus is the site ring (3px, offset 2px). */
+     the close buttons of other pop-ups, takes the same look until their markup says data-variant="close". Keyboard focus is the site ring (3px, offset 2px), except over the team picture, where dialog.css draws it inside the button (offset -3px). */
   .basecoat .btn:is([data-variant="close"], .shop-sheet__close) { --btn-bg: var(--color-bg); --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
   .basecoat .btn[data-variant="close"] { --btn-border: transparent; --btn-edge: transparent; }
   .basecoat .btn[data-variant="close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }

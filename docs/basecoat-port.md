@@ -109,7 +109,7 @@ confirm, Turbo frame, focus return) stays in `modal_controller.js`: `showModal()
     <%# see-through item %>  <dialog class="dialog" data-variant="item" ...>
     <%# survey sheet %>      <dialog class="dialog" data-variant="orpheus" ...>
 
-The close button is the round close button, the button part's named variant `data-variant="close"` (`shared/_dialog_close`; its look is in `theme/button.css`, with the site focus ring). Its position (corner, flex item in a sheet band, inside the team picture) is the placement stylesheet `app/assets/stylesheets/dialog.css`. Pop-ups outside the dashboard package still carry `data-variant="ghost"` plus the hook class `.shop-sheet__close`; the theme gives that class the same look until they switch to `close`.
+The close button is the round close button, the button part's named variant `data-variant="close"` (`shared/_dialog_close`; its look is in `theme/button.css`, with the site focus ring). Its position (corner, flex item in a sheet band, inside the team picture) is the placement stylesheet `app/assets/stylesheets/dialog.css`; over the team picture the focus ring is drawn inside the button (`outline-offset: -3px`, a documented placement rule there). Pop-ups outside the dashboard package still carry `data-variant="ghost"` plus the hook class `.shop-sheet__close`; the theme gives that class the same look until they switch to `close`.
 The pop-up's own frame rules in `theme/dialog.css` are unlayered and wrapped in `:where()` (zero weight): they beat the site's layered rules (`.stack > *`) like the old unlayered `.modal` did, and any unlayered site rule still beats them. Variants `settings`, `orders`, `staff`, `goal`, `boosts`, `quests`, `crew`, `ship`, `item` replace the old `.modal--*` classes in CSS; the classes stay on the elements only as hooks for JS, tests and the screenshot manifest.
 
 ## How to use tabs
@@ -190,6 +190,7 @@ Named variants added (all in the theme partials; the dashboard page rules only p
 | card | `data-variant="tile"` / `"tile-sm"` / `"tile-chart"` | cream tiles with a hard cream-edge lift: 28px corners and 5px lift (ship rewards) / 16px and 3px (prize tile) / 18px and 5px (pace chart). Page rules keep padding and inner layout | `<li class="card ship-reward" data-variant="tile">` |
 | card | `data-variant="note"` | cream box with a 2px line all round, no lift (reviewer to-dos) | `<div class="card changes-todos__box" data-variant="note">` |
 | progress | `data-variant="slim"` | 12px pink bar, no rim, faint ink track (prize tile in the calendar) | `<progress class="progress" data-variant="slim" max value>` |
+| progress | `data-variant="plate"` | the free-sticker bar inside the blue plate under the gear: a full pill (radius and height from the page's `--chip-radius` and `--chip-pad`), navy track, white fill, no rim | `<progress class="progress" data-variant="plate" max value>` |
 | empty | `data-variant="plain"` | words on the scene with no box ("A boss is on its way.") | `<div class="empty" data-variant="plain"><header><p>..</p></header></div>` |
 | card | `data-size="sm"` (existing) | the "link your project" card in the band: 16px padding | `form_with ..., class: "card ...", data: { size: "sm" }` |
 
@@ -237,7 +238,7 @@ Deleted: the `.quest-tier*` rules (quests.css), `.crew-invite__copy` look rules 
 - The team pop-up picture `.crew-invite__art`, the round chips `.crew-invite__chip` (reused by the commit steps), and the link field `.crew-invite__field` (an ellipsis-in-the-middle link, not an input): scene art and a cut text.
 - The commit steps `.commit-steps` (a stepper of small chips): Basecoat has no stepper.
 - Boost rows `.boost-row` (a button laid out as a row of icon, title, clock and track, over the stage) and boost groups: game HUD. A button part would impose its fixed height, centering and padding on a multi-part row (icon, title, clock, track), so it would reflow; logged as an open pick.
-- The sticker-gate locked plate (blue, the stage's chip radius and lift, the same family as the gear and quest opener skins). Its unlocked claim link is a button: `<a class="btn" data-variant="plate">` (pink, same shape, hard pink lift).
+- The sticker-gate locked plate (blue, the stage's chip radius and lift, the same family as the gear and quest opener skins; its bar is the progress variant `plate`). Its unlocked claim link is a button: `<a class="btn" data-variant="plate">` (pink, same shape, hard pink lift).
 - `.crew-invite__self` (avatar and name as one bare button): a text-and-face row (avatar plus name), not a button look; a ghost small button would reflow it (open pick in the changelog). Its focus ring is now the site ring.
 - `details.multi__more` ("Show all N", the to-do list's fold, the same fold as the Hackatime picker): a plain disclosure with its own toggle row; the accordion kind stays off (a switch-on would touch every disclosure).
 - The to-do tick rows `.changes-todos__row` and the quote `.changes-todos__quote` (review changes box): a tappable label row with a compact checkbox and a quoted note with a left rule. Basecoat has no option row and no blockquote.

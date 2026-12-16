@@ -7,3 +7,5 @@
 .settings-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
 .nps-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
 dialog[data-variant~="crew"] .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
+/* Over the team picture the focus ring is drawn inside the button (a deliberate per-context look, kept from before the port). */
+dialog[data-variant~="crew"] .crew-sheet__close:focus-visible { outline-offset: -3px; }
