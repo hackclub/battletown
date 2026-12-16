@@ -48,6 +48,9 @@ code!(user, "today", today, 80 * 60, "space-game")
 DayMark.where(user_id: user.id, local_date: today).delete_all
 DayMark.create!(user: user, local_date: today, reached_at: zone.local(today.year, today.month, today.day, 10, 5), source: "sync")
 
+# Flags as in production (read from the live site 2026-12-16). Not turned on: dashboard_tour, merch_track, plinko, returning, terra_bonus, terra_path, eligibility_gate, email, nor anything that talks to outside services.
+%i[dashboard_v2 earning_boosts quests team ship_screenshots shop_options nps nps_prompt nps_stages].each { |flag| Flipper.enable(flag) }
+
 # GitHub (the fake one, development only): connected, the repository picked.
 Github::DevFake.connect!(user)
 

@@ -12,7 +12,7 @@
 <p>Three bonuses add coins on top. Together they can add at most <%= docs_percent(docs_game.max_total_bonus_bps) %>.</p>
 <ul>
   <li><strong>Streak.</strong> Code for <%= docs_minutes(docs_game.quick_seconds) %> a day. Day one adds <%= docs_percent(docs_game.ramp_bps.first) %>, rising to <%= docs_percent(docs_game.ramp_bps.last) %> by day <%= docs_game.ramp_bps.size %>. One freeze saves your streak the first day you miss.</li>
-  <li><strong>Team.</strong> Make a team of up to <%= docs_team.max_size %> people from your dashboard. On days when you and a teammate both code, your hours earn <%= docs_percent(docs_team.bonus_bps) %> more.</li>
+  <li><strong>Team.</strong> Make a team of up to <%= docs_team.max_size %> people with the + on your dashboard. On days when you and a teammate both code, your hours earn <%= docs_percent(docs_team.bonus_bps) %> more.</li>
   <li><strong>Quests.</strong> A quest is a small daily challenge to build into your project. Each one a reviewer confirms adds <%= docs_quests.difficulties.values.map { |percent| "#{percent}%" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %> on the first <%= docs_quests.bonus_hours_cap %> approved hours of that ship.</li>
 </ul>
 
