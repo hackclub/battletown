@@ -111,7 +111,8 @@
      "bordered": a white face with the 2px field border (the screenshot picker's "Change").
      "upload": the pink call to action inside the screenshot drop zone: white label, and the click goes to the label around it (no pointer events).
      "submit": the big pink Submit of the ship form: gap, 1.05rem label, tighter side padding, and the fade a disabled button takes (opacity). 1rem and one line on the phone bar.
-     "chip-close": the small round cross inside a quest chip: no fill, the pink-deep ink, 1.5rem, no hover tint (it never had one). */
+     "chip-close": the small round cross inside a quest chip: no fill, the pink-deep ink, 1.5rem, no hover tint (it never had one).
+     "tile-bin": the round navy bin on a filled screenshot tile: 2.25rem, white icon, no hover tint; the tile rule places it and fades it in. */
   .basecoat .btn[data-variant="round"] {
     --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); --btn-pt: 0; --btn-px: 0; --btn-pb: 0;
     display: grid; place-items: center; gap: normal; justify-content: normal; flex: none; min-width: auto; min-height: auto; inline-size: 3.25rem; block-size: 3.25rem; border: 0 none; border-radius: var(--radius-full); box-shadow: 0 0.1875rem 0 var(--color-cool-tint-edge); -webkit-tap-highlight-color: revert;
@@ -130,6 +131,13 @@
   }
   .basecoat .btn[data-variant="chip-close"] .icon { inline-size: 12px; block-size: 12px; } /* the 14px icon sat in a 12px-wide content box (the button's own side padding) and shrank to 12 */
   .basecoat .btn[data-variant="chip-close"]:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[data-variant="chip-close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+
+  .basecoat .btn[data-variant="tile-bin"] {
+    --btn-bg: var(--color-navy); --btn-border: transparent; --btn-fg: var(--color-surface); --btn-edge: transparent; --btn-min-h: 0; --btn-pt: 0; --btn-px: 0; --btn-pb: 0;
+    display: grid; place-items: center; gap: normal; justify-content: normal; box-shadow: none; min-width: 0; inline-size: 2.25rem; block-size: 2.25rem; border: 0 none; border-radius: var(--radius-full); font: inherit; -webkit-tap-highlight-color: revert;
+  }
+  .basecoat .btn[data-variant="tile-bin"] .icon { inline-size: 18px; block-size: 18px; }
+  .basecoat .btn[data-variant="tile-bin"]:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[data-variant="tile-bin"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {

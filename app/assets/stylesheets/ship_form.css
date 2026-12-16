@@ -73,9 +73,10 @@
 .ship-shot[data-state="empty"] .ship-shot__filled { display: none; }
 .ship-shot:not([data-state="empty"]) .ship-shot__add { display: none; }
 .ship-shot__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--tile-radius); background: var(--color-surface-raised); }
-.ship-shot__replace { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding: var(--space-2); border: 0; border-radius: var(--tile-radius); background: transparent; color: #fff; font-weight: 800; cursor: pointer; }
+.ship-shot__replace { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding: var(--space-2); border: 0; border-radius: var(--tile-radius); background: transparent; color: var(--color-surface); font-weight: 800; cursor: pointer; }
 .ship-shot__replace > span { padding: 0.2rem 0.75rem; border-radius: var(--radius-full); background: var(--color-navy); opacity: 0; }
-.ship-shot__bin { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--radius-full); background: var(--color-navy); color: #fff; opacity: 0; cursor: pointer; }
+/* The bin is a button, variant tile-bin (theme/button.css); this only places it on the tile and hides it until hover, focus or first tap. */
+.ship-shot__bin { position: absolute; top: var(--space-2); right: var(--space-2); opacity: 0; }
 .ship-shot:hover :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot:focus-within :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot[data-active] :is(.ship-shot__replace > span, .ship-shot__bin) { opacity: 1; }
 .ship-shot:hover .ship-shot__replace::before, .ship-shot:focus-within .ship-shot__replace::before, .ship-shot[data-active] .ship-shot__replace::before { content: ""; position: absolute; inset: 0; border-radius: var(--tile-radius); background: rgb(16 40 90 / 0.28); }
 .ship-shot__replace > span { position: relative; }
@@ -87,7 +88,7 @@
 /* An empty list takes its gap with it, so a line folding away leaves no jump behind. */
 .ship-checks:empty, .ship-checks[data-clear] { margin-top: calc(var(--space-3) * -1); }
 .ship-check { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-weight: 700; }
-.ship-check__mark { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); color: #fff; }
+.ship-check__mark { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); color: var(--color-surface); }
 .ship-check--ok .ship-check__mark { background: var(--color-success); }
 .ship-check--fail .ship-check__mark { background: var(--color-danger); }
 .ship-check--fail { color: var(--color-danger-ink); }
@@ -121,10 +122,10 @@
 /* "What's left": a line ticks, waits a moment, then folds away. Each is a link to its section. */
 .ship-left > li { display: block; max-height: 4rem; overflow: hidden; transition: opacity var(--ship-move) var(--ship-ease), max-height var(--ship-move) var(--ship-ease); }
 .ship-left > li[data-met="1"] { opacity: 0; max-height: 0; pointer-events: none; transition-delay: 380ms; }
-.ship-left__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.ship-left__link { transition: background-color 0.12s; display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .ship-left__link:hover { background: var(--color-surface-raised); }
 .ship-ring { position: relative; flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); box-sizing: border-box; transition: background-color 160ms var(--ship-ease), border-color 160ms var(--ship-ease); }
-.ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
+.ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid var(--color-surface); border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
 .ship-left > li[data-met="1"] .ship-ring { background: var(--color-success); border-color: var(--color-success); }
 .ship-left > li[data-met="1"] .ship-ring::after { opacity: 1; transform: translateY(-0.08rem) rotate(45deg) scale(1); }
 
