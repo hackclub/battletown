@@ -45,5 +45,5 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
   /* bcp2/admin-b "scrim": the "Primary" tag laid over the first screenshot tile on the ship review (dark see-through pill, white text, regular weight, no edge). The page places it. */
-  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="scrim"] { --badge-bg: rgb(0 0 0 / 0.72); --badge-fg: #fff; display: block; padding: 0.1rem 0.5rem; border: 0; font-weight: inherit; line-height: inherit; white-space: normal; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="scrim"] { --badge-bg: rgb(0 0 0 / 0.72); --badge-fg: var(--color-surface); display: block; padding: 0.1rem 0.5rem; border: 0; font-weight: inherit; line-height: inherit; white-space: normal; }
 }
