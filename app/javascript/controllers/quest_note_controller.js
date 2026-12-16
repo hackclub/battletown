@@ -18,7 +18,7 @@ export default class extends Controller {
   typed() { this.dropError() }
 
   dropError() {
-    this.detailTarget.querySelectorAll("[role='alert']").forEach((line) => line.closest("div:not(.quest-picker__note)")?.remove())
+    this.detailTarget.querySelectorAll("[role='alert']").forEach((line) => line.closest("div")?.remove())
     this.textTarget.removeAttribute("aria-invalid")
   }
 }
