@@ -11,6 +11,8 @@ jobs:
   game:settle: { interval_minutes: 60 }
   hackatime:sync: { interval_minutes: 60 }
   returning:evaluate: { interval_minutes: 60, flag: returning }
+  # Releases the coins held for a boss that has ended (Coins::Hold.reconcile), whatever the `coin_hold` flag says: the backstop for the defeat's own release job. The hourly hackatime:sync does the same.
+  coins:release_holds: { interval_minutes: 15 }
   team:pay_pending: { interval_minutes: 15, flag: team }
   notifications:dispatch: { interval_minutes: 5 }
   notifications:ship_reminders: { interval_minutes: 15 }

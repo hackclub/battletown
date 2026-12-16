@@ -15,7 +15,8 @@ module Coins
   # seconds; `window_dates` the local dates the ship covers; `hours_since_previous_ship_before_window` an Integer or
   # Rational number of hours already counted toward the deflation gradient before this window (normally 0); `first_ship` is true for a project's first ship (the gradient starts later).
   module ApproveShip
-    Result = Data.define(:base_coins, :bonus_coins, :total_coins, :base_entry, :bonus_entry, :already_approved, :unsettled_dates, :payout)
+    # `held` is true when the coins were not credited but held until the boss ends (Coins::Hold); `base_entry` and `bonus_entry` are then CoinHold rows, not ledger rows.
+    Result = Data.define(:base_coins, :bonus_coins, :total_coins, :base_entry, :bonus_entry, :already_approved, :unsettled_dates, :payout, :held)
 
     module_function
 
@@ -34,6 +35,7 @@ module Coins
 
       user.with_lock do
         existing = CoinTransaction.where(user_id: user.id, idempotency_key: [ base_key, bonus_key ]).index_by(&:idempotency_key)
+        existing = CoinHold.where(idempotency_key: [ base_key, bonus_key ]).index_by(&:idempotency_key).merge(existing) if existing.empty? # a hold stands in for its row until the boss ends
         next replay(existing, base_key, bonus_key) if existing.any?
 
         first_counted = Hours::Days.first_counted_date(user)
@@ -48,14 +50,15 @@ module Coins
         base_entry = credit(user, payout.base_coins, "ship_approval", base_key, ship_reference)
         bonus_entry = credit(user, payout.bonus_coins, "streak_bonus", bonus_key, ship_reference)
         Result.new(base_coins: payout.base_coins, bonus_coins: payout.bonus_coins, total_coins: payout.total_coins, base_entry: base_entry,
-                   bonus_entry: bonus_entry, already_approved: false, unsettled_dates: unsettled, payout: payout)
+                   bonus_entry: bonus_entry, already_approved: false, unsettled_dates: unsettled, payout: payout, held: [ base_entry, bonus_entry ].any?(CoinHold))
       end
     end
 
     def credit(user, amount, kind, key, reference)
       return nil unless amount.positive?
 
-      Ledger.credit(user: user, amount: amount, kind: kind, idempotency_key: key, reference: reference, created_by: "ship_approval")
+      # A ship record goes through Coins::Hold, which holds the coins while the ship's boss is alive (flag `coin_hold`) and otherwise writes the ledger row.
+      Hold.credit(user: user, amount: amount, kind: kind, idempotency_key: key, ship: (reference if reference.is_a?(Ship)), reference: reference, created_by: "ship_approval")
     end
 
     # A second approval of the same ship: report what was credited the first time, write nothing. The stored amounts are
@@ -66,7 +69,7 @@ module Coins
       base_coins = base&.amount.to_i
       bonus_coins = bonus&.amount.to_i
       Result.new(base_coins: base_coins, bonus_coins: bonus_coins, total_coins: base_coins + bonus_coins, base_entry: base, bonus_entry: bonus,
-                 already_approved: true, unsettled_dates: [], payout: nil)
+                 already_approved: true, unsettled_dates: [], payout: nil, held: [ base, bonus ].any?(CoinHold))
     end
     private_class_method :credit, :replay
   end

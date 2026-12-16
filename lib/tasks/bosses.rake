@@ -14,6 +14,8 @@ namespace :bosses do
       Bosses::Live.flush_pending # this process ends now: let the cable adapter send what it has queued
     end
     puts "bosses:ensure_live spawned=#{boss ? 1 : 0}"
+    released = Coins::Hold.reconcile # a defeat this run recorded frees its held coins (a job queued here would die with the process)
+    puts "bosses:ensure_live coin_holds_released=#{released}" if released.positive?
   end
 
   desc "Deprecated name of bosses:ensure_live (kept for one release, then removed)"
@@ -30,6 +32,8 @@ namespace :bosses do
       Bosses::Live.spawned(boss)
       Bosses::Live.flush_pending
     end
+    released = Coins::Hold.reconcile # a boss handed over without a defeat frees its held coins (a job queued here would die with the process)
+    puts "bosses:cutover coin_holds_released=#{released}" if released.positive?
     puts "bosses:cutover ships_backfilled=#{result.ships_backfilled} claims_backfilled=#{result.claims_backfilled} claims_conflicting=#{result.claims_conflicting} " \
          "handed_over=#{result.handed_over ? 1 : 0} boss_id=#{boss&.id} boss_number=#{boss&.number} boss_name=#{boss&.name}"
   end

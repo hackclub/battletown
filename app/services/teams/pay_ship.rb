@@ -39,7 +39,8 @@ module Teams
         coins = outcome.bonus_coins
         TeamPayout.create!(user: user, ship: fresh, team_id: membership.team_id, coins: coins, matched_days: outcome.matched_dates.size)
         if coins.positive?
-          Coins::Ledger.credit(user: user, amount: coins, kind: "team_bonus", idempotency_key: key(fresh), reference: fresh, created_by: "team_bonus")
+          # Held while the ship's boss is alive (Coins::Hold): the same test as the approval, made at the moment of payment.
+          Coins::Hold.credit(user: user, amount: coins, kind: "team_bonus", idempotency_key: key(fresh), ship: fresh, created_by: "team_bonus")
         end
         Result.new(status: :paid, coins: coins, matched_days: outcome.matched_dates.size)
       end

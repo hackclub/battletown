@@ -6,6 +6,7 @@ module Bosses
   # - it takes the chain lock (Bosses::Chain), so concurrent callers take turns and the second sees the successor, not the dead boss;
   # - the write is a conditional UPDATE ... WHERE ended_at IS NULL (Chain.record_defeat), so only the caller that wins it reaches the spawn;
   # - it runs in a savepoint (`requires_new`), so a failure anywhere, the spawn included, takes the half-written defeat with it;
+  # - the boss's held coins are released by a job queued after the commit (Coins::Hold.release_after_commit), and by the reconcile if that job is lost;
   # - nothing here ever clears a defeat, so a later correction that lowers the damage cannot un-defeat a boss or remove its successor.
   #
   # `call` returns true only for the call that recorded the defeat; `spawned` is then the boss that took over. It raises whatever failed.
@@ -30,6 +31,9 @@ module Bosses
 
         @spawned = Spawn.after(live, at: instant)
         refresh
+        # The coins held for this boss (Coins::Hold) are released once this transaction, and any transaction around it, has committed: never inside it, so a
+        # failure there cannot undo or block the defeat, and the user locks it takes never wait behind the chain lock (order: user, ship, chain).
+        Coins::Hold.release_after_commit(live)
         true
       end
     end

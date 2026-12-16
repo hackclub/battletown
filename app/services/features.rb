@@ -51,6 +51,9 @@ module Features
     # sent to a Terra screen; nothing already imported is touched, and the staff pages (/admin/terra) work as ever. Crescent is never affected. Ships off.
     terra_path: "Terra path (landing, sign-in match, import screens, dashboard card)",
     terra_bonus: "Terra milestone bonus (15 coins at 10 hours)",
+    # Coins wait for the boss (Coins::Hold): an approved ship's coins (base, streak, quest and team bonus) are held until the boss it hit is defeated or otherwise ends, then
+    # released into the ledger. Off: coins are credited at approval, exactly as before. Holds that exist are released and shown whatever this flag says.
+    coin_hold: "Coins arrive when the boss is defeated",
     # The analytics kill switch: ON means paused. It ships off, which is tracking running (config/analytics.yml); flip it at /admin/flipper
     # if anything looks like a privacy problem, and collection stops within 30 seconds.
     analytics_paused: "Analytics paused (kill switch)",

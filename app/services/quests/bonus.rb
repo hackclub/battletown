@@ -91,16 +91,17 @@ module Quests
           next unless amount.positive? # paying 0 would use the quest up for nothing; its share is not carried either
 
           carry = left
-          confirm(ship, row, amount, now)
+          [ confirm(ship, row, amount, now), amount ]
         end
-        Result.new(paid: paid, coins: paid.sum { |row| row.coin_transaction.amount })
+        Result.new(paid: paid.map(&:first), coins: paid.sum(&:last))
       end
     end
 
     def confirm(ship, row, amount, now)
-      entry = Coins::Ledger.credit(user: ship.user, amount: amount, kind: "quest_reward", reference: ship,
-                                   idempotency_key: "quest:#{row.quest_id}:ship:#{ship.id}", note: "Quest: #{row.quest.title}".truncate(120), created_by: "quests")
-      row.update!(confirmed_at: now, coin_transaction: entry)
+      # Held while the ship's boss is alive (Coins::Hold, flag `coin_hold`): the quest is used up now, and its ledger row (linked here) is written when the boss ends.
+      entry = Coins::Hold.credit(user: ship.user, amount: amount, kind: "quest_reward", ship: ship, ship_quest: row,
+                                 idempotency_key: "quest:#{row.quest_id}:ship:#{ship.id}", note: "Quest: #{row.quest.title}".truncate(120), created_by: "quests")
+      row.update!(confirmed_at: now, coin_transaction: (entry if entry.is_a?(CoinTransaction)))
       Analytics::Product.quest_confirmed(row)
       row
     end

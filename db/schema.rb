@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -196,6 +196,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.check_constraint "ended_at IS NULL OR spawned_at IS NULL OR ended_at >= spawned_at", name: "bosses_ended_after_spawned_check"
     t.check_constraint "hp >= 1 AND hp <= 100000", name: "bosses_hp_range_check"
     t.check_constraint "hp_per_hour_milli >= 100 AND hp_per_hour_milli <= 1000000", name: "bosses_hp_per_hour_range_check"
+  end
+
+  create_table "coin_holds", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "ship_id", null: false
+    t.bigint "boss_id", null: false
+    t.bigint "ship_quest_id"
+    t.string "kind", null: false
+    t.integer "amount", null: false
+    t.string "idempotency_key", limit: 120, null: false
+    t.string "reference_type", limit: 60
+    t.bigint "reference_id"
+    t.string "note", limit: 200
+    t.string "created_by", limit: 40
+    t.datetime "created_at", null: false
+    t.datetime "released_at"
+    t.bigint "coin_transaction_id"
+    t.index ["boss_id"], name: "index_coin_holds_unreleased_on_boss_id", where: "(released_at IS NULL)"
+    t.index ["idempotency_key"], name: "index_coin_holds_on_idempotency_key", unique: true
+    t.index ["ship_id"], name: "index_coin_holds_on_ship_id"
+    t.index ["user_id", "released_at"], name: "index_coin_holds_on_user_id_and_released_at"
+    t.check_constraint "amount > 0", name: "coin_holds_amount_check"
+    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying, 'streak_bonus'::character varying, 'quest_reward'::character varying, 'team_bonus'::character varying]::text[])", name: "coin_holds_kind_check"
   end
 
   create_table "coin_transactions", force: :cascade do |t|
@@ -1465,6 +1488,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
   add_foreign_key "analytics_site_days", "users", on_delete: :cascade
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
+  add_foreign_key "coin_holds", "bosses", on_delete: :restrict
+  add_foreign_key "coin_holds", "coin_transactions", on_delete: :nullify
+  add_foreign_key "coin_holds", "ship_quests", on_delete: :nullify
+  add_foreign_key "coin_holds", "ships", on_delete: :cascade
+  add_foreign_key "coin_holds", "users", on_delete: :cascade
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
   add_foreign_key "commit_skips", "projects", on_delete: :cascade
   add_foreign_key "commit_skips", "users", on_delete: :cascade

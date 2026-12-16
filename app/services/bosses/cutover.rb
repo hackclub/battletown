@@ -43,6 +43,8 @@ module Bosses
         claims = connection.update("#{migration_sql('AddWeekStartsOnToMerchClaims', :backfill_sql)} #{WEEK_NOT_HELD}")
         conflicting = connection.select_value(CLAIMS_CONFLICTING).to_i
         handed_over, instant = hand_over_legacy_boss(now)
+        # A boss that ends without a defeat frees its held coins too (Coins::Hold), after this transaction commits. The rake task also reconciles, as this process ends now.
+        Coins::Hold.release_after_commit(Boss.find(handed_over)) if handed_over
         Seed.prepare
         spawned = Spawn.ensure_live(now: instant || now)
         Result.new(ships_backfilled: ships, claims_backfilled: claims, claims_conflicting: conflicting, handed_over: handed_over, boss: spawned || Current.live)

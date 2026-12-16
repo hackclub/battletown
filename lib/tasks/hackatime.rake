@@ -43,6 +43,15 @@ namespace :hackatime do
         warn "hackatime:sync boss spawn failed error=#{error.class}"
       end
 
+      # Coins held for a boss that has ended (Coins::Hold): the defeat's own job queues them, but a job queued by this process dies with it, so release here too.
+      # A no-op (one query) when nothing waits. Never fails the sync.
+      begin
+        released = Coins::Hold.reconcile
+        puts "hackatime:sync coin_holds_released=#{released}" if released.positive?
+      rescue StandardError => error
+        warn "hackatime:sync coin hold release failed error=#{error.class}"
+      end
+
       # This process ends now: send the boss stage's last update (its in-process timer would never fire) before it does.
       Bosses::Live.flush_pending
 
