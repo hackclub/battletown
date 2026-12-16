@@ -63,6 +63,25 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
     assert_equal %w[free mine], Hackatime::ProjectNames.for(@user.reload, project: mine).names
   end
 
+  test "left_out_linked is true only when a name Hackatime offered was left out because another project holds it" do
+    mine = make_project(@user, name: "Mine", hackatime: "mine")
+    connect_hackatime(@user)
+    serve({ "projects" => [ { "name" => "mine" }, { "name" => "free" } ] })
+    assert Hackatime::ProjectNames.for(@user.reload).left_out_linked?
+    assert_not Hackatime::ProjectNames.for(@user.reload, project: mine).left_out_linked?, "its own link is kept in the list, not left out"
+  end
+
+  test "left_out_linked is false with no links, with a link Hackatime did not list, and when Hackatime cannot be asked" do
+    make_project(@user, name: "Mine", hackatime: "unlisted")
+    connect_hackatime(@user)
+    serve({ "projects" => [ { "name" => "free" }, { "name" => "bad<name>" } ] })
+    assert_not Hackatime::ProjectNames.for(@user.reload).left_out_linked?
+    @user.projects.destroy_all
+    assert_not Hackatime::ProjectNames.for(@user.reload).left_out_linked?
+    serve({}, status: 500)
+    assert_not Hackatime::ProjectNames.for(@user.reload).left_out_linked?
+  end
+
   test "a short timeout gives up on a slow Hackatime instead of making the page wait" do
     connect_hackatime(@user)
     fake = start_fake_hackatime

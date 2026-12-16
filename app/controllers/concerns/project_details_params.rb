@@ -42,6 +42,7 @@ module ProjectDetailsParams
     @options_ok = options.ok?
     @options_reason = options.reason
     @options = options.names
+    @options_left_out_linked = options.left_out_linked?
     @linked = project&.persisted? ? project.hackatime_links.order(:id).pluck(:hackatime_project) : []
   end
 end

@@ -23,7 +23,7 @@
           <p class="field__hint" id="project-name-hint">Leave it empty to use the Hackatime project's name.</p>
         </div>
 
-        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: [], chosen: @chosen, managed: false, later: true, retry_path: new_project_path,
+        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: [], chosen: @chosen, managed: false, later: true, left_out_linked: @options_left_out_linked, retry_path: new_project_path,
                    hint: "A project with no Hackatime project yet can be linked later, once you have coded on it." %>
 
         <div class="projects-actions">

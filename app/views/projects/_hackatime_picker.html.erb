@@ -8,11 +8,14 @@
     later (true: the project can be saved without Hackatime, so the reason says it can be linked later),
     hide_rules (true: leave out the notes about what counts, as on the dashboard, where the ship page says them),
     inline (true: no dropdown, label or hint: the projects are an open list of tappable rows right in the card, as on the dashboard; the
-    reasons for a list that cannot be offered stay, as plain text). -%>
+    reasons for a list that cannot be offered stay, as plain text),
+    left_out_linked (true: Hackatime offered a project that this list leaves out because it is linked to another of the person's projects; it
+    alone decides the note saying so; default false, so a caller that does not know shows no note). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
 <% names = (linked + options).uniq %>
+<% left_out_linked = local_assigns[:left_out_linked] %>
 <% state = hackatime_picker_state(options: options, options_ok: options_ok, linked: linked, reason: local_assigns.fetch(:options_reason) { @options_reason }) %>
 <% cutoff = Ships::Config.current.project_time_from %>
 <% hint = local_assigns[:hint] || "Choose the Hackatime projects you code this in so your time counts." %>
@@ -122,9 +125,9 @@
   </div>
 <% end %>
 
-<% if !local_assigns[:hide_rules] && (cutoff || (managed && state == :ready) || names.any?) %>
+<% if !local_assigns[:hide_rules] && (cutoff || (managed && state == :ready) || left_out_linked) %>
   <ul class="field__hint multi__rules" id="hackatime-rules-hint">
-    <% if names.any? %><li>One you already linked to another of your projects isn't listed.</li><% end %>
+    <% if left_out_linked %><li>One you already linked to another of your projects isn't listed.</li><% end %>
     <% if cutoff %><li>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship.</li><% end %>
     <% if managed && state == :ready %><li>Unticking a project stops counting its future time here; time already in a ship stays with that ship.</li><% end %>
   </ul>
