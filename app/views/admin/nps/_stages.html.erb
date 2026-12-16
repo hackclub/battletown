@@ -1,0 +1,43 @@
+<%# Counts only (Nps::AdminSummary#stages): no person, no time of day for anyone. %>
+<% percent = ->(value) { value.nil? ? "-" : "#{value.positive? ? '+' : ''}#{value}" } %>
+<% config = Nps::Config.current %>
+<% hours = ->(seconds) { pluralize((seconds / 3600.0).round(1).to_s.delete_suffix(".0"), "hour") } %>
+<% names = {
+     "played" => ["Played", "#{hours.call(config.played_seconds)} on #{config.played_dates}+ days"],
+     "stuck" => ["Stuck", "#{hours.call(config.stuck_seconds)}, no ship yet"],
+     "closing" => ["Closing", "last #{pluralize(config.closing_days, 'day')}, after Played"]
+   } %>
+<section aria-labelledby="nps-stages" class="admin-nps__panel">
+  <h2 id="nps-stages">Asks by stage</h2>
+  <p class="admin-dashboard__note">
+    Asks open even while the nps_stages flag is off, so "Opened" can run ahead of "Shown".
+  </p>
+  <%= table_region("Asks by stage") do %>
+    <table class="table table--zebra">
+      <caption>All time</caption>
+      <thead>
+        <tr>
+          <th scope="col">Stage</th>
+          <th scope="col" class="num admin-table__num">Score</th>
+          <th scope="col" class="num admin-table__num">Answered</th>
+          <th scope="col" class="num admin-table__num">Dismissed</th>
+          <th scope="col" class="num admin-table__num">Shown</th>
+          <th scope="col" class="num admin-table__num">Opened</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% stages.each do |row| %>
+          <tr>
+            <% label, definition = names.fetch(row.stage) %>
+            <th scope="row"><%= label %><br><small><%= definition %></small></th>
+            <td class="num admin-table__num"><%= percent.call(row.tally.nps) %></td>
+            <td class="num admin-table__num"><%= number_with_delimiter(row.answered) %></td>
+            <td class="num admin-table__num"><%= number_with_delimiter(row.dismissed) %></td>
+            <td class="num admin-table__num"><%= number_with_delimiter(row.shown) %></td>
+            <td class="num admin-table__num"><%= number_with_delimiter(row.opened) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

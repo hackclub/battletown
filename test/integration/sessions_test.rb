@@ -2,6 +2,7 @@ require "test_helper"
 
 class SessionsTest < ActionDispatch::IntegrationTest
   setup do
+    Flipper.enable(:terra_path)
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(
       provider: "hack_club",
@@ -108,7 +109,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
     original = Rails.env
     begin
       Rails.env = "development"
-      { "terra@example.com" => "dev-terra", "terra-one@example.com" => "dev-terra-one", "terra-none@example.com" => "dev-terra-none",
+      { "terra@example.com" => "dev-terra", "terra-one@example.com" => "dev-terra-one", "terra-none@example.com" => "dev-terra-none", "terra-paid@example.com" => "dev-terra-paid",
         "one@example.com" => "dev-one", "other@example.com" => "dev-user" }.each do |email, uid|
         delete "/logout"
         get "/dev_login", params: { email: email }

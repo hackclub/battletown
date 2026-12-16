@@ -91,7 +91,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     assert_equal 0, CoinTransaction.where(user: @new, kind: "ysws_import").count
   end
 
-  test "an existing player with Crescent ships sees the card once, imports for the coins, and it is gone" do
+  test "an existing player with Crescent ships sees the card once, imports (no coins), and it is gone" do
     crescent_ships_for("done@example.com", crescent_ship("rec1"), crescent_ship("rec2", title: "Two"))
     sign_in_as(@old)
     get "/dashboard"
@@ -147,7 +147,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     visit = AnalyticsVisit.sole
     assert_equal %w[terra slack terra_continuation], [ visit.utm_source, visit.utm_medium, visit.utm_campaign ]
     assert_equal "terra", visit.referral_slug
-    assert_select ".lc-hero__lockup-name", "Terra"
+    assert_select ".lc-hero__lockup-logo[alt=?][width='1024'][height='524']", "Terra" # Terra's own logo, at its own proportions
     assert_select "input[name=via][value=terra]"
     assert_select "button", /Sign in with Hack Club/
   end
@@ -173,21 +173,20 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/crescent/projects"
   end
 
-  test "picking a Terra ship, the prize screen, the rules and the welcome pay the bonus once" do
+  test "picking a Terra ship, the prize screen and the rules pay no import bonus (Terra pays at 10 approved hours instead)" do
     terra_ships_for("new@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
     sign_in_as(@new)
     ship = @new.imported_ships.for_program("terra").find_by!(title: "Two")
     post "/terra/ships/#{ship.id}"
     assert_redirected_to "/onboarding/prize"
     assert_equal [ "Two" ], @new.projects.where(active: true).map(&:name)
-    @new.update_columns(prize_key: Prize.paid.first.key)
+    @new.update_columns(prize_key: Prize.paid.first.key, pace_minutes: 30)
     get "/terra/rules"
     assert_response :success
     assert_select "form[action=?]", "/terra/rules"
-    YswsImport::Bonus.credit!(@new, terra)
-    YswsImport::Bonus.credit!(@new, terra)
-    assert_equal [ 5 ], CoinTransaction.where(user: @new, kind: "ysws_import").pluck(:amount)
-    assert_equal "ysws_import:terra:#{@new.id}", CoinTransaction.find_by!(user: @new, kind: "ysws_import").idempotency_key
+    assert_nil YswsImport::Bonus.credit!(@new, terra)
+    assert_equal 0, CoinTransaction.where(user: @new, kind: "ysws_import").count
+    assert_not YswsImport::Bonus.credited?(@new, terra)
   end
 
   test "no Terra match after a /terra sign-in carries on to normal onboarding with the Terra help line, once" do
@@ -205,20 +204,20 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     assert_select ".ysws-help", 0
   end
 
-  test "an existing player with Terra ships sees the Terra card, imports for the coins, and it is gone" do
+  test "an existing player with Terra ships sees the Terra card, imports (no coins), and it is gone" do
     terra_ships_for("done@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects for 5 coins."
+    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects."
     assert_select ".ysws-offer form[action=?]", "/terra/import"
     post "/terra/import"
     assert_redirected_to dashboard_path
     assert_equal 2, @old.projects.count
-    assert_equal "ysws_import:terra:#{@old.id}", CoinTransaction.find_by!(user: @old, kind: "ysws_import").idempotency_key
+    assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count, "Terra pays nothing for importing"
     get "/dashboard"
     assert_select ".ysws-offer", 0
     post "/terra/import"
-    assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
+    assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
 
   test "an existing player already flagged as checked (by the Crescent import) still gets the Terra card at sign-in" do
@@ -226,7 +225,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     terra_ships_for("done@example.com", terra_ship("recT1"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects for 5 coins."
+    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects."
   end
 
   test "someone with ships in both programs is offered each in turn and paid once per program" do

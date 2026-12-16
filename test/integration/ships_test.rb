@@ -269,7 +269,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "li", text: /coins an hour/, count: 0
-    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within 1h more coding to keep reviews quick."
+    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within 1h more coding."
   end
 
   test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do
@@ -277,7 +277,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     code(@user, D[2], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-sheet > p#ship-deflation-note.alert.alert--warning", text: "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
+    assert_select ".ship-sheet > p#ship-deflation-note.alert.alert--warning", text: "Ship now! You've coded 5h on this project. From 10h each hour earns less."
   end
 
   test "a first ship's form says what an hour earns once its own fall has started" do

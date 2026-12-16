@@ -7,7 +7,7 @@
 # email, whatever page they signed in from (SessionsController).
 class YswsLandingsController < LandingController
   def show
-    @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+    @program = YswsImport::Program.find(params[:program]) or return program_dark
     if (standing = YswsImport::Choice.for(current_user)) # signed in, unfinished and matched: carry on where they left off
       return redirect_to(import_destination(current_user, standing))
     end
@@ -15,5 +15,14 @@ class YswsLandingsController < LandingController
     session[:referral_source] ||= @program.key unless signed_in?
     track_event(:referral_link_hit, slug: @program.key)
     super
+  end
+
+  private
+
+  # A program whose flag is off (Terra, `terra_path`) has no landing: the normal landing, with none of its name, referral source or attribution. An unknown key is still a 404.
+  def program_dark
+    raise ActionController::RoutingError, "Not Found" unless YswsImport::PROGRAMS.include?(params[:program].to_s)
+
+    redirect_to root_path
   end
 end

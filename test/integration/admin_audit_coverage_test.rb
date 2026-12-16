@@ -75,7 +75,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   # An approved ship the Unified YSWS push could not be sure about (the outbox only: nothing is sent anywhere).
-  # One such row for the whole test (a person has at most ten projects), put back to waiting for a person each time it is asked for.
+  # One such row for the whole test (one is enough), put back to waiting for a person each time it is asked for.
   def a_doubtful_unified_push(code: "ambiguous_no_lookup")
     unless @doubtful_push
       ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
@@ -149,6 +149,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/terra/participants" => [ "ysws_participants_loaded", -> { post "/admin/terra/participants", params: { list_emails: "audit.one@example.com\naudit.two@example.com", mode: "add" } } ],
       "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
       "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
       "POST /admin/messages" => [ "dm_message_created", -> { post "/admin/messages", params: { message: { key: "audit_probe", name: "Audit probe", trigger: "scheduled", audience: "everyone", cooldown_hours: "1", holdout_percent: "0", variants: { "1" => { label: "a", body: "Hi", weight: "1", active: "1" } } } } } ],
@@ -231,7 +232,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   def reorder_screenshots
-    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures") # a teen may only have 10 projects
+    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures")
     ShipImage.where(ship_id: ship.id).delete_all
     [ [ 1, "a" ], [ 2, "b" ] ].each { |position, char| ShipImage.create!(ship: ship, user: @teen, position: position, content: "RIFFxxxxWEBP", byte_size: 12, width: 1, height: 1, sha256: char * 64) }
     patch "/admin/ships/#{ship.id}/images/order", params: { order: [ 2, 1 ] }

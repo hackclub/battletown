@@ -1,5 +1,5 @@
 <%# Which project from the program to continue, newest first. Tapping a card picks it (no Continue button); the last button gives up the bonus. -%>
-<%= render layout: "onboardings/frame", locals: { step: "prize", title: "Awesome! Which project do you want to continue?", encouragement: "" } do %>
+<%= render layout: "onboardings/frame", locals: { step: "prize", title: "Awesome! Which project do you want to continue?", encouragement: "Your #{ship_name} hours don't carry over: coding time counts from today." } do %>
   <div class="basecoat choice-wrap">
     <div class="ysws-ships">
       <% ships.each do |ship| %>
@@ -7,6 +7,5 @@
       <% end %>
     </div>
   </div>
-  <div class="ysws-nevermind"><%= button_to "Nevermind, I want to start something new (no bonus)", ysws_route(program, :new), class: "btn", form: { data: { turbo: false } } %></div>
-  <p class="ysws-note">Your <%= ship_name %> hours don't carry over. Coding time counts from today.</p>
+  <div class="ysws-nevermind"><%= button_to "Nevermind, I want to start something new#{" (no bonus)" if program.bonus_coins.positive?}", ysws_route(program, :new), class: "btn", form: { data: { turbo: false } } %></div>
 <% end %>

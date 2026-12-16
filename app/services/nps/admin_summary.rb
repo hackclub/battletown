@@ -5,6 +5,9 @@ module Nps
   # - `cadence`: the settings in force, who is due right now, who is on the longer wait, and what happened in the last WEEK_DAYS days
   #   (Orpheus shown, scores by channel, dismissals). Entries with feedback but no score are not counted as answers (Nps::Stats.measured). Reads nps_states, nps_responses and analytics_events. "Due now" runs Nps::Cadence over
   #   every onboarded participant in batches of BATCH, once per page view of a staff page.
+  #   With staged timing on (flag `nps_stages`) "due now" and the people counts are SQL over nps_asks and nps_states instead: nobody is run through the cadence one by one.
+  # - `stages`: per stage of the staged timing (played, stuck, closing): asks opened, shown, answered, dismissed, closed without being asked, still open, and the
+  #   score of the answers it brought. Reads nps_asks, nps_responses and analytics_events. Counts only, no person.
   # - `airtable`: the outbox of the push (nps_airtable_pushes) and its health. No network call, ever: the page must not depend on Airtable.
   module AdminSummary
     WEEK_DAYS = 7
@@ -13,8 +16,10 @@ module Nps
     ROWS_SHOWN = 20
     FLAGS = %i[nps nps_prompt nps_airtable].freeze
 
+    # `staged` is true while the flag `nps_stages` is on: `due_now` then counts people with an open ask whose gap has passed, `waiting` those with an open
+    # ask still inside the gap, and `on_backoff` is 0 (one dismissal closes an ask, so there is no longer wait).
     Cadence = Data.define(:interval_days, :backoff_interval_days, :flags, :participants, :due_now, :on_backoff, :orpheus_shown, :answered_by_source,
-                          :dismissed) do
+                          :dismissed, :staged, :gap_days, :waiting) do
       def answered = answered_by_source.values.sum
 
       # Scores given to Orpheus (on a computer or a phone), not on the /feedback page.
@@ -43,9 +48,30 @@ module Nps
         participants: people[:participants], due_now: people[:due_now], on_backoff: people[:on_backoff],
         orpheus_shown: events("nps_prompt_shown", week_start).where("props->>'channel' = 'orpheus'").count,
         answered_by_source: NpsResponse::SOURCES.index_with(0).merge(Stats.measured.where(answered_at: week_start..).group(:source).count),
-        dismissed: events("nps_prompt_dismissed", week_start).count
+        dismissed: events("nps_prompt_dismissed", week_start).count,
+        staged: people[:staged] == true, gap_days: config.gap_days, waiting: people[:waiting]
       )
     end
+
+    # One row per stage, in the order a player meets them. `unasked` is asks closed without being shown (a stuck ask whose player shipped, a closing ask the
+    # program outlived). `tally` is the score of the answers each stage brought (Nps::Stats, measured people only).
+    Stage = Data.define(:stage, :opened, :shown, :answered, :dismissed, :unasked, :still_open, :tally)
+
+    def stages
+      opened = NpsAsk.group(:stage).count
+      outcomes = NpsAsk.where.not(outcome: nil).group(:stage, :outcome).count
+      open_now = NpsAsk.open_now.group(:stage).count
+      shown = AnalyticsEvent.where(name: "nps_prompt_shown").where("props ? 'stage'").group("props->>'stage'").count
+      scores = Stats.measured.where.not(stage: nil).pluck(:stage, :score).group_by(&:first)
+      NpsAsk::STAGES.map do |stage|
+        outcome = ->(name) { outcomes.fetch([ stage, name ], 0) }
+        Stage.new(stage: stage, opened: opened.fetch(stage, 0), shown: shown.fetch(stage, 0), answered: outcome.call("answered"), dismissed: outcome.call("dismissed"),
+                  unasked: outcome.call("moot") + outcome.call("expired"), still_open: open_now.fetch(stage, 0), tally: Stats.tally(scores.fetch(stage, []).map(&:last)))
+      end
+    end
+
+    # When the first answer to a staged ask was given, or nil before staged timing has produced one: scores from before and after are not comparable.
+    def staged_since = NpsResponse.where.not(stage: nil).minimum(:answered_at)
 
     def airtable(now: Time.current, config: ::Airtable::Config.current)
       counts = Nps::AirtablePush.counts
@@ -80,6 +106,8 @@ module Nps
 
     # One pass over the people who can be asked: who is due and who is on the long wait.
     def people_now(now, config)
+      return staged_people(now, config) if Features.enabled?(:nps_stages)
+
       tally = Hash.new(0)
       User.analytics_included.where.not(onboarded_at: nil).find_in_batches(batch_size: BATCH) do |users|
         states = NpsState.where(user_id: users.map(&:id)).index_by(&:user_id)
@@ -92,6 +120,19 @@ module Nps
       end
       tally
     end
-    private_class_method :events, :rows, :people_now
+    # Staged timing, in SQL: people with an open ask, split by whether the gap since their last answer or dismissal has passed (the same sum as
+    # Nps::Cadence: the later of the ask's opening and last close + gap). A person's oldest ask is always the first to be due, so one due ask means they are due.
+    def staged_people(now, config)
+      people = User.analytics_included.where.not(onboarded_at: nil)
+      asks = NpsAsk.open_now.where(user_id: people.select(:id))
+      ends_on = Onboarding::DailyTime.ends_on
+      asks = asks.where.not(stage: "closing") if ends_on && now.in_time_zone.to_date > ends_on
+      due = asks.joins("LEFT JOIN nps_states ON nps_states.user_id = nps_asks.user_id")
+                .where("GREATEST(nps_asks.opened_at, GREATEST(nps_states.last_answered_at, nps_states.last_dismissed_at) + (? * INTERVAL '1 second')) <= ?", config.gap, now)
+                .distinct.count(:user_id)
+      { participants: people.count, due_now: due, waiting: asks.distinct.count(:user_id) - due, on_backoff: 0, staged: true }
+    end
+
+    private_class_method :events, :rows, :people_now, :staged_people
   end
 end

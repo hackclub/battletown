@@ -181,14 +181,17 @@ shared:
       band: { enum: [ detractor, passive, promoter ] }
       has_comment: bool
       source: { enum: [ orpheus, strip, link, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
+      stage: &nps_stage { enum: [ played, stuck, closing ] } # the staged-timing ask this answered (absent: no ask was open)
     # A survey prompt reached the person: Orpheus rendered for a window. `nth` is how many earlier prompts in a row they sent away, plus one.
     nps_prompt_shown:
       channel: { enum: [ orpheus ] }
       nth: { enum: *nth }
+      stage: *nps_stage
     # Orpheus was sent away (the dismissal changed the person's state). `streak` counts dismissals in a row.
     nps_prompt_dismissed:
       via: { enum: [ shoo, not_now ] }
       streak: { enum: [ "1", "2", 3plus ] }
+      stage: *nps_stage
     # The Airtable push stopped on its own (at most once an hour; fired by the push job).
     nps_airtable_halt:
       reason: { enum: [ unauthorized, schema_drift, not_found, no_token ] }

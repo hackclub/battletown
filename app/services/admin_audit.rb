@@ -128,6 +128,7 @@ module AdminAudit
     merch_claim_week_resolved
     feature_flag_changed
     ysws_ships_attached
+    ysws_participants_loaded
   ].freeze
 
   # The admin MCP server (AdminMcp, /admin/mcp and /admin/tokens): every tool call (the tool's name and the record ids it named, never text), a
