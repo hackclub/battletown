@@ -101,11 +101,11 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     assert_select ".btn--primary[data-turbo-frame=new_project]", text: /New project/
   end
 
-  test "at the project limit the button is one plain line" do
-    (Project::MAX_PER_USER - @user.projects.count).times { |i| Project.create!(user: @user, name: "Extra #{i}", kind: "game") }
+  test "with more than ten projects the New project button is still there" do
+    (11 - @user.projects.count).times { |i| Project.create!(user: @user, name: "Extra #{i}", kind: "game") }
     page
-    assert_select "a[href=?]", new_project_path, 0
-    assert_select ".projects-header__text p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have. To add another, open a project and delete it."
+    assert_select ".projects-header a[href=?]", new_project_path, 1
+    assert_select ".projects-limit", 0
   end
 
   test "deleting a project that is not active leaves the active project alone, and the active one hands over" do

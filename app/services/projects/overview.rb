@@ -5,7 +5,6 @@ module Projects
   #   overview.rows             # every project (active one first, then the oldest first), each a Projects::Overview::Row
   #   overview.rows_by_age      the same projects, oldest first, the active one not moved
   #   overview.active_row       # the row of the active project, or nil
-  #   overview.can_add?         # under the project limit (Project::MAX_PER_USER)
   #   overview.any_approved_ship?
   #
   # A Row is immutable. Its fields:
@@ -45,7 +44,6 @@ module Projects
     end
 
     def active_row = rows.find(&:active?)
-    def can_add? = projects.size < Project::MAX_PER_USER
     def any_approved_ship? = rows.any? { |row| row.ships.any?(&:status_approved?) }
 
     def rows
