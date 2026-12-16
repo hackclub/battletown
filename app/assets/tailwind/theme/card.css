@@ -59,12 +59,12 @@
      data-variant="pane": a pale-blue panel inside a card (the open row of the edit page); its corner is the card's less the gap between them. */
   :where(.basecoat:not(.basecoat-ground)) .card[data-size="list"] { --radius: var(--radius-lg); --pad: var(--space-2); padding: var(--pad); border-radius: var(--radius); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-size="rows"] { padding-block: var(--space-2); }
-  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] { padding: var(--space-4); border-bottom-width: 0; border-radius: var(--radius-md); box-shadow: none; font-weight: 500; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] { padding: var(--space-4); border-bottom: 0 none; border-radius: var(--radius-md); box-shadow: none; font-weight: 500; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="pane"] {
     --radius: var(--radius-lg);
     --gap: var(--space-4);
     padding: var(--space-4);
-    border-bottom-width: 0;
+    border-bottom: 0 none;
     border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius) - var(--gap)));
     background: var(--color-cool-ground);
     box-shadow: none;
