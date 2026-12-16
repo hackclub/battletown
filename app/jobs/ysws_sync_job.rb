@@ -5,7 +5,7 @@ class YswsSyncJob < ApplicationJob
   queue_as :default
 
   def perform(program_key = nil)
-    programs = program_key ? [ YswsImport::Program.find(program_key) ].compact : YswsImport::Program.all
+    programs = program_key ? [ YswsImport::Program.lookup(program_key) ].compact : YswsImport::Program.every
     programs.each { |program| sync(program) }
   end
 

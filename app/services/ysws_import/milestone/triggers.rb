@@ -16,7 +16,7 @@ module YswsImport
       end
 
       def ship_approved(payload)
-        return unless Features.enabled?(:terra_bonus)
+        return unless Milestone.live?
 
         user_id = ::Ship.where(id: payload[:ship_id]).pick(:user_id)
         user = User.find_by(id: user_id)

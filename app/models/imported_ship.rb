@@ -23,7 +23,7 @@ class ImportedShip < ApplicationRecord
 
   def screenshot? = has_attribute?(:has_screenshot) ? self[:has_screenshot] : screenshot.present?
 
-  def program = YswsImport::Program.find(ysws)
+  def program = YswsImport::Program.lookup(ysws)
 
   # Makes this ship a Battletown project, named and described from the ship, never active (a new project is only active when it is the person's
   # first, so that is undone: picking decides which one is). A link that is not a repository link or not https is left blank for the person to fill in

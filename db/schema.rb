@@ -636,6 +636,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_030649) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'needs_review'::character varying::text])", name: "nps_airtable_pushes_status_check"
   end
 
+  create_table "nps_asks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "stage", null: false
+    t.datetime "opened_at", null: false
+    t.datetime "closed_at"
+    t.string "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "stage"], name: "index_nps_asks_on_user_id_and_stage", unique: true
+    t.index ["user_id"], name: "index_nps_asks_open_on_user_id", where: "(closed_at IS NULL)"
+    t.check_constraint "(closed_at IS NULL) = (outcome IS NULL)", name: "nps_asks_closed_with_outcome_check"
+    t.check_constraint "outcome IS NULL OR (outcome::text = ANY (ARRAY['answered'::character varying, 'dismissed'::character varying, 'moot'::character varying, 'expired'::character varying]::text[]))", name: "nps_asks_outcome_check"
+    t.check_constraint "stage::text = ANY (ARRAY['played'::character varying, 'stuck'::character varying, 'closing'::character varying]::text[])", name: "nps_asks_stage_check"
+  end
+
   create_table "nps_responses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "score"
@@ -651,6 +666,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_030649) do
     t.datetime "text_added_at"
     t.datetime "text_written_at"
     t.bigint "analytics_visit_id"
+    t.string "stage"
+    t.integer "counted_seconds"
+    t.integer "ships_submitted"
+    t.integer "days_since_onboarding"
     t.index ["analytics_visit_id"], name: "index_nps_responses_on_analytics_visit_id"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
@@ -1508,6 +1527,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_030649) do
   add_foreign_key "notification_preferences", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
   add_foreign_key "nps_airtable_pushes", "nps_responses", on_delete: :cascade
+  add_foreign_key "nps_asks", "users", on_delete: :cascade
   add_foreign_key "nps_responses", "analytics_visits", on_delete: :nullify
   add_foreign_key "nps_responses", "users", on_delete: :cascade
   add_foreign_key "nps_states", "users", on_delete: :cascade

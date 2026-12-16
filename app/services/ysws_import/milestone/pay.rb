@@ -13,7 +13,7 @@ module YswsImport
       module_function
 
       def call(user)
-        return result(:disabled) unless Features.enabled?(:terra_bonus)
+        return result(:disabled) unless Milestone.live?
 
         user.with_lock do
           next result(:not_listed) unless Milestone.listed?(user)

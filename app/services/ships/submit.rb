@@ -108,6 +108,8 @@ module Ships
         saved = @submit ? ship.save(context: :submission) : ship.save
         @after_save&.call(ship) if saved
         outcome = Bosses::Assign.settle(ship) if saved && @submit
+        # A "stuck" survey ask is over once the player has shipped (fails safe: Nps::Asks reports and swallows its own errors).
+        Nps::Asks.moot_stuck_safely(@project.user, now: @now) if saved && @submit
         @ship = ship
       end
       raise refusal if refusal

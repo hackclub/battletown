@@ -98,6 +98,8 @@ module Hours
                           hackatime_project: @project, note: @note, created_by: @created_by)
       end
       Analytics::Product.hours_credited(@user, entry)
+      # Where the survey's "played" and "stuck" asks open (Nps::Asks). It reports and swallows its own failures: crediting hours never fails because of it.
+      Nps::Asks.after_credit_safely(@user) if entry.seconds.positive?
       Result.new(entry: entry, status: credited == @seconds ? :created : :clamped, requested_seconds: @seconds)
     rescue ActiveRecord::RecordNotUnique
       # Only reachable if something wrote this key without taking the user lock.
