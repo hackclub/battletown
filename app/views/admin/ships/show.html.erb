@@ -49,11 +49,11 @@
     <%# With one snapshot (a first ship, no earlier versions) History would only repeat the Review tab, so there is no switcher: the Review tab's own snapshot is the editable one. -%>
     <% single = @history.size <= 1 %>
     <% active_tab = editable || single ? "review" : "snapshot" -%>
-    <div data-controller="tabs" class="tabs review-tabs-wrap" data-variant="pill">
+    <div data-controller="tabs" class="tabs" data-variant="pill">
       <% unless single %>
-      <div class="review-tabs" data-variant="pill" role="tablist" aria-label="Ship review">
-        <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-name="snapshot" aria-selected="<%= active_tab == "snapshot" %>" tabindex="<%= active_tab == "snapshot" ? 0 : -1 %>" aria-controls="panel-snapshot">History</button>
-        <button type="button" role="tab" id="tab-review" class="review-tab" data-name="review" aria-selected="<%= active_tab == "review" %>" tabindex="<%= active_tab == "review" ? 0 : -1 %>" aria-controls="panel-review">Review</button>
+      <div data-variant="pill" role="tablist" aria-label="Ship review">
+        <button type="button" role="tab" id="tab-snapshot" data-name="snapshot" aria-selected="<%= active_tab == "snapshot" %>" tabindex="<%= active_tab == "snapshot" ? 0 : -1 %>" aria-controls="panel-snapshot">History</button>
+        <button type="button" role="tab" id="tab-review" data-name="review" aria-selected="<%= active_tab == "review" %>" tabindex="<%= active_tab == "review" ? 0 : -1 %>" aria-controls="panel-review">Review</button>
       </div>
       <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-name="snapshot" class="review-panel stack" <%= "hidden" unless active_tab == "snapshot" %>>
         <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable %>

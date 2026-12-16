@@ -27,7 +27,7 @@
     border: 3px solid var(--color-border); border-radius: var(--radius-lg);
     background: var(--color-surface); color: var(--color-text);
     box-shadow: 0.25rem 0.25rem 0 color-mix(in srgb, var(--color-navy) 28%, transparent);
-    opacity: 1; transition: none;
+    opacity: 1; transition: revert;
   }
   /* The browser's own cap on an open modal dialog (Basecoat's layer sets max-width: none on every .dialog, which would drop it). */
   :where(.basecoat .dialog:modal) { max-inline-size: calc(100% - 6px - 2em); }
@@ -102,7 +102,7 @@
   /* Basecoat's inner structure (the first child is the panel; header, section, footer and a close button have layouts) is not used: the dialog is the
      panel, so every direct child lays itself out as it did before. These only undo what the part would add. */
   .basecoat .dialog > * {
-    position: static; inset: auto; z-index: auto; translate: none; scale: none; transition: none; outline: revert;
+    position: static; inset: auto; z-index: auto; translate: none; scale: none; transition: revert; outline: revert;
     inline-size: auto; max-inline-size: none; max-block-size: none; gap: normal; padding: 0; border-radius: 0; background-color: transparent; background-image: none; box-shadow: none;
     color: inherit; font-size: inherit; line-height: inherit; display: revert; flex-direction: revert;
   }

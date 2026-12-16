@@ -2,14 +2,10 @@
 
 /* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
 @layer bc-reset {
-  :where(.tabs), :where(.tabs) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.tabs) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.tabs) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.tabs) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.tabs) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.tabs, .tabs *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.tabs, .tabs *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.tabs) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+  /* Only the wrapper, the tab list and its tabs: the panels hold the page's own content and are never reset. */
+  :where(.tabs), :where(.tabs > [role="tablist"]), :where(.tabs > [role="tablist"]) :where(*, ::before, ::after) { box-sizing: border-box; }
+  :where(.tabs > [role="tablist"]), :where(.tabs > [role="tablist"]) :where(*, ::before, ::after) { border-color: var(--border); }
+  :where(.tabs > [role="tablist"]) :where(button) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; cursor: pointer; }
 }
 
 @layer battletown {
@@ -36,8 +32,8 @@
   }
   .basecoat .tabs > [role="tablist"][data-variant="pill"]:has([role="tab"]:nth-child(2)[aria-selected="true"])::before { transform: translateX(100%); }
   .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"] {
-    position: relative; z-index: 1; display: block; gap: 0; flex: none; justify-content: normal; align-items: normal; text-wrap: wrap; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad));
-    background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s;
+    position: relative; z-index: 1; display: block; gap: normal; flex: 0 1 auto; justify-content: normal; align-items: normal; text-wrap: wrap; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad));
+    background: transparent; background-position: 0% 0%; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s;
   }
   .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"][aria-selected="true"] { color: var(--color-surface); }
   .basecoat .tabs > [role="tablist"][data-variant="pill"] > [role="tab"]:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
