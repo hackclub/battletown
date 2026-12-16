@@ -89,6 +89,8 @@
   @media (max-width: 61.99rem) { :where(.basecoat:not(.basecoat-ground)) .ship-phone-bar .badge[data-variant="count"] { padding: 0.5rem 1rem; font-size: var(--text-base); } }
   :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"] { cursor: pointer; }
   :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:disabled { cursor: default; }
+  /* The phone-bar count button keeps the site focus ring (outline only): Basecoat's badge focus ring would add a second box-shadow ring. */
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:focus-visible { box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="bonus"] {
     --badge-bg: var(--color-warning-bg);
     --badge-fg: var(--color-warning-ink);

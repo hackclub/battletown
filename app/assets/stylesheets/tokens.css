@@ -14,6 +14,7 @@
   --color-pink: #ff4797; /* Figma pink: buttons, health, badges, signs. Cream text on it 3.14:1 */
   --color-pink-edge: #d2276e; /* the one darker shade of the pink: bottom edge of every pink raised thing; cream on it 4.88:1 */
   --color-pink-deep: #860d41; /* health lost, the pink's deep variant; cream on it 9.66:1 */
+  --color-blue-tint: #f1f6ff; /* bcp2/ships: the pale blue ground of the screenshot add tile */
   --color-pink-tint: #ffe3ef; /* bcp2/ships: the pale pink of the ship form's count pill and quest chip; pink-deep on it reads well */
   --color-navy: #10285a; /* the one navy: text on light and yellow, dark fills; 14.1:1 on cream, 9.9:1 on sky, 9.7:1 on yellow */
   --color-navy-edge: #0a1a40; /* the navy's darker shade */

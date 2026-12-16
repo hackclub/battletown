@@ -5,8 +5,6 @@
 /* The two links side by side once there is room (the details body). */
 .ship-pair { display: grid; gap: var(--space-4); align-items: start; }
 @media (min-width: 40rem) { .ship-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* The two tutorial answers side by side. */
-.tutorial-field__choices { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .ship-hint { margin: 0; }
 
 /* "Your coins unlock when you verify": the identity-lock note, a callout with a title */

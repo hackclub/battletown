@@ -141,6 +141,7 @@
 .sg-swatch[data-token="--color-pink-edge"]{--sg:var(--color-pink-edge)}
 .sg-swatch[data-token="--color-pink-deep"]{--sg:var(--color-pink-deep)}
 .sg-swatch[data-token="--color-pink-tint"]{--sg:var(--color-pink-tint)}
+.sg-swatch[data-token="--color-blue-tint"]{--sg:var(--color-blue-tint)}
 .sg-swatch[data-token="--color-navy"]{--sg:var(--color-navy)}
 .sg-swatch[data-token="--color-navy-edge"]{--sg:var(--color-navy-edge)}
 .sg-swatch[data-token="--color-ink-night"]{--sg:var(--color-ink-night)}

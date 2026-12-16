@@ -47,7 +47,7 @@
 .ship-item[data-state="done"] .ship-item__edit { display: none; }
 .ship-item[data-state="done"][data-editing="1"] .ship-item__edit { display: grid; padding-block: var(--space-2) var(--space-3); }
 .ship-item[data-state="done"] .ship-item__title, .ship-item[data-state="done"] .ship-item__hint { display: none; }
-.ship-item__tick { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--radius-full); background: var(--color-success); color: #fff; }
+.ship-item__tick { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--radius-full); background: var(--color-success); color: var(--color-surface); }
 .ship-item__label { font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .ship-item__value { min-width: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
@@ -68,7 +68,7 @@
 .ship-shot__input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .ship-shot__remove { display: none; }
 .ship-shot__add, .ship-shot__filled { position: absolute; inset: 0; border-radius: var(--tile-radius); overflow: hidden; }
-.ship-shot__add { display: grid; justify-items: center; align-content: center; gap: var(--space-2); border: 2px dashed var(--color-field-border); background: #f1f6ff; color: var(--color-ink-blue); font-weight: 800; text-align: center; cursor: pointer; }
+.ship-shot__add { display: grid; justify-items: center; align-content: center; gap: var(--space-2); border: 2px dashed var(--color-field-border); background: var(--color-blue-tint); color: var(--color-ink-blue); font-weight: 800; text-align: center; cursor: pointer; }
 .ship-shot__add:hover, .ship-shot__add:focus-visible, .ship-shot__input:focus-visible + .ship-shot__remove + .ship-shot__add { border-style: solid; border-color: var(--color-primary); }
 .ship-shot[data-state="empty"] .ship-shot__filled { display: none; }
 .ship-shot:not([data-state="empty"]) .ship-shot__add { display: none; }
@@ -121,7 +121,7 @@
 /* "What's left": a line ticks, waits a moment, then folds away. Each is a link to its section. */
 .ship-left > li { display: block; max-height: 4rem; overflow: hidden; transition: opacity var(--ship-move) var(--ship-ease), max-height var(--ship-move) var(--ship-ease); }
 .ship-left > li[data-met="1"] { opacity: 0; max-height: 0; pointer-events: none; transition-delay: 380ms; }
-.ship-left__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color 120ms ease; }
+.ship-left__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .ship-left__link:hover { background: var(--color-surface-raised); }
 .ship-ring { position: relative; flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); box-sizing: border-box; transition: background-color 160ms var(--ship-ease), border-color 160ms var(--ship-ease); }
 .ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
@@ -148,7 +148,7 @@
 }
 
 /* The tutorial question: the two answers are boxed rows, one under the other. */
-.ship-form .tutorial-field__choices { flex-direction: column; gap: var(--space-2); }
+.ship-form .tutorial-field__choices { display: flex; flex-direction: column; gap: var(--space-2); }
 .ship-form .tutorial-field__detail { margin-top: var(--space-2); border-top: 0; padding-top: 0; }
 
 .ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; }
