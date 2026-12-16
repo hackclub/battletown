@@ -128,6 +128,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "nothing left: the ship goes back with the one to-do, hits no boss, pays nothing, and the next ship counts only new time" do
+    automatic_return_on
     result = run_check(approved: "2026-11-09")
     assert_equal :returned, result.status
     @ship.reload
@@ -146,6 +147,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "a ship the cutoff returned shows only the to-do, with no reviewer line, no hours-are-yours line and no fix button; an ordinary changes-needed ship is unchanged" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     sign_in_as_player
     get ship_path(@ship)
@@ -166,6 +168,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "the DM and the email of a ship the cutoff returned leave out the ship-again line and the button" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     row = Notification.new(user_id: @user.id, kind: "ship_changes_needed", subject_id: @ship.id)
     content = Notifications::Message.content(row, @user)
@@ -263,6 +266,25 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     ENV.delete("APPLY")
   end
 
+  test "the rake task says an emptied ship is held for review, in the dry run and with APPLY=1" do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("unified:apply_double_claim_cutoffs")
+    @answer = [ record(approved: "2026-11-09") ]
+    task = Rake::Task["unified:apply_double_claim_cutoffs"]
+    out, = capture_io { task.reenable; task.invoke }
+    assert_match(/ship #{@ship.id} submitted: .*nothing left: held for review/, out)
+    assert_no_match(/returned/, out)
+    assert_equal "submitted", @ship.reload.status
+
+    Rails.cache.clear
+    ENV["APPLY"] = "1"
+    out, = capture_io { task.reenable; task.invoke }
+    assert_match(/ship #{@ship.id} held for review/, out)
+    assert_no_match(/returned/, out)
+    assert_equal "submitted", @ship.reload.status
+  ensure
+    ENV.delete("APPLY")
+  end
+
   test "a ship that was already sent back only gets the cutoff stored, and the next window read honors it" do
     Ships::RequestChanges.call(ship: @ship, reviewer: @admin, todos: [ "Make the demo link open" ])
     assert_equal :floors_only, run_check(approved: "2026-11-08").status
@@ -298,6 +320,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "B: two waiting ships of one person, one record: both are recomputed, both show the note, one Undo restores both" do
+    automatic_return_on
     second = second_ship_on_same_name
     assert_equal 2, Ship.where(user: @user, status: "submitted").count
     assert_equal [ 3 * HOUR, 2 * HOUR ], [ @ship.reload.coded_seconds, second.reload.coded_seconds ]
@@ -322,6 +345,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "C: the stored cutoff follows the record's approval date and never touches an approved ship" do
+    automatic_return_on
     run_check(approved: "2026-11-08")
     assert_equal HOUR, @ship.reload.coded_seconds
     run_check(approved: "2026-11-09")
@@ -370,6 +394,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "E: a ship whose boss has fallen keeps its boss accounting when it is recomputed and when it is returned" do
+    automatic_return_on
     Boss.where(id: @ship.boss_id).update_all(defeated_at: Time.current, ended_at: Time.current)
     defeated_at = Boss.find(@ship.boss_id).defeated_at
     hit = @ship.reload.boss_hit_seconds
@@ -387,6 +412,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "E: a live boss loses the hit when the ship is returned, and Undo recomputes the hit" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     assert_not @ship.reload.boss_counted
     Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game")
@@ -405,6 +431,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "F: Undo on a ship returned empty says what the reviewer gets" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     sign_in_admin
     patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
@@ -443,8 +470,8 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal :none, Ships::DoubleClaimFloor.call(@ship).status, "a cached verdict from the dry run would still say there is a record"
   end
 
-  test "I: with automatic return off, an emptied ship waits and the reviewer sends it back with one button" do
-    stub_const_auto_return(false) do
+  test "I: by default, an emptied ship waits and the reviewer sends it back with one button" do
+    begin
       assert_equal :empty_pending, run_check(approved: "2026-11-09").status
       assert_equal "submitted", @ship.reload.status
       sign_in_admin
@@ -456,7 +483,8 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "I: with automatic return on, the same case returns the ship by itself" do
+  test "I: with automatic return switched on, the same case returns the ship by itself" do
+    automatic_return_on
     assert_equal :returned, run_check(approved: "2026-11-09").status
     assert_equal "changes_needed", @ship.reload.status
   end
@@ -495,6 +523,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "the player's dashboard box for a cutoff return is headed Changes needed, plain text with no tick box; an ordinary changes-needed ship is unchanged" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     sign_in_as_player
     get dashboard_path
@@ -512,6 +541,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "the project history and the ship form leave out the reviewer wording and the ticks for a cutoff return" do
+    automatic_return_on
     run_check(approved: "2026-11-09")
     sign_in_as_player
     get edit_project_path(@project)
@@ -523,6 +553,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "an earlier ship the cutoff returned is not shown as something a reviewer asked for" do
+    automatic_return_on
     code(@user, D[10], HOUR, hackatime: "ToolTest")
     run_check(approved: "2026-11-09")
     second = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
@@ -530,13 +561,18 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_empty Ships::ReviewContext.new(second).checklist.select { |check| check.group == "Last time you asked for" }
   end
 
-  def stub_const_auto_return(value)
+  # The default holds an emptied ship for the reviewer; tests of the returned path switch the constant on and it is put back after the test.
+  def automatic_return_on
     old = Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY
     Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
-    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, value)
-    yield
-  ensure
+    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, true)
+    @auto_return_was = old
+  end
+
+  teardown do
+    next unless defined?(@auto_return_was)
+
     Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
-    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, old)
+    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, @auto_return_was)
   end
 end

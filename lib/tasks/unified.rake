@@ -63,7 +63,8 @@ namespace :unified do
       if apply
         outcome = Ships::DoubleClaimFloor.call(ship)
         totals[outcome.status] += 1
-        puts "ship #{ship.id} #{outcome.status}#{" #{Ships::Limits.format(outcome.before)} h -> #{Ships::Limits.format(outcome.after)} h" if outcome.before}" unless %i[none skipped].include?(outcome.status)
+        label = outcome.status == :empty_pending ? "held for review (nothing left, a reviewer sends it back)" : outcome.status
+        puts "ship #{ship.id} #{label}#{" #{Ships::Limits.format(outcome.before)} h -> #{Ships::Limits.format(outcome.after)} h" if outcome.before}" unless %i[none skipped].include?(outcome.status)
       else
         plan = Ships::DoubleClaimFloor.plan(ship)
         totals[plan ? :would_change : :none] += 1
@@ -71,7 +72,7 @@ namespace :unified do
 
         records = plan[:claims].map { |id, program, date, hours| "#{id} #{program} #{date.iso8601}#{" #{hours} h" if hours}" }.join("; ")
         note = if !plan[:reproducible] then " (its hours cannot be recalculated exactly: it would be left as it is)"
-        elsif plan[:after].zero? && ship.status_submitted? then (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY ? " (nothing left: returned for changes)" : " (nothing left: a reviewer sends it back)")
+        elsif plan[:after].zero? && ship.status_submitted? then (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY ? " (nothing left: returned for changes)" : " (nothing left: held for review, a reviewer sends it back)")
         end
         puts "ship #{ship.id} #{ship.status}: #{records}; #{Ships::Limits.format(plan[:before])} h -> #{Ships::Limits.format(plan[:after])} h#{note}"
       end

@@ -3,7 +3,7 @@ module Ships
   #
   #   Ships::DoubleClaimFloor.call(ship)                     # find, store and apply the cutoff for a waiting ship (the job after submit, the review page, the rake task)
   #   Ships::DoubleClaimFloor.lift!(ship, actor:, reason:)   # staff say the match was wrong: the cutoff stops counting and every ship it changed is put back
-  #   Ships::DoubleClaimFloor.return_empty!(ship, actor:)    # (AUTO_RETURN_WHEN_EMPTY off) a reviewer sends an emptied ship back with the standard to-do
+  #   Ships::DoubleClaimFloor.return_empty!(ship, actor:)    # (AUTO_RETURN_WHEN_EMPTY off, the default) a reviewer sends an emptied ship back with the standard to-do
   #
   # WHAT SETS A CUTOFF: a record of another program in the Unified YSWS DB (UnifiedYsws::DoubleClaim, read only, never raises) that is a POSSIBLE double claim,
   # was APPROVED (a record with no approval date has not counted any hours yet, so it removes nothing: `cutoff_date`) and is tied by the same code URL or the
@@ -20,15 +20,16 @@ module Ships
   #   on purpose; this service is the only writer of those columns after submit. window_end_date is kept so the name's coverage does not move. If the ship's
   #   boss is still alive its hit is worked out again; if it has fallen the boss accounting stays exactly as it was (the defeat and slayer credit stand, the hours stay
   #   spent on that boss) while the coded hours, the coins and the Unified hours drop. Nothing was paid yet: a waiting ship has no payout.
-  # - nothing is left: AUTO_RETURN_WHEN_EMPTY true returns the ship for changes with the one standard to-do (config ships.double_claim_todo): hours_spent false so its
+  # - nothing is left: AUTO_RETURN_WHEN_EMPTY (false today) true returns the ship for changes with the one standard to-do (config ships.double_claim_todo): hours_spent false so its
   #   window is free, boss_counted true only when its boss had fallen (as Ships::Reject.decide), the cutoff stays so the next ship counts only new time. False leaves
   #   it waiting: the reviewer sees the note and one button that returns it.
   # Each ship a cutoff changed has a ShipCutoffChange with its numbers from before, so Undo restores every one of them. A ship that is not waiting only keeps the
   # cutoff, which the next window read honors; an approved ship is never touched.
   module DoubleClaimFloor
     STRONG_TIES = %w[code_url playable_url].freeze
-    # True: a ship with nothing left is returned by itself. False: the reviewer sees the note and a button (`return_empty!`). Armand picks.
-    AUTO_RETURN_WHEN_EMPTY = true
+    # True: a ship with nothing left is returned by itself. False: it is held for the reviewer, who sees the note and a button (`return_empty!`).
+    # Armand chose false on 2026-12-16 ("Hold for one click"); the constant stays so it can be flipped back.
+    AUTO_RETURN_WHEN_EMPTY = false
 
     Result = Data.define(:status, :ship, :before, :after) do
       def changed? = %i[recomputed returned].include?(status)
@@ -266,7 +267,7 @@ module Ships
       lifted.moves.each { |move| Bosses::Live.ship_submitted(move.ship) if move.ship.status_submitted? }
     end
 
-    # (AUTO_RETURN_WHEN_EMPTY off) A reviewer sends the emptied ship back with the standard to-do. Returns true when it did.
+    # (AUTO_RETURN_WHEN_EMPTY off, the default) A reviewer sends the emptied ship back with the standard to-do. Returns true when it did.
     def return_empty!(ship, now: Time.current)
       returned = false
       Ship.transaction do
