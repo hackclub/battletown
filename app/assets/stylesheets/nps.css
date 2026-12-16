@@ -20,6 +20,8 @@
 .admin-nps__comments { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .admin-nps__comment { display: grid; gap: var(--space-2); } /* a card, data-variant="box cream wide" (theme/card.css) */
 .admin-nps__text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* the reveal button sits in its own form after the meta row (padding, because the card theme zeroes the last child margin); the 1.5rem keeps the room the old stray empty <p> (1rem margin + a grid gap) left below it */
+.admin-nps__comment > form { padding-bottom: 1.5rem; }
 .admin-nps__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
 .admin-nps__answer { display: grid; gap: var(--space-1); }
 .admin-nps__label { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted, inherit); }

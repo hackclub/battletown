@@ -118,13 +118,13 @@
           <% @answers.each do |entry| %>
             <li class="card admin-nps__comment" data-variant="box cream wide">
               <%= render "answer", answer: entry %>
-              <p class="admin-nps__meta">
+              <div class="admin-nps__meta">
                 <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
                 <%= render "added_later", answer: entry %>
                 <%= render "origin", found: @origins.fetch(entry.id) %>
-                <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
-              </p>
+              </div>
+              <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
             </li>
           <% end %>
         </ul>

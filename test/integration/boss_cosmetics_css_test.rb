@@ -11,7 +11,7 @@ class BossCosmeticsCssTest < ActiveSupport::TestCase
 
   test "the admin History table, a card per boss on a phone, gives its caption the whole width and lets a long name break anywhere" do
     admin = Rails.root.join("app/assets/tailwind/theme/table.css").read # the cards variant lives in the table theme
-    cards = '[data-variant~="cards"]'
+    cards = '.table[data-variant~="cards"]'
     assert_match(/display:\s*block/, rule(admin, "#{cards} caption"), "a table-caption inside a block table shrinks to about 100px")
     assert_match(/inline-size:\s*100%/, rule(admin, "#{cards} caption"))
     heading = rule(admin, "#{cards} tbody th[scope=row]")
