@@ -311,15 +311,16 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-deflation-line", "You're earning about 9 coins an hour now, easing to 8 by 11h."
   end
 
-  test "the Slack notice shows as a toast until their account is linked to Slack" do
+  test "the Slack invite is an item in the gear menu until their account is linked to Slack, and no longer a card in the band" do
     @user.update!(slack_id: nil)
     dashboard
-    assert_select "aside.stage__toast a[href='https://slack.hackclub.com'][target=_blank]", "Join Slack"
-    assert_select "aside.stage__toast button", 0, "no close button: it stays until Slack is linked"
+    assert_select ".stage__gear .account-menu__items a.account-menu__item[href='https://slack.hackclub.com'][target=_blank]", "Join Hack Club's Slack"
+    assert_select "aside.stage__toast, .stage__notice", 0
     @user.update!(slack_id: "U123TEST")
     get dashboard_path
-    assert_select "aside.stage__toast", 0
+    assert_select ".account-menu__item[href='https://slack.hackclub.com']", 0
   end
+
   test "connected to Hackatime but nothing seen yet: a plain line says it is linked and to start coding, and the page rechecks by itself" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }

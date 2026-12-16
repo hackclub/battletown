@@ -91,8 +91,10 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     Flipper.enable(:terra_bonus)
     list!(@old)
     sign_in_as(@old)
+    get "/projects"
+    assert_select "p.ov-hint", "From Terra: 0 of 10 hours approved, then 15#{N}coins."
     get "/dashboard"
-    assert_select ".ysws-milestone .next-step__note", "From Terra: 0 of 10 hours approved, then 15#{N}coins."
+    assert_no_match PROMISE, response.body, "the dashboard no longer carries the line"
   end
 
   test "dashboard, listed and unpaid with part of the hours: the line shows the progress" do
@@ -100,40 +102,42 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     list!(@old)
     sign_in_as(@old)
     with_partial_hours(4.5) do
-      get "/dashboard"
-      assert_select ".ysws-milestone .next-step__note", "From Terra: 4.5 of 10 hours approved, then 15#{N}coins."
-      assert_select ".ysws-milestone", 1
+      get "/projects"
+      assert_select "p.ov-hint", "From Terra: 4.5 of 10 hours approved, then 15#{N}coins."
+      assert_select "p.ov-hint", text: /From Terra/, count: 1
     end
   end
 
-  test "dashboard, flag off or not listed: no line" do
+  test "flag off or not listed: no line on the projects page or the dashboard" do
     list!(@old)
     sign_in_as(@old)
-    get "/dashboard"
-    assert_select ".ysws-milestone", 0, "the flag is off"
+    get "/projects"
+    assert_select "p.ov-hint", text: /From Terra/, count: 0
     Flipper.enable(:terra_bonus)
     YswsParticipant.delete_all
+    get "/projects"
+    assert_select "p.ov-hint", text: /From Terra/, count: 0
     get "/dashboard"
-    assert_select ".ysws-milestone", 0, "not on the list"
     assert_no_match PROMISE, response.body
   end
 
-  test "dashboard, listed and paid: the line is gone" do
+  test "listed and paid: the line is gone" do
     Flipper.enable(:terra_bonus)
     list!(@old)
     sign_in_as(@old)
     Coins::Ledger.credit(user: @old, amount: 15, kind: "ysws_milestone", idempotency_key: YswsImport::Milestone.key(@old), note: "From Terra: 10 hours shipped", created_by: "ysws_milestone")
-    get "/dashboard"
-    assert_select ".ysws-milestone", 0
+    get "/projects"
+    assert_select "p.ov-hint", text: /From Terra/, count: 0
   end
 
-  test "dashboard v2 shows the same line" do
+  test "dashboard v2 does not carry the line either: it lives on the projects page" do
     Flipper.enable(:terra_bonus)
     Flipper.enable(:dashboard_v2)
     list!(@old)
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".stage--v2 .ysws-milestone .next-step__note", /From Terra: 0 of 10 hours approved, then/
+    assert_select ".stage--v2"
+    assert_no_match PROMISE, response.body
   ensure
     Flipper.disable(:dashboard_v2)
   end
@@ -179,7 +183,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     get "/dashboard"
     before = stable_body
-    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
+    assert_select ".ysws-offer .next-step__note", "You shipped to Crescent. Import your projects for 5 coins."
     Flipper.enable(:terra_bonus)
     get "/dashboard"
     assert_equal before, stable_body

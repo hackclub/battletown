@@ -472,6 +472,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     v2_dashboard
     assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
     assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
+    assert_select ".stage__gear-bar .account-menu__items a[role=menuitem][href=?]", projects_path, text: "Projects"
   end
 
   # --- the one spot for a button ---

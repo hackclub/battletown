@@ -70,10 +70,4 @@
   <%= connect_step if connect && stage.cta != :guide %>
   <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
   <%= render "dashboard/deflation_note", d: d if project %>
-  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <%= render "ysws_imports/milestone", promise: terra_line %>
-  <% end %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>

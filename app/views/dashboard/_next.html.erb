@@ -93,10 +93,4 @@
         somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
     <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
-  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <%= render "ysws_imports/milestone", promise: terra_line %>
-  <% end %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>

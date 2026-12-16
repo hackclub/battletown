@@ -63,12 +63,14 @@
 /* A project made from a ship in another program shows that program's logo beside its title. */
 .project__origin { display: block; block-size: 1.75rem; inline-size: auto; }
 
-/* The dashboard card for a player who finished onboarding before the import existed (ysws_imports/_offer). Card and buttons are the next-step slot's own. */
-.ysws-offer .ysws-offer__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.ysws-offer .ysws-offer__actions form { margin: 0; }
-
-/* The Terra bonus line on the dashboard (ysws_imports/_milestone): the band's plain note, centered under the goal's own line like it. */
-.ysws-milestone { text-align: center; }
-/* It belongs to the goal line above it: pulled up to a small gap under it (the band's own gap is then the larger one below, before the next card), and a little wider than the band's padding so one line fits a phone. */
-.ysws-milestone { margin-block-start: calc(var(--space-1) - var(--next-gap)); margin-inline: calc(var(--space-2) * -1); }
-.ysws-milestone__part { white-space: nowrap; }
+/* The dashboard's one-time offer (ysws_imports/_offer): a plain line, centered, with two small buttons under it. The buttons are the site's own (.btn--sm, .btn--ghost). */
+.ysws-offer { display: grid; justify-items: center; gap: var(--space-2); }
+.ysws-offer .next-step__note { text-align: center; }
+.ysws-offer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.ysws-offer__actions form { margin: 0; }
+/* The redesigned band reads from its left edge (the project name, the marks, the bar), so the offer does too. */
+.stage--v2 .ysws-offer { justify-items: start; }
+.stage--v2 .ysws-offer .next-step__note { text-align: start; }
+.stage--v2 .ysws-offer__actions { justify-content: flex-start; }
+/* The boss's letter circle hangs over the band's top edge on both bands: the offer starts a step lower so its line clears it, and a step of air under it sets it apart from the project name and the bar, which belong together. */
+.ysws-offer { padding-block-start: var(--space-4); margin-block-end: var(--space-2); }
