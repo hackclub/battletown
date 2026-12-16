@@ -86,6 +86,7 @@
   }
   .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+  .basecoat .btn[data-width="wrap"] { max-inline-size: 100%; white-space: normal; } /* bcp2/admin: a long label wraps inside its row (the review page's tutorial rejection) */
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {

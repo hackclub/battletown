@@ -58,7 +58,6 @@
 .admin-tutorial .card-title { margin: 0; }
 .admin-tutorial .admin-dl { margin: 0; }
 .admin-tutorial form { margin: 0; }
-.admin-tutorial .btn { max-inline-size: 100%; white-space: normal; }
 .admin-warning p + p { font-weight: 500; }
 
 /* One order's history (newest first). */
@@ -120,7 +119,7 @@
 .admin-boss-pick { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .admin-boss-pick li { display: grid; justify-items: center; gap: var(--space-1); max-inline-size: 7rem; font-size: var(--text-sm); text-align: center; overflow-wrap: anywhere; }
 .admin-boss-pick__thumb { display: block; width: auto; height: 4.5rem; max-width: 7rem; object-fit: contain; }
-.admin-names-text { font-family: var(--font-mono); width: 100%; min-height: 12rem; }
+.admin-names-text { width: 100%; min-height: 12rem; }
 .admin-boss-pick[hidden] { display: none; }
 
 /* The review checklist: one vertical list; an answered check collapses to a single line. */

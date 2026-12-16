@@ -46,7 +46,7 @@
         <%= admin_badge(sync.tick_submit ? "Submit box: ticked when the row is created" : "Submit box: left unticked, a person ticks it in Airtable", "muted") %>
       </p>
       <% if sync.halt_reason.present? %>
-        <p class="admin-nps__halt" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
+        <p class="alert" data-variant="destructive boxed" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
       <% end %>
       <p class="admin-dashboard__note" id="unified-never-filled">
         <strong>Never filled:</strong> <%= sync.never_filled.map { |field, why| "#{field} (#{why})" }.to_sentence %>.

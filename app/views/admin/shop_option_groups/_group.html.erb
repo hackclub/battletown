@@ -24,7 +24,7 @@
     <p class="small">No choices yet. Add one below.</p>
   <% else %>
     <%= table_region("Choices in #{group.label_was}") do %>
-      <table class="table admin-table admin-table--cards admin-options__table" aria-labelledby="<%= anchor %>-choices">
+      <table class="table admin-table admin-options__table" data-variant="cards" aria-labelledby="<%= anchor %>-choices">
         <thead>
           <tr>
             <th scope="col">Name players see</th>

@@ -1,6 +1,6 @@
 <%# locals: (group:, option:, used:, above: nil, below: nil) -%>
 <%# The row's fields belong to one small form (the `form` attribute), so the table keeps one header row and every field still has its own label.
-    On a phone the row is a card (admin-table--cards): each cell names itself in data-label, so nothing hides behind a sideways scroll. Up and Down name the row
+    On a phone the row is a card (data-variant="cards"): each cell names itself in data-label, so nothing hides behind a sideways scroll. Up and Down name the row
     they swap with and both lock_versions, so a page that is out of date is refused (Admin::ShopOptionsController#move). The form is multipart: a new
     picture or "Remove" goes with the same Save. -%>
 <% id = "option-#{group.key}-#{option.key}" %>

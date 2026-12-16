@@ -43,14 +43,14 @@
 .admin-history__changes { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 .admin-order-choices { display: inline-block; }
 
-/* The choices table on a phone is one card per choice (admin.css .admin-table--cards): the name box full width, then each number beside its label, then the
+/* The choices table on a phone is one card per choice (theme/table.css, data-variant="cards"): the name box full width, then each number beside its label, then the
    actions in a row that wraps, so Used by, Save, Up, Down, Archive and Delete are all in view. */
 @media (max-width: 40rem) {
-  .admin-options__table.admin-table--cards th[scope=row] { display: grid; gap: var(--space-1); }
-  .admin-options__table.admin-table--cards .input { min-width: 0; inline-size: 100%; }
-  .admin-options__table.admin-table--cards td.admin-table__num .input { inline-size: 7rem; max-inline-size: 7rem; }
-  .admin-options__table.admin-table--cards td.admin-table__num { align-items: center; }
-  .admin-options__table.admin-table--cards .admin-actions { inline-size: 100%; }
+  .admin-options__table[data-variant~="cards"] th[scope=row] { display: grid; gap: var(--space-1); }
+  .admin-options__table[data-variant~="cards"] .input { min-width: 0; inline-size: 100%; }
+  .admin-options__table[data-variant~="cards"] td.admin-table__num .input { inline-size: 7rem; max-inline-size: 7rem; }
+  .admin-options__table[data-variant~="cards"] td.admin-table__num { align-items: center; }
+  .admin-options__table[data-variant~="cards"] .admin-actions { inline-size: 100%; }
   .admin-options__add { grid-template-columns: minmax(0, 1fr); }
   .admin-options__add .btn { justify-self: stretch; }
 }

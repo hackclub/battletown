@@ -1,0 +1,44 @@
+/* Theme partial "accordion", admin variants (bcp2/admin). Imported by kinds/accordion.css after the Vega slice. Fold into theme/accordion.css when
+ * the landing's partial of that name lands (same kind, same layer).
+ *
+ * Markup contract (Basecoat's): <div class="accordion"> with <details> children, each a <summary> and its body. The Vega slice is the plain
+ * Basecoat look (bottom rules, padded 14px summary, underline on hover, ring on focus); the staff pages have two named variants, both of which put
+ * that back to the site's own disclosure (plain summary, inherited type) before drawing their look:
+ *   data-variant="boxed"   each details is a 2px-edged white box (radius-md): its summary is a flex row (label left, count right) with the site
+ *                          padding; the body pads itself; an empty group (data-empty) mutes its summary; the details a link targets
+ *                          (#admin-stuck-<step>) gets a 3px primary outline. Add data-multiple: groups open independently (Basecoat's script
+ *                          would otherwise close the others), as the native details did.
+ *   data-variant="plain"   a bare disclosure with the browser's own marker. Tokens: quiet (the summary is small and muted), spaced (an open
+ *                          disclosure leaves a gap under its summary).
+ *   <div class="accordion admin-stuck" data-variant="boxed" data-multiple><details id="..."><summary><span>Label</span><b>12</b></summary><ul>...</ul></details></div>
+ *   <section class="accordion" data-variant="plain quiet"><details><summary>All sign-ups</summary>...</details></section>
+ * LAYER: the site's `components` layer, as the card theme (above `base`, whose :focus-visible ring must still apply). The page only places the list. */
+@layer components {
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="boxed"] > details {
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="boxed"] > details:target { outline: 3px solid var(--color-primary); }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="boxed"] > details[data-empty] > summary { color: var(--color-text-muted); }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="boxed"] > details > :not(summary) { padding: 0 var(--space-3) var(--space-3); }
+
+  /* Both variants: the Vega summary and body put back to the site's plain disclosure. */
+  :where(.basecoat:not(.basecoat-ground) .accordion:is([data-variant~="boxed"], [data-variant~="plain"]) > details > summary) { /* zero weight: a label class on the summary (.field__label) still wins */
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="boxed"] > details > summary { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+  :where(.basecoat:not(.basecoat-ground)) .accordion:is([data-variant~="boxed"], [data-variant~="plain"]) > details > summary:is(:hover, :focus-visible) { text-decoration: none; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion:is([data-variant~="boxed"], [data-variant~="plain"]) > details > summary:focus-visible { border-color: transparent; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion:is([data-variant~="boxed"], [data-variant~="plain"]) > details > :not(summary) { padding-block-start: 0; font-size: inherit; line-height: inherit; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="plain"] > details > :not(summary) { padding-block-end: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="quiet"] > details > summary { font-size: var(--text-sm); color: var(--color-text-muted); }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="spaced"] > details[open] > summary { margin-block-end: var(--space-2); }
+}

@@ -3,7 +3,7 @@
 <% prefix = "message[variants][#{variant_index}][buttons][#{index}]" %>
 <% dom = "button-#{variant_index}-#{index}" %>
 <% kind = button["kind"] == "action" ? "action" : "link" %>
-<div class="dm-button" data-message-variants-target="button">
+<div class="card dm-button" data-variant="box thin" data-message-variants-target="button">
   <div class="field">
     <label class="label" for="<%= dom %>-label">Button text</label>
     <%= text_field_tag "#{prefix}[label]", button["label"], id: "#{dom}-label", class: "input", maxlength: DmVariant::LABEL_MAX, autocomplete: "off", placeholder: "Open the dashboard" %>

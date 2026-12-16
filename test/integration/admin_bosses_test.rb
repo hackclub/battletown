@@ -233,7 +233,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     make_boss(name: "Boss Two", spawned_at: Time.utc(2026, 11, 15))
     as_admin
     get "/admin/bosses"
-    assert_select "table.admin-table.admin-table--cards" do
+    assert_select "table.admin-table[data-variant~=cards]" do
       assert_select "tbody tr", 2
       assert_select "tbody tr th.admin-card__title", 2
       %w[State Spawned\ (UTC) Defeated\ (UTC) Time\ to\ defeat Health\ (HP) Base\ (HP\ per\ hour) Damage\ (HP)].each do |label|

@@ -116,7 +116,7 @@
       <% else %>
         <ul class="admin-nps__comments">
           <% @answers.each do |entry| %>
-            <li class="admin-nps__comment">
+            <li class="card admin-nps__comment" data-variant="box cream wide">
               <%= render "answer", answer: entry %>
               <p class="admin-nps__meta">
                 <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>

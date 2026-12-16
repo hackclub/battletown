@@ -17,8 +17,8 @@
 .dm-variables__list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .dm-variables__chip { font-family: var(--font-mono, monospace); }
 
-/* One variant on the form: a bordered box with the label, weight and active switch on one row. */
-.dm-variant { display: grid; gap: var(--space-4); margin: 0; padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); min-width: 0; }
+/* One variant on the form: a card (data-variant="box cream", data-size="sm") with the label, weight and active switch on one row. */
+.dm-variant { display: grid; gap: var(--space-4); margin: 0; min-width: 0; }
 .dm-variant[hidden] { display: none; }
 .dm-variant__head { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: var(--space-3); align-items: end; }
 .dm-variant__active { align-self: end; min-height: var(--tap-size); display: flex; align-items: center; }
@@ -26,7 +26,7 @@
 @media (max-width: 30rem) { .dm-variant__head { grid-template-columns: minmax(0, 1fr) 6rem; } .dm-variant__active { grid-column: 1 / -1; } }
 
 /* A button row: its fields side by side on a wide form, one under another on a phone. */
-.dm-button { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: end; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.dm-button { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: end; } /* a card, data-variant="box thin" */
 .dm-button__target { grid-column: 1 / -1; }
 .dm-button__remove { justify-self: start; }
 @media (max-width: 30rem) { .dm-button { grid-template-columns: minmax(0, 1fr); } }
@@ -85,7 +85,7 @@
 @media (max-width: 40rem) { .dm-rate { display: inline; } .dm-rate small { margin-inline-start: var(--space-1); } }
 
 /* GIFs: the pool editor rows, the thumbnails, and the picture inside the Slack mock. */
-.dm-gif { display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.dm-gif { display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; } /* a card, data-variant="box thin" */
 .dm-thumb { display: block; width: 5rem; height: 3.5rem; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-border); }
 .dm-thumb--empty { border: 1px dashed var(--color-border); background: transparent; }
 td .dm-thumb { width: 3rem; height: 2.25rem; }
@@ -98,9 +98,6 @@ td .dm-thumb { width: 3rem; height: 2.25rem; }
 
 /* Block Kit: the paste box on the form, and the pasted blocks inside the Slack mock (header, section with fields and accessory, divider, image, context,
    rich text). Buttons reuse .slack-msg__button. */
-.dm-blocks summary { cursor: pointer; }
-.dm-blocks[open] summary { margin-block-end: var(--space-2); }
-.dm-blocks__json { font-family: var(--font-mono, monospace); font-size: 0.8125rem; tab-size: 2; }
 .slack-blocks { display: grid; gap: 0.5rem; margin-block-start: 0.25rem; color: var(--slack-ink); }
 .slack-blocks > * { margin: 0; }
 .slack-block--header { font-size: 1.125rem; font-weight: 900; line-height: 1.3; }

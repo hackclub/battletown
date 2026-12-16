@@ -99,6 +99,9 @@
     line-height: inherit;
   }
   :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"][aria-invalid="true"] { box-shadow: none; }
+  /* bcp2/admin: monospace text areas. data-variant="mono" is the font only (the boss names list); "code" also takes the small size and a 2-space tab (pasted JSON). */
+  :where(.basecoat:not(.basecoat-ground)) .textarea:is([data-variant="mono"], [data-variant="code"]) { font-family: var(--font-mono, monospace); }
+  :where(.basecoat:not(.basecoat-ground)) .textarea[data-variant="code"] { font-size: 0.8125rem; tab-size: 2; }
   /* ---------------------------------------------------------------- 2. The showcase (/dev/basecoat) */
   /* Fields: white, the 2px field border. No inset edge, no shadow. */
   .basecoat-ground :is(.input, .textarea, select.select),

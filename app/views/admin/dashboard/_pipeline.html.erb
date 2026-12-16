@@ -16,6 +16,7 @@
 
 <%= render "admin/dashboard/funnel_river", funnel: funnel, stuck: data.stuck %>
 
+<div class="accordion" data-variant="plain quiet">
 <details class="admin-cohort"<%= " open" if week %>>
   <summary><%= week ? "Signed up the week of #{Date.iso8601(week).strftime('%-d %b')}" : "All sign-ups" %></summary>
   <%= form_with url: admin_overview_path(:pipeline), method: :get, class: "admin-cohort__form" do %>
@@ -24,9 +25,10 @@
     <%= submit_tag "Show", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm" %>
   <% end %>
 </details>
+</div>
 
 <h3 class="admin-subhead">Stuck</h3>
-<div class="admin-stuck">
+<div class="accordion admin-stuck" data-variant="boxed" data-multiple>
   <% data.stuck.each do |group| %>
     <details class="admin-stuck__group" id="admin-stuck-<%= group.key %>"<%= " data-empty" if group.total.zero? %>>
       <summary><span><%= group.label %></span><b><%= number_with_delimiter(group.total) %></b></summary>

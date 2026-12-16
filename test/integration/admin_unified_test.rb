@@ -103,9 +103,9 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
 
     assert_select ".admin-nps__panel .badge", text: "Push switch (unified_airtable): on"
     assert_select ".admin-nps__panel .badge", text: "Token: no"
-    assert_select ".admin-nps__halt", text: /not set up yet/, message: "the base comes first"
+    assert_select ".alert[data-variant~=boxed]", text: /not set up yet/, message: "the base comes first"
     with_unified_flag { get admin_unified_path } # the test's configured base
-    assert_select ".admin-nps__halt", text: /no token/
+    assert_select ".alert[data-variant~=boxed]", text: /no token/
     assert_select "#unified-not-configured", count: 0
   end
 

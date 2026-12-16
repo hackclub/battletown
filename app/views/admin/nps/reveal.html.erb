@@ -6,7 +6,7 @@
       <h1>Who wrote this</h1>
       <p class="admin-dashboard__note">This view was recorded in the staff access log (who looked and at which answer, nothing else). Do not copy the name next to the answer anywhere else.</p>
     </header>
-    <div class="admin-nps__comment">
+    <div class="card admin-nps__comment" data-variant="box cream wide">
       <%= render "answer", answer: @answer %>
       <p class="admin-nps__meta">
         <%= admin_badge(@answer.score.nil? ? "No score" : "Score #{@answer.score}") %>

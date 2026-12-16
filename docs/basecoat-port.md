@@ -65,7 +65,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `modal--item`, `modal--sticker` | `data-variant="item"` | see-through |
 | `nps-sheet` | `data-variant="orpheus"` | |
 | bare `.modal` (project modal) | `dialog` (no variant) | |
-| `admin-table--cards` (phone: one card per row) | `table` + `data-variant="zebra cards"` (tokens combine; the legacy class stays as a hook and is still honored) | bcp2/admin: `theme/table.css`, with the admin cell helpers (`.admin-table*`). |
+| `admin-table--cards` (phone: one card per row) | `table` + `data-variant="zebra cards"` (tokens combine; the old class `admin-table--cards` is gone) | bcp2/admin: `theme/table.css`, with the admin cell helpers (`.admin-table*`). |
 | `.admin-pager__off` (disabled pager end) | `btn` `data-variant="off"` + `aria-disabled="true"` | bcp2/admin: `theme/button.css`. |
 | `.admin-boss-tabs`, analytics report links, NPS view row | one `.admin-filters` row of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
@@ -175,6 +175,19 @@ Their themes are written in the site's own `components` layer (where the legacy 
 The six site themes (card, badge, alert, table, progress, empty) are scoped with `:where(.basecoat:not(.basecoat-ground))`, so they skip the standalone showcase. `showcase.css` imports `showcase/<kind>.css` after each kind: Basecoat's Vega slice plus the showcase's own baseline theme. The page looks as it did before the port.
 
 
+## Admin variants (bcp2/admin)
+
+| Part | Variant | What it is |
+| --- | --- | --- |
+| card | `data-variant="box"` + tokens `cream`, `plain`, `thin`, `cream-edge`, `wide`, `tile` (+ tones `hot`, `alert`, `score`), `data-size="sm"` | the flat 2px-edged staff box: charts and splits (`box`), the waiting tiles (`box tile hot`), NPS answers (`box cream wide`), message variant/button/GIF rows, the bulk quest day. Page rules only place it. |
+| alert | `data-variant="destructive boxed"` | the stand-alone danger box (push stopped): 2px edge on every side, no margin |
+| accordion | `data-variant="boxed"` (+ `data-multiple`), `"plain"` + `quiet` / `spaced` | the stuck groups; the cohort and Block Kit disclosures (`theme/accordion-admin.css`) |
+| table | `data-variant="cards"` | phone card layout; the old class `admin-table--cards` is gone |
+| button | `data-variant="off"`, `data-width="wrap"` | disabled pager end; a long label that wraps inside its row |
+| textarea | `data-variant="mono"` / `"code"` | monospace text area (names list; pasted JSON) |
+
 ## Custom parts in admin (bcp2/admin: analytics, audit, bosses, dashboard, messages, NPS, orders, quests, projects)
 
-Kept as they are, no Basecoat part fits: the charts and the funnel river (`.admin-chart*`, `.admin-split*`, `.admin-river*`; SVG drawn by `admin_chart_helper`), the Slack message preview (`.slack-*`, must look like Slack, not Battletown), the dashboard stat strip (`.admin-stats`, `.admin-tile*` link tiles with count/tone), boss art thumbnails, the boss picker preview strip, the nav "More" `<details>` menu.
+Kept as they are, no Basecoat part fits: the chart drawing and the funnel river (`.admin-chart*` content, `.admin-split*`, `.admin-river*`; SVG drawn by `admin_chart_helper`; their box is the card variant `box`), the Slack message preview (`.slack-*`, must look like Slack), the dashboard stat strip (`.admin-stats`, a row of figures with a left rule), boss art thumbnails and the boss picker preview strip.
+The nav "More" `<details>` (layouts/_admin_nav) stays native: it is a disclosure of navigation links that works without JavaScript and keeps Turbo's cache state; Basecoat's dropdown-menu is a scripted action menu (`role="menu"`, `menuitem`) that would mislabel page links and need JS (same reason as the gear menu).
+The lazy dashboard sections keep their "Loading..." text link (no-JavaScript fallback that is replaced in a moment); a skeleton would change what is shown (open pick).

@@ -676,7 +676,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     Projects::Review.ok(project: others[1], reviewer: @admin)
     sign_in_admin
     get "/admin"
-    assert_select "a.admin-tile.admin-tile--alert[href=?]", admin_projects_path(review: "flagged"), text: /1\s+Flagged projects/
+    assert_select "a.admin-tile[data-variant~=alert][href=?]", admin_projects_path(review: "flagged"), text: /1\s+Flagged projects/
     assert_no_match(/project.*waiting for review/i, response.body)
     assert_not_includes response.body, "Bulk 0"
   end
@@ -686,7 +686,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get "/admin"
     assert_select "a.admin-tile[href=?]", admin_projects_path(review: "flagged"), text: /0\s+Flagged projects/
-    assert_select "a.admin-tile--alert[href=?]", admin_projects_path(review: "flagged"), count: 0
+    assert_select "a.admin-tile[data-variant~=alert][href=?]", admin_projects_path(review: "flagged"), count: 0
   end
 
   test "the dashboard counts are one aggregate query, not one per project" do

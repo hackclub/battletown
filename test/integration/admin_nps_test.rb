@@ -435,7 +435,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     queued_answer
     sync_page
     assert_select ".admin-nps__panel .badge", text: "Token: no"
-    assert_select ".admin-nps__halt", /no token/i
+    assert_select ".alert[data-variant~=boxed]", /no token/i
     assert_select ".admin-stat__item", text: /Waiting\s*1/
   end
 
@@ -443,14 +443,14 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get admin_nps_path
     assert_select ".admin-nps__panel .badge", text: "Push switch: off"
-    assert_select ".admin-nps__halt", 0
+    assert_select ".alert[data-variant~=boxed]", 0
   end
 
   test "a stopped push shows why, in words" do
     read_unified_from_fake
     Nps::AirtablePush.write_halt(:schema_drift, "x", Time.current)
     sync_page
-    assert_select ".admin-nps__halt", /missing or was renamed/
+    assert_select ".alert[data-variant~=boxed]", /missing or was renamed/
   end
 
   # --- the audited buttons ---
@@ -560,10 +560,10 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get admin_root_path
     assert_select "a.admin-tile[href=?]", admin_nps_path(view: "latest"), text: /100\s*NPS\s*1 person, last 30 days/m
-    assert_select "a.admin-tile--alert", 0
+    assert_select "a.admin-tile[data-variant~=alert]", 0
     queued_answer(status: "failed", last_error_code: "invalid_value")
     get admin_root_path
-    assert_select "a.admin-tile--alert.admin-tile--score[href=?]", admin_nps_path(view: "latest", anchor: "nps-airtable"), text: /NPS.*1 Airtable sync problem/m
+    assert_select "a.admin-tile[data-variant~=alert][data-variant~=score][href=?]", admin_nps_path(view: "latest", anchor: "nps-airtable"), text: /NPS.*1 Airtable sync problem/m
   end
 
   test "the dashboard card shows a dash before anyone has answered" do
@@ -580,7 +580,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get admin_root_path
     assert_select "a.admin-tile[href=?]", admin_nps_path(view: "10d"), text: /0\s*NPS, 10 days\s*2 answers/m
-    assert_select "a.admin-tile--alert[href=?]", admin_nps_path(view: "10d"), 0
+    assert_select "a.admin-tile[data-variant~=alert][href=?]", admin_nps_path(view: "10d"), 0
   end
 
   test "the 10-day card shows a dash with no recent answers" do

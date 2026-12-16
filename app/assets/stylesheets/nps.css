@@ -18,7 +18,7 @@
 /* Staff page: the headline number and the comment list. */
 .admin-nps__score { margin: 0; font-family: var(--font-display); font-size: var(--text-sign-title); line-height: 1; }
 .admin-nps__comments { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.admin-nps__comment { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
+.admin-nps__comment { display: grid; gap: var(--space-2); } /* a card, data-variant="box cream wide" (theme/card.css) */
 .admin-nps__text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .admin-nps__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
 .admin-nps__answer { display: grid; gap: var(--space-1); }
@@ -30,8 +30,7 @@
 /* A row's "Reason to send anyway": on its own line under the row's other buttons, the field taking the room and the button beside it (below it when narrow). */
 .admin-unified__reason { display: flex; flex-wrap: wrap; flex: 1 1 100%; min-inline-size: 16rem; gap: var(--space-2); margin: 0; }
 .admin-unified__reason .input { flex: 1 1 12rem; min-inline-size: 0; }
-/* The Airtable push has stopped: words and a border, never colour alone. */
-.admin-nps__halt { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+/* The Airtable push has stopped: an alert, data-variant="destructive boxed" (theme/alert.css): words and a border, never colour alone. */
 
 
 /* ==== Orpheus: the in-app survey prompt (app/views/nps/_orpheus.html.erb, controllers/nps_orpheus_controller.js) ====

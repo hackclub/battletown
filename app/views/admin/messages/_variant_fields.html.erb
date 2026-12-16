@@ -2,7 +2,7 @@
 <%# One wording of a message. `index` is a number in the page and NEW_VARIANT inside the <template> the "Add a variant" button copies. -%>
 <% prefix = "message[variants][#{index}]" %>
 <% dom = "variant-#{index}" %>
-<fieldset class="dm-variant" data-message-variants-target="variant">
+<fieldset class="card dm-variant" data-variant="box cream" data-size="sm" data-message-variants-target="variant">
   <legend class="visually-hidden">Variant <%= variant.label.presence || "(new)" %></legend>
   <%= hidden_field_tag "#{prefix}[id]", variant.id, id: nil if variant.persisted? %>
   <%= hidden_field_tag "#{prefix}[_destroy]", "0", id: nil, data: { message_variants_target: "destroy" } %>
@@ -26,11 +26,12 @@
           placeholder: "Nice work today, {name}!", "aria-describedby": "#{dom}-body-hint" %>
     <span id="<%= dom %>-body-hint" class="field__hint admin-form__hint">The message. With Block Kit pasted below, this is only the notification text and can be left empty.</span>
   </div>
+  <div class="accordion" data-variant="plain spaced">
   <details class="dm-blocks"<%= " open" if variant.blocks_json.present? %>>
     <summary class="field__label">Block Kit</summary>
     <div class="field">
       <label for="<%= dom %>-blocks" class="label visually-hidden">Block Kit (JSON)</label>
-      <%= text_area_tag "#{prefix}[blocks_json]", variant.blocks_json, id: "#{dom}-blocks", class: "textarea dm-blocks__json", rows: 10, spellcheck: false, autocomplete: "off",
+      <%= text_area_tag "#{prefix}[blocks_json]", variant.blocks_json, id: "#{dom}-blocks", class: "textarea", "data-variant": "code", rows: 10, spellcheck: false, autocomplete: "off",
             autocapitalize: "none", data: { message_editor_target: "body" }, placeholder: '{"blocks": [...]}', "aria-describedby": "#{dom}-blocks-hint" %>
       <span id="<%= dom %>-blocks-hint" class="field__hint admin-form__hint">
         Paste from <a href="<%= Dms::BlockKit::BUILDER_URL %>" target="_blank" rel="noopener">Block Kit Builder</a> (the whole <code>{"blocks": [...]}</code> or just the list).
@@ -39,6 +40,7 @@
       </span>
     </div>
   </details>
+  </div>
   <div class="field dm-gifs" data-controller="message-gifs" data-message-gifs-pools-value="<%= Dms::Gifs::LIBRARY.to_json %>">
     <span class="field__label">GIFs (one is picked at random for each send)</span>
     <div class="stack stack--sm" data-message-gifs-target="list">
