@@ -1,63 +1,10 @@
-/* The way from the dashboard to the projects page: a menu on the band's project name (dashboard/project_entries/_menu), made of the account menu's component
-   (account_menu.css) with the modifier below for opening upward, and the quiet "All projects" link when there is no active project. Unlayered, tokens only. */
-
-/* ---- The account menu, opening upward from the band ---- */
-.account-menu--up .account-menu__panel {
-  top: auto;
-  bottom: calc(100% + var(--space-2));
-  max-block-size: min(36rem, var(--panel-room, calc(100dvh - 11rem))); /* --panel-room: the room above the button, set by project_switch_controller.js */
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-/* Only the projects scroll; the heading, "Edit this project" and "All projects" stay in view whatever the room. */
-.account-menu--up .account-menu__items { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
-.project-switch[data-direction="down"] .account-menu__panel { top: var(--panel-top, 100%); bottom: auto; } /* no room above the name: the panel opens below it (project_switch_controller.js) */
-.stage:has(.project-switch[open]) { z-index: 55; } /* the stage is its own stacking context: while the menu is open it stands above the staff bar and the dev chips that come later in the page */
-.project-switch__list { display: grid; gap: var(--space-1); flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
-.project-switch__list + .project-switch__rule, .project-switch__rule ~ .project-switch__item { flex: none; }
-.account-menu--up[open] .account-menu__panel { animation: project-entry-in 140ms ease-out; }
-@keyframes project-entry-in {
-  from { opacity: 0; transform: translateY(var(--space-1)); }
-  to { opacity: 1; transform: none; }
-}
-
-/* The band's name line, as the menu button: the name, v2's "this ship", a chevron (pointing up while closed, because the menu opens up; it turns when open). */
-.project-switch { --line: calc(var(--text-base) * 1.6); --lift: calc((var(--line) - var(--tap-size)) / 2); min-inline-size: 0; max-inline-size: 100%; }
-.stage--v2 .project-switch { --lift: 0px; }
-.project-switch > .project-switch__button { inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; padding-inline: var(--space-3); border-radius: var(--radius-sm); background: rgb(255 255 255 / 0.06); transition: background-color 120ms ease; cursor: pointer; list-style: none; min-block-size: var(--tap-size); margin-block-start: var(--lift); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap) + var(--lift)); } /* a 44px target that leaves the older band's layout as it was (the name line is one text line high) */
-.project-switch__button::-webkit-details-marker { display: none; }
-.stage--v2 .project-switch .stage__edit-note { opacity: 1; } /* full strength inside the tinted pill: the muted .85 note is under 4.5:1 on it */
-.project-switch__button:hover, .project-switch[open] > .project-switch__button { background: rgb(255 255 255 / 0.08); } /* light enough that the "this ship" note keeps 4.5:1 on it */
-.stage--v2 .project-switch > .project-switch__button { margin-inline: calc(var(--space-2) * -1) 0; } /* the name sits 4px in from the band's edge, the pill hangs out 8px (never closer than 8px to the window's edge) */
-.project-switch__button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.project-switch .stage__edit-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.project-switch__chevron { flex: none; display: grid; place-items: center; inline-size: 1.25em; block-size: 1.25em; rotate: 180deg; transition: rotate 150ms ease; }
-.project-switch__chevron .icon { inline-size: 100%; block-size: 100%; }
-.project-switch[open] .project-switch__chevron { rotate: 0deg; }
-
-/* On the centered (older) band the menu is centered on the name; on the redesigned band the name is at the start and so is the menu. */
-.project-switch .account-menu__panel { inset-inline: 50% auto; translate: -50% 0; inline-size: min(16rem, calc(100vw - var(--space-8))); }
-.stage--v2 .project-switch .account-menu__panel { inset-inline: 0 auto; translate: none; }
-
-/* the panel sits above the button's top edge, which is the details box's top shifted by --lift */
-.project-switch .account-menu__panel { bottom: calc(100% + var(--space-2) - var(--lift)); }
-.project-switch__item { justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); transition: background-color 120ms ease; }
-.project-switch__name { min-inline-size: 0; overflow-wrap: anywhere; }
-.project-switch__check { flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; }
-.project-switch__check .icon { inline-size: 100%; block-size: 100%; }
-.project-switch__item--current, .project-switch__item--current:hover { background: none; cursor: default; }
-.project-switch__rule { margin-block: var(--space-1); border-block-start: 2px solid var(--color-border); }
-
-.stage__edit [data-icon-box] { display: grid; place-items: center; flex: none; }
-
-/* ---- "All projects" under the card when there is no active project: quiet, centered under it (the card is centered on both bands) ---- */
+/* The way from the dashboard to the projects page when there is no active project (dashboard/project_entries/_none): the quiet "All projects" ghost link under the card, centered
+   under it (the card is centered on both bands). With an active project the way is the gear menu's "Projects" (layouts/_account_menu). Unlayered, tokens only. */
 .project-none { display: flex; justify-content: center; margin-block-start: var(--space-1); }
 .project-all { flex: none; margin: 0; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); transition: background-color 120ms ease; }
 .project-none .project-all:hover:not(:disabled, [aria-disabled="true"]) { background: rgb(255 255 255 / 0.2); text-decoration: none; }
 .project-all__count { font: 700 var(--text-sm) / 1 var(--font-body); }
 
 @media (prefers-reduced-motion: reduce) {
-  .account-menu--up[open] .account-menu__panel { animation: none; }
-  .project-switch__chevron, .project-switch__item, .project-switch__button, .project-all { transition: none; }
+  .project-all { transition: none; }
 }

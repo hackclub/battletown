@@ -778,16 +778,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 
-/* The Slack notice: the site's alert, last in the band's scroll, after the cards, as wide as they are, so it never covers or crowds anything. */
-.stage__notice { display: grid; justify-items: center; }
-.stage__toast { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(100%, 34rem); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
-.stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
-.stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
-.stage__toast-words { flex: 1 1 10rem; min-width: 0; }
-.stage__toast .alert__title { margin: 0; font-size: var(--text-base); }
-.stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
-
-
 /* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
    to it, down to the bottom of the page (the Armoury pop-up's stage and card work the same way). ---- */
 .stage__next {
@@ -857,6 +847,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 /* The band's top line: the active project's name, one line, with the next-step arrow; quiet white text, an ellipsis for a long name. */
 .stage__edit { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-base); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap)); text-decoration: none; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 .stage__edit:hover .stage__edit-name, .stage__edit:focus-visible .stage__edit-name { text-decoration: underline; text-underline-offset: 0.2em; }
+/* The name as a plain label (not a link or a menu): no underline on hover, nothing to press. */
+.band-name { margin: 0; }
+.band-name .stage__edit-name, .band-name:hover .stage__edit-name { text-decoration: none; }
 .stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
 

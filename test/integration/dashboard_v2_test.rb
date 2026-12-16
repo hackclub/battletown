@@ -467,11 +467,13 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_match(/\.stage--v2 \.ship-spot \.next-step__row \{[^}]*inline-size: auto/, sheet, "the Ship button is the small one under the bar")
   end
 
-  test "the project's name is a menu button above the bar, and the menu holds the link to its page" do
-    project = coding(600)
+  test "the project's name is a plain label above the bar, with its \"this ship\" note, and the gear menu is the way to the projects" do
+    coding(600)
     v2_dashboard
-    assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
-    assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
+    assert_select ".stage__next p.band-name .stage__edit-name", text: "Space Farm"
+    assert_select ".stage__next p.band-name .stage__edit-note", text: "this ship"
+    assert_select ".stage__next .band-name a, .stage__next .project-switch", 0
+    assert_select ".stage__gear-bar .account-menu__items a[role=menuitem][href=?]", projects_path, text: "Projects"
   end
 
   # --- the one spot for a button ---

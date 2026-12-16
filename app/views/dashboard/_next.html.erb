@@ -24,9 +24,9 @@
 
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name, one quiet line. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
+  <%# The band's top line: the active project's name, a plain label over what the bar counts (not a control). Switching projects and editing one are on the projects page, from the gear menu's "Projects". -%>
   <% if project %>
-    <%= render "dashboard/project_entries/menu", project: project %>
+    <p class="stage__edit band-name"><span class="stage__edit-name"><%= project.name %></span></p>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
@@ -93,10 +93,4 @@
         somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
     <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
-  <%# A player on Terra's list who is not paid yet: one quiet line under all of that (nothing when the flag is off, when not listed, or once paid). -%>
-  <% if (terra_line = terra_promise(YswsImport::Program.find("terra"), unpaid: true)) %>
-    <%= render "ysws_imports/milestone", promise: terra_line %>
-  <% end %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>

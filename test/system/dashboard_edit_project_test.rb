@@ -1,7 +1,7 @@
 require "application_system_test_case"
 require_relative "../support/hackatime_helper"
 
-# The project name at the top of the dashboard band is a menu: "Edit this project" opens the project's edit page, where the Hackatime row's picker changes the links and saves on its own.
+# The dashboard's gear menu goes to the projects page, whose project name opens the project's edit page, where the Hackatime row's picker changes the links and saves on its own.
 class DashboardEditProjectSystemTest < ApplicationSystemTestCase
   include HackatimeHelper
 
@@ -28,7 +28,7 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
     stop_fake_hackatime
   end
 
-  test "The project name menu on the dashboard opens the edit page, and saving the Hackatime row changes the linked projects" do
+  test "The gear menu's Projects item leads to the edit page, and saving the Hackatime row changes the linked projects" do
     visit root_path
     page.execute_script(<<~JS)
       const form = document.createElement("form")
@@ -46,9 +46,12 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
     click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
     assert_no_selector "dialog.modal--sticker[open]"
 
-    find("summary.stage__edit", text: "Space Farm").click
-    click_link "Edit this project"
-    assert_current_path edit_project_path(@project, from: "dashboard")
+    assert_selector "p.band-name", text: "Space Farm"
+    find("summary[aria-label='Settings and account menu']").click
+    within(".account-menu__panel") { click_link "Projects" }
+    assert_current_path projects_path
+    find("a.ov-name", text: "Space Farm").click
+    assert_current_path edit_project_path(@project)
     find("#field_hackatime a.edit-row__button").click
     assert_field "alpha", checked: true
     check "beta"
