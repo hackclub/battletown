@@ -50,9 +50,7 @@ class DocsTest < ActionDispatch::IntegrationTest
   end
 
   test "the pages quote the game's own numbers" do
-    game = Game::Config.current
     get docs_section_path("coins")
-    assert_select "#rate + p", /worth #{game.coins_per_hour} coins/
     assert_select "#bonuses ~ ul li", /#{Teams::Config.current.max_size} people/
   end
 

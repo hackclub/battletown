@@ -1,13 +1,4 @@
-<% rate = docs_game.coins_per_hour %>
-<% low = docs_low_rate %>
-<% fall_from = docs_game.deflation_start_for(false) %>
-<% fall_to = docs_game.deflation_full_for(false) %>
 <% boss = Rails.application.config_for(:game).fetch(:boss) %>
-<h2 id="rate">The rate</h2>
-<p>One approved hour is worth <%= rate %> coins. Coins come only from hours a reviewer has approved, so coding earns nothing until you ship.</p>
-<p>Ship often. Up to <%= docs_hours(fall_from) %> since your last ship, every hour earns the full <%= rate %> coins. From <%= docs_hours(fall_from) %> to <%= docs_hours(fall_to) %> the rate slides down to <%= low %> coins an hour, and it stays there until you ship.</p>
-<p>On a project's first ship, the full rate lasts until <%= docs_hours(docs_game.deflation_start_for(true)) %>.</p>
-
 <h2 id="bonuses">Bonuses</h2>
 <p>Three bonuses add coins on top. Together they can add at most <%= docs_percent(docs_game.max_total_bonus_bps) %>.</p>
 <ul>
@@ -20,15 +11,11 @@
 <p>Everyone in Battletown fights one boss together. Each hour you ship takes <%= boss.fetch(:start_hp_per_hour) %> health off it, the moment you submit.</p>
 <p>Your approved hours turn into coins when the boss is defeated. Help defeat a boss and you earn its badge.</p>
 
-<h2 id="armoury">The Armoury</h2>
-<p>The <%= link_to "Armoury", shop_path %> is Battletown's shop. A prize at <%= rate * 10 %> coins is about 10 hours of approved coding.</p>
-
 <h2 id="sale">How the sale works</h2>
+<p>The <%= link_to "Armoury", shop_path %> is Battletown's shop.</p>
 <% if (sale_end = docs_sale_end) %>
-  <p>Until Battletown ends on <%= sale_end %>, every prize costs fewer coins than usual. To buy at the sale price, ship before then.</p>
+  <p>Until <%= sale_end %>, every prize in it is discounted. The Armoury stays open after that, but prizes will no longer be discounted.</p>
   <%= docs_shot "armoury-sale" %>
-<% else %>
-  <p>No sale is running right now.</p>
 <% end %>
 
 <h2 id="ordering">Ordering</h2>

@@ -1,6 +1,6 @@
 <h2 id="shipping">Shipping</h2>
 <p>Shipping is making your project experienceable for other people. When you ship, you deal damage to the boss, the more damage you deal the more coins you get!</p>
-<p>There is no minimum or maximum hours you can ship, but time past <%= docs_hours(docs_game.deflation_start_seconds) %> counts for less coins. You can see more about that <%= docs_link "here", "coins", "rate" %>.</p>
+<p>There is no minimum or maximum hours you can ship, but time past <%= docs_hours(docs_game.deflation_start_seconds) %> counts for less coins.</p>
 <p>Shipping is not a one time thing, you're encouraged to keep working on the same project and ship again and again! The things you add when you ship don't need to be complete or polished, they just need to exist in some form.</p>
 
 <h2 id="needs">What a ship needs</h2>
@@ -19,11 +19,11 @@
       <tr><th scope="col">You built</th><th scope="col">Your link is</th></tr>
     </thead>
     <tbody>
-      <tr><th scope="row">A website or web app</th><td>The live site.</td></tr>
-      <tr><th scope="row">A game</th><td>A page where it plays, or a build to download. Not the project files.</td></tr>
-      <tr><th scope="row">A desktop or mobile app</th><td>An installer or a store listing.</td></tr>
-      <tr><th scope="row">A command-line tool or library</th><td>The published package, or a download that runs. Not a bare script.</td></tr>
-      <tr><th scope="row">A bot</th><td>An invite link, and a server where it can be tried.</td></tr>
+      <tr><th scope="row">A website or web app, like this one</th><td>The live site, such as <code>space-game.vercel.app</code>.</td></tr>
+      <tr><th scope="row">A game</th><td>Its itch.io page, such as <code>you.itch.io/space-game</code>, or a build to download. Not the project files.</td></tr>
+      <tr><th scope="row">A desktop or mobile app</th><td>An installer, such as a file on your GitHub releases page, or its App Store or Play Store listing.</td></tr>
+      <tr><th scope="row">A command-line tool or library</th><td>The published package, such as its page on npm or PyPI, or a download that runs. Not a bare script.</td></tr>
+      <tr><th scope="row">A bot</th><td>An invite link, such as <code>discord.gg/your-server</code>, to a server where it can be tried.</td></tr>
     </tbody>
   </table>
 </div>
@@ -39,6 +39,6 @@
 <ul>
   <li><strong>Approved.</strong> Your hours turn into coins when the boss is defeated. If the boss your ship hit is already defeated, you get them right away.</li>
   <li><strong>Changes needed.</strong> The reviewer lists what to fix. Your hours are still yours: do each to-do and ship again.</li>
-  <li><strong>Rejected.</strong> This is final, and the project cannot be shipped again. It happens only when the work is not yours, <%= docs_link "more than a third is AI", "coding-time", "ai" %>, another Hack Club program already counted the same hours, or the time does not match the project.</li>
+  <li><strong>Rejected.</strong> This is final, and the project cannot be shipped again. The reasons why can be seen in <%= docs_link "Your own work", "shipping", "own-work" %> and <%= docs_link "What counts as coding time", "coding-time" %>.</li>
 </ul>
 <%= docs_shot "ship-changes-needed" %>
