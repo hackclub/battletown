@@ -213,7 +213,6 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 }
 
 /* ---- The FAQ card, on the same blue ---- */
-.landing--lc .lc-stack { display: grid; gap: var(--lc-gap); padding-top: var(--lc-section); padding-bottom: var(--lc-gap); }
 /* .lc-card is a Basecoat card, data-variant="landing" (theme/card.css) */
 .landing--lc .lc-card h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1 var(--font-display); letter-spacing: -0.04em; text-align: center; }
 
@@ -248,7 +247,6 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 }
 .landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s) + var(--band)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
 .landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s) + var(--band)); }
-.landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
 /* The footer is a flat band of the art's own bottom green (sampled from the drawing: #1FA46B at the left edge, #21A26C elsewhere) that continues straight down from the hills, so there is no seam.
    The hills sit on top of it with the flag, untouched; the footer's three columns stand in the band on one top line, in white. */
 /* the band's color, read from the rendered bottom row of the art: #1FA46B on the left hill, #21A26C on the right one, the two meeting where the light-green swoosh tail ends (about 49% of the width) */
@@ -302,13 +300,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-bg="3"] .lc-more { margin-top: 0; padding-block: 2.5rem var(--band-h); }
 .landing--lc[data-bg="3"] .lc-more::after { background: #b1ddfd; }
 .landing--lc[data-bg="3"] .lc-more::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E"); }
-.landing--lc[data-bg="3"] .lc-stack { margin-top: 0; padding-block: 2.5rem var(--band-h); }
-.landing--lc[data-bg="3"] .lc-stack::after { background: #c6e5fd; }
-.landing--lc[data-bg="3"] .lc-stack::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23c6e5fd' fill-opacity='1'/%3E%3C/svg%3E"); }
 /* 4: clouds: the pale wave of his footer drawing, as soft white cloud banks coming in from the left and right edges between sections (its left and right halves, each from its own side, not mirrored). */
 .landing--lc[data-bg="4"] .lc-more::before { right: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='720 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
-.landing--lc[data-bg="4"] .lc-stack::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
-.landing--lc[data-bg="3"] .lc-stack { padding-bottom: 0; }
 /* Clouds: the wave's cut edges are feathered away with masks so each bank fades out toward the page, leaving only the soft curve of his wave at the screen edge. */
   -webkit-mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
   mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
