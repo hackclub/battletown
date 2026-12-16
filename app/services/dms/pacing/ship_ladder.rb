@@ -3,7 +3,7 @@ module Dms
     # Ship urgency, the first critical lane (section 2.2). Three steps tied to the SHIP CLOCK (coding since the last ship), never to the wall clock, because that is
     # what costs coins. The LINE is where the coin rate starts to fall (game.yml: 5h for a normal ship, 10h for a first one, read through Game::Config).
     #
-    #   1 heads-up    the clock reaches `heads_up_hours` (4.5h)            "ship_reminder_dm"
+    #   1 heads-up    the dashboard says ship (the clock reaches 4.5h, NextStep::LONG_WINDOW)   "ship_reminder_dm"
     #   2 last call   the time left at the full rate is at most the player's typical session (kept between 30 and 60 minutes), and never before 15 minutes
     #                 after the heads-up point, so the steps stay in order whatever the line is   "ship_last_call" (step one's message while that one is off)
     #   3 it's costing the clock is past the line and unshipped            "ship_costing" (step one's message while that one is off)
@@ -39,7 +39,7 @@ module Dms
         returning = false
         if offered?(state.user, key, subject)
           snoozed = snooze_return(state, step)
-          returning = snoozed.nil? && state.new_session? && state.ship_clock >= state.config.heads_up_seconds
+          returning = snoozed.nil? && state.new_session? && state.ship_due?
           return nil unless snoozed || returning
 
           subject = snoozed ? "#{prefix}:z#{snoozed.id}" : "#{prefix}:r#{state.session_start.to_i}"
@@ -51,6 +51,8 @@ module Dms
 
       # The step due now (1 to 3), or nil.
       def due_step(state)
+        return nil unless state.ship_due? # the dashboard's own ship decision: the clock has reached 4h 30m (never the daily goal)
+
         clock = state.ship_clock
         return 3 if clock > state.line
         return 2 if clock >= last_call_at(state) && clock <= state.line
