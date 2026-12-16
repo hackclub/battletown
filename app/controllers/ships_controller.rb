@@ -201,12 +201,14 @@ class ShipsController < ApplicationController
   def reviewer_notes_source(ship)
     scope = @project.ships.where.not(status: %w[draft withdrawn])
     scope = scope.where.not(id: ship.id) if ship&.persisted?
-    changes = scope.where(status: "changes_needed").order(:id).last
+    asked = scope.where(status: "changes_needed").pluck(:id)
+    # A ship the cutoff sent back asked for nothing: it must not hide an older ship's unanswered to-dos, so it is left out when picking.
+    changes = scope.where(id: asked - Ships::DoubleClaimFloor.returned_ids(asked).to_a).order(:id).last
     return unless changes
 
     return if changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
 
-    changes unless Ships::DoubleClaimFloor.returned?(changes) # sent back by the cutoff: no reviewer asked for anything, so there is nothing to tick (and no to-do line for it)
+    changes
   end
   helper_method :reviewer_notes_source
 

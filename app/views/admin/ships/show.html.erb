@@ -44,7 +44,7 @@
       </div>
     <% end %>
 
-    <%# What a cutoff did to this ship stays on the page whatever its status: a returned ship keeps its note and its Undo, above the tabs so both show (a ship under review has it inside its checklist). -%>
+    <%# What a cutoff did to this ship stays on the page whatever its status: a returned ship keeps its note (no Undo), above the tabs (a ship under review has it inside its checklist). -%>
     <% if @cutoffs.any? && !(ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused)) %>
       <div class="review-cutoff-slot">
         <%= render "admin/ships/cutoff_notes", ship: ship, cutoffs: @cutoffs %>

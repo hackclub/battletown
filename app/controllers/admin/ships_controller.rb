@@ -122,8 +122,8 @@ module Admin
       end
     end
 
-    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and every waiting ship it changed gets its hours back (a ship it
-    # sent back stays in changes needed, its hours free again). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
+    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and every waiting ship it changed gets its hours back (a ship that
+    # was sent back stays sent back, and its Undo is refused). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
     # only after that transaction has committed.
     def lift_cutoff
       return head(:forbidden) if @ship.user_id == current_user.id
@@ -377,10 +377,8 @@ module Admin
       return "There was no cutoff to undo." if lifted.count.zero?
 
       restored = lifted.moves.count { |move| move.status == :restored }
-      reopened = lifted.moves.any? { |move| move.status == :reopened && move.ship.id == @ship.id }
       note = +"Cutoff undone."
       note << " #{restored} #{'ship'.pluralize(restored)} counted all #{restored == 1 ? 'its' : 'their'} hours again." if restored.positive?
-      note << " This ship is waiting for review again with its hours." if reopened
       note
     end
 

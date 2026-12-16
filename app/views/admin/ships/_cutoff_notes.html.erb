@@ -1,5 +1,5 @@
 <%# The reviewer note for what a cutoff did to this ship (Ships::DoubleClaimFloor.notes): one note per record, on a waiting ship (inside its checklist) and on a returned or
-    otherwise decided one (under its numbers), so Undo never disappears with the status. -%>
+    otherwise decided one (under its numbers). A ship that was sent back keeps the note as plain information: Undo belongs to the held and the recomputed ship. -%>
 <% Array(cutoffs).each do |cut| %>
   <%# One calm line and an Undo button (the small button of the answered checks). The reason field opens only when Undo is pressed (the reveal controller). What the
       line says follows what happened to the ship (cut[:outcome]). When nothing is left and the ship is not sent back by itself, one button sends it. -%>
@@ -10,8 +10,11 @@
       <% if cut[:outcome] == "empty_pending" && ship.status_submitted? %>
         <%= button_to "Send it back", return_cutoff_admin_ship_path(ship), method: :patch, class: "btn btn--sm btn--primary", form: { class: "review-final__return" } %>
       <% end %>
-      <button type="button" class="btn btn--sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>-<%= cut[:record_id] %>" data-action="reveal#toggle">Undo</button>
+      <% if cut[:outcome] != "returned" %>
+        <button type="button" class="btn btn--sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>-<%= cut[:record_id] %>" data-action="reveal#toggle">Undo</button>
+      <% end %>
     </div>
+    <% if cut[:outcome] != "returned" %>
     <%= form_with url: lift_cutoff_admin_ship_path(ship), method: :patch, id: "cutoff-undo-#{ship.id}-#{cut[:record_id]}", class: "review-final__undo" do |undo| %>
       <%= undo.hidden_field :record_id, value: cut[:record_id], id: nil %>
       <%= undo.label :reason, "Reason this is not the same work", for: "cutoff-reason-#{ship.id}-#{cut[:record_id]}" %>
@@ -19,6 +22,7 @@
         <%= undo.text_field :reason, id: "cutoff-reason-#{ship.id}-#{cut[:record_id]}", class: "input", required: true, maxlength: 200, autocomplete: "off" %>
         <%= undo.submit "Undo cutoff", class: "btn btn--sm btn--primary" %>
       </div>
+    <% end %>
     <% end %>
   </div>
 <% end %>

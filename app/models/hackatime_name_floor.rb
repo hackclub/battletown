@@ -80,8 +80,5 @@ class HackatimeNameFloor < ApplicationRecord
     update!(cutoff_date: date, date_history: Array(date_history) + [ { "date" => date.iso8601, "at" => now.utc.iso8601(6) } ])
   end
 
-  # Lifted by the app itself (the record is gone or lost its date), not by staff: it may count again if the record comes back.
-  def lifted_by_system? = lifted? && lifted_by_id.nil?
-
   def lifted? = lifted_at.present?
 end
