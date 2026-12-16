@@ -262,6 +262,8 @@
   }
   .band--map :where(.btn)[data-variant="ghost"], .band--ink :where(.btn)[data-variant="ghost"], .on-map :where(.btn)[data-variant="ghost"], .on-ink :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-bg); }
   .band--map :where(.btn)[data-variant="ghost"]:hover, .band--ink :where(.btn)[data-variant="ghost"]:hover, .on-map :where(.btn)[data-variant="ghost"]:hover, .on-ink :where(.btn)[data-variant="ghost"]:hover { --btn-bg: transparent; }
+  /* A light sheet (.on-light: the pop-up dialogs) inside the dark stage (.on-map) takes its quiet buttons back to navy. Same specificity as the rule above, so it comes after it. */
+  .on-light :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
   .band--map { --band-bg: var(--color-map); }
   .band--ink { --band-bg: var(--color-ink-blue); }
 
