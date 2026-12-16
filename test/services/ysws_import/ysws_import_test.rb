@@ -126,7 +126,7 @@ class YswsImportTest < ActiveSupport::TestCase
 
   test "Terra is a program with its own name and bonus" do
     assert_equal [ "crescent", "terra" ], YswsImport::PROGRAMS
-    assert_equal [ "Terra", 5, "ysws_import:terra:#{@new.id}", "Terra project" ], [ terra.ysws_name, terra.bonus_coins, terra.bonus_key(@new), terra.fallback_title ]
+    assert_equal [ "Terra", 0, "ysws_import:terra:#{@new.id}", "Terra project" ], [ terra.ysws_name, terra.bonus_coins, terra.bonus_key(@new), terra.fallback_title ]
     assert_equal "terra:sync", terra.sync_job
   end
 
@@ -147,25 +147,27 @@ class YswsImportTest < ActiveSupport::TestCase
     assert_nil YswsImport::Choice.for(@new)
   end
 
-  test "the Terra bonus is paid once through the ledger, only for a picked Terra project, and apart from Crescent's" do
+  test "Terra pays no import bonus (the milestone replaces it) while Crescent's is still paid once, only for a picked project" do
     terra_ships_for("new@example.com", terra_ship("recT1"))
+    crescent_ships_for("new@example.com", crescent_ship("rec1"))
     YswsImport::Matcher.call(@new, source: YswsImport::Fake.new)
-    assert_nil YswsImport::Bonus.credit!(@new, terra)
-    @new.imported_ships.sole.pick!
-    assert_nil YswsImport::Bonus.credit!(@new, crescent)
-    2.times { YswsImport::Bonus.credit!(@new, terra) }
+    @new.imported_ships.for_program("terra").sole.pick!
+    2.times { assert_nil YswsImport::Bonus.credit!(@new, terra) }
+    assert_nil YswsImport::Bonus.credit!(@new, crescent) # nothing picked from Crescent
+    @new.imported_ships.for_program("crescent").sole.pick!
+    2.times { YswsImport::Bonus.credit!(@new, crescent) }
     assert_equal [ 5 ], CoinTransaction.where(user: @new, kind: "ysws_import").pluck(:amount)
-    assert YswsImport::Bonus.credited?(@new, terra)
-    assert_not YswsImport::Bonus.credited?(@new, crescent)
+    assert YswsImport::Bonus.credited?(@new, crescent)
+    assert_not YswsImport::Bonus.credited?(@new, terra)
   end
 
-  test "an onboarded player's Terra ships are offered, not made into projects, and import pays once" do
+  test "an onboarded player's Terra ships are offered, not made into projects, and importing pays no coins" do
     terra_ships_for("done@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
     assert_not YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
     assert_equal 0, @old.projects.count
     assert_equal "terra", YswsImport::Offer.for(@old)&.key
     assert_equal 2, YswsImport::Offer.import!(@old, terra)
-    assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
+    assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count
     assert_nil YswsImport::Offer.for(@old)
   end
 

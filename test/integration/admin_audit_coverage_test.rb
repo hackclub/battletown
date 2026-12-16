@@ -109,6 +109,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "POST /admin/unified/retry" => [ "unified_airtable_retry", -> { post admin_unified_retry_path } ],
       "POST /admin/unified/resolve" => [ "unified_airtable_resolve", -> { post admin_unified_resolve_path(id: a_doubtful_unified_push.id, outcome: "missing") } ],
       "POST /admin/orders/export" => [ "order_exported", -> { post export_admin_orders_path } ],
+      "POST /admin/orders/send_to_theseus" => [ "orders_sent_to_theseus", -> { ENV["THESEUS_API_KEY"] = "a-key-for-the-test"; post send_to_theseus_admin_orders_path } ], # nothing waiting, so nothing is sent: the run is audited all the same
       "PATCH /admin/orders/:id/hold" => [ "order_held", -> { order = an_order; patch hold_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/release" => [ "order_released", -> { patch release_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/ship" => [ "order_shipped", -> { patch ship_admin_order_path(order), params: { tracking: { carrier: "ups", number: "1Z999AA10123456784" } } } ],
@@ -150,6 +151,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/terra/participants" => [ "ysws_participants_loaded", -> { post "/admin/terra/participants", params: { list_emails: "audit.one@example.com\naudit.two@example.com", mode: "add" } } ],
       "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
       "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
       "POST /admin/messages" => [ "dm_message_created", -> { post "/admin/messages", params: { message: { key: "audit_probe", name: "Audit probe", trigger: "scheduled", audience: "everyone", cooldown_hours: "1", holdout_percent: "0", variants: { "1" => { label: "a", body: "Hi", weight: "1", active: "1" } } } } } ],

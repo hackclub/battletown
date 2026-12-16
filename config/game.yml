@@ -10,7 +10,11 @@ shared:
   # ysws_name is the value of the Unified YSWS base's "YSWS–Name" column. "Terra" is the program's name; it has not been checked against the base.
   terra:
     ysws_name: "Terra"
-    import_bonus_coins: 5
+    # Terra pays no coins for joining (people who have the 5 coins from before keep them). Instead, a person on Terra's own list (YswsParticipant, loaded at
+    # /admin/terra) gets milestone_bonus_coins once when their approved hours here reach milestone_hours (YswsImport::Milestone, flag `terra_bonus`).
+    import_bonus_coins: 0
+    milestone_bonus_coins: 15
+    milestone_hours: 10
 
   # The hours ledger (app/services/hours/**).
   hours:

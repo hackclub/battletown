@@ -62,6 +62,15 @@ class ApplicationController < ActionController::Base
   def ysws_offer = (@ysws_offer ||= [ YswsImport::Offer.for(current_user) ]).first
   helper_method :ysws_offer
 
+  # The Terra bonus a screen may speak of for this program (YswsImport::Milestone::Promise): nil for any other program, for someone not on Terra's list,
+  # and while the flag is off. So Crescent's screens never see it.
+  def terra_promise(program, unpaid: false)
+    return unless program.key == YswsImport::Milestone::PROGRAM && current_user
+
+    unpaid ? YswsImport::Milestone::Promise.unpaid_for(current_user) : YswsImport::Milestone::Promise.for(current_user)
+  end
+  helper_method :terra_promise
+
   def require_login
     redirect_to root_path, alert: "Sign up with Hack Club to continue." unless signed_in?
   end

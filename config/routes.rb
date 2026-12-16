@@ -293,6 +293,8 @@ Rails.application.routes.draw do
     YswsImport::PROGRAMS.each do |program|
       resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: program, as: "#{program}_imports", defaults: { program: program } do
         post :sync, on: :collection
+        # Terra only: staff paste the program's own list of who took part (YswsParticipant).
+        post :participants, on: :collection if YswsImport::PARTICIPANT_PROGRAMS.include?(program)
       end
     end
     # Staff only: simulated time on your OWN account (StaffSimulation), never anyone else's, so no :id. Under /admin/users so that prefix's
@@ -349,6 +351,7 @@ Rails.application.routes.draw do
     resources :orders, only: %i[index show] do
       collection do
         post :export
+        post :send_to_theseus # send every waiting letter-mail order (the free sticker) to Theseus's batch queue and mark each fulfilled
         get :pick_list # counts per combination of choices for one item: a packing aid, no names
       end
       member do

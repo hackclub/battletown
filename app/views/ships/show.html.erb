@@ -24,6 +24,9 @@
       <% if feature?(:team) && @ship.team_payout&.coins.to_i.positive? %>
         <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> team bonus, paid separately, for days a teammate coded too.</p>
       <% end %>
+      <% if @ship.milestone_coins.positive? %>
+        <p class="ship-result__line">Plus <strong><%= @ship.milestone_coins %>&nbsp;<%= "coin".pluralize(@ship.milestone_coins) %></strong> from Terra, for reaching <%= YswsImport::Milestone.config.hours %>&nbsp;approved&nbsp;<%= "hour".pluralize(YswsImport::Milestone.config.hours) %>.</p>
+      <% end %>
       <% if @ship.approved_seconds < @ship.coded_seconds %>
         <p class="projects-hint muted">You coded <%= ship_hours(@ship.coded_seconds) %>; the reviewer approved <%= ship_hours(@ship.approved_seconds) %><% reason = @ship.approved_hours_reason.to_s.squish %><%= ": #{reason}" if reason.present? %><%= "." unless reason.match?(/[.!?]\z/) %></p>
       <% end %>
