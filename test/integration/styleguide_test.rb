@@ -37,7 +37,7 @@ class StyleguideTest < ActionDispatch::IntegrationTest
     assert_select ".dev-only", minimum: 1
     assert_select ".site-header, #nav", 0, "the header preview is gone with the header"
     %w[.btn[data-variant=primary] .slab-btn .btn[data-size=lg] .btn[data-variant=destructive] .btn[data-variant=ghost] .field__error .toggle__input .card[data-variant=chunky] .panel .band--map .badge[data-variant=success]
-       .meter--boss .meter--goal .meter--prize progress.meter__bar .table .alert[data-variant=destructive] .toast--notice .empty
+       .meter--boss .meter--goal .meter--prize progress.meter__bar .table .alert[data-variant=destructive] .toast[data-category=notice] .empty
        .list].each do |selector|
       assert_select selector, minimum: 1, message: "missing #{selector}"
     end

@@ -62,6 +62,9 @@
   .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="ghost"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+  /* Bare: no fill, no edge, no hover change; takes the ink of what it sits on. A quiet icon button on a colored ground (the toast's dismiss cross; its look is drawn by the toast partial). */
+  .basecoat .btn[data-variant="bare"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: currentColor; }
+  .basecoat .btn[data-variant="bare"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
   /* Basecoat's own extra variants, themed for the showcase and for new parts (no site page uses them yet). */
   .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
   .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }

@@ -51,6 +51,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--danger` | `data-variant="destructive"` | DONE. Label cream, as before. |
 | `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
 | `btn--icon` | none | dead modifier, dropped. |
+| (the toast's dismiss cross) | `data-variant="bare"` | NEW (bcp2/menus): no fill, no edge, takes the ink it sits on. Used only inside a toast. |
 | `.slab-btn` | custom, never `.btn` | unchanged. |
 | `badge` (bare) / `badge--primary/success/warning/danger/info/muted/active` | `badge` + `data-variant="plain"` (bare cream pill) / `primary` (active too) / `success` / `warning` / `destructive` / `info` / `muted` | ported in bcp/surfaces: `theme/badge.css`. No attribute = the theme default (pink), so every bare badge says `plain`. Helpers (`admin_badge`, `*_BADGES` constants) now carry the variant name, not a class. |
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
@@ -120,12 +121,37 @@ The sliding pill (admin review) is the named variant: `<div role="tablist" data-
 
     <div class="tabs" data-controller="tabs"><div role="tablist" data-variant="pill"><button role="tab" aria-selected="true" aria-controls="a">A</button><button role="tab" aria-selected="false" tabindex="-1" aria-controls="b">B</button></div><div role="tabpanel" id="a">...</div><div role="tabpanel" id="b" hidden>...</div></div>
 
-## Toasts and the account menu (not switched on)
+## How to use toast (bcp2/menus)
 
-Toasts stay Notyf (toasts_controller.js, toasts.css): Basecoat's toaster is a bottom-anchored, collapsing, swipeable stack with its own
-timers, and attaches to every `.toast`. It cannot give the top-center vertical list, the fixed 5/9/15 s timing, the no-JavaScript cards or
-the form-in-a-toast. The gear menu stays a native `<details>`: it works without JavaScript, and the shot manifest and modal_controller
-address its `<summary>`.
+Kind `toast` is on (kinds/toast.css, theme/toast.css). Every Rails flash is a Basecoat toast, server-rendered by the layout inside the `.toasts` list
+(top center, fixed). basecoat.js starts the timer from `data-duration` and `toast.close()` plays the leave animation and removes it;
+`controllers/toasts_controller.js` only adds `data-ready` (script running: animate in, dashboard offset), unhides the dismiss cross, closes all on the
+`toasts:dismiss` window event, clears before Turbo caches the page and moves the list to the end of `<body>` (the old toasts' Tab order).
+`data-category`: `notice` blue, `error` pink (alert, announced assertively: `role="alert"`), `warning` yellow, anything else the pale card.
+Durations: 5 s notice and info, 9 s alert and warning, 15 s when the message holds a button.
+
+    <div class="toasts" data-controller="toasts" data-action="toasts:dismiss@window->toasts#dismissAll turbo:before-cache@document->toasts#clear">
+      <div class="toast" data-category="notice" data-duration="5000">
+        <div class="toast-content" role="status" aria-atomic="true"><section>Saved.</section>
+          <footer><button type="button" class="btn" data-variant="bare" data-size="icon-sm" aria-label="Dismiss message" hidden data-toasts-target="dismiss" data-action="toasts#dismiss"></button></footer></div></div></div>
+
+Not inside Basecoat's `#toaster`, on purpose. Its script (vendor/javascript/basecoat.js) stacks toasts in a collapsing pile, marks every toast but the
+newest `inert` (`s.inert=c` with `c=l>=3||!o&&l>0`: a button in an older toast stops working, and the message is no longer announced), pauses timers on
+hover and adds swipe to dismiss; the site's toasts were a plain list of live buttons on fixed timers. `.toast` elements outside `#toaster` still get
+their timer and close(). A `.toast` that must never be timed (the styleguide samples) carries `data-toast-static data-toast-initialized="true"`.
+The toast's dismiss cross is the button variant `data-variant="bare"` (no fill, takes the toast's ink); the cross itself is drawn in theme/toast.css.
+`notyf__toast` stays on each toast as a hook with no CSS: the screenshot harness waits for it to leave the page. Notyf is gone (importmap, vendor).
+
+## Custom parts that stay (bcp2/menus)
+
+- Gear (account) menu, `layouts/_account_menu` + `account_menu.css` + `account_menu_controller.js`: a native `<details class="account-menu">`. Basecoat's
+  dropdown-menu cannot drive it without changing behavior: its script needs a `:scope > button` trigger and a `[data-popover]` panel (no JavaScript: it
+  does not open at all, and the dashboard's gear is the only way to Settings and Sign out); Tab closes the menu and returns focus to the trigger (today Tab
+  walks through the items); Escape always puts focus back on the trigger (today only when focus was inside); the items take focus through
+  aria-activedescendant, not real focus. The same panel and item classes (`.account-menu__panel`, `__item`, `__who`, controller) also build the dashboard's
+  project switcher (another package). Open pick for the owner: accept those four changes to move it onto the part.
+- Auto-switch notice (`projects/_auto_switch_toast`, `.auto-switch-toast__card`): wears the toast look (theme/toast.css) but its clock is its controller's (15 s,
+  never while hovered or focused, paused while a pop-up is open), so it is not a Basecoat `.toast` (the script would remove it after 3 s).
 
 ## Fields (input, textarea, select, checkbox, radio, switch, label, field)
 
