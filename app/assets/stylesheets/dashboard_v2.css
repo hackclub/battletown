@@ -202,7 +202,7 @@
 
 /* The one spot for a button: a content-wide pink pill in the middle (the next-step row of the band, narrowed). */
 .stage--v2 .stage__next .next-step:not(.next-step--open) { justify-items: center; text-align: center; }
-.stage--v2 .stage__next .next-step__row { inline-size: auto; min-inline-size: 14rem; justify-content: center; padding-inline: 1.375rem; font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: -0.02em; }
+.stage--v2 .stage__next .next-step__row { inline-size: auto; min-inline-size: 14rem; justify-content: center; }
 .stage--v2 .stage__next .stage__link { justify-self: center; inline-size: min(100%, 36rem); }
 
 /* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 64rem the
@@ -269,7 +269,7 @@
   .stage--v2 .ship-now { font-size: 0.6875rem; }
   /* The one button: the band's width, a column with its note under it. */
   .stage--v2 .stage__next .next-step:not(.next-step--open) { justify-items: stretch; }
-  .stage--v2 .stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; font-size: 1.0625rem; }
+  .stage--v2 .stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; }
   .stage--v2 .stage__next .next-step__note { font-size: var(--text-xs); }
 }
 
@@ -337,7 +337,7 @@
 }
 .stage--v2 .cal__sheet {
   display: grid; grid-template-rows: auto minmax(0, 1fr); max-block-size: calc(100dvh - var(--cal-top, 9rem) - var(--space-4)); overflow: hidden; border-radius: var(--radius-lg);
-  border-block-end: var(--border-chunky) solid var(--color-sky-soft); background: var(--color-sky); box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--color-ink-blue) 35%, transparent);
+  border-block-end: var(--border-chunky) solid var(--color-sky-soft); background: var(--color-sky); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-ink-blue) 35%, transparent);
 }
 .stage--v2 .cal__head { min-block-size: 3.75rem; padding-block: var(--space-2); }
 .stage--v2 .cal__head .settings-sheet__title { font-size: 1.625rem; }
@@ -372,11 +372,7 @@
   .stage--v2 .cal__head { padding-inline-start: 1.75rem; }
 }
 /* The badge by the title: how the pace they chose stands. Words as well as the colour. */
-.stage--v2 .cal-badge {
-  display: inline-flex; align-items: center; gap: 0.375rem; margin-inline-start: 0.875rem; padding: 0.0625rem 0.75rem 0.125rem; border: 2px solid var(--color-success); border-radius: var(--radius-full);
-  background: var(--color-success-bg); color: var(--color-success-ink); font: 700 0.8125rem/1.6 var(--font-body); letter-spacing: 0; text-shadow: none;
-}
-.stage--v2 .cal-badge--behind { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+.stage--v2 .cal-badge { margin-inline-start: 0.875rem; } /* placement; the look is the badge (theme/badge.css), data-variant success / destructive, data-size sm */
 
 /* The weeks: a table, Monday first. Cells are cream tiles; a day to come is dashed, the days after the prize dotted. */
 .stage--v2 .cal-grid { inline-size: 100%; border-collapse: separate; border-spacing: 0.3125rem; table-layout: fixed; }

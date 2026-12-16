@@ -19,7 +19,7 @@
       <header class="settings-sheet__head cal__head">
         <h2 class="settings-sheet__title" id="calendar-title">Your pace
           <% if badge %>
-            <span class="cal-badge cal-badge--<%= badge_kind %>"><% if badge_kind == :ok %><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><% end %><%= badge %></span>
+            <span class="badge cal-badge cal-badge--<%= badge_kind %>" data-variant="<%= badge_kind == :ok ? "success" : "destructive" %>" data-size="sm"><% if badge_kind == :ok %><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><% end %><%= badge %></span>
           <% end %>
         </h2>
         <button type="button" class="btn shop-sheet__close settings-sheet__close" data-variant="ghost" aria-label="Close your calendar" data-action="calendar-panel#close" data-calendar-panel-target="close">

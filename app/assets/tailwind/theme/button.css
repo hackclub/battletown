@@ -69,6 +69,16 @@
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
 
+  /* Dashboard stage (package bcp2/dashboard): the next-step button of the stage's band. Pink like primary (the base above); only the shape is named.
+     "row": a slim full-width row (label and arrow), the shape of the progress bar it stands in for. Width and alignment stay with the band's page rule.
+     "pill": the same row narrowed to a content-wide pill in the display type (the v2 band and its ship spot). */
+  .basecoat .btn[data-variant="row"], .basecoat .btn[data-variant="pill"] {
+    --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0;
+    gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start;
+  }
+  .basecoat .btn[data-variant="pill"] { --btn-px: 1.375rem; font-size: var(--text-lg); letter-spacing: -0.02em; }
+  @media (max-width: 63.99rem) { .basecoat .btn[data-variant="pill"] { font-size: 1.0625rem; } }
+
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
   .basecoat .btn[data-size="lg"] {

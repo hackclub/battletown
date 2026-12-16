@@ -170,3 +170,30 @@ Their themes are written in the site's own `components` layer (where the legacy 
 ## /dev/basecoat keeps Basecoat's own look for these kinds
 
 The six site themes (card, badge, alert, table, progress, empty) are scoped with `:where(.basecoat:not(.basecoat-ground))`, so they skip the standalone showcase. `showcase.css` imports `showcase/<kind>.css` after each kind: Basecoat's Vega slice plus the showcase's own baseline theme. The page looks as it did before the port.
+
+
+## Dashboard stage (package bcp2/dashboard)
+
+Named variants added (all in the theme partials; the dashboard page rules only place the parts):
+
+| Part | Variant | Look | Snippet |
+| --- | --- | --- | --- |
+| button | `data-variant="row"` | the next-step button of the band: pink, slim full-width row (44px, full radius, label and arrow). Width and alignment stay with `.stage__next .next-step__row` | `<a class="btn next-step__row" data-variant="row">` |
+| button | `data-variant="pill"` | the same row as a content-wide pill in the display type (v2 band, ship spot); font 1.0625rem under 64rem | `<a class="btn next-step__row" data-variant="pill">` (the `_next_step` partial takes `pill: true`) |
+| alert | `data-variant="notice"` | the cream Slack notice in the band: flex row, tight padding, soft cream edge, soft card shadow; a `.btn` inside keeps its own label color; inner text `.alert-text` | `<aside class="alert stage__toast" data-variant="notice"><div class="stage__toast-words"><h2 data-title>..</h2><p class="alert-text">..</p></div><a class="btn" ...>` |
+| badge | `data-variant="streak"` | the yellow, tilted streak multiplier chip | `<span class="badge stage__multiplier" data-variant="streak">` |
+| badge | `data-size="sm"` | a small status badge set in a title: body type 13px, tight padding | `<span class="badge cal-badge" data-variant="success" data-size="sm">` |
+| card | `data-size="sm"` (existing) | the "link your project" card in the band: 16px padding | `form_with ..., class: "card ...", data: { size: "sm" }` |
+
+Deleted: `.stage__cta[disabled]` (no view ever rendered a disabled next-step button).
+
+### Custom parts kept in the dashboard stage (and why no Basecoat part fits)
+
+- Scene and boss: the arena, fighters (and their hover card `.stage__tip`, built in ERB and in `boss_fighters_controller.js`), the boss HP bar and its preview tip, plates: game art.
+- Goal bar (v1) with ticks and marks, ship bar (v2) with its marks, `due`/`missed` pills and the "now" marker: chart annotations positioned by `goal-mark`; the stripes and rim are the bar's look.
+- Goal slider (`.slider`, native range under a custom track and thumb): Basecoat has no slider part for this look.
+- The raised slab Ship button `.slab-btn.ship-cta`: house-ruled custom (RULINGS rule 3).
+- Streak chip, gear and quests opener skins, week day tiles, prize cell, calendar day cells, today tags, coin tag, sticker plates: the game's cream tile and corner family (a button or card part would lose the tilt, lift and states). Open pick: one tile variant would need the lifts and radii unified (not pre-approved).
+- Cream tiles `.cal-prize`, `.ship-reward`, `.pace-chart` and the changes box: hard-lifted cream tiles of the same family; their lifts and radii differ by accident, left as they are (open pick).
+- The calendar panel: a non-modal `section[role=dialog]` (open pick: do not make it modal); its shadow is now hard.
+

@@ -159,7 +159,8 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
     css.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
       # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
-      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+      # var(--shadow-md) likewise: the dashboard's Slack notice (alert variant "notice"), kept soft for pixel parity
+      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--shadow-md)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
     end
     assert_match(/option-row:has\(> input:checked\)[^}]*background: var\(--color-blue\)[^}]*color: var\(--color-surface\)/, css, "a picked option is solid blue with white text")
   end

@@ -47,7 +47,7 @@
     <% elsif (multiplier = d.streak_multiplier) %>
       <%# The streak multiplier (Presenter#streak_multiplier, "1.09×"): a chip pinned to the coin tag's top right corner (outside the flow, so it never moves
           the layout). Only while a streak runs. Read as its own sentence, after the balance. -%>
-      <span class="badge stage__multiplier" data-variant="plain" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
+      <span class="badge stage__multiplier" data-variant="streak" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
     <% end %>
   </div>
 

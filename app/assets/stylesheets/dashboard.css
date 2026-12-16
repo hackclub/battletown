@@ -255,7 +255,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
 .stage__coins .item-tag__price { font-size: var(--text-2xl); }
 /* The streak multiplier ("1.09×"): a small yellow chip (the shared .badge) pinned to the tag's top right corner, outside the flow, so it moves nothing. */
-.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; --badge-bg: var(--color-yellow); --badge-fg: var(--color-navy); --badge-border: var(--color-yellow-edge); font-variant-numeric: tabular-nums; transform: rotate(4deg); box-shadow: 0 0.15rem 0 var(--color-yellow-edge); }
+.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; } /* placement; the look is the badge variant "streak" (theme/badge.css) */
 
 /* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
    card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
@@ -643,16 +643,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__next { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
 .stage__actions { margin-top: var(--space-2); }
 .stage__cta { min-width: 14rem; }
-.stage__cta[disabled] {
-  --btn-bg: color-mix(in srgb, var(--color-bg) 22%, var(--color-map));
-  --btn-fg: color-mix(in srgb, var(--color-bg) 70%, var(--color-map));
-  --btn-border: color-mix(in srgb, var(--color-bg) 35%, var(--color-map));
-  --btn-edge: transparent;
-  border-style: dashed;
-  box-shadow: none;
-  opacity: 1;
-  cursor: not-allowed;
-}
 .stage__reason { max-width: 30rem; margin: 0; font-size: var(--text-sm); }
 .stage__project { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--space-1) var(--space-3); max-width: 30rem; margin: 0; font-size: var(--text-sm); }
 .stage__project-name { overflow-wrap: anywhere; }
@@ -758,18 +748,14 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__start-why { margin: 0; font-weight: 700; }
 .stage__start-wait { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted, inherit); }
 .stage__start-check { text-decoration: underline; text-underline-offset: 0.2em; }
-.stage__link { color: var(--color-text); padding: var(--space-4); gap: var(--space-3); }
+.stage__link { gap: var(--space-3); }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 
 /* The Slack notice: the site's alert, last in the band's scroll, after the cards, as wide as they are, so it never covers or crowds anything. */
 .stage__notice { display: grid; justify-items: center; }
-.stage__toast { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(100%, 34rem); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
-.stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
-.stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
+.stage__toast { inline-size: min(100%, 34rem); margin: 0; } /* placement; the look is the alert variant "notice" (theme/alert.css) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
-.stage__toast [data-title] { margin: 0; font-size: var(--text-base); }
-.stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
 
 
 /* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
@@ -830,7 +816,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
    Own block: the dashboard rework edits the rest of this file. */
 .next-step { display: grid; gap: var(--space-2); margin: 0; }
 .next-step__form { display: grid; margin: 0; }
-.stage__next .next-step__row { --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0; inline-size: 100%; min-inline-size: 0; justify-content: space-between; gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start; }
+.stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; justify-content: space-between; text-align: start; } /* placement only: the look is the button variants "row" and "pill" (theme/button.css) */
 .next-step__label { min-inline-size: 0; overflow-wrap: anywhere; }
 .next-step__arrow { flex: none; inline-size: 1.25em; block-size: 1.25em; }
 .next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }

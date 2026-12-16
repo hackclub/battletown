@@ -44,4 +44,13 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="destructive"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+  /* Dashboard stage (package bcp2/dashboard). "streak": the yellow, tilted multiplier chip on the streak tag (the page only places it). data-size="sm": the small
+     status badge set in a title (body type, tight padding), for the pace badge in the calendar panel. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="streak"] {
+    --badge-bg: var(--color-yellow); --badge-fg: var(--color-navy); --badge-border: var(--color-yellow-edge);
+    font-variant-numeric: tabular-nums; transform: rotate(4deg); box-shadow: 0 0.15rem 0 var(--color-yellow-edge);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-size="sm"] {
+    gap: 0.375rem; padding: 0.0625rem 0.75rem 0.125rem; font: 700 0.8125rem/1.6 var(--font-body); letter-spacing: 0; text-shadow: none; white-space: normal;
+  }
 }
