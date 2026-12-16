@@ -24,7 +24,6 @@
 .ship-form:not([data-ship-form-ready]) .ship-sheet { opacity: 0; }
 @keyframes ship-reveal { to { opacity: 1; } }
 .ship-sheet > .alert, .ship-sheet > div > .alert { margin: var(--space-4) var(--ship-pad) 0; }
-.ship-sheet > .alert { margin: var(--space-4) var(--ship-pad) 0; }
 .ship-sheet__open, .ship-sheet__done { padding: var(--ship-pad); }
 .ship-sheet__done { border-top: var(--ship-rule); }
 .ship-sheet__open:not(:has(.ship-item)), .ship-sheet__done:not(:has(.ship-item)) { display: none; }
