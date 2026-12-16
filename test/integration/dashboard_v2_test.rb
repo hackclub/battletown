@@ -716,7 +716,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "#ship-dialog h2#ship-dialog-title", text: "Time to ship"
     assert_select "#ship-dialog .ship-modal__big", text: "Send Space Farm to a reviewer."
     assert_select "#ship-dialog .ship-modal__sub b", text: "4 hours 35 minutes"
-    assert_equal "Ship within 25m more coding to keep reviews quick.", presenter.ship_warning
+    assert_equal "Ship within 25m more coding.", presenter.ship_warning
     assert_select "#ship-dialog p#ship-dialog-warning", text: presenter.ship_warning
     coins = Dashboard::ShipEstimate.coins(presenter)
     assert_operator coins, :>, 30
@@ -762,7 +762,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     coding(16_500)
     v2_dashboard
     assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding on this project."
-    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship within 25m more coding to keep reviews quick."
+    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship within 25m more coding."
   end
 
   test "a later ship says since your last ship, with the full-rate warning, and the key follows the last ship" do
