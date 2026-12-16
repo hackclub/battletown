@@ -37,7 +37,7 @@
             <%= image_tag "design/logo.svg", alt: "Battletown", class: "lc-hero__lockup-logo", width: 580, height: 341 %>
             <span class="lc-hero__lockup-x" aria-hidden="true">x</span>
             <% if (logo = @program.logo) %>
-              <%= image_tag logo, alt: @program.ysws_name, class: "lc-hero__lockup-logo", width: @program.logo_size[0], height: @program.logo_size[1] %>
+              <%= image_tag logo, alt: @program.ysws_name, class: "lc-hero__lockup-logo lc-hero__lockup-logo--#{@program.key}", width: @program.logo_size[0], height: @program.logo_size[1] %>
             <% else %>
               <span class="lc-hero__lockup-name"><%= @program.ysws_name %></span>
             <% end %>
