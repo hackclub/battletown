@@ -12,6 +12,8 @@ export default class extends Controller {
     this.wide.addEventListener("change", this.fit)
     this.fit()
     this.element.dataset.docsNavReady = ""
+    this.escape = (event) => this.fold(event)
+    this.contentsTarget.addEventListener("keydown", this.escape)
 
     this.sections = this.linkTargets.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean)
     if (this.sections.length === 0) return
@@ -23,6 +25,7 @@ export default class extends Controller {
 
   disconnect() {
     this.wide.removeEventListener("change", this.fit)
+    this.contentsTarget.removeEventListener("keydown", this.escape)
     if (!this.scroller) return
     window.removeEventListener("scroll", this.scroller)
     window.removeEventListener("resize", this.scroller)
@@ -31,6 +34,13 @@ export default class extends Controller {
   // A section picked from the folded bar: fold it again so the section is what shows.
   pick() {
     if (!this.wide.matches) this.contentsTarget.open = false
+  }
+
+  // Escape folds the open bar and puts the focus back on it. The always-open column is left alone.
+  fold(event) {
+    if (event.key !== "Escape" || this.wide.matches || !this.contentsTarget.open) return
+    this.contentsTarget.open = false
+    this.contentsTarget.querySelector("summary")?.focus()
   }
 
   // The current section is the last heading above a line a quarter of the way down the window; at the very end of the page
