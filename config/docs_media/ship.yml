@@ -6,7 +6,7 @@ armoury-sale:
 hackatime-link:
   kind: shot
   width: 1280
-  height: 1180
+  height: 1127
   alt: "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-game ticked), a line saying which are chosen, and Save and Cancel buttons."
 ship-changes-needed:
   kind: shot

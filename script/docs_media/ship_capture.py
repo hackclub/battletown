@@ -395,9 +395,15 @@ def pages_shots(b):
     r = bb(pg, "li.ov-row", 5)  # space game
     top = bb(pg, "h1")
     strip(pg, "projects-list", "The Projects page: your projects in a list, the active one (Moon Garden) selected and marked with a Ship button, then states: waiting for review, Fix and ship again after changes were asked for, Rejected, and Continue the draft.", top["y"] - 16, r["y"] + r["height"] + 16, W)
+    # The picker only says "One you already linked to another of your projects isn't listed" when Hackatime offered such a project. In development the
+    # offered names are the player's own ledger names, so for this one picture the other projects' ledger names are set aside (restored right after):
+    # the picker then lists only space-game, as it does for a player who codes on one project.
+    rails("m = User.find_by!(hca_uid: 'dev-none'); File.write('tmp/docs_media/aside.json', HourEntry.where(user_id: m.id).where.not(hackatime_project: [nil, 'space-game']).pluck(:id, :hackatime_project).to_json); "
+          "HourEntry.where(user_id: m.id).where.not(hackatime_project: [nil, 'space-game']).update_all(hackatime_project: nil)")
     goto(pg, f"/projects/{pid}/link")
     card = pg.locator("button:has-text('Save')").first.locator("xpath=ancestor::*[contains(@class,'card')][1]").bounding_box()
     strip(pg, "hackatime-link", "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-game ticked), a line saying which are chosen, and Save and Cancel buttons.", bb(pg, "h1")["y"] - 16, card["y"] + card["height"] + 16, W)
+    rails("JSON.parse(File.read('tmp/docs_media/aside.json')).each { |id, name| HourEntry.where(id: id).update_all(hackatime_project: name) }")
     # The Armoury, with the December sale running (see ship.md: four prices set with bin/rails shop:sale:apply)
     goto(pg, "/shop")
     pg.wait_for_timeout(1500)
