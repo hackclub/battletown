@@ -157,41 +157,41 @@
     <h2 id="h-forms">Forms</h2>
     <form class="card stack" action="#forms" method="get">
       <div class="field">
-        <label for="sg-name">Project name</label>
+        <label class="label" for="sg-name">Project name</label>
         <input id="sg-name" class="input" type="text" value="Battletown clone" aria-describedby="sg-name-hint">
         <p class="field__hint" id="sg-name-hint">Up to 60 characters. This is a hint.</p>
       </div>
       <div class="field field--invalid">
-        <label for="sg-repo">Git link</label>
+        <label class="label" for="sg-repo">Git link</label>
         <input id="sg-repo" class="input" type="url" value="not a link" aria-invalid="true" aria-describedby="sg-repo-err">
         <p class="field__error" id="sg-repo-err">Enter a git link, like https://github.com/you/your-project.</p>
       </div>
       <div class="field">
-        <label for="sg-idea">Idea</label>
+        <label class="label" for="sg-idea">Idea</label>
         <textarea id="sg-idea" class="textarea" rows="3">What are you building?</textarea>
       </div>
       <div class="field">
-        <label for="sg-kind">Kind of project</label>
+        <label class="label" for="sg-kind">Kind of project</label>
         <select id="sg-kind" class="select"><option>Game</option><option>Website</option><option>App</option></select>
       </div>
       <div class="field">
-        <label for="sg-disabled">Disabled</label>
+        <label class="label" for="sg-disabled">Disabled</label>
         <input id="sg-disabled" class="input" type="text" value="Cannot edit this" disabled>
       </div>
       <fieldset class="field">
         <legend>Checkboxes and radios</legend>
-        <label class="option"><input type="checkbox" checked> Send me a Slack reminder</label>
-        <label class="option"><input type="checkbox"> Weekly summary</label>
-        <label class="option"><input type="radio" name="sg-radio" checked> Option one</label>
-        <label class="option"><input type="radio" name="sg-radio"> Option two</label>
+        <label class="label option"><input class="input" type="checkbox" checked> Send me a Slack reminder</label>
+        <label class="label option"><input class="input" type="checkbox"> Weekly summary</label>
+        <label class="label option"><input class="input" type="radio" name="sg-radio" checked> Option one</label>
+        <label class="label option"><input class="input" type="radio" name="sg-radio"> Option two</label>
       </fieldset>
       <fieldset class="field">
         <legend>Pill toggles (the day picker)</legend>
         <div class="toggle-group">
           <% %w[Mon Tue Wed Thu Fri Sat Sun].each_with_index do |day, index| %>
-            <label class="toggle"><input class="toggle__input" type="checkbox" <%= "checked" if index < 5 %>><span class="toggle__label"><%= day %></span></label>
+            <label class="label toggle"><input class="input toggle__input" type="checkbox" <%= "checked" if index < 5 %>><span class="toggle__label"><%= day %></span></label>
           <% end %>
-          <label class="toggle"><input class="toggle__input" type="checkbox" disabled><span class="toggle__label">Disabled</span></label>
+          <label class="label toggle"><input class="input toggle__input" type="checkbox" disabled><span class="toggle__label">Disabled</span></label>
         </div>
       </fieldset>
       <div class="cluster">

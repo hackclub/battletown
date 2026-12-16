@@ -48,7 +48,7 @@
       <fieldset class="multi__options" id="hackatime-options">
         <legend class="visually-hidden">Choose the Hackatime project to link</legend>
         <% if names.size > shown %>
-          <label for="hackatime-inline-filter" class="visually-hidden">Filter your Hackatime projects</label>
+          <label for="hackatime-inline-filter" class="label visually-hidden">Filter your Hackatime projects</label>
           <input type="search" class="input multi__filter multi__filter--inline" id="hackatime-inline-filter" placeholder="Filter your projects" autocomplete="off" hidden
                  data-project-filter-target="filter" data-action="input->project-filter#filter keydown.enter->project-filter#ignoreEnter">
         <% end %>
@@ -85,14 +85,14 @@
     <details class="multi__box" data-multi-select-target="box"<%= " open data-multi-select-open" if local_assigns[:open_list] %>>
       <summary class="input multi__summary" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
       <div class="multi__panel">
-        <label for="hackatime-filter" class="visually-hidden">Search your Hackatime projects</label>
+        <label for="hackatime-filter" class="label visually-hidden">Search your Hackatime projects</label>
         <input type="search" class="input multi__filter" id="hackatime-filter" placeholder="Search your Hackatime projects" autocomplete="off" hidden
                aria-controls="hackatime-options" data-multi-select-target="filter" data-action="input->multi-select#filter keydown.enter->multi-select#ignoreEnter">
         <fieldset class="multi__options" id="hackatime-options" aria-describedby="hackatime-projects-hint">
           <legend class="visually-hidden">Hackatime projects</legend>
           <% names.each_with_index do |name, index| %>
-            <label class="multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
-              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check", data: { action: "change->multi-select#count", label: name } %>
+            <label class="label multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
+              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check", data: { action: "change->multi-select#count", label: name } %>
               <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
             </label>
           <% end %>

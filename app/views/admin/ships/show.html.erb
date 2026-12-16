@@ -112,11 +112,11 @@
           <%= form_with url: request_changes_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-changes-form",
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated. The teen can ship the same hours again and is paid as usual, but those hours deal no second hit to a boss.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
             <div class="field">
-              <%= form.label :reason_preset, "Quick to-do" %>
+              <%= form.label :reason_preset, "Quick to-do", class: "label" %>
               <%= form.select :reason_preset, config.changes_needed_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", id: "ship-changes-preset" %>
             </div>
             <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
-              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
+              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note", class: "label" %>
               <%= form.text_area :reason_note, id: "ship-changes-note", value: form_values[:reason_note].presence, class: "textarea", rows: 4, maxlength: Ship::CHANGES_MAX, placeholder: "One thing per line, as a to-do", "aria-describedby": "changes-hint", data: { todo_list_target: "field" } %>
               <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
               <span id="changes-hint" class="field__hint admin-form__hint">Each line becomes a box the teen ticks before shipping again. Up to <%= Ship::TODO_MAX %> lines.</span>
@@ -129,11 +129,11 @@
           <%= form_with url: reject_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-reject-form",
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again. Their other open ships on this project are withdrawn too.' : 'Reject this ship? The teen sees your reason, this project can never be shipped again, and their other open ships on it are withdrawn.'}" } do |form| %>
             <div class="field">
-              <%= form.label :reason_preset, "Quick reason" %>
+              <%= form.label :reason_preset, "Quick reason", class: "label" %>
               <%= form.select :reason_preset, config.reject_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
             </div>
             <div class="field">
-              <%= form.label :reason_note, "Your own words (optional if you picked one)" %>
+              <%= form.label :reason_note, "Your own words (optional if you picked one)", class: "label" %>
               <%= form.text_area :reason_note, id: "ship-reject-note", value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this, and the project can't be shipped again. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>

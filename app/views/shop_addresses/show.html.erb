@@ -12,7 +12,7 @@
   <% skipped_line = (tag.p("#{pluralize(@skipped, "address")} in Hack Club Auth can't be posted to (it needs a name, a street, a city and a country).", class: "small", id: "address-skipped") if @skipped.positive?) %>
   <% if @state == :ok %>
     <div class="field">
-      <label for="<%= @frame_id.sub("address-card", "address-choice") %>">Choose an address</label>
+      <label class="label" for="<%= @frame_id.sub("address-card", "address-choice") %>">Choose an address</label>
       <select id="<%= @frame_id.sub("address-card", "address-choice") %>" name="address_id" form="<%= @select_form %>" class="select" required <%= "autofocus" if @refreshed %>
               data-ship-to-picker-target="select" data-action="ship-to-picker#choose">
         <option value="">Select an address</option>

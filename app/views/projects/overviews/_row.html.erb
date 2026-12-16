@@ -5,8 +5,8 @@
     <% if row.closed? %>
       <span class="ov-pick ov-pick--none" aria-hidden="true"></span>
     <% else %>
-      <label class="ov-pick" for="ov-pick-<%= row.project.id %>">
-        <%= radio_button_tag "project_id", row.project.id, row.active?, id: "ov-pick-#{row.project.id}", class: "ov-radio" %>
+      <label class="label ov-pick" for="ov-pick-<%= row.project.id %>">
+        <%= radio_button_tag "project_id", row.project.id, row.active?, id: "ov-pick-#{row.project.id}", class: "input ov-radio" %>
         <span class="visually-hidden"><%= row.display_name %></span>
       </label>
     <% end %>

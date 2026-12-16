@@ -11,7 +11,7 @@
 
     <%= form_with url: admin_imports_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" }, role: "search" do %>
       <div class="field">
-        <%= label_tag :q, "#{program.ysws_name} email" %>
+        <%= label_tag :q, "#{program.ysws_name} email", class: "label" %>
         <%= search_field_tag :q, @query, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false, placeholder: "name@school.org" %>
       </div>
       <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
@@ -44,7 +44,7 @@
       <%= form_with url: admin_imports_path, method: :post, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
         <%= hidden_field_tag :q, @query, id: nil %>
         <div class="field">
-          <%= label_tag :account, "Battletown account (email or id)" %>
+          <%= label_tag :account, "Battletown account (email or id)", class: "label" %>
           <%= search_field_tag :account, nil, class: "input", autocomplete: "off", spellcheck: false %>
         </div>
         <%= button_tag "Attach these #{@ships.size}", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>

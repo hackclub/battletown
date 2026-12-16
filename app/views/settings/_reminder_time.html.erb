@@ -7,7 +7,7 @@
 <% zone = ActiveSupport::TimeZone[current_user.time_zone.to_s] %>
 <% quiet = quiet_hours_text %>
 <div class="field notification-settings__time <%= "field--invalid" if time_error %>">
-  <%= label_tag "coding_time", "Daily reminder time" %>
+  <%= label_tag "coding_time", "Daily reminder time", class: "label" %>
   <%= time_field_tag "coding_time", @reminder_time || current_user.coding_time, class: "input notification-settings__time-input", required: true,
                      aria: { describedby: [ ("coding-time-error" if time_error), "coding-time-hint" ].compact.join(" "), invalid: (true if time_error) } %>
   <% if time_error %>

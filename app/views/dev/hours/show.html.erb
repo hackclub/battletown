@@ -8,25 +8,25 @@
 
     <%= form_with url: dev_hours_path, method: :post, class: "card dev-form stack" do |form| %>
       <div class="field">
-        <%= form.label :local_date, "Local date" %>
+        <%= form.label :local_date, "Local date", class: "label" %>
         <%= form.date_field :local_date, class: "input", value: @today, min: @today - @config.max_backfill_days, max: @today, required: true %>
       </div>
       <div class="field">
-        <%= form.label :minutes, "Minutes coded" %>
+        <%= form.label :minutes, "Minutes coded", class: "label" %>
         <%= form.number_field :minutes, class: "input", value: 30, min: 1, max: 1440, step: 1, required: true %>
       </div>
       <div class="field">
-        <%= form.label :hackatime_project, "Hackatime project (optional)" %>
+        <%= form.label :hackatime_project, "Hackatime project (optional)", class: "label" %>
         <%= form.text_field :hackatime_project, class: "input", maxlength: 120, placeholder: "Needed for a ship: the name you linked to a project", "aria-describedby": "dev-hours-project-hint" %>
         <p class="field__hint" id="dev-hours-project-hint">Use the exact name you linked on a project's edit page.</p>
       </div>
       <div class="field">
-        <%= form.label :mark_time, "Time the 15-minute mark was reached (optional, HH:MM)" %>
+        <%= form.label :mark_time, "Time the 15-minute mark was reached (optional, HH:MM)", class: "label" %>
         <%= form.text_field :mark_time, class: "input", maxlength: 5, placeholder: "23:45", "aria-describedby": "dev-hours-mark-hint" %>
         <p class="field__hint" id="dev-hours-mark-hint">Streak cooldown demo: a day whose mark comes less than <%= @cooldown_hours %> hours after the previous counted day's mark does not count. Add 20 minutes ending 23:45 yesterday, then 20 minutes at 00:05 today.</p>
       </div>
       <div class="field">
-        <label><%= form.check_box :fresh_sync, checked: true %> Treat this as a fresh sync</label>
+        <label class="label"><%= form.check_box :fresh_sync, class: "input", checked: true %> Treat this as a fresh sync</label>
         <p class="field__hint">Time for another of your projects makes it the active project, as a real sync would. Ticked, it also ignores the hold after you tapped Make active.</p>
       </div>
       <div><%= form.submit "Add time", class: "btn", "data-variant": "primary" %></div>

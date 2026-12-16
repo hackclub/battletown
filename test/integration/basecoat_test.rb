@@ -80,7 +80,9 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     # ...but none of the legacy modifier classes may survive in markup: they have no CSS any more (a `badge--success` once rendered plain).
     legacy = /class="(?:[^"]*\s)?(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))(?=[\s"])/
     assert_no_match(legacy, site_text, "a legacy modifier class of a ported kind is still in a template")
-    (BasecoatHelper.kinds_on - ported).each do |kind|
+    # fields has no single root class: the site's own .input, .field and .label are what the kind ports its controls onto, so the guard
+    # skips it here and "the fields kind replaces the bare-element form defaults" below asserts the real fact for it
+    (BasecoatHelper.kinds_on - ported - [ "fields" ]).each do |kind|
       root = roots.fetch(kind, kind)
       # `this.popover` in a controller is a JS property, not a class
       text = site_text.gsub("this.popover", "")
@@ -97,6 +99,33 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     Dir[Rails.root.join("app/views/**/*.erb")].each do |f|
       File.read(f).scan(/<dialog[^>]*class="([^"]*)"/).flatten.each { |klass| assert_includes klass.split, "dialog", "#{f}: a <dialog> without the Basecoat dialog class" unless f.include?("dev/") }
     end
+  end
+
+  test "the fields kind replaces the bare-element form defaults: components.css styles no bare input, textarea, select or label, and every form control in the views carries its class" do
+    next unless BasecoatHelper.kinds_on.include?("fields")
+    # Every selector of every site stylesheet (comments cut) that names a bare form element: the form section of components.css has none at all,
+    # the page stylesheets only for controls that have no Basecoat part (file, color, range, hidden, submit) or as a state (`:has(> input:checked)`).
+    bare_word = /(?<![\w.#\[:-])(?:input|textarea|select|label)(?![\w-])/
+    exempt = /\[type="?(?:range|file|color|hidden|submit|button)|:has\(|:checked|:focus|\.admin-boss label|__field--row label|\.timezone__body label|\.field > label|\.onboarding \.field > label|\.option-row|\.option-card/
+    bare_selectors = Dir[Rails.root.join("app/assets/stylesheets/*.css")].flat_map do |file|
+      css = File.read(file).gsub(%r{/\*.*?\*/}m, "")
+      css.scan(/([^{};]+)\{/).flatten.map(&:strip).reject { |sel| sel.start_with?("@") || sel.match?(/\A(?:from|to|\d+%)\z/) }.flat_map { |sel| sel.split(/,(?![^(]*\))/) }.map(&:strip)
+         .select { |sel| sel.match?(bare_word) && !sel.match?(exempt) && !(File.basename(file) != "components.css" && sel.match?(/\[type=/)) }.map { |sel| "#{File.basename(file)}: #{sel}" }
+    end
+    assert_empty bare_selectors, "a stylesheet styles a bare form element; give the control its Basecoat class and style the class"
+    # Every control in the views carries its class: markup written by hand ...
+    bare = Dir[Rails.root.join("app/views/**/*.erb")].flat_map do |file|
+      next [] if file.include?("dev/basecoat")
+      File.read(file).scan(/<(?:input|textarea|select|label)\b(?:[^>"']|"[^"]*"|'[^']*')*>/m).reject { |tag| tag.match?(/type="(?:hidden|file|range|submit|button)"|class="[^"]*\b(?:input|textarea|select|label)\b|<%=/) }.map { |tag| "#{file.delete_prefix(Rails.root.to_s)}: #{tag[0, 60]}" }
+    end
+    assert_empty bare, "form controls without their Basecoat class"
+    # ... and controls built by Rails helpers (the radios and checkboxes of the onboarding option rows are the option-rows part, not this kind).
+    helpers = /(?:\b(?:f|form|builder)\.|<%=\s*)(?:text_field|email_field|number_field|url_field|password_field|search_field|time_field|date_field|datetime_field|tel_field|text_area|collection_select|time_zone_select|check_box|radio_button|label|select)(?:_tag)?\b(?!\s*[\[.])(?:[^%]|%(?!>))*%>/m
+    built = (Dir[Rails.root.join("app/views/**/*.erb")] + Dir[Rails.root.join("app/helpers/**/*.rb")]).flat_map do |file|
+      next [] if file.include?("dev/basecoat") || file.end_with?("onboardings/_choice_group.html.erb")
+      File.read(file).scan(helpers).reject { |call| call.match?(/class:\s*[^,}]*\b(?:input|textarea|select|label)\b|class:\s*"?\#\{/) || call.match?(/\A<%=\s*(?:label|select)\b(?!_tag)/) }.map { |call| "#{file.delete_prefix(Rails.root.to_s)}: #{call[0, 70]}" }
+    end
+    assert_empty built, "form controls built by a helper without their Basecoat class"
   end
 
   test "no utility class built into the site build is a class the site's stylesheets define" do

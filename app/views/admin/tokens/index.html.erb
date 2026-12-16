@@ -11,7 +11,7 @@
         <h2 id="new-token-heading">Your new token</h2>
         <p>Copy it now: it is shown once. Add the server to Claude Code with:</p>
         <div data-controller="clipboard">
-          <textarea class="input" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
+          <textarea class="textarea" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
           <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
           <span class="small muted" role="status" data-clipboard-target="status"></span>
         </div>
@@ -20,7 +20,7 @@
 
     <%= form_with url: admin_tokens_path, method: :post, class: "form-inline" do |form| %>
       <% if @error %><p class="alert" role="alert"><%= @error %></p><% end %>
-      <%= form.label :name, "What is it for?" %>
+      <%= form.label :name, "What is it for?", class: "label" %>
       <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
       <%= form.submit "Make a token", class: "btn", "data-variant": "primary" %>
     <% end %>

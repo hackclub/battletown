@@ -17,12 +17,12 @@
       <section class="card admin-form-card stack" aria-labelledby="settings-heading">
         <h2 id="settings-heading" class="card-title">Settings</h2>
         <div class="field">
-          <%= form.label :name, "Name" %>
+          <%= form.label :name, "Name", class: "label" %>
           <%= form.text_field :name, value: message.name, class: "input", maxlength: 120, required: true, autocomplete: "off" %>
         </div>
         <div class="field">
           <% if creating %>
-            <%= form.label :key, "Key" %>
+            <%= form.label :key, "Key", class: "label" %>
             <%= form.text_field :key, value: message.key, class: "input", maxlength: 60, required: true, autocomplete: "off", autocapitalize: "none", spellcheck: false, pattern: "[a-z][a-z0-9_]{1,59}", "aria-describedby": "dm-key-hint" %>
             <span id="dm-key-hint" class="field__hint admin-form__hint">Lowercase letters, digits and underscores, for example <code>cheer</code>. The code that offers the message names it, so it can never be changed.</span>
           <% else %>
@@ -31,38 +31,38 @@
           <% end %>
         </div>
         <div class="field">
-          <%= form.label :description, "What it is for" %>
+          <%= form.label :description, "What it is for", class: "label" %>
           <%= form.text_area :description, value: message.description, class: "textarea", rows: 2, maxlength: 500 %>
         </div>
         <div class="field">
-          <%= form.label :trigger, "Trigger (what offers it)" %>
+          <%= form.label :trigger, "Trigger (what offers it)", class: "label" %>
           <%= form.select :trigger, Dms::Triggers.options(message.trigger), { selected: message.trigger }, class: "select" %>
         </div>
         <div class="field">
-          <%= form.label :audience, "Audience" %>
+          <%= form.label :audience, "Audience", class: "label" %>
           <%= form.select :audience, dm_audience_options, { selected: message.audience }, class: "select", "aria-describedby": "dm-audience-hint" %>
           <span id="dm-audience-hint" class="field__hint admin-form__hint">Who may be offered it. The engine checks this again at send time.</span>
         </div>
         <div class="field">
-          <%= form.label :cooldown_hours, "Cooldown (hours between offers to one player)" %>
+          <%= form.label :cooldown_hours, "Cooldown (hours between offers to one player)", class: "label" %>
           <%= form.number_field :cooldown_hours, value: message.cooldown_hours, class: "input", min: 0, step: 1, required: true %>
         </div>
         <div class="field">
-          <%= form.label :max_sends_per_user, "Most offers per player (blank for no limit)" %>
+          <%= form.label :max_sends_per_user, "Most offers per player (blank for no limit)", class: "label" %>
           <%= form.number_field :max_sends_per_user, value: message.max_sends_per_user, class: "input", min: 1, step: 1 %>
         </div>
         <div class="field">
-          <%= form.label :holdout_percent, "Holdout (% of players who get nothing, to compare against)" %>
+          <%= form.label :holdout_percent, "Holdout (% of players who get nothing, to compare against)", class: "label" %>
           <%= form.number_field :holdout_percent, value: message.holdout_percent, class: "input", min: 0, max: 100, step: 1, required: true, "aria-describedby": "dm-holdout-hint" %>
           <span id="dm-holdout-hint" class="field__hint admin-form__hint">Changing it changes who is held out, so start a new test after.</span>
         </div>
         <div class="field">
-          <%= form.label :lane, "Lane (how hard pacing may hold it back)" %>
-          <%= form.select :lane, [ [ "Critical: costs coins or a streak, no daily budget", "critical" ], [ "Comfort: helpful, about 2 a day shared", "comfort" ], [ "Delight: a cheer or milestone, never alone when anything else is due", "delight" ] ], { selected: message.lane }, class: "input", "aria-describedby": "dm-lane-hint" %>
+          <%= form.label :lane, "Lane (how hard pacing may hold it back)", class: "label" %>
+          <%= form.select :lane, [ [ "Critical: costs coins or a streak, no daily budget", "critical" ], [ "Comfort: helpful, about 2 a day shared", "comfort" ], [ "Delight: a cheer or milestone, never alone when anything else is due", "delight" ] ], { selected: message.lane }, class: "select", "aria-describedby": "dm-lane-hint" %>
           <span id="dm-lane-hint" class="field__hint admin-form__hint">A critical message always beats a comfort one. Pacing sends at most one message per player per run.</span>
         </div>
         <div class="field">
-          <label class="option"><%= form.check_box :enabled, checked: message.enabled %> On (offered to players)</label>
+          <label class="label option"><%= form.check_box :enabled, class: "input", checked: message.enabled %> On (offered to players)</label>
           <span class="field__hint admin-form__hint">It needs at least one active variant. Nothing leaves the server unless NOTIFICATIONS_ENABLED is on there.</span>
         </div>
       </section>
@@ -105,7 +105,7 @@
     <section class="card stack">
       <h2 id="preview-heading" class="card-title">Preview</h2>
       <div class="field">
-        <label for="dm-player-search">Preview as</label>
+        <label class="label" for="dm-player-search">Preview as</label>
         <input id="dm-player-search" type="search" class="input" placeholder="Find a player by display name" autocomplete="off" spellcheck="false" maxlength="100"
                data-message-editor-target="search" data-action="input->message-editor#findPlayers">
         <select id="dm-player" class="select" aria-label="Player to preview as" data-message-editor-target="player" data-action="change->message-editor#refresh">
@@ -124,7 +124,7 @@
         <p class="field__hint admin-form__hint">Sends one saved variant, filled in for the player above, to your own Slack DM. It works even while the message is off, is never counted in the numbers, and cannot go to anyone else. Save your edits first: it sends what is saved.</p>
         <%= hidden_field_tag :player_id, "sample", id: "dm-test-player", data: { message_editor_target: "testPlayer" } %>
         <div class="field">
-          <label for="dm-test-variant">Variant</label>
+          <label class="label" for="dm-test-variant">Variant</label>
           <%= select_tag :variant_id, options_for_select(message.variants.map { |variant| [ variant.label, variant.id ] }), id: "dm-test-variant", class: "select", disabled: message.variants.empty? %>
         </div>
         <%= form.button "Send test to me", type: :submit, class: "btn", "data-variant": "primary", disabled: message.variants.empty? %>

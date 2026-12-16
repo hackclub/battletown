@@ -10,7 +10,7 @@
 //    observer would watch a detached node and a part on the new page would never start. On every turbo:load after the first the
 //    observer is moved to the new body and every part is initialized again; `force` first destroys what a restored cache copy
 //    still claims to have initialized, so nothing is bound twice.
-const KIND_OF = { select: "fields", range: "fields", toaster: "toast" } // registrations whose name is not their kind
+const KIND_OF = { select: "fields", range: "slider", toaster: "toast" } // registrations whose name is not their kind
 
 const enabled = new Set((document.querySelector('meta[name="basecoat-kinds"]')?.content || "").split(/\s+/).filter(Boolean))
 const NOTHING = ":not(*)"

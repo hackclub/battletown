@@ -82,7 +82,7 @@
 /* @import "./kinds/combobox.css"; held back by: (unused by the site; held back with the popover-driven form controls) */
 /* @import "./kinds/command.css"; held back by: .command */
 /* @import "./kinds/drawer.css"; held back by: .sheet, .drawer (its script also takes .sheet) */
-/* @import "./kinds/fields.css"; held back by: .input .textarea .select .field .fieldset .label, checkbox/radio/switch/range */
+@import "./kinds/fields.css";
 /* @import "./kinds/item.css"; held back by: .item */
 /* @import "./kinds/marker.css"; held back by: .marker */
 /* @import "./kinds/message.css"; held back by: .message */

@@ -14,8 +14,8 @@
       <li class="ship-shot" data-controller="ship-shot" data-position="<%= position %>" data-state="<%= image ? 'saved' : 'empty' %>">
         <%= file_field_tag "images[#{position}][file]", id: "ship-image-#{position}-file", class: "ship-shot__input", accept: ShipImage::UPLOAD_TYPES.join(","), "aria-label": "Screenshot #{position}",
                            tabindex: -1, data: { ship_shot_target: "input", action: "change->ship-shot#pick" } %>
-        <%= check_box_tag "images[#{position}][remove]", "1", false, id: "ship-image-#{position}-remove", class: "ship-shot__remove", data: { ship_shot_target: "remove" }, hidden: true %>
-        <label for="ship-image-<%= position %>-file" class="ship-shot__add" data-ship-shot-target="add" tabindex="0" role="button" data-action="keydown.enter->ship-shot#openPicker keydown.space->ship-shot#openPicker">
+        <%= check_box_tag "images[#{position}][remove]", "1", false, id: "ship-image-#{position}-remove", class: "input ship-shot__remove", data: { ship_shot_target: "remove" }, hidden: true %>
+        <label for="ship-image-<%= position %>-file" class="label ship-shot__add" data-ship-shot-target="add" tabindex="0" role="button" data-action="keydown.enter->ship-shot#openPicker keydown.space->ship-shot#openPicker">
           <%= icon "plus", size: 22 %><span>Add screenshot</span>
         </label>
         <div class="ship-shot__filled" data-ship-shot-target="filled">
@@ -29,6 +29,6 @@
   </ol>
   <div class="ship-confirm" data-ship-form-target="shotsConfirm" hidden>
     <%= hidden_field_tag "confirm[shots]", "0", id: nil %>
-    <label class="option"><%= check_box_tag "confirm[shots]", "1", ship.confirmations["shots"] == true, id: "confirm-shots", data: { ship_form_target: "confirm", key: "shots" } %><span data-ship-form-target="shotsConfirmText">This screenshot shows my project running</span></label>
+    <label class="label option"><%= check_box_tag "confirm[shots]", "1", ship.confirmations["shots"] == true, class: "input", id: "confirm-shots", data: { ship_form_target: "confirm", key: "shots" } %><span data-ship-form-target="shotsConfirmText">This screenshot shows my project running</span></label>
   </div>
 </div>

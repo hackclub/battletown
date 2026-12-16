@@ -63,44 +63,10 @@
   }
 }
 
-/* ------------------------------------------------------------ Form controls */
-@layer base {
-  /* Element defaults, so unstyled forms already look right. Zero specificity (:where): page CSS and the classes
-     below override them. Width is NOT set here (inline forms keep their own); .input/.field make it full width. */
-  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="file"], [type="color"]), textarea, select) {
-    max-width: 100%;
-    min-height: var(--tap-size);
-    padding: 0.5em 0.85em;
-    border: 2px solid var(--color-field-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: inset 0 -0.2rem 0 var(--color-surface-raised);
-    color: var(--color-text);
-    font: inherit;
-    line-height: 1.4;
-  }
-  :where(textarea) { min-height: 7rem; line-height: var(--leading-body); resize: vertical; }
-  :where(input, textarea)::placeholder { color: var(--color-text-muted); opacity: 1; }
-  :where(input, textarea, select):disabled { background: var(--color-surface-raised); color: var(--color-text-muted); cursor: not-allowed; }
-  :where(input:not([type="checkbox"], [type="radio"]), textarea, select)[aria-invalid="true"] {
-    border-color: var(--color-danger);
-    box-shadow: inset 0 -0.2rem 0 var(--color-danger-bg);
-  }
-  :where(input[type="checkbox"], input[type="radio"]) {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0;
-    accent-color: var(--color-primary);
-  }
-  :where(label) { font-weight: 700; }
-}
-
+/* ------------------------------------------------------------ Field group parts */
+/* The hint, the error and the legend of a .field (the Basecoat field itself is in theme/fields.css). Site classes on a paragraph, so they
+   sit in the components layer, above the base layer's paragraph margin. */
 @layer components {
-  .input, .textarea, .select { width: 100%; }
-
-  /* A labelled field: label, optional hint, control, optional error. Wire the hint/error with aria-describedby. */
-  .field { display: grid; gap: var(--space-2); min-width: 0; }
   .field > label, .field__label { font-weight: 700; }
   .field__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
   .field__error {
@@ -125,11 +91,14 @@
     font-size: 0.85em;
     line-height: 1;
   }
-  .field :is(input, textarea, select):not([type="checkbox"], [type="radio"]) { width: 100%; }
-  .field--invalid :is(input, textarea, select) { border-color: var(--color-danger); }
+  .field--invalid :is(.input, .textarea, .select) { border-color: var(--color-danger); }
   fieldset.field { padding: 0; border: 0; margin: 0; }
   fieldset.field > legend { padding: 0; margin-bottom: var(--space-2); font-weight: 700; }
+}
 
+/* ------------------------------------------------------- Option rows and pill toggles */
+/* Hand-built, not a Basecoat part (Basecoat has no option row or pill toggle): kept as they were, in their own layer and specificity. */
+@layer components {
   /* Checkbox or radio with its label: the whole row is the tap target (44px). */
   .option {
     display: flex;
@@ -140,7 +109,7 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .option > input { margin-top: 0.1rem; }
+  .option > .input { margin-top: 0.1rem; }
 
   /* Pill toggle (the day picker): a checkbox or radio inside a label; the pill is the visible control. When checked it
      fills and shows a tick, so state is never colour alone. */
@@ -170,6 +139,7 @@
     box-shadow: inset 0 -0.2em 0 var(--color-cream-edge);
     color: var(--color-ink-blue);
     font-family: var(--font-display);
+    font-weight: 700; /* a label is bold; the pill is a label (or a span in one) */
     line-height: 1.2;
   }
   .toggle__input:hover + .toggle__label { background: var(--color-surface); }

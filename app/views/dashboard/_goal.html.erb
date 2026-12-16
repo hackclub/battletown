@@ -9,7 +9,7 @@
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
   <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
   <div class="<%= class_names("meter meter--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
-    <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
+    <label for="dash-today-progress" class="label visually-hidden">Minutes coded today</label>
     <%# The goal's mark (the bar's end), placed by goal-mark, done once the goal is met. -%>
     <% ticks = stage.ticks %>
     <% streak = stage.streak_tick %>

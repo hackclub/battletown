@@ -49,8 +49,8 @@
                     <% if row.week %>
                       <%= form_with url: admin_resolve_week_merch_claim_path(claim, status: @status), method: :patch, class: "admin-actions",
                                     data: { turbo_confirm: (row.partner ? "Keep the claim with the furthest progress and delete the other one?" : "Give claim #{claim.id} its week?") } do %>
-                        <label class="option" for="confirm-week-<%= claim.id %>">
-                          <%= check_box_tag :confirm, "1", false, id: "confirm-week-#{claim.id}", required: true %>
+                        <label class="label option" for="confirm-week-<%= claim.id %>">
+                          <%= check_box_tag :confirm, "1", false, class: "input", id: "confirm-week-#{claim.id}", required: true %>
                           <%= row.partner ? "Keep the best of the two, delete the other" : "Set the week" %>
                         </label>
                         <%= button_tag (row.partner ? "Resolve clash" : "Set week"), type: "submit", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm",
@@ -72,7 +72,7 @@
 
     <%= form_with url: admin_merch_claims_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
       <div class="field">
-        <%= label_tag :status, "Status" %>
+        <%= label_tag :status, "Status", class: "label" %>
         <%= select_tag :status, options_for_select([ [ "Any status", "" ] ] + MerchClaim::STATUSES.map { |s| [ s.capitalize, s ] }, @status), class: "select" %>
       </div>
       <%= button_tag "Filter", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>

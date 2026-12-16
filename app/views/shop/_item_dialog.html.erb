@@ -64,7 +64,7 @@
           <%# With choices the line is always there (empty and hidden once you have enough), so the picker can bring it back. -%>
           <% if hours_left_text || picker %><%= tag.span hours_left_text, class: "meter__text", id: hours_id, hidden: hours_left_text.nil?, data: { option_picker_target: ("hours" if picker) } %><% end %>
         <% end %>
-        <label for="shop-item-<%= prize.key %>-progress" class="visually-hidden">Coins toward <%= prize.name %></label>
+        <label for="shop-item-<%= prize.key %>-progress" class="label visually-hidden">Coins toward <%= prize.name %></label>
         <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress", max: price, value: [ total, price ].min,
                          aria: { describedby: (hours_id if hours_left_text || picker) }, data: { option_picker_target: ("progress" if picker) } %>
       <% end %>

@@ -83,11 +83,11 @@
 .event-simulator__hit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; border: 0; }
 .event-simulator__hit legend { padding: 0; margin-bottom: var(--space-1); }
 .event-simulator__choice { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); font-weight: 700; }
-.event-simulator input[type="radio"] { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--color-highlight); }
+.event-simulator .input[type="radio"] { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--color-highlight); }
 .event-simulator__countdown { flex: none; white-space: nowrap; font-weight: 700; color: var(--color-highlight); }
 .event-simulator__countdown:empty { display: none; }
 .event-simulator__value { font-weight: 700; }
-.event-simulator input[type="number"] {
+.event-simulator .input[type="number"] {
   box-sizing: border-box;
   min-height: var(--tap-size);
   padding: var(--space-1) var(--space-2);
@@ -97,9 +97,9 @@
   color: var(--color-text);
   font: inherit;
 }
-.event-simulator input[type="number"].event-simulator__small { width: 4.5rem; }
+.event-simulator .input[type="number"].event-simulator__small { width: 4.5rem; }
 .event-simulator input[type="range"] { width: 100%; min-height: var(--tap-size); accent-color: var(--color-highlight); }
-.event-simulator input[type="checkbox"] { width: var(--space-6); height: var(--space-6); accent-color: var(--color-highlight); }
+.event-simulator .input[type="checkbox"] { width: var(--space-6); height: var(--space-6); accent-color: var(--color-highlight); }
 .event-simulator__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .event-simulator__button {
   min-height: var(--tap-size);

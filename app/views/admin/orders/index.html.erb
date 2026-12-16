@@ -23,11 +23,11 @@
     <%= form_with url: admin_orders_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
       <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
       <div class="field">
-        <%= label_tag :q, "Item, order number or choices (for example Black / XL)" %>
+        <%= label_tag :q, "Item, order number or choices (for example Black / XL)", class: "label" %>
         <%= search_field_tag :q, filters[:q], class: "input", maxlength: Admin::OrdersController::SEARCH_MAX, autocomplete: "off" %>
       </div>
       <div class="field">
-        <%= label_tag :kind, "Kind" %>
+        <%= label_tag :kind, "Kind", class: "label" %>
         <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ] ], filters[:kind]), class: "select" %>
       </div>
       <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
@@ -91,7 +91,7 @@
         <%= hidden_field_tag :kind, filters[:kind], id: nil if filters[:kind] %>
         <%= hidden_field_tag :q, filters[:q], id: nil if filters[:q] %>
         <div class="field">
-          <label class="option"><%= check_box_tag :include_contact, "1", false, "aria-describedby": "include-contact-hint" %> Include contact columns (display name, Slack id and ship-to country)</label>
+          <label class="label option"><%= check_box_tag :include_contact, "1", false, class: "input", "aria-describedby": "include-contact-hint" %> Include contact columns (display name, Slack id and ship-to country)</label>
           <span id="include-contact-hint" class="field__hint admin-form__hint">Personal data. Only tick this if you need it to deliver orders; the export is logged either way.</span>
         </div>
         <%= button_tag "Download CSV", type: "submit", name: nil, class: "btn", "data-variant": "cream" %>

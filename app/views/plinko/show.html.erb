@@ -106,8 +106,8 @@
       <%= form_with url: leaderboard_plinko_path, method: :patch, class: "plinko__optin", data: { turbo: false } do %>
         <%= hidden_field_tag :leaderboard_opt_in, "0", id: nil %>
         <div class="field">
-          <label class="option" for="plinko-optin">
-            <%= check_box_tag :leaderboard_opt_in, "1", @player.leaderboard_opt_in, id: "plinko-optin", "aria-describedby": "plinko-optin-hint" %>
+          <label class="label option" for="plinko-optin">
+            <%= check_box_tag :leaderboard_opt_in, "1", @player.leaderboard_opt_in, class: "input", id: "plinko-optin", "aria-describedby": "plinko-optin-hint" %>
             Show me on the leaderboard
           </label>
           <p class="field__hint" id="plinko-optin-hint">Off by default. Your nickname is <strong><%= @player.nickname %></strong>: made up for you, never your name.</p>
