@@ -54,6 +54,9 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-hero__logo img { display: block; width: 100%; height: auto; }
 .landing--lc .lc-hero__logo--lockup { display: flex; align-items: center; gap: 0.75rem; width: auto; max-width: 100%; line-height: 1; }
 .landing--lc .lc-hero__lockup-logo { width: auto; height: clamp(3.5rem, 8vw, 6rem); max-width: 42vw; object-fit: contain; }
+/* Terra's logo ends in a soft cream and orange crayon edge that sinks into the painting, so it gets the prize stickers' white die-cut border (landing/_sticker_filters), like the white edge our own logo has. */
+.landing--lc .lc-hero__lockup-logo--terra { filter: url(#lc-cut-1-25); }
+@media (min-width: 48rem) { .landing--lc .lc-hero__lockup-logo--terra { filter: url(#lc-cut-2); } }
 .landing--lc .lc-hero__lockup-x { font: 400 2rem/1 var(--font-display); }
 .landing--lc .lc-hero__lockup-name { font: 400 clamp(1.75rem, 4vw, 2.75rem)/1 var(--font-display); letter-spacing: -0.03em; }
 .landing--lc .lc-hero__program { max-width: 24rem; font: 700 clamp(1.05rem, 1.4vw, 1.3rem)/1.3 var(--font-body); text-wrap: balance; }
