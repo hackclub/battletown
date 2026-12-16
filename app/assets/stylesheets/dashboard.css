@@ -647,12 +647,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__project-name { overflow-wrap: anywhere; }
 .stage__project-links { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); }
 .stage__project-links a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
-.stage__add-form { margin: 0; }
-.stage__slack { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); max-inline-size: 15rem; }
-.stage__slack-title { margin: 0; font-size: var(--text-base); }
-.stage__slack-text { margin: 0; font-size: var(--text-sm); }
-.stage__details { max-width: 30rem; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
-.stage__details a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
 /* Development only: the dev strip under the page. The page stops above it, and the simulator (event_simulator.css) and this pill sit in it, so neither covers anything. */
 body:has(.stage__dev) { --dev-strip: 3rem; }
 body:has(.stage__dev)::after { content: ""; position: fixed; z-index: -1; inset: auto 0 0; block-size: var(--dev-strip); background: color-mix(in srgb, #6d6593 78%, #1f1d7a); } /* the band's end color (--world-stone-deep and the band tint, set on .stage) */
