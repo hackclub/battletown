@@ -5,8 +5,6 @@
 <p>No. Time counts from the day you join.</p>
 <h3>Can I use AI?</h3>
 <p>Yes, for the parts where you are stuck. AI coding time counts at a third, and at most a third of a project can be AI.</p>
-<h3>Does art count?</h3>
-<p>Up to <%= Ships::Limits::ART_CAP_PERCENT %>% of your approved hours, recorded with Lapse.</p>
 
 <h2 id="project">Your project</h2>
 <h3>Does my project have to be finished?</h3>
@@ -27,7 +25,3 @@
 <p>Hack Club has to verify your identity first, at <%= link_to "auth.hackclub.com", "https://auth.hackclub.com", rel: "noopener noreferrer" %>. Your coins are saved while you wait.</p>
 <h3>Do I pay customs?</h3>
 <p>Yes. Hack Club cannot pay customs or import duties.</p>
-<% if (sale_end = docs_sale_end) %>
-  <h3>When does the sale end?</h3>
-  <p>On <%= sale_end %>, when Battletown ends. Ship before then to buy at the sale price.</p>
-<% end %>

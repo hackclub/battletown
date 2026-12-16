@@ -317,7 +317,7 @@ class Recorder:
         lines.append(f"file '{self.frames[-1][1].resolve()}'")
         lst.write_text("\n".join(lines))
         subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-an", "-vf",
-                        f"fps={fps},scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",
+                        f"fps={fps},scale=trunc(iw/2)*2:trunc(ih/2)*2:in_range=full:out_range=tv,format=yuv420p", "-color_range", "tv", "-c:v", "libx264", "-crf", str(crf), "-preset", "slow",
                         "-movflags", "+faststart", "-r", str(fps), str(out)], check=True)
         return len(self.frames)
 

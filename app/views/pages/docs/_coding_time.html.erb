@@ -5,24 +5,16 @@
 <p>Battletown counts the time on a Hackatime project only after you link it to one of your Battletown projects. That goes for your bar, your streak and the hours you ship.</p>
 <%= docs_shot "hackatime-link" %>
 <p>If your bar is not moving while you code, open <%= link_to "Projects", projects_path %> and check which Hackatime project is linked.</p>
-<p>Time counts from the day you join, and at most <%= docs_hours(Hours::Config.current.daily_cap_seconds) %> count for one day.</p>
-
-<h2 id="not-counted">What does not count</h2>
-<ul class="docs__checks docs__crosses">
-  <li>Reading docs or watching videos and tutorials.</li>
-  <li>Time that Hackatime did not track.</li>
-  <li>Time on a project that is for school or that you are paid for.</li>
-  <li>Time another You Ship, We Ship program has already counted.</li>
-</ul>
-<p>Debugging counts. So does testing your own project and fixing what you find.</p>
+<p>At most <%= docs_hours(Hours::Config.current.daily_cap_seconds) %> count for one day.</p>
 
 <h2 id="art">Art</h2>
-<p>Art can make up at most <%= Ships::Limits::ART_CAP_PERCENT %>% of the hours a reviewer approves. Record it with <%= link_to "Lapse", Lapse::PAGE, rel: "noopener noreferrer" %>, Hack Club's timelapse recorder, and Battletown shows your recordings to the reviewer.</p>
+<p>The exact limit for art is <%= Ships::Limits::ART_CAP_PERCENT %>% of the hours a reviewer approves. Record it with <%= link_to "Lapse", Lapse::PAGE, rel: "noopener noreferrer" %>, Hack Club's timelapse recorder, and Battletown shows your recordings to the reviewer.</p>
 
 <h2 id="ai">AI</h2>
 <p>You can use AI tools, but the project has to be mostly your own work. Time coding with AI counts at a third: three hours count as one.</p>
 <p>If more than a third of your coded time is AI, the ship is rejected.</p>
 
-<h2 id="honesty">Honest hours</h2>
-<p>Log only time you really spent. Reviewers compare your Hackatime activity and your commits with what you built, and lower hours that do not fit.</p>
+<h2 id="checked">How hours are checked</h2>
+<p>Reviewers compare your Hackatime activity and your commits with what you built, and lower hours that do not fit.</p>
+<p>Debugging counts, and so does testing your own project. Work for school or work you are paid for does not.</p>
 <p>Faked time is fraud: the ship is rejected, and that project can never be shipped again.</p>

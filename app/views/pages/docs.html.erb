@@ -56,12 +56,12 @@
     <nav class="docs__pager" aria-label="Previous and next page">
       <% if previous_page %>
         <%= link_to docs_page_path(previous_page), class: "btn docs__pager-link docs__pager-link--previous", rel: "prev" do %>
-          <%= arrow_icon("btn__arrow docs__pager-arrow--back") %><span><%= previous_page.title %></span>
+          <%= arrow_icon("btn__arrow docs__pager-arrow--back") %><span><span class="visually-hidden">Previous page: </span><%= previous_page.title %></span>
         <% end %>
       <% end %>
       <% if next_page %>
         <%= link_to docs_page_path(next_page), class: "btn btn--primary docs__pager-link docs__pager-link--next", rel: "next" do %>
-          <span>Next: <%= next_page.title %></span><%= arrow_icon("btn__arrow") %>
+          <span><span class="visually-hidden">Next page: </span><%= next_page.title %></span><%= arrow_icon("btn__arrow") %>
         <% end %>
       <% end %>
     </nav>
