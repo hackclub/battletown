@@ -170,3 +170,33 @@ Their themes are written in the site's own `components` layer (where the legacy 
 ## /dev/basecoat keeps Basecoat's own look for these kinds
 
 The six site themes (card, badge, alert, table, progress, empty) are scoped with `:where(.basecoat:not(.basecoat-ground))`, so they skip the standalone showcase. `showcase.css` imports `showcase/<kind>.css` after each kind: Basecoat's Vega slice plus the showcase's own baseline theme. The page looks as it did before the port.
+
+## Projects (bcp2/projects)
+
+Named variants this package added. Page stylesheets (projects*.css, project_entry.css) only place these parts; they no longer draw them.
+
+- Button grounds (`theme/button.css`): "pale ground" (a cream or secondary `.btn` inside `.ov-list` or `.edit` takes the pale-blue face, and the cream face on the row of a picked radio),
+  "open row" (the edit header's next step steps back to pale blue while a row is open), `data-variant="scene"` (the quiet "All projects" button on the painted band).
+- Card (`theme/card.css`): `data-size="list"` (the card of a list of rows; sets `--radius` and `--pad`), `data-size="rows"` (hairline rows, small block padding),
+  `data-variant="mini"` (a white card inside another box), `data-variant="pane"` (the pale-blue open row inside a card).
+- Alert (`theme/alert.css`): `data-variant="callout"` (the "Is this yours?" box: roomier, large corner).
+- Fields (`theme/fields.css`): `summary.input[data-variant="dropdown"]` (the closed face of a native `<details>` dropdown, with `aria-disabled="true"` as its switched-off look),
+  `data-variant="option"` on a checkbox or radio inside a tappable option row, and the slanted placeholder of `.projects-form` fields.
+
+```erb
+<section class="card" data-size="rows">...</section>            <%# rows card %>
+<div class="card" data-variant="pane">...</div>                  <%# open row panel %>
+<section class="alert" data-variant="callout">...</section>
+<summary class="input" data-variant="dropdown">Choose projects</summary>
+<%= check_box_tag "x[]", v, false, class: "input", data: { variant: "option" } %>
+<%= link_to "All projects", path, class: "btn", "data-variant": "scene", "data-size": "sm" %>
+```
+
+Custom parts that stay in this area (no Basecoat part fits, pixels and code untouched):
+
+- Hackatime multi-select (`multi_select_controller.js`, `details.multi__box`): a native `<details>` that works open with no JavaScript, with a search box, a live count in its summary,
+  Escape that closes only the dropdown (the surrounding dialog stays open) and a "nudge" on the disabled reason. Basecoat's combobox/popover would change the no-JS fallback and the keys.
+- Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room; ported together with the account menu later.
+- Edit-page folds (`.edit-summary`, drawn chevron) and `.ov-name` link with its chevron: placement and the chevron glyph only; the summary look is the shared disclosure one.
+- `modal_controller.js` and the `data-controller="modal"` projects dialog: the discard `confirm()`, backdrop and frame behavior are kept. The `modal` class on this dialog carried no CSS and is gone;
+  other dialogs still carry `modal`/`modal--*` hooks that dashboard.css and shop.css style (not this package).
