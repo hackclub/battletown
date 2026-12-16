@@ -289,7 +289,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "from 4 hours the warning box says how long is left, under the Ship step" do
     sign_in_as @user
     deflation_dashboard(4 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding to keep reviews quick."
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding."
   end
 
   test "just under 4 hours there is no warning yet" do
@@ -301,7 +301,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "exactly 5 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
     deflation_dashboard(5 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. From 10h each hour earns less."
   end
 
   test "a first ship in its fall says what an hour earns, alongside the alert" do

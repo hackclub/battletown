@@ -2,7 +2,7 @@ module Ships
   # The words about the coin gradient and the "ship now" prompt, for the active project's unshipped time (the ship window). One place, so
   # the dashboard and the ship form say the same thing; every number comes from Game::Config and Coins::Conversion.
   #
-  #   * `warning` (loud: an alert box) from an hour before `coins.ship_warning_hours` ("Ship within 45m more coding…") and from it on, for EVERY ship, first or not. Shipping often keeps reviews quick.
+  #   * `warning` (loud: an alert box) from an hour before `coins.ship_warning_hours` ("Ship within 45m more coding…") and from it on, for EVERY ship, first or not.
   #     Where the project's gradient has started (a normal ship from the warning on) it also says what an hour earns now.
   #   * `note` (quiet): during a first ship's taper, what an hour earns now (its warning
   #     does not say); past the floor, "You're at 8 coins an hour now."
@@ -42,13 +42,13 @@ module Ships
       since = first? ? "on this project" : "since your last ship"
       lead = "Ship now! You've coded #{coded} #{since}"
       if first? && seconds < start
-        "#{lead}. Shipping often keeps reviews quick, and from #{hours(start)} each hour earns less."
+        "#{lead}. From #{hours(start)} each hour earns less."
       elsif first? && seconds < full
         "#{lead}. Each extra hour earns fewer coins, down to #{floor} an hour."
       elsif first?
         "#{lead}. Each extra hour earns only #{floor} coins."
       elsif seconds < start
-        "#{lead}. Shipping often keeps reviews quick, and from #{hours(start)} each hour earns less."
+        "#{lead}. From #{hours(start)} each hour earns less."
       elsif seconds < full
         "#{lead}. Each extra hour earns fewer coins, down to #{floor} an hour."
       else
@@ -58,7 +58,7 @@ module Ships
 
     # The hour before the warning hour: the same alert box, with how long is left.
     def soon
-      return "Ship within #{time_left} more coding to keep reviews quick." if first?
+      return "Ship within #{time_left} more coding." if first?
 
       "Ship within #{time_left} more coding to keep the full #{config.coins_per_hour} coins an hour. Hours past #{hours(start)} earn less."
     end
