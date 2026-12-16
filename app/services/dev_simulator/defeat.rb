@@ -46,7 +46,7 @@ module DevSimulator
 
     private
 
-    # A project of the player's own to hold the ship; a player holds at most Project::MAX_PER_USER, and this one is only here to own the ship.
+    # A project of the player's own to hold the ship; this one is only here to own the ship.
     def build_ship(player)
       project = Project.new(user: player, name: "Sim defeat #{SecureRandom.hex(3)}", kind: "game", active: false)
       project.save!(validate: false)
