@@ -177,13 +177,12 @@
 .shop-sheet__description, .shop-sheet__meta { margin: 0; }
 .shop-sheet__meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
 /* The price group: the shared .progress bar, coins toward the price over the coding time. Full and green once you can afford it. */
-.shop-sheet__price { gap: var(--space-2); --progress-track: var(--color-border); } /* the cream's darker shade, so the empty bar reads on the white card */
+.shop-sheet__price { gap: var(--space-2); }
 /* The coins label is inline text (the coin sits on its baseline) so it shares one baseline with the hours text next to it, in every state. */
 .shop-sheet__coins { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; }
 .shop-sheet__price .meter__head { column-gap: var(--space-2); } /* the coins and the hours share one row in every state, wrapping only when a long balance truly cannot fit */
 .shop-sheet__price .meter__text { font-size: var(--text-sm); }
 .shop-sheet__coin { display: inline-block; inline-size: auto; block-size: 1.25rem; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
-.shop-sheet__price--done { --progress-fill: var(--color-success); }
 .shop-sheet__actions { display: grid; gap: var(--space-3); }
 /* Redeem: the hold button in the pop-up (hold_redeem_controller.js). The pink button charges with a darker pink fill (its own edge shade) growing from the left, clipped to
    the button's rounded shape; the controller shakes the button, the photo and the sheet with the translate/rotate/scale properties, so nothing here fights a transform. */

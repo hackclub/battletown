@@ -65,8 +65,8 @@
           <% if hours_left_text || picker %><%= tag.span hours_left_text, class: "meter__text", id: hours_id, hidden: hours_left_text.nil?, data: { option_picker_target: ("hours" if picker) } %><% end %>
         <% end %>
         <label for="shop-item-<%= prize.key %>-progress" class="label visually-hidden">Coins toward <%= prize.name %></label>
-        <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress", max: price, value: [ total, price ].min,
-                         aria: { describedby: (hours_id if hours_left_text || picker) }, data: { option_picker_target: ("progress" if picker) } %>
+        <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress", data: { variant: "prize", option_picker_target: ("progress" if picker) }, max: price, value: [ total, price ].min,
+                         aria: { describedby: (hours_id if hours_left_text || picker) } %>
       <% end %>
       <div class="shop-sheet__actions">
         <%= render "shop/item_action", prize: prize, total: total, goal: goal, swap: swap, picker: picker %>
