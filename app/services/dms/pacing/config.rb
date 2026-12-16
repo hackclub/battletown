@@ -18,7 +18,7 @@ module Dms
       def self.from_hash(hash)
         h = hash.with_indifferent_access
         new(
-          heads_up_seconds: (h.fetch(:heads_up_hours).to_f * 3600).to_i, last_call_min: h.fetch(:last_call_min_minutes).to_i.minutes,
+          heads_up_seconds: Dashboard::NextStep::LONG_WINDOW.to_i, last_call_min: h.fetch(:last_call_min_minutes).to_i.minutes,
           last_call_max: h.fetch(:last_call_max_minutes).to_i.minutes, last_call_after_heads_up: h.fetch(:last_call_after_heads_up_minutes).to_i.minutes,
           ship_cycle_cap: h.fetch(:ship_cycle_cap).to_i, snooze: h.fetch(:snooze_hours).to_i.hours,
           commit_with_ship_seconds: h.fetch(:commit_with_ship_minutes).to_i * 60,
