@@ -3,7 +3,7 @@
     for this field only. -%>
 <% label = ProjectsHelper::EDIT_FIELD_LABELS.fetch(field) %>
 <%= turbo_frame_tag "field_#{field}", class: "edit-row", data: { controller: "edit-row" } do %>
-  <div class="edit-row__panel">
+  <div class="card edit-row__panel" data-variant="pane">
   <%= form_with model: project, scope: :project, url: project_field_path(project, field), method: :patch, class: "edit-row__form stack" do |f| %>
     <%= hidden_field_tag :from, "dashboard", id: nil if params[:from] == "dashboard" %>
     <% case field %>

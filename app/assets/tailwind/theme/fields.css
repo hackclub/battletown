@@ -127,3 +127,43 @@
   .basecoat-ground input[role="switch"]:checked { background-color: var(--color-primary); }
   .basecoat-ground :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 }
+
+/* ---------------------------------------------------------------- bcp2/projects: named variants and grounds the project pages used to draw themselves.
+   In the site's `components` layer (the layer their page rules replace; the layer above this theme's own, so a base rule never beats them). */
+@layer components {
+  /* data-variant="dropdown" (on summary.input): the closed face of a native <details> dropdown, a field that opens a list (the Hackatime picker).
+     A cream face, the 2px field border, the label on the left and a drawn arrow on the right that turns when the details is open. aria-disabled="true"
+     is its switched-off look: dimmed, never opens. */
+  :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    list-style: none;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--color-field-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+  :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"]::-webkit-details-marker { display: none; }
+  :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"]::after {
+    content: "";
+    flex: none;
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border: solid currentcolor;
+    border-width: 0 3px 3px 0;
+    transform: translateY(-0.15rem) rotate(45deg);
+  }
+  :where(.basecoat:not(.basecoat-ground)) details[open] > summary.input[data-variant="dropdown"]::after { transform: translateY(0.1rem) rotate(-135deg); }
+  :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"][aria-disabled="true"] { background: var(--color-surface-raised); color: var(--color-text-muted); cursor: not-allowed; }
+  :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"][aria-disabled="true"]::after { opacity: 0.45; transform: translateY(-0.15rem) rotate(45deg); }
+
+  /* data-variant="option" (on a checkbox or radio): a control inside a tappable option row (the row is its label). A checkbox is 1.4rem with the navy
+     accent; a radio keeps the pointer over its box. */
+  :where(.basecoat:not(.basecoat-ground)) input.input[type="checkbox"][data-variant="option"] { width: 1.4rem; height: 1.4rem; accent-color: var(--color-ink-blue); }
+  :where(.basecoat:not(.basecoat-ground)) input.input[type="radio"][data-variant="option"] { cursor: pointer; }
+
+  /* The project forms (.projects-form): an example in an empty field is slanted, so it never reads as a value someone already typed. */
+  :where(.basecoat:not(.basecoat-ground)) .projects-form :is(.input, .textarea)::placeholder { font-style: italic; }
+}

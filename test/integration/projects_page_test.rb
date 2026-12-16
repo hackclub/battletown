@@ -35,7 +35,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Your projects"
     assert_select "p.lead", "Your active project is the one your dashboard follows."
     assert_select "a.btn[href=?][data-turbo-frame=new_project]", new_project_path, text: /New project/
-    assert_select "dialog.modal", 1
+    assert_select "dialog[aria-labelledby=modal-title]", 1
   end
 
   test "with one project the lead line is not shown and the project is marked with the Active badge" do
@@ -54,7 +54,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
 
   test "the page behind a pop-up has no modal of its own, so a saved project becomes a normal visit" do
     get projects_path, headers: { "Turbo-Frame" => "new_project" }
-    assert_select "dialog.modal", 0, "a frame response must not hold the frame the pop-up loads into"
+    assert_select "dialog[aria-labelledby=modal-title]", 0, "a frame response must not hold the frame the pop-up loads into"
   end
 
   test "the page shows only one primary button, the active project's next step" do

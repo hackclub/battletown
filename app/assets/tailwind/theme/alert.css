@@ -45,6 +45,9 @@
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
 
+  /* "callout" (bcp2/projects): the info look with a roomier box and the large corner, a question put to the player above a list (the "Is this yours?" box). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="callout"] { --alert-radius: var(--radius-lg); padding: var(--space-4) var(--space-6) var(--space-6); }
+
   /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
   :where(.basecoat:not(.basecoat-ground)) .error-summary { margin-bottom: var(--space-6); }
   :where(.basecoat:not(.basecoat-ground)) .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }

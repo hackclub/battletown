@@ -84,9 +84,23 @@
   .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
 
+  /* bcp2/projects. Named grounds: a button that takes its face from the surface it stands on. Page stylesheets only place a button; they never recolor it. */
+  /* Pale ground: on the white project list card (.ov-list) and on the edit pages (.edit) a cream (or pale-blue) button has the pale-blue face; on the
+     row of the picked radio it goes back to cream, so it stays visible on that row's own pale blue. */
+  .basecoat :is(.ov-list, .edit) .btn:is([data-variant="cream"], [data-variant="secondary"]) { --btn-bg: var(--color-cool-ground); }
+  .basecoat .ov-row:has(.ov-radio:checked) .btn:is([data-variant="cream"], [data-variant="secondary"]) { --btn-bg: var(--color-bg); }
+  /* Open row: while a row of the edit page is open, the header's next-step button (pink) steps back to the plain pale blue, so the row's Save is the one pink button. */
+  .basecoat .edit:has(.edit-row__panel) .btn.edit-head__step { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-text); }
+  /* "scene": a quiet button on a painted band (the dashboard's "All projects"). Ghost, but its words are cream with a soft navy drop so they read on the sky,
+     and the hover is a 20% white tint over the picture, with no underline. */
+  .basecoat .btn[data-variant="scene"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-bg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+  .basecoat .btn[data-variant="scene"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: rgb(255 255 255 / 0.2); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: none; }
+  .basecoat .btn[data-variant="scene"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
     .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
+    .basecoat .btn[data-variant="scene"] { transition: background-color 120ms ease; }
   }
 
   /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css) leak properties this theme does not

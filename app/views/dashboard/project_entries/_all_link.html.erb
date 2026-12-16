@@ -1,5 +1,5 @@
 <%# locals: (count:, css: "") -%>
 <%# The quiet "All projects" ghost link shown when there is no active project (dashboard/project_entries/_none). The count shows from two projects. -%>
-<%= link_to projects_path, class: "btn project-all #{css}", "data-variant": "ghost", "data-size": "sm".strip do %>
+<%= link_to projects_path, class: "btn project-all #{css}", "data-variant": "scene", "data-size": "sm".strip do %>
   <span>All projects</span><% if count > 1 %><span class="project-all__count"><%= count %></span><% end %>
 <% end %>
