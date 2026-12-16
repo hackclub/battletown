@@ -52,6 +52,8 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
 | `btn--icon` | none | dead modifier, dropped. |
 | `.slab-btn` | custom, never `.btn` | unchanged. |
+| `.onboarding-top__signin` (the funnel's plain-text Sign in) | `btn` + `data-variant="text"` | DONE (bcp2/entry). Bold body text, no fill or edge, underline on hover. |
+| `progress.onboarding-top__bar` (the hairline across the top) | `progress` + `data-variant="strip"` | DONE (bcp2/entry). 4px, square, logo blue on the pale tint, fill slides 500ms. |
 | `badge` (bare) / `badge--primary/success/warning/danger/info/muted/active` | `badge` + `data-variant="plain"` (bare cream pill) / `primary` (active too) / `success` / `warning` / `destructive` / `info` / `muted` | ported in bcp/surfaces: `theme/badge.css`. No attribute = the theme default (pink), so every bare badge says `plain`. Helpers (`admin_badge`, `*_BADGES` constants) now carry the variant name, not a class. |
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
 | `card--chunky/cream/flat/sky`, `card--cream card--flat`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky|cream-flat"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
@@ -91,9 +93,8 @@ Attributes: `data-variant` primary | cream | ghost | destructive (site) and seco
 <%# full width %>                   <button class="btn" data-variant="primary" data-width="block">Set as goal</button>
 ```
 In JS: `button.className = "btn"; button.dataset.variant = "cream"` (toggle a state by changing `dataset.variant`, as option_picker does).
-The Basecoat script has nothing to attach for buttons. Onboarding pages still link the frozen whole-library CSS (onboarding_legacy.css), which
-keeps leaking Basecoat's own `.btn` rules there; the theme's "put back" block is switched off on those pages (`:has(.onboarding-page)`) so their
-buttons stay as they were.
+The Basecoat script has nothing to attach for buttons. The onboarding pages no longer link a frozen whole-library CSS (it is deleted); the sign-up
+funnel is a named ground, `.onboarding-page`, written in `theme/button.css` (see "Onboarding ground" below).
 
 ## How to use dialog
 
@@ -134,8 +135,7 @@ Usage: `<div class="field"><label class="label" for="x">Name</label><input id="x
 Rails helpers take the class: `f.text_field :a, class: "input"`, `f.label :a, class: "label"`, `check_box_tag ..., class: "input"`.
 The theme (`theme/fields.css`) has three blocks (plus the two named variants below, which are not a block of their own): (1) the site look, on every page; (2) the neutral look of
 the `/dev/basecoat` showcase (`body.basecoat-ground`); (3) a reset (`all: revert`) of Basecoat's own structure on site pages, so a part adds
-nothing the site did not have. The reset is skipped on onboarding pages, whose frame keeps the frozen whole-library leak
-(`onboarding_legacy.css`); the site look is what sat on top of it before. Delete that exception together with the frozen file.
+nothing the site did not have. The onboarding ground (block 4, `.onboarding-page`) sits on top of the reset and gives the funnel's fields what they have always had.
 Named variants (`data-variant` on the control; page rules only place them, never draw their look):
 
     <%# landing email field: borderless, recessed on a lavender row; size and inset edge stay with the landing page; disabled keeps the row look %>
@@ -147,6 +147,28 @@ Named variants (`data-variant` on the control; page rules only place them, never
 Rules that fight the base layer (paragraph margins) live in components.css, not the theme (the theme layer ranks below base).
 The range script belongs to kind `slider` (`basecoat_loader.js`), so the site's custom sliders are not touched while fields is on.
 File, color and range inputs and the page-specific inline editors have no Basecoat part and stay as they were.
+
+## Onboarding ground (bcp2/entry)
+
+The sign-up funnel and the YSWS import pages (they render its frame) carry `.onboarding-page`. It is a named ground like the staff grounds: the theme partials hold its look, the page stylesheets (`onboarding.css`, `onboarding_world.css`, `ysws_import.css`) only place things. The frozen whole-library sheet `onboarding_legacy.css` and every `:not(:has(.onboarding-page))` exception are gone.
+
+| Part | On the ground | Where |
+| --- | --- | --- |
+| button | primary + `data-size="lg"` is the blue flat Continue (display type, no edge, 150ms fade, navy 3px focus ring, off-state a pale face with muted text and no arrow); every primary there takes the one-step blue hover and press; `.btn` keeps one line, no shrink, no text selection | `theme/button.css` |
+| fields | white fill and tan (`--color-border`) edge, danger edge when invalid; label is a 14px one-line flex row; input 36px min, quick color and ring fade; field children full width | `theme/fields.css` |
+| badge | one line, clipped, centered, 20px (the prize cards' Sale tag) | `theme/badge.css` |
+
+Snippet (unchanged markup): `<button class="btn" data-variant="primary" data-size="lg">Continue</button>` inside `.onboarding-page`.
+
+### Custom parts (onboarding), kept as they are
+- Hold-to-sign slab `.slab-btn` (pledge): the owner's one raised button, no Basecoat button lifts over a fixed base.
+- Pledge block (`.pledge*`): a ceremony, not a form.
+- World art and scene (sky, hills, trail stones, boss and prize pictures, confetti): art.
+- Slider (`.slider*`, `onboarding_world.css`; the dashboard goal slider shares it, so a move would need identical pixels on both and is left as is): Basecoat's slider is not the site's stepped, labeled one.
+- Option rows and picture cards (`theme/option-rows.css`): a Battletown part with no Basecoat equivalent.
+- Transitions between steps (`onboarding_transition_controller.js`, `.transition*`): animation, not a part.
+- Info illustrations (`.info__*`): art.
+- Prize dock and top strip layout (`.onboarding-dock`, `.onboarding-top`): fixed placement.
 
 ## Landing page (bcp2/landing)
 

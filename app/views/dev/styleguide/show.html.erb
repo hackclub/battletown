@@ -11,7 +11,7 @@
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff landing assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff landing onboarding assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -402,6 +402,14 @@
       <details name="sg-faq"><summary><span>A second question</span><%= icon "chevron-down", size: 24 %></summary><p>Another answer.</p></details>
     </div>
     <input class="input" data-variant="recessed" type="email" placeholder="you@example.com" aria-label="Recessed field">
+  </section>
+
+  <%# ------------------------------------------------------------ Onboarding parts (bcp2/entry) %>
+  <section class="sg-section" id="onboarding" aria-labelledby="h-onboarding">
+    <h2 id="h-onboarding">Onboarding parts</h2>
+    <p class="sg-note">The sign-up funnel is a named ground (<code>.onboarding-page</code>, in <code>theme/button.css</code>, <code>fields.css</code>, <code>badge.css</code>): its blue flat Continue is the primary large button there, its fields are tan-bordered, its badges keep one line. Two parts show anywhere: <code>btn</code> data-variant text (the funnel's Sign in) and <code>progress</code> data-variant strip (the hairline across the top, here 4px).</p>
+    <div class="sg-row"><button type="button" class="btn" data-variant="text">Sign in</button></div>
+    <progress class="progress" data-variant="strip" max="6" value="3" aria-label="Step 3 of 6">Step 3 of 6</progress>
   </section>
 
   <%# ------------------------------------------------------------ Assets %>
