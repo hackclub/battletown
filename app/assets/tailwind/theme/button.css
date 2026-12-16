@@ -68,15 +68,6 @@
   .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
-  /* Text: plain bold words in the body font on the page, no fill, no edge, no lift. Hover underlines them in the link-hover color. The funnel's "Sign in". */
-  .basecoat .btn[data-variant="text"] {
-    --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-text); --btn-pt: 0; --btn-pb: 0; --btn-px: var(--space-2);
-    border: 0; border-radius: 0; box-shadow: none; flex-shrink: 1; white-space: normal; -webkit-user-select: auto; user-select: auto;
-    font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; line-height: inherit;
-  }
-  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); color: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
-  .basecoat .btn[data-variant="text"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
-  .basecoat .btn[data-variant="text"]:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
 
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }

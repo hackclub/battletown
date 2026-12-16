@@ -407,8 +407,7 @@
   <%# ------------------------------------------------------------ Onboarding parts (bcp2/entry) %>
   <section class="sg-section" id="onboarding" aria-labelledby="h-onboarding">
     <h2 id="h-onboarding">Onboarding parts</h2>
-    <p class="sg-note">The sign-up funnel is a named ground (<code>.onboarding-page</code>, in <code>theme/button.css</code>, <code>fields.css</code>, <code>badge.css</code>): its blue flat Continue is the primary large button there, its fields are tan-bordered, its badges keep one line. Two parts show anywhere: <code>btn</code> data-variant text (the funnel's Sign in) and <code>progress</code> data-variant strip (the hairline across the top, here 4px).</p>
-    <div class="sg-row"><button type="button" class="btn" data-variant="text">Sign in</button></div>
+    <p class="sg-note">The sign-up funnel is a named ground (<code>.onboarding-page</code>, in <code>theme/button.css</code>, <code>fields.css</code>, <code>badge.css</code>): its blue flat Continue is the primary large button there, its fields are tan-bordered, its badges keep one line. One part shows anywhere: <code>progress</code> data-variant strip (the hairline across the top, here 4px). The funnel's Sign in is a custom plain-text submit button (<code>.onboarding-top__signin</code>), not a <code>.btn</code>: single-choice steps must have no <code>form button.btn</code>.</p>
     <progress class="progress" data-variant="strip" max="6" value="3" aria-label="Step 3 of 6">Step 3 of 6</progress>
   </section>
 

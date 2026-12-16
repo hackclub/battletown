@@ -52,7 +52,6 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
 | `btn--icon` | none | dead modifier, dropped. |
 | `.slab-btn` | custom, never `.btn` | unchanged. |
-| `.onboarding-top__signin` (the funnel's plain-text Sign in) | `btn` + `data-variant="text"` | DONE (bcp2/entry). Bold body text, no fill or edge, underline on hover. |
 | `progress.onboarding-top__bar` (the hairline across the top) | `progress` + `data-variant="strip"` | DONE (bcp2/entry). 4px, square, logo blue on the pale tint, fill slides 500ms. |
 | `badge` (bare) / `badge--primary/success/warning/danger/info/muted/active` | `badge` + `data-variant="plain"` (bare cream pill) / `primary` (active too) / `success` / `warning` / `destructive` / `info` / `muted` | ported in bcp/surfaces: `theme/badge.css`. No attribute = the theme default (pink), so every bare badge says `plain`. Helpers (`admin_badge`, `*_BADGES` constants) now carry the variant name, not a class. |
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
@@ -168,6 +167,7 @@ Snippet (unchanged markup): `<button class="btn" data-variant="primary" data-siz
 - Option rows and picture cards (`theme/option-rows.css`): a Battletown part with no Basecoat equivalent.
 - Transitions between steps (`onboarding_transition_controller.js`, `.transition*`): animation, not a part.
 - Info illustrations (`.info__*`): art.
+- Sign in `.onboarding-top__signin`: a plain-text POST submit in the top strip; kept custom because the single-choice test forbids a `form button.btn` on those steps and no Basecoat button is a bare text link.
 - Prize dock and top strip layout (`.onboarding-dock`, `.onboarding-top`): fixed placement.
 
 ## Landing page (bcp2/landing)

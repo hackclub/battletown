@@ -49,6 +49,9 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 .onboarding-top__logo:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 3px; }
 .onboarding-top__side { justify-self: end; }
 .onboarding-top__signin-form { display: block; margin: 0; }
+.onboarding-top__signin { display: inline-flex; align-items: center; min-height: var(--tap-size); padding: 0 var(--space-2); border: 0; background: none; box-shadow: none; color: var(--color-text); font: inherit; font-size: var(--text-base); font-weight: 700; text-decoration: none; cursor: pointer; }
+.onboarding-top__signin:hover { color: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+.onboarding-top__signin:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
 
 /* ---- The panel: a bigger, chunkier card, with the big display heading and a yellow marker under it ---- */
 .onboarding__panel {
@@ -352,7 +355,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
  /* the opt-out row, set slightly apart */
 
 /* -- the body font for everything that is not a heading or a button label -- */
-.onboarding__legend { font-family: var(--font-body); }
+.onboarding__legend, .onboarding-top__signin { font-family: var(--font-body); }
 
 .onboarding__legend { font-weight: 800; }
 
