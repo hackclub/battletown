@@ -32,6 +32,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     nps: [ %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
            %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve], %w[GET /feedback], %w[POST /feedback] ],
     nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
+    nps_stages: [], # staged survey timing: no routes of its own, the cadence reads the flag (asks open in the background either way)
     nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
     unified_airtable: [], # the push of approved ships to the Unified YSWS DB: the job and the approval subscriber read the flag; /admin/unified shows its state either way
     loops_sync: [], # the player sync to Loops through Airtable: only the rake task reads the flag; there is no page

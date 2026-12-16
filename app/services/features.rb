@@ -32,6 +32,9 @@ module Features
     nps_prompt: "NPS prompt in the app (Orpheus)",
     # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
     nps_airtable: "NPS push to Airtable",
+    # Staged survey timing (needs `nps_prompt` to show anything): Orpheus asks when a player reaches a stage (Nps::Asks) instead of 24 hours after onboarding
+    # and every 3 days. Off: the clock is exactly as it was. Asks are opened in the background either way; only showing them is behind this flag.
+    nps_stages: "NPS asks by stage (played, stuck, closing)",
     # The push of approved ships to the YSWS submission base in Airtable (Save Point's path into Unified), create only (UnifiedYsws::Push). Off: no outbox rows, no requests;
     # waiting rows stay. The staff page /admin/unified shows its state either way.
     unified_airtable: "Approved ships push to the Unified YSWS DB",

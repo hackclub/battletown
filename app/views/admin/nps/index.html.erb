@@ -69,6 +69,15 @@
       </dl>
     </section>
 
+    <%# Once staged timing has produced an answer, the scores before and after it were asked at different moments. -%>
+    <% if @staged_since %>
+      <p class="alert alert--warning" role="status" id="nps-timing-change">
+        Staged timing began on <%= tag.time(@staged_since.utc.strftime("%-d %b %Y"), datetime: @staged_since.utc.iso8601) %> (UTC), the day of the first answer to a stage ask.
+        Players used to be asked 24 hours after onboarding and then every 3 days; now they are asked when they reach a stage. Scores from before and after that
+        date are not comparable, so do not read the change between them as a change in how players feel.
+      </p>
+    <% end %>
+
     <section aria-labelledby="nps-trend">
       <h2 id="nps-trend">Last <%= Nps::Stats::TREND_DAYS %> days</h2>
       <%= table_region("NPS by day (last #{Nps::Stats::TREND_DAYS} days)") do %>
@@ -101,6 +110,8 @@
     </section>
 
     <%= render "cadence", summary: @cadence %>
+
+    <%= render "stages", stages: @stages %>
 
     <%= render "origins", tally: @origin_tally, view: @view %>
 

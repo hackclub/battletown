@@ -37,9 +37,10 @@ module Nps
 
       NpsState.transaction do
         state = NpsState.for_user(user).lock!
-        next text_only(user, state, texts, source, now, visit) unless open?(user, state, window_date, now, config)
+        ask = Asks.oldest_open(user, now: now) if Asks.staged?(user)
+        next text_only(user, state, texts, source, now, visit) unless open?(user, state, window_date, now, config, ask)
 
-        DayEntry.write(user: user, state: state, score: value, texts: texts, source: source, window_date: window_date, now: now, visit: visit)
+        DayEntry.write(user: user, state: state, score: value, texts: texts, source: source, window_date: window_date, now: now, visit: visit, ask: ask)
       end
     end
 
@@ -58,8 +59,9 @@ module Nps
     def too_long?(texts) = texts.values.any? { |text| text.to_s.length > NpsResponse::TEXT_MAX }
 
     # Due now, for this very window, and no score has answered it yet (an entry with feedback only, from the page, leaves it open).
-    def open?(user, state, window_date, now, config)
-      verdict = Cadence.verdict(user, state: state, now: now, config: config)
+    # `ask` is the person's oldest open ask when staged timing is on (the flag is read by the caller, which loaded it under the lock), nil for the clock.
+    def open?(user, state, window_date, now, config, ask = nil)
+      verdict = Cadence.verdict(user, state: state, now: now, config: config, staged: Asks.staged?(user), ask: ask)
       verdict.due? && verdict.window_date == window_date && !NpsResponse.scored.exists?(user_id: user.id, prompt_window_date: window_date)
     end
 

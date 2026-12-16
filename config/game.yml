@@ -301,6 +301,15 @@ shared:
     backoff_interval_days: 7
     # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
+    # Staged timing (flag `nps_stages`; the settings above stay for the clock it replaces). An ask opens when a player reaches a stage: "played" after
+    # `played_seconds` of counted coding time on at least `played_dates` different local dates, "stuck" after `stuck_seconds` with no ship submitted, and
+    # "closing" in the last `closing_days` days of the program (onboarding.program_ends_on) for anyone with a "played" ask. At least `gap_days` days between
+    # the last answer or dismissal and the next ask.
+    played_seconds: 7200
+    played_dates: 2
+    stuck_seconds: 18000
+    gap_days: 7
+    closing_days: 4
 
   # The team ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
   team:
