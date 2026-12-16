@@ -1,0 +1,72 @@
+<% content_for :title, "#{@page.title} · Docs" %>
+<% content_for :meta_description, @page.lead %>
+<% previous_page = docs_previous(@page) %>
+<% next_page = docs_next(@page) %>
+<% content_for :hide_footer, true %>
+<% page_number = DocsHelper::PAGES.index(@page) + 1 %>
+<%# The docs page. One list finds everything: every page in reading order, numbered, with the open page's sections folded out
+    under it. From 64rem it is a sticky column on the sky to the left of the sheet; below that it folds into one bar that names
+    the open page and opens the list. Beside it: the open page's title on the sky, its text on one white sheet, and the way on.
+    The site footer is left out (content_for :hide_footer): the masthead's round back button is the way out. Styles: docs.css. docs_nav_controller.js folds the list on a narrow window and marks the section being read. -%>
+<div class="container docs" data-controller="docs-nav">
+  <header class="docs__masthead">
+    <%# The way back to the main site, the Armoury's round back button: a player goes to the dashboard, a visitor to the landing page. %>
+    <%= render "shared/back_button", path: (signed_in? ? dashboard_path : root_path), label: "Back to Battletown" %>
+    <%= link_to root_path, class: "docs__brand" do %>
+      <%= image_tag "design/logo.svg", alt: "Battletown", class: "docs__logo", width: 580, height: 341 %>
+    <% end %>
+    <%= link_to "Docs", docs_path, class: "docs__name" %>
+  </header>
+
+  <nav class="docs__nav" aria-label="Docs contents">
+    <details class="docs__contents" open data-docs-nav-target="contents">
+      <summary class="docs__contents-bar">
+        <span class="docs__number" aria-hidden="true"><%= page_number %></span>
+        <span class="docs__contents-page"><%= @page.title %></span>
+        <span class="docs__contents-label">Contents<%= icon("chevron-down", size: 20, class: "docs__contents-chevron") %></span>
+      </summary>
+      <ol class="docs__pages">
+        <% DocsHelper::PAGES.each_with_index do |page, index| %>
+          <li>
+            <%= link_to docs_page_path(page), class: "docs__page-link", "aria-current": ("page" if page == @page) do %>
+              <span class="docs__number" aria-hidden="true"><%= index + 1 %></span><%= page.title %>
+            <% end %>
+            <% if page == @page %>
+              <ul class="docs__sections">
+                <% page.sections.each do |id, title| %>
+                  <li><a data-docs-nav-target="link" data-action="docs-nav#pick" href="#<%= id %>"><%= title %></a></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </details>
+  </nav>
+
+  <header class="page-header docs__header">
+    <h1><%= @page.title %></h1>
+    <p class="lead"><%= @page.lead %></p>
+  </header>
+
+  <div class="docs__main">
+    <article class="panel panel--white docs__sheet">
+      <div class="prose docs__prose">
+        <%= render "pages/docs/#{@page.slug.underscore}" %>
+      </div>
+    </article>
+
+    <nav class="docs__pager" aria-label="Previous and next page">
+      <% if previous_page %>
+        <%= link_to docs_page_path(previous_page), class: "btn docs__pager-link docs__pager-link--previous", rel: "prev" do %>
+          <%= arrow_icon("btn__arrow docs__pager-arrow--back") %><span><span class="visually-hidden">Previous page: </span><%= previous_page.title %></span>
+        <% end %>
+      <% end %>
+      <% if next_page %>
+        <%= link_to docs_page_path(next_page), class: "btn btn--primary docs__pager-link docs__pager-link--next", rel: "next" do %>
+          <span><span class="visually-hidden">Next page: </span><%= next_page.title %></span><%= arrow_icon("btn__arrow") %>
+        <% end %>
+      <% end %>
+    </nav>
+  </div>
+</div>

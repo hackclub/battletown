@@ -1,0 +1,44 @@
+<h2 id="shipping">Shipping</h2>
+<p>Shipping is making your project experienceable for other people. When you ship, you deal damage to the boss, the more damage you deal the more coins you get!</p>
+<p>There is no minimum or maximum hours you can ship, but time past <%= docs_hours(docs_game.deflation_start_seconds) %> counts for less coins.</p>
+<p>Shipping is not a one time thing, you're encouraged to keep working on the same project and ship again and again! The things you add when you ship don't need to be complete or polished, they just need to exist in some form.</p>
+
+<h2 id="needs">What a ship needs</h2>
+<ul class="docs__checks">
+  <li><strong>A link to play it.</strong> It opens and runs for a stranger in under two minutes, with nothing to build or install first.</li>
+  <li><strong>Your code.</strong> A public repository that holds the whole project, with about one commit for every hour you coded.</li>
+  <li><strong>A README.</strong> What the project is, how to run it, and the link to try it.</li>
+  <li><strong>A new screenshot</strong> of what you added.</li>
+  <li><strong>A few sentences</strong> on what you built in these hours.</li>
+</ul>
+<%= docs_video "ship-form-fill" %>
+<p>What counts as a link to play it depends on what you built:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="The link to play it that each kind of project needs">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">You built</th><th scope="col">Your link is</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">A website or web app, like this one</th><td>The live site, such as space-game.vercel.app.</td></tr>
+      <tr><th scope="row">A game</th><td>Its itch.io page, such as you.itch.io/space-game, or a build to download. Not the project files.</td></tr>
+      <tr><th scope="row">A desktop or mobile app</th><td>An installer, such as a file on your GitHub releases page, or its App Store or Play Store listing.</td></tr>
+      <tr><th scope="row">A command-line tool or library</th><td>The published package, such as its page on npm or PyPI, or a download that runs. Not a bare script.</td></tr>
+      <tr><th scope="row">A bot</th><td>An invite link, such as discord.gg/your-server, to a server where it can be tried. For a Slack bot, a Slack channel where it can be tried.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>A video is not a link to play it. Neither is a link to the source code. If your project type isn't here, ask in <%= link_to "#battletown", "https://hackclub.enterprise.slack.com/archives/#{SlackCommunityInviteJob.channel_id}", rel: "noopener noreferrer" %>.</p>
+
+<h2 id="own-work">Your own work</h2>
+<p>You can start from a tutorial, a template or a fork. Add your own features or your own idea before you ship, and the form asks what you changed.</p>
+<p>A tutorial followed exactly as written cannot be shipped. Neither can a copy of someone else's project.</p>
+<p>The same hours can count for only one Hack Club program. You can keep building a project you shipped somewhere else: only the new time counts here.</p>
+
+<h2 id="review">Review</h2>
+<p>A person on the Battletown team reviews every ship, and what they decide is up to their discretion. You get a Slack message with the result.</p>
+<ul>
+  <li><strong>Approved.</strong> Your hours turn into coins.</li>
+  <li><strong>Changes needed.</strong> The reviewer lists what to fix. Your hours are still yours: do each to-do and ship again.</li>
+  <li><strong>Rejected.</strong> This is final, and the project cannot be shipped again. The reasons why can be seen in <%= docs_link "Your own work", "shipping", "own-work" %> and <%= docs_link "What counts as coding time", "coding-time" %>.</li>
+</ul>
+<%= docs_shot "ship-changes-needed" %>

@@ -1,5 +1,6 @@
 class PagesController < ApplicationController
-  # The full rules for what counts as coding time (the landing FAQ gives the short version and links here).
-  def coding_time
+  # The docs. /docs is the first page; /docs/<slug> the others (the routes only match known slugs).
+  def docs
+    @page = DocsHelper::PAGES.find { |page| page.slug == (params[:page] || "start") }
   end
 end
