@@ -224,7 +224,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    in the gear's own column on a phone, and from 64rem hung under the gear with both edges on that row's. The track's radius is the plate's minus its padding. */
 .sticker-gate { inline-size: 100%; color: var(--color-primary-contrast); }
 .sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
-.sticker-gate__locked, .sticker-gate__claim {
+.sticker-gate__locked {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--chip-pad);
   box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
 }
@@ -232,11 +232,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .sticker-gate .sticker-gate__locked .meter__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
 .sticker-gate .meter__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
 .sticker-gate .meter__label, .sticker-gate .meter__text { color: inherit; font-weight: 700; white-space: nowrap; }
-@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } .sticker-gate .sticker-gate__claim { font-size: var(--text-xs); } } /* a phone's row is narrow: the plate must not be wider than it */
-/* Unlocked: the one pink call to action of the corner. */
-.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 var(--chip-lift) 0 var(--color-pink-edge); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
-.sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
-.sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } } /* a phone's row is narrow: the plate must not be wider than it */
+/* Unlocked: the one pink call to action of the corner is a link button, data-variant="plate" (theme/button.css). */
 /* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone, as wide as the row above; from 64rem it hangs under the gear
    without taking any room from the row (the right-hand column below the banner is open sky). */
 .stage__gear-flow { display: grid; justify-items: end; justify-self: stretch; gap: var(--space-2); }

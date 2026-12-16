@@ -13,8 +13,7 @@
       <progress id="sticker-gate-bar" class="meter__bar sticker-gate__bar" max="<%= sticker[:target] %>" value="<%= sticker[:minutes] %>" aria-describedby="sticker-gate-text"
                 aria-valuetext="<%= sticker[:label] %>" data-boss-fighters-target="stickerBar"><%= sticker[:label] %></progress>
     </div>
-    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "sticker-gate__claim", hidden: !sticker[:unlocked],
-                          data: { controller: "shop-item", action: "shop-item#open", shop_item_dialog_param: "sticker-offer-dialog", boss_fighters_target: "stickerClaim" } %>
+    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "btn sticker-gate__claim", data: { variant: "plate", controller: "shop-item", action: "shop-item#open", shop_item_dialog_param: "sticker-offer-dialog", boss_fighters_target: "stickerClaim" }, hidden: !sticker[:unlocked] %>
     <p class="visually-hidden" role="status" data-boss-fighters-target="stickerNote"></p>
   </div>
 <% end %>

@@ -14,7 +14,7 @@
     <legend class="visually-hidden">Minutes you code on a coding day</legend>
     <% choices.each do |minutes| %>
       <label class="label pace-choices__row" for="user_pace_minutes_choice_<%= minutes %>">
-        <%= radio_button_tag "user[pace_minutes]", minutes, minutes == current, id: "user_pace_minutes_choice_#{minutes}", class: "input pace-choices__radio", data: { variant: "compact" } %>
+        <%= radio_button_tag "user[pace_minutes]", minutes, minutes == current, id: "user_pace_minutes_choice_#{minutes}", class: "input", data: { variant: "compact" } %>
         <span class="pace-choices__text">
           <strong class="pace-choices__pace"><%= pace_text(minutes) %> a day</strong>
           <% if (finish = onboarding_days_text(prize, minutes, plan: plan)) %><span class="pace-choices__finish"><%= finish %></span><% end %>

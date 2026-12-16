@@ -120,6 +120,17 @@
   .basecoat .btn[data-size="choice"] { --btn-min-h: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
   @media (max-width: 40rem) { .basecoat .btn[data-size="choice"] { --btn-min-h: 4.5rem; white-space: normal; } }
 
+  /* Sticker gate (package bcp2/dashboard-dialogs). "plate": the pink link of the free-sticker corner: the stage plate's shape (the page sets --chip-pad and --chip-radius on the corner)
+     with a hard pink lift of 0.25rem (the corner's lift), bold small type in the body font, a hover tint instead of the inset step, and a 3px-offset focus ring. */
+  .basecoat .btn[data-variant="plate"] {
+    --btn-min-h: 0; --btn-pt: var(--chip-pad); --btn-px: var(--chip-pad); --btn-pb: var(--chip-pad);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); box-sizing: border-box; min-width: 0; border-width: 0; border-radius: var(--chip-radius);
+    box-shadow: 0 0.25rem 0 var(--color-pink-edge); font-family: inherit; font-size: var(--text-sm); font-weight: 700; line-height: 1.2;
+  }
+  .basecoat .btn[data-variant="plate"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="plate"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  @media (max-width: 47.99rem) { .basecoat .btn[data-variant="plate"] { font-size: var(--text-xs); } }
+
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
     .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
