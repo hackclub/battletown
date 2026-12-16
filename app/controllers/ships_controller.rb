@@ -15,7 +15,7 @@ class ShipsController < ApplicationController
   end
 
   def show
-    @breakdown = @ship.coin_breakdown if @ship.status_approved?
+    @breakdown = @ship.coin_breakdown(with_held: true) if @ship.status_approved? # held coins (Coins::Hold) are part of what the ship earned; the card says when they arrive
   end
 
   def new

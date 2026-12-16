@@ -35,9 +35,10 @@ module Notifications
 
         # Flag `earning_boosts` off: one total and no lines, exactly as before.
         boosts = Features.enabled?(:earning_boosts)
-        breakdown = ship.coin_lines if boosts
-        { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds),
-          coins: (boosts ? breakdown[:earned] : ship.coin_breakdown[:total]), lines: (Message.breakdown_lines(breakdown) if boosts),
+        breakdown = ship.coin_lines(with_held: true) if boosts
+        # Coins that wait for the boss (Coins::Hold) are not in the ledger yet: the email says which boss they wait for.
+        { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds), boss: (Message.short(ship.held_boss.name) if ship.held_coins.positive?),
+          coins: (boosts ? breakdown[:earned] : ship.coin_breakdown(with_held: true)[:total]), lines: (Message.breakdown_lines(breakdown) if boosts),
           crew_pending: (boosts && Message.crew_bonus_pending?(ship, user)), unlock_note: Message.unlock_text(user), verify_url: ShopHelper::VERIFY_URL,
           reduction: Message.reduction_text(ship, reason: punctuated(ship.approved_hours_reason)).strip.presence, payout_note: ship.payout_note.presence, link: Links.ship(ship) }
       end

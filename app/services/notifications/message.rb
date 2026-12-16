@@ -25,7 +25,7 @@ module Notifications
       values = values_for(row, user)
       return nil if values.nil?
 
-      Dms::Content.with_buttons(render(config.template(row.kind), values), buttons_for(row, user, values, config))
+      Dms::Content.with_buttons(render(config.template(values[:template] || row.kind), values), buttons_for(row, user, values, config))
     end
 
     # Buttons by kind. The first link of a kind is its main action (primary). Answer buttons (team request, link question) go first and are handled by
@@ -115,13 +115,22 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "approved")
       return nil unless ship
 
+      # Coins that wait for the boss (Coins::Hold) are not in the ledger yet: the message says when they arrive. Nothing waits with the flag off, so then this is the old message.
+      held = ship.held_coins.positive?
       # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
-      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], reduction: reduction_text(ship), breakdown: "",
-               unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
+      unless Features.enabled?(:earning_boosts)
+        return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown(with_held: true)[:total], reduction: reduction_text(ship), breakdown: "",
+                 unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) }.merge(held_values(ship, held))
+      end
 
-      breakdown = ship.coin_lines
+      breakdown = ship.coin_lines(with_held: true)
       { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned], reduction: reduction_text(ship),
-        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) }
+        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) }.merge(held_values(ship, held))
+    end
+
+    # The template and the boss's name for a ship whose coins wait; nothing otherwise.
+    def held_values(ship, held)
+      held ? { template: "ship_approved_held", boss: short(ship.held_boss.name) } : {}
     end
 
     # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["team bonus", 3]]. A boost that paid
@@ -138,7 +147,7 @@ module Notifications
     end
 
     # " That is 40 base + 8 streak bonus + 3 team bonus." (one sentence, for the Slack message), with a note when the team bonus is still on its way.
-    def breakdown_text(ship, user, breakdown = ship.coin_lines)
+    def breakdown_text(ship, user, breakdown = ship.coin_lines(with_held: true))
       lines = breakdown_lines(breakdown)
       text = lines.size > 1 ? " That is #{lines.map { |label, amount| "#{amount} #{label}" }.join(' + ')}." : ""
       text += " Your team bonus is paid once your days have settled." if crew_bonus_pending?(ship, user)

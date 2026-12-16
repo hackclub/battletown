@@ -14,6 +14,7 @@
     <p class="alert alert--danger orders-frame__result" role="alert" tabindex="-1" data-controller="settings-saved"><%= @alert %></p>
   <% end %>
   <p class="lead orders-frame__coins">You have <strong><%= coins_text(@total) %></strong>.</p>
+  <%= render "shared/held_coins", summary: @held %>
 
   <% if @orders.empty? %>
     <div class="empty">

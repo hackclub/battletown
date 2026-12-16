@@ -39,6 +39,8 @@ shared:
     ship_reminder: "Nice work! You've coded {hours} hours on {project} that you haven't shipped yet. Ready to ship it? Whenever you like."
     ship_mvp: "You're at {hours} hours on {project}. That's a great point to ship a first version and turn those hours into coins. Ship it when you're ready."
     ship_approved: "Good news: your ship of {project} was approved for {hours} hours and you earned {coins} coins!{reduction}{breakdown}{unlock_note}"
+    # The same message while the coins wait for the boss (flag `coin_hold`, Coins::Hold): {coins} is everything the ship earned, {boss} the boss it waits for. Two words changed and one clause added.
+    ship_approved_held: "Good news: your ship of {project} was approved for {hours} hours and you earn {coins} coins when {boss} is defeated!{reduction}{breakdown}{unlock_note}"
     # Returning-user nudge (feature flag `returning`): one DM per idle period, no guilt and no day counts. {boost_days} is the
     # length of the welcome-back boost (game.yml returning.boost_days); the dashboard is its button.
     returning_nudge: "Hey, Battletown misses you! The boss is still standing. Code for 15 minutes today and your streak bonus gets a welcome-back boost for {boost_days} days."

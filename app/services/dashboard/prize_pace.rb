@@ -52,8 +52,16 @@ module Dashboard
       recent_minutes >= plan.needed.minutes * days_counted ? :on_track : :behind
     end
 
+    # Reached: the coins are in the balance, or approved and waiting for the boss (Coins::Hold), or still to be shipped.
+    def reached_text(plan)
+      return "You have the coins. Spend them in the armoury." if @presenter.coins.total >= plan.price_coins
+      return "Your coins arrive when the boss is defeated." if @presenter.held.any? && @presenter.coins.total + @presenter.held.total >= plan.price_coins
+
+      "Ship your time and you have the coins."
+    end
+
     def to_go_text(state, plan)
-      return (@presenter.coins.total >= plan.price_coins ? "You have the coins. Spend them in the armoury." : "Ship your time and you have the coins.") if state == :reached
+      return (reached_text(plan)) if state == :reached
 
       "About #{Dashboard::Duration.human(plan.seconds_to_go)} of coding to go"
     end

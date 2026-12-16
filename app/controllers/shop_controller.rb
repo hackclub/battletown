@@ -43,6 +43,7 @@ class ShopController < ApplicationController
     country = Shop::ShipTo.country(session)
     @prizes = Prize.paid.select { |prize| prize.ships_to?(country) } # in the order staff set at /admin/shop
     @total = Coins::Balance.total(current_user)
+    @held = Coins::Hold.summary(current_user) # coins waiting for the boss, shown apart from the spendable balance
     track_event(:shop_viewed)
   end
 

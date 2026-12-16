@@ -1489,8 +1489,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_holds", "bosses", on_delete: :restrict
-  add_foreign_key "coin_holds", "coin_transactions", on_delete: :nullify
-  add_foreign_key "coin_holds", "ship_quests", on_delete: :nullify
+  add_foreign_key "coin_holds", "coin_transactions", on_delete: :cascade
+  add_foreign_key "coin_holds", "ship_quests", on_delete: :cascade
   add_foreign_key "coin_holds", "ships", on_delete: :cascade
   add_foreign_key "coin_holds", "users", on_delete: :cascade
   add_foreign_key "coin_transactions", "users", on_delete: :cascade

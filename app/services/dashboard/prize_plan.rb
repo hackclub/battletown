@@ -36,7 +36,8 @@ module Dashboard
     def initialize(presenter, prize)
       @presenter = presenter
       @price_coins = prize.price_coins
-      progress_coins = prize.balance + Dashboard::ShipEstimate.coins(presenter) # the time coded since the last ship, as coins once approved (what the ship pop-up shows too)
+      # The balance, the coins held for the boss (approved, arriving when it is defeated: Coins::Hold, none with the flag off), and the time coded since the last ship as coins once approved (what the ship pop-up shows too)
+      progress_coins = prize.balance + presenter.held.total + Dashboard::ShipEstimate.coins(presenter)
       @to_go_coins = [ prize.price_coins - progress_coins, 0 ].max
       @seconds_to_go = seconds_for(@to_go_coins)
       @plan_seconds = @to_go_coins.zero? ? 0 : [ @seconds_to_go + window_today_seconds, seconds_for(prize.price_coins) ].min

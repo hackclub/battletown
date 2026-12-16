@@ -85,12 +85,33 @@ module Coins
     Summary = Data.define(:total, :bosses) do
       def any? = total.positive?
       def boss_names = bosses.map { |boss, _| boss.name }
+
+      # "31 coins arrive when Gary is defeated": the one sentence every screen and message uses for what waits.
+      def text = Hold.arrival_text(total, boss_names)
     end
 
+    NONE = Summary.new(total: 0, bosses: [].freeze)
+
+    # What waits for the boss, for the screens. Empty with the flag off (an emergency stop: the screens go back to what they were, nothing is lost, and releasing still
+    # runs), and it costs no query then.
     def summary(user)
+      return NONE unless enabled?(user)
+
       rows = CoinHold.waiting.where(user_id: user.id).includes(:boss).group_by(&:boss)
+      return NONE if rows.empty?
+
       Summary.new(total: rows.values.flatten.sum(&:amount), bosses: rows.map { |boss, holds| [ boss, holds.sum(&:amount) ] }.sort_by { |boss, _| boss.number })
     end
+
+    # "31 coins arrive when Gary is defeated", "1 coin arrives when Gary and Mo are defeated". The names are the bosses' own.
+    def arrival_text(amount, boss_names)
+      names = Array(boss_names).to_sentence
+      verb = amount == 1 ? "arrives" : "arrive"
+      "#{Dms::Words.count(amount, 'coin')} #{verb} when #{names.presence || 'the boss'} #{Array(boss_names).size > 1 ? 'are' : 'is'} defeated"
+    end
+
+    # Whether new approvals hold their coins for this player (the flag): what the screens that look ahead (the ship form, the pop-up, the pace) say.
+    def enabled?(user = nil) = Features.enabled?(:coin_hold, user)
 
     def release_one(user, hold)
       entry = Ledger.credit(user: user, amount: hold.amount, kind: hold.kind, idempotency_key: hold.idempotency_key,

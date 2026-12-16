@@ -54,6 +54,8 @@ class Ship < ApplicationRecord
   # The ledger rows that reference this ship (approval and streak bonus). Read-only here: only for preloading
   # `coin_breakdown` on lists (`includes(:coin_transactions)`); the ledger itself is written by Coins::Ledger.
   has_many :coin_transactions, as: :reference, inverse_of: false
+  # Coins this ship earned that wait for its boss to end (flag `coin_hold`, Coins::Hold); rows are deleted with the ship by the database, which cancels them.
+  has_many :coin_holds, dependent: nil, inverse_of: :ship
   has_many :ship_quests, dependent: nil, inverse_of: :ship
   # The team bonus decision for this ship (flag `team`); rows are deleted with the ship by the database.
   has_one :team_payout, dependent: nil
@@ -193,8 +195,9 @@ class Ship < ApplicationRecord
 
   # What approval credited, read from the ledger: { base:, bonus: (streak), quests:, total: } in coins (zeros before approval).
   # Uses the preloaded `coin_transactions` when the list loaded them, so a page of ships is one query, not one each.
-  def coin_breakdown
-    rows = ledger_rows
+  # `with_held: true` counts the coins still waiting for the boss too (Coins::Hold), as the pages and messages that show an approval do.
+  def coin_breakdown(with_held: false)
+    rows = ledger_rows(with_held: with_held)
     base = rows.sum { |kind, amount| kind == "ship_approval" ? amount : 0 }
     bonus = rows.sum { |kind, amount| kind == "streak_bonus" ? amount : 0 }
     quests = rows.sum { |kind, amount| kind == "quest_reward" ? amount : 0 }
@@ -206,8 +209,8 @@ class Ship < ApplicationRecord
   BOOST_KINDS = { crew: "team_bonus", quest: "quest_reward" }.freeze
 
   # coin_breakdown plus the boosts, for the approval message: { base:, bonus:, crew:, quest:, earned: } where earned is every row that references the ship.
-  def coin_lines
-    rows = ledger_rows
+  def coin_lines(with_held: false)
+    rows = ledger_rows(with_held: with_held)
     sum = ->(kind) { rows.sum { |row_kind, amount| row_kind == kind ? amount : 0 } }
     lines = { base: sum.call("ship_approval"), bonus: sum.call("streak_bonus"), crew: sum.call(BOOST_KINDS.fetch(:crew)), quest: sum.call(BOOST_KINDS.fetch(:quest)) }
     lines.merge(earned: lines.values.sum)
@@ -219,13 +222,28 @@ class Ship < ApplicationRecord
     ledger_rows.sum { |kind, amount| kind == YswsImport::Milestone::KIND ? amount : 0 }
   end
 
+  # The coins of this ship that wait for the boss (all kinds, the team bonus too), 0 when none: they are not in the ledger yet, so not in the balance.
+  def held_coins = held_rows.sum { |_, amount| amount }
+
+  # The boss those coins wait for (the ship's own), nil when nothing waits.
+  def held_boss = (boss if held_coins.positive?)
+
   private
 
-  def ledger_rows
-    if coin_transactions.loaded?
+  def ledger_rows(with_held: false)
+    rows = if coin_transactions.loaded?
       coin_transactions.select { |row| row.user_id == user_id }.map { |row| [ row.kind, row.amount ] }
     else
       CoinTransaction.where(user_id: user_id, reference_type: self.class.name, reference_id: id).pluck(:kind, :amount)
+    end
+    with_held ? rows + held_rows : rows
+  end
+
+  def held_rows
+    if coin_holds.loaded?
+      coin_holds.reject(&:released_at).map { |hold| [ hold.kind, hold.amount ] }
+    else
+      CoinHold.waiting.where(ship_id: id).pluck(:kind, :amount)
     end
   end
 

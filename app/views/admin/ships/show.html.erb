@@ -40,7 +40,7 @@
     <% if ship.counts_for_good? %>
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">This ship's boss has already been defeated</p>
-        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good and no coins are paid. If you ask for changes, the hours go back to the player: the new ship is paid as usual, but those hours deal no second hit to a boss. The player can't withdraw it. Approving (even with fewer hours) pays as usual.</p>
+        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good and no coins are paid. If you ask for changes, the hours go back to the player: the new ship is paid as usual, but those hours deal no second hit to a boss. The player can't withdraw it. Approving (even with fewer hours) pays as usual<%= " (with the coin hold on, the coins wait for the boss and arrive when it is defeated)" if Coins::Hold.enabled? && ship.boss&.ended_at.nil? %>.</p>
       </div>
     <% end %>
 

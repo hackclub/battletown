@@ -1,5 +1,5 @@
 <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Your ship was approved</h1>
-<p style="margin:0 0 12px;">Good news: your ship of <strong><%= @values[:project] %></strong> was approved for <%= @values[:hours] %> hours and you earned <strong><%= @values[:coins] %> coins</strong>.</p>
+<p style="margin:0 0 12px;">Good news: your ship of <strong><%= @values[:project] %></strong> was approved for <%= @values[:hours] %> hours and you <%= @values[:boss] ? "earn" : "earned" %> <strong><%= @values[:coins] %> coins</strong><%= " when #{@values[:boss]} is defeated" if @values[:boss] %>.</p>
 <% if @values[:reduction] %>
   <p style="margin:0 0 12px;"><%= @values[:reduction] %></p>
 <% end %>

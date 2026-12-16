@@ -252,6 +252,10 @@ module Dashboard
 
     def coin_total_text = coins_text(coin_total)
 
+    # The coins the player's approved ships earned that wait for the boss (Coins::Hold): not in the balance and not spendable, so shown apart from it, and counted as coming by the
+    # prize plan and pace. Always empty with the `coin_hold` flag off (nothing is ever held).
+    def held = @held ||= ::Coins::Hold.summary(user)
+
     def coins
       @coins ||= begin
         total = coin_total
@@ -620,6 +624,8 @@ module Dashboard
       reached = balance >= chosen.coins
       message = if reached
         "You have enough coins for this prize."
+      elsif held.any? && balance + held.total >= chosen.coins
+        "Your coins arrive when the boss is defeated, and that is enough for this prize."
       else
         "#{coins_text(chosen.coins - balance)} to go, about #{hours_text_of_coins(chosen.coins - balance)} of approved coding."
       end

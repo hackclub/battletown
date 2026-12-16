@@ -1,6 +1,6 @@
 Your ship was approved
 
-Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:hours] %> hours and you earned <%= @values[:coins] %> coins.
+Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:hours] %> hours and you <%= @values[:boss] ? "earn" : "earned" %> <%= @values[:coins] %> coins<%= " when #{@values[:boss]} is defeated" if @values[:boss] %>.
 <% if @values[:reduction] -%>
 <%= @values[:reduction] %>
 <% end -%>

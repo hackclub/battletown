@@ -7,7 +7,7 @@ class CreateCoinHolds < ActiveRecord::Migration[8.1]
       t.references :user, null: false, foreign_key: { on_delete: :cascade }, index: false
       t.references :ship, null: false, foreign_key: { on_delete: :cascade }, index: true
       t.references :boss, null: false, foreign_key: { on_delete: :restrict }, index: false
-      t.references :ship_quest, foreign_key: { on_delete: :nullify }, index: false
+      t.references :ship_quest, foreign_key: { on_delete: :cascade }, index: false
       t.string :kind, null: false
       t.integer :amount, null: false
       t.string :idempotency_key, limit: 120, null: false
@@ -17,7 +17,7 @@ class CreateCoinHolds < ActiveRecord::Migration[8.1]
       t.string :created_by, limit: 40
       t.datetime :created_at, null: false
       t.datetime :released_at
-      t.references :coin_transaction, foreign_key: { on_delete: :nullify }, index: false
+      t.references :coin_transaction, foreign_key: { on_delete: :cascade }, index: false
       t.index :idempotency_key, unique: true
       t.index %i[user_id released_at], name: "index_coin_holds_on_user_id_and_released_at"
       t.index :boss_id, where: "released_at IS NULL", name: "index_coin_holds_unreleased_on_boss_id"

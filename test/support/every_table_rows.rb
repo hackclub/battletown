@@ -54,6 +54,8 @@ module EveryTableRows
     daily_quest = Quest.new(starts_on: guard_week, title: "Guard daily", description: "guard words").tap { |quest| quest.save!(validate: false) }
     ShipQuest.create!(ship: Ship.find_by!(user_id: user.id), quest: daily_quest, user: user, confirmed_at: Time.current,
                       coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
+    guard_boss = Boss.create!(name: "Guard boss", hp: 500, hp_per_hour_milli: 10_000, spawned_at: Time.utc(2026, 11, 13), number: (Boss.maximum(:number) || 0) + 1, ended_at: Time.utc(2026, 11, 14), defeated_at: Time.utc(2026, 11, 14))
+    CoinHold.create!(user: user, ship: Ship.find_by!(user_id: user.id), boss: guard_boss, kind: "ship_approval", amount: 3, idempotency_key: "guard-hold-#{user.id}", created_by: "guard") # coins waiting for a boss
     ActiveQuest.create!(user: user, quest: daily_quest, created_at: Time.current)
     QuestCompletion.create!(user: user, quest: guard_quest, completed_at: Time.current, coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
     PlinkoDrop.create!(user: user, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "guard-drop-#{user.id}")

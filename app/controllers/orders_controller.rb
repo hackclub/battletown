@@ -191,6 +191,7 @@ class OrdersController < ApplicationController
     response.headers["Cache-Control"] = "no-store"
     @orders = current_user.orders.for_buyer_list.includes(:current_option_selections).newest_first.to_a
     @total = Coins::Balance.total(current_user)
+    @held = Coins::Hold.summary(current_user)
     @notice = notice
     @alert = alert
     render :index, status: status

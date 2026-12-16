@@ -14,6 +14,7 @@ class StickerClaimsController < ApplicationController
 
     @lookup = { purpose: "sticker" }
     @total = Coins::Balance.total(current_user) # the coin tag of the page's top row (the Armoury's)
+    @held = Coins::Hold.summary(current_user)
   end
 
   def create

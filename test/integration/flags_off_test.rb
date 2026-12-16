@@ -39,6 +39,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     eligibility_gate: [],
     terra_path: [], # the Terra path: its routes stay defined (turning it on needs no deploy); the controllers answer 404 or redirect while it is off
     terra_bonus: [],
+    coin_hold: [], # coins wait for the boss: no routes, it changes when an approval pays
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)

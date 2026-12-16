@@ -148,6 +148,8 @@ module Admin
       end
     rescue Ships::Approve::Invalid => error
       refuse_with_typed(error.message)
+    rescue Bosses::Chain::Busy
+      refuse_with_typed("The boss chain is busy. Try again in a moment.")
     end
 
     # REJECT: the project can't be shipped again and the hours stay spent (Ships::Reject).
@@ -366,6 +368,8 @@ module Admin
 
     def approved_notice(result)
       credit = result.credit
+      return "Approved. #{helpers.pluralize(credit.base_coins + credit.bonus_coins, 'coin')} wait for #{result.ship.held_boss&.name || 'the boss'} to be defeated#{quest_notice(result.quests)}." if credit.held
+
       "Approved. Credited #{helpers.pluralize(credit.base_coins, 'coin')} plus #{helpers.pluralize(credit.bonus_coins, 'streak bonus coin')}#{quest_notice(result.quests)}."
     end
   end

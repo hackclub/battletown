@@ -14,6 +14,12 @@ module Dms
 
     def balance(user) = Coins::Balance.total(user)
 
+    # Coins held for the boss (Coins::Hold; none with the flag off).
+    def held_total(user) = Coins::Hold.summary(user).total
+
+    # With the `coin_hold` flag on, an approved ship's coins wait for the boss: ", and its boss is defeated" (empty with the flag off, so the old sentence is unchanged).
+    def coin_hold_clause(user) = Coins::Hold.enabled?(user) ? " and its boss is defeated" : ""
+
     def coins_text(amount) = Words.count(amount, "coin")
 
     # "150 of 400 coins": the unit once, after the price (never "150 coins of 400 coins").
@@ -22,15 +28,18 @@ module Dms
     # One sentence on where the player stands. Never says unshipped time is coins: coins come from approved ships only.
     def line(user)
       prize = paid_prize(user)
-      return "Ship what you've built and, once it's approved, it turns into coins." unless prize
+      return "Ship what you've built and, once it's approved#{coin_hold_clause(user)}, it turns into coins." unless prize
 
       coins = balance(user)
-      if coins >= prize.coins
+      held = held_total(user)
+      if coins.zero? && held.positive?
+        "Your #{coins_text(held)} arrive when the boss is defeated, toward your *#{prize.name}*."
+      elsif coins >= prize.coins
         "You have enough coins for your *#{prize.name}*! Spend them in the armoury."
       elsif coins.positive?
         "You have #{coins_of_text(coins, prize.coins)} toward your *#{prize.name}*."
       else
-        "Ship what you've built and, once it's approved, it turns into coins toward your *#{prize.name}*."
+        "Ship what you've built and, once it's approved#{coin_hold_clause(user)}, it turns into coins toward your *#{prize.name}*."
       end
     end
 

@@ -24,6 +24,10 @@
       <% if feature?(:team) && @ship.team_payout&.coins.to_i.positive? %>
         <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> team bonus, paid separately, for days a teammate coded too.</p>
       <% end %>
+      <%# Coins that wait for the boss (flag `coin_hold`): said once, in the card's own colors, with the same words as the dashboard and the Armoury. -%>
+      <% if @ship.held_coins.positive? %>
+        <p class="ship-result__line ship-result__line--held"><%= Coins::Hold.arrival_text(@ship.held_coins, [ @ship.held_boss.name ]) %>.</p>
+      <% end %>
       <% if @ship.milestone_coins.positive? && YswsImport::Milestone.live? %>
         <p class="ship-result__line">Plus <strong><%= @ship.milestone_coins %>&nbsp;<%= "coin".pluralize(@ship.milestone_coins) %></strong> from Terra, for reaching <%= YswsImport::Milestone.config.hours %>&nbsp;approved&nbsp;<%= "hour".pluralize(YswsImport::Milestone.config.hours) %>.</p>
       <% end %>

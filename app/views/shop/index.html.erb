@@ -21,6 +21,7 @@
     <% end %>
     <div class="stage__coins shop-hud__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">.</span>
+      <%= render "shared/held_coins", summary: @held %>
     </div>
   </div>
   <h1 class="shop-hud__title">Change goal</h1>

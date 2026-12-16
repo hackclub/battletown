@@ -1,0 +1,5 @@
+<%# locals: (summary:) -%>
+<%# Coins that wait for the boss (flag `coin_hold`, Coins::Hold): a pink badge, the site's existing one (badge--primary), with the one sentence every screen and message uses ("31 coins arrive when Gary is defeated"). Nothing when nothing waits. -%>
+<% if summary&.any? %>
+  <p class="badge badge--primary held-coins" data-testid="held-coins"><%= summary.text %></p>
+<% end %>
