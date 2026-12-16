@@ -121,4 +121,50 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     visit link_projects_path
     assert_current_path dashboard_path(hackatime: 1)
   end
+
+  # The whole path from the keyboard: the project menu opens on Enter with focus on its first row, the arrows reach every row (the checked one too, then the three
+  # actions, wrapping round), Enter on "Link Hackatime projects" opens the pop-up, Tab walks it in the order it reads, and Escape closes it with focus back on the
+  # project-name button.
+  test "the Link Hackatime projects path works from the keyboard alone" do
+    @user.projects.destroy_all
+    first = Project.create!(user: @user, name: "Space Farm", kind: "game")
+    second = Project.create!(user: @user, name: "Pixel Dungeon", kind: "game")
+    first.make_active!
+    second.link_suggestions.create!(hackatime_project: "proj-05")
+    visit dashboard_path
+    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
+    focused = -> { page.evaluate_script("(() => { const e = document.activeElement; return (e.textContent || '').trim().replace(/\\s+/g, ' ') || e.id || e.tagName })()") }
+
+    find("summary.stage__edit", text: "Space Farm").send_keys(:enter)
+    assert_selector ".project-switch[open]"
+    page.document.synchronize { raise Capybara::ExpectationNotMet, "focus is on #{focused.call.inspect}" unless focused.call == "Space Farm" } # Enter opens the menu with focus on its first row, the checked project
+    seen = [ focused.call ]
+    4.times { page.send_keys(:down); seen << focused.call }
+    assert_equal [ "Space Farm", "Pixel Dungeon", "Link Hackatime projects", "Add a project", "Edit this project" ], seen
+    page.send_keys(:down)
+    assert_equal "Space Farm", focused.call, "the arrows wrap round"
+    2.times { page.send_keys(:down) }
+    assert_equal "Link Hackatime projects", focused.call
+    page.send_keys(:enter)
+
+    assert_selector "dialog.modal[open] h2", text: "Link Hackatime projects"
+    assert_selector "dialog.modal[open] #link-project-select"
+    visited = []
+    80.times do
+      page.send_keys(:tab)
+      visited << page.evaluate_script("(() => { const e = document.activeElement; return e.closest('dialog') ? (e.id || e.textContent.trim() || e.className) : 'outside' })()")
+      break if visited.last == "Cancel"
+    end
+    order = [ "Yes, link it", "No thanks", "link-project-select", "Choose projects" ]
+    order.each_cons(2) { |a, b| assert_operator visited.index(a), :<, visited.index(b), "#{a} comes before #{b} in #{visited.inspect}" }
+    save = visited.index("Link it") || visited.index("Save") # "Link it" until a project is linked
+    assert save, visited.last(5).inspect
+    assert_operator visited.index("Choose projects"), :<, save, visited.inspect
+    assert_operator save, :<, visited.index("Cancel"), visited.inspect
+    assert_not_includes visited, "outside", "focus stays in the pop-up"
+
+    page.send_keys(:escape)
+    assert_no_selector "dialog.modal[open]"
+    assert page.evaluate_script("document.activeElement.classList.contains('project-switch__button')"), "focus is back on the project-name button"
+  end
 end

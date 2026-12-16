@@ -150,12 +150,17 @@
    far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
 .modal .multi__options { max-block-size: min(14rem, 32dvh); }
 .modal .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
-/* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
-@media (min-height: 44rem) and (min-width: 30.01rem) { .modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
+/* Stuck to the bottom edge at every size, so Save and Cancel are always in view while the suggestion, the select and the list scroll above them. On a phone the
+   two buttons share one row (below), so the footer stays one button tall even with the keyboard up. */
+.modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; }
+/* A sticky footer only moves inside its container, and the form starts below the suggestion and the select, so on a short window the form itself is off screen.
+   In the pop-up the wrapper and the form add no box of their own (display: contents), so the footer's container is the whole pop-up content. */
+.modal .link-form, .modal .link-form > .projects-form { display: contents; }
 @media (max-width: 30rem) {
   .modal { inline-size: calc(100vw - var(--space-2) * 2); max-block-size: calc(100dvh - var(--space-2) * 2); }
   .modal__body { padding: var(--space-4); }
-  .modal .projects-actions > .btn, .modal .projects-actions > form { flex: 1 1 100%; }
+  .modal .projects-actions { flex-wrap: nowrap; gap: var(--space-2); }
+  .modal .projects-actions > .btn, .modal .projects-actions > form { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .modal[open] { animation: modal-in 0.15s ease-out; }
