@@ -1,6 +1,6 @@
 """Draws fake game screenshots for the fake projects (HTML canvas, 800x600) and saves them as PNG.
 usage: ship_make_screens.py <out-dir>   (headless Chromium through Playwright; nothing is downloaded)
-Files: <slug>-1.png and <slug>-2.png for space-farm, moon-garden, pixel-dungeon, weather-bot, falling-blocks, chat-widget."""
+Files: <slug>-1.png and <slug>-2.png for moon-garden, pixel-dungeon, weather-bot, falling-blocks, chat-widget."""
 import sys, os
 from playwright.sync_api import sync_playwright
 
@@ -14,15 +14,6 @@ const sky=(a,b)=>{const g=x.createLinearGradient(0,0,0,600);g.addColorStop(0,a);
 """
 
 SCENES = {
-"space-farm": """
-sky('#0b1030','#3a2a6b');for(let i=0;i<100;i++){x.fillStyle='rgba(255,255,255,'+(0.3+r()*0.7)+')';x.fillRect(r()*800,r()*250,2,2)}
-circ('#e8c07a',660,150,50);circ('#d4a45c',646,136,12);
-rect('#4a7c3a',0,320,800,280);for(let i=0;i<12;i++)rect('#3d6830',i*70,320,36,280);
-for(let row=0;row<3;row++)for(let col=0;col<5;col++){const px=60+col*140,py=360+row*72;rect('#6b4a2b',px,py,110,56);rect('#57391f',px,py+48,110,8);
- const st=Math.floor(r()*4);for(let k=0;k<3;k++){const cx=px+22+k*32;if(st>0)rect('#5fd16a',cx,py+34-st*7,5,st*7);if(st>2)circ(['#ff6b6b','#ffd166','#c77dff'][(row+k)%3],cx+2,py+16,8)}}
-x.fillStyle='#cfd8e8';x.beginPath();x.arc(110,320,64,Math.PI,0);x.fill();x.fillStyle='#8ab4ff';x.beginPath();x.arc(110,320,50,Math.PI,0);x.fill();rect('#2b2f45',99,292,22,28);
-rect('#ffd8b0',600,290,18,18);rect('#ef476f',596,308,26,30);rect('#333',598,338,8,16);rect('#333',612,338,8,16);
-title('SPACE FARM','Day __A__   Coins __B__');""",
 "moon-garden": """
 sky('#10163a','#2b3f7a');for(let i=0;i<80;i++){x.fillStyle='rgba(255,255,255,'+(0.3+r()*0.7)+')';x.fillRect(r()*800,r()*300,2,2)}
 circ('#f4f1d8',560,170,80);circ('rgba(120,130,170,.35)',540,150,16);circ('rgba(120,130,170,.35)',590,190,10);
@@ -61,7 +52,7 @@ bub('hi, is this working?',true,140);bub('yes! try sending more',false,196);bub(
 rect('#eef1f6',220,470,290,40);x.fillStyle='#8a94a6';x.font='16px monospace';x.fillText('Write a message...',232,496);rect('#4a6cf7',520,470,60,40);x.fillStyle='#fff';x.fillText('Send',530,496);
 title('CHAT WIDGET','__A__ messages');"""
 }
-VARS = {"space-farm": [(7, "12", "340"), (31, "14", "515")], "moon-garden": [(5, "23", ""), (19, "41", "")], "pixel-dungeon": [(3, "2", "1"), (11, "3", "2")],
+VARS = {"moon-garden": [(5, "23", ""), (19, "41", "")], "pixel-dungeon": [(3, "2", "1"), (11, "3", "2")],
         "weather-bot": [(2, "12", "5"), (8, "18", "9")], "falling-blocks": [(4, "4820", "6"), (9, "7310", "9")], "chat-widget": [(6, "5", ""), (12, "12", "")]}
 
 

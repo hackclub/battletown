@@ -164,13 +164,14 @@ def ship_pages(b):
 
 
 def reset_fresh():
-    rails("Ship.where(project: Project.where(name: ['Space Farm','Star Tracker','Brick Breaker']), status: 'draft').destroy_all; "
-          "Project.where(name: ['Space Farm','Star Tracker','Brick Breaker']).update_all(repo_url: nil, demo_url: nil, based_on_tutorial: nil, tutorial_url: nil); ActiveQuest.delete_all")
+    rails("Ship.where(project: Project.where(name: ['space game','Star Tracker','Brick Breaker']), status: 'draft').destroy_all; "
+          "Project.where(name: ['space game','Star Tracker','Brick Breaker']).update_all(repo_url: nil, demo_url: nil, based_on_tutorial: nil, tutorial_url: nil); ActiveQuest.delete_all")
 
 
-SHOT = str(TMP / "shots/space-farm-1.png")
-README_REPO = "https://github.com/hackclub/hackclub"  # a real public repository, so the repository checks can pass
-DESC = "A small farming game on a tiny planet. You plant seeds, water them and sell the crops to buy a bigger dome. I drew the planet and the plants myself."
+SHOT = str(REPO / "script/docs_media/spacegame/gameplay-2.png")  # a real screenshot of the game, run in headless Chromium from its itch.io page
+README_REPO = "https://github.com/NanoMars/space-game"  # Armand's real, public game repository, so the repository checks run against a real repo
+FILL_TEXT = "added a ship you fly with wasd or arrows that shoots rockets"  # every claim is visible in gameplay-2.png (and the itch page): WASD and arrow-key hints, rockets, a ship
+DESC = FILL_TEXT
 
 
 def box(pg, sel_a, sel_b=None, to_top=False):
@@ -192,7 +193,7 @@ def clip_between(pg, slug, alt, sel_a, sel_b=None, pad=10, full=False, below=0, 
 
 def form_shot(b):
     reset_fresh()
-    pid = project_id("Space Farm")
+    pid = project_id("space game")
     ctx = context(b, "mira", 992, 1700)
     pg = ctx.new_page()
     goto(pg, f"/projects/{pid}/ships/new")
@@ -239,17 +240,17 @@ def fill_basics(pg, desc=DESC, repo=README_REPO, demo="https://hackclub.com", de
     click(pg, pg.locator("#confirm-playable")); idle(pg, pend)
 
 
-# The picture uploaded in the recording. None = no picture this pass (the recording ends before the screenshot step). Set it to the path of a
-# real, person-made project screenshot to add the upload step first.
-UPLOAD_SHOT = None
-FILL_TEXT = "added a tractor you can drive, and crops grow faster at night"
-FILL_ALT = ("Screen recording: filling in the ship form. The pointer clicks the description box and the description is typed, then it clicks the code "
-            "field, pastes the repository link and ticks the README box, and the to-do count drops from five to three.")
+# The picture uploaded in the recording: a real screenshot of Armand's game "space game" (https://nanomars.itch.io/space-game), taken by running its HTML5 build
+# headless in Chromium (the page itself only has a title card).
+UPLOAD_SHOT = str(REPO / "script/docs_media/spacegame/gameplay-2.png")
+FILL_ALT = ("Screen recording: filling in the ship form for a game called space game. The pointer clicks the description box and a one-line description is "
+            "typed, then it clicks Add screenshot and a screenshot of the game appears as a tile, then it clicks the code field, pastes the repository link "
+            "and ticks the README box, and the to-do count drops.")
 
 
 def fill_video(b):
     reset_fresh()
-    pid = project_id("Space Farm")
+    pid = project_id("space game")
     ctx = context(b, "mira", 700, 900, dsf=1)
     pg = ctx.new_page()
     goto(pg, f"/projects/{pid}/ships/new")  # the one and only page load
@@ -260,27 +261,33 @@ def fill_video(b):
     rec.start()
     t_start = time.time()
     h.rest(100, 200)  # the first frame holds about 0.3 s (with the pause before the first move)
-    if UPLOAD_SHOT:
-        with pg.expect_file_chooser() as fc:
-            h.click(pg.locator(".ship-shot__add").first)
-        fc.value.set_files(UPLOAD_SHOT)
-        idle(pg, pend, 400)
     area = pg.locator("#ship-form textarea[name='ship[description]']")
     h.click(area, lower=True)  # aim in the lower half of the big box, so the pointer is not on the text
     chars, secs = h.type(FILL_TEXT)  # no typos; the pointer hides while typing, like macOS
     print(f"typing: {chars} characters in {secs:.2f} s = {chars / secs:.1f} characters a second", flush=True)
     assert area.input_value() == FILL_TEXT, area.input_value()
+    pg.evaluate("document.activeElement && document.activeElement.blur()")  # the click on the tile would blur the box and start a save that finishes after the picture is chosen and would reset the tile (a form quirk): blur now and let it finish
+    idle(pg, pend, 1000)  # a screenshot picked while the description is still saving can reset the tile (a form quirk): let the save finish first
+    tile = pg.locator(".ship-shot__add").first
+    with pg.expect_file_chooser() as fc:
+        h.click(tile)
+    print("cursor over the tile:", pg.evaluate("window.__cursorLog.slice(-3)"), flush=True)
+    h.sleep(h.r.uniform(350, 500))  # in a real session a file picker would be open here; the pointer just stays where it clicked
+    fc.value.set_files(UPLOAD_SHOT)
+    pg.wait_for_selector(".ship-shot[data-state='saved'], .ship-shot[data-state='picked']", timeout=20000)
+    idle(pg, pend, 1500)
     repo = pg.locator("#ship-form input[name='project[repo_url]']")
-    h.scroll_to(repo)
     h.click(repo)
     h.paste(README_REPO)
     pg.wait_for_selector("#ship-item-code .ship-check", timeout=30000)  # the check rows appear straight away; they finish later
     tick = pg.locator("#confirm-readme")
-    h.scroll_to(tick)
     h.click(tick)  # the pointer stays on the ticked box
     h.sleep(200)
     rec.stop()
     t_end = time.time()
+    assert pg.locator(".ship-shot[data-state='saved']").count() == 1, "the screenshot tile was reset before the end"
+    pg.wait_for_timeout(3000)
+    print("repository check rows:", pg.locator("#ship-item-code .ship-check").all_inner_texts(), flush=True)
     cursor_log = pg.evaluate("window.__cursorLog")
     n = rec.encode_with_cursor(VID / "ship-form-fill.mp4", h, cursor_log, fps=60, hold_end=0.8)  # the cursor is composited at 60 fps; the last frame holds 0.8 s
     t0 = rec.frames[0][0]
@@ -381,16 +388,16 @@ def strip(pg, slug, alt, y0, y1, w, x0=0):
 
 def pages_shots(b):
     W = 640  # the docs text column is 640 CSS px wide, so a still this wide is shown at full size
-    pid = project_id("Space Farm")
+    pid = project_id("space game")
     ctx = context(b, "mira", W, 1100)
     pg = ctx.new_page()
     goto(pg, "/projects")
-    r = bb(pg, "li.ov-row", 5)  # Space Farm
+    r = bb(pg, "li.ov-row", 5)  # space game
     top = bb(pg, "h1")
     strip(pg, "projects-list", "The Projects page: your projects in a list, the active one (Moon Garden) selected and marked with a Ship button, then states: waiting for review, Fix and ship again after changes were asked for, Rejected, and Continue the draft.", top["y"] - 16, r["y"] + r["height"] + 16, W)
     goto(pg, f"/projects/{pid}/link")
     card = pg.locator("button:has-text('Save')").first.locator("xpath=ancestor::*[contains(@class,'card')][1]").bounding_box()
-    strip(pg, "hackatime-link", "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-farm ticked), a line saying which are chosen, and Save and Cancel buttons.", bb(pg, "h1")["y"] - 16, card["y"] + card["height"] + 16, W)
+    strip(pg, "hackatime-link", "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-game ticked), a line saying which are chosen, and Save and Cancel buttons.", bb(pg, "h1")["y"] - 16, card["y"] + card["height"] + 16, W)
     # The Armoury, with the December sale running (see ship.md: four prices set with bin/rails shop:sale:apply)
     goto(pg, "/shop")
     pg.wait_for_timeout(1500)

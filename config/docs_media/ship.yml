@@ -7,7 +7,7 @@ hackatime-link:
   kind: shot
   width: 1280
   height: 1180
-  alt: "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-farm ticked), a line saying which are chosen, and Save and Cancel buttons."
+  alt: "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-game ticked), a line saying which are chosen, and Save and Cancel buttons."
 ship-changes-needed:
   kind: shot
   width: 1400
@@ -17,4 +17,4 @@ ship-form-fill:
   kind: video
   width: 700
   height: 900
-  alt: "Screen recording: filling in the ship form. The pointer clicks the description box and the description is typed, then it clicks the code field, pastes the repository link and ticks the README box, and the to-do count drops from five to three."
+  alt: "Screen recording: filling in the ship form for a game called space game. The pointer clicks the description box and a one-line description is typed, then it clicks Add screenshot and a screenshot of the game appears as a tile, then it clicks the code field, pastes the repository link and ticks the README box, and the to-do count drops."

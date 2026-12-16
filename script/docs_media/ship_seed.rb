@@ -5,7 +5,7 @@ abort "development only" unless Rails.env.development?
 abort "refusing to run against battletown_development" if ActiveRecord::Base.connection_db_config.database == "battletown_development"
 
 SHOTS = Rails.root.join("tmp/docs_media/shots")
-abort "run script/docs_media/ship_make_screens.py first (it makes #{SHOTS})" unless SHOTS.join("space-farm-1.png").exist?
+abort "run script/docs_media/ship_make_screens.py first (it makes #{SHOTS})" unless SHOTS.join("moon-garden-1.png").exist?
 
 def person!(uid, name, email, status: "verified", prize: "pinecil", signed_up: 40, pace: 60)
   first, last = name.split(" ", 2)
@@ -123,14 +123,19 @@ end
 cw = chat.ships.order(:id).last
 Ships::Reject.call(ship: cw, reviewer: reviewer, reason: "The code is a copy of a tutorial with only the title changed.") if cw.status_submitted?
 
-# Fresh projects for the ship form: coded time, nothing shipped yet
-[["Space Farm", "space-farm", [[1, 5400], [0, 3600]], "Grow crops on a tiny planet."],
+# Fresh projects for the ship form: coded time, nothing shipped yet. "space game" is Armand's real game (https://github.com/NanoMars/space-game); an older
+# seed called it "Space Farm" (Hackatime project "space-farm"), so rename that one in place.
+mira.projects.where(name: "Space Farm").update_all(name: "space game", idea: "A space game you can play in the browser.")
+HackatimeLink.where(user_id: mira.id, hackatime_project: "space-farm").update_all(hackatime_project: "space-game")
+# the old entries keep their old idempotency keys, so drop them and let code! below write the entries again under the new name
+HourEntry.where(user_id: mira.id, hackatime_project: ["space-farm", "space-game"]).delete_all
+[["space game", "space-game", [[1, 5400], [0, 3600]], "A space game you can play in the browser."],
  ["Star Tracker", "star-tracker", [[1, 2400], [0, 1800]], "See which stars are above you tonight."],
  ["Brick Breaker", "brick-breaker", [[1, 3000], [0, 1800]], "Break bricks with a ball that changes color."]].each do |name, ht, days, idea|
   days.each { |back, secs| code!(mira, "fresh-#{ht}-#{back}", today - back, secs, ht) }
   project!(mira, name, hackatime: ht, idea: idea)
 end
-mira.projects.find_by(name: "Space Farm").make_active! unless mira.projects.where(active: true).exists?
+mira.projects.find_by(name: "space game").make_active! unless mira.projects.where(active: true).exists?
 
 puts "seeded: " + mira.projects.order(:id).map { |p| "#{p.name} (#{p.ships.order(:id).pluck(:status).join(", ")})" }.join("; ")
 puts "coins: #{Coins::Balance.total(mira)}"

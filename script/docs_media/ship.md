@@ -19,10 +19,9 @@ Everything is captured headless from a local development copy with fake people (
    slip, release; the cursor hides on the first keystroke or paste and reappears on the next move; about 38 ms a key with no typos, since Armand does not
    want them; a pasted URL) and its own DevTools screencast for the page. The real cursor is composited onto every output frame at 60 fps from the
    120 Hz pointer log (`Recorder.encode_with_cursor`), because the screencast alone only delivers a frame when the page changes. Encoded at 60 fps with
-   ffmpeg, yuv420p. The clip is about 8 s and ends on the README box ticked, held 0.8 s. Use `human.py` for every
+   ffmpeg, yuv420p. The project in the recording is Armand's real game "space game" (seed project "space game", Hackatime project "space-game", repo https://github.com/NanoMars/space-game); the typed line describes what is visible in the screenshot, and `UPLOAD_SHOT` is a real screenshot of the game (`script/docs_media/spacegame/gameplay-2.png`, taken by running the itch.io HTML5 build headless in Chromium with software GL; `screenshot-1.png` is only the page's title card). The screenshot step blurs the description box and waits for its save before the click, because a save that finishes after the picture is chosen resets the tile (a form quirk); the capture asserts the tile is still saved at the end. The clip is about 11 s and ends on the README box ticked, held 0.8 s. Use `human.py` for every
    later recording.
-   `UPLOAD_SHOT` at the top of the fill section of ship_capture.py is the project picture uploaded in the recording; it is `None` for now, so the
-   recording stops before the screenshot step. `SEED=n` changes the pointer and typing variation.
+   `SEED=n` changes the pointer and typing variation.
 
 ## After a capture run (the two hand trims below still apply; the recording needs none)
 
@@ -32,3 +31,9 @@ Two stills are trimmed by hand after the script writes them, and `config/docs_me
     magick app/assets/images/docs/onboarding-pledge.webp -crop 1280x1100+0+400 +repage -quality 90 app/assets/images/docs/onboarding-pledge.webp
 
 coins-locked keeps only the coin table, the locked label and the switched-off button (the top half is the same as armoury-item). onboarding-pledge keeps the plan and the sign-up button.
+
+## Dead pauses are cut after capture
+
+The form saves in the background after the description and after the screenshot, and the capture waits for each save, which leaves two stretches where nothing moves. They are cut from the finished file (frame numbers are 0-based and belong to the 673-frame capture; re-check them after a new capture):
+
+    ffmpeg -i capture.mp4 -vf "select='not(between(n,224,247)+between(n,257,297)+between(n,394,474))',setpts=N/60/TB" -r 60 -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart -an ship-form-fill.mp4
