@@ -109,7 +109,7 @@ confirm, Turbo frame, focus return) stays in `modal_controller.js`: `showModal()
     <%# see-through item %>  <dialog class="dialog" data-variant="item" ...>
     <%# survey sheet %>      <dialog class="dialog" data-variant="orpheus" ...>
 
-The close button is the round ghost `.btn[data-variant=ghost].shop-sheet__close.settings-sheet__close`; its one placement stylesheet is `app/assets/stylesheets/dialog.css`.
+The close button is the round close button, the button part's named variant `data-variant="close"` (`shared/_dialog_close`; its look is in `theme/button.css`, with the site focus ring). Its position (corner, flex item in a sheet band, inside the team picture) is the placement stylesheet `app/assets/stylesheets/dialog.css`. Pop-ups outside the dashboard package still carry `data-variant="ghost"` plus the hook class `.shop-sheet__close`; the theme gives that class the same look until they switch to `close`.
 The pop-up's own frame rules in `theme/dialog.css` are unlayered and wrapped in `:where()` (zero weight): they beat the site's layered rules (`.stack > *`) like the old unlayered `.modal` did, and any unlayered site rule still beats them. Variants `settings`, `orders`, `staff`, `goal`, `boosts`, `quests`, `crew`, `ship`, `item` replace the old `.modal--*` classes in CSS; the classes stay on the elements only as hooks for JS, tests and the screenshot manifest.
 
 ## How to use tabs
@@ -220,6 +220,8 @@ Named variants added (theme partials; the page rules only place them):
 | --- | --- | --- | --- |
 | badge | `data-variant="tier-easy"` / `"tier-medium"` / `"tier-hard"` | the quest difficulty pill (cream / navy / pink, hard 0.15rem edge underneath, body type, takes the surrounding line height). Emitted by `quest_tier_pill` | `<span class="badge" data-variant="tier-hard">Hard · +15%</span>` |
 | button | `data-variant="copy"` | the pink Copy button inside the team pop-up's link field: small, hard inset pink edge, radius = the field's radius less `--field-pad` (set by the page), min width 5.5rem; disabled is the standard 55% | `<button class="btn crew-invite__copy" data-variant="copy">Copy</button>` |
+| button | `data-variant="close"` | the round pop-up close button: cream face, navy cross, no padding, full radius, underline on hover like ghost. Placement is dialog.css | `<button class="btn shop-sheet__close" data-variant="close" aria-label="Close">...</button>` or `render "shared/dialog_close"` |
+| checkbox / radio | `data-variant="compact"` on `input.input` | 20px box instead of 24px (the pace rows of the daily goal pop-up, the to-do ticks of the review changes box) | `<input type="radio" class="input" data-variant="compact">` |
 | button | `data-size="choice"` | the big pink button of a two-way question (guide pop-up): 96px tall, 20px label, centered, no wrap; 72px and wrapping on a phone | `<button class="btn" data-variant="primary" data-size="choice">Yes, guide me</button>` |
 
 New partial `shared/_dialog_close.html.erb` (`render "shared/dialog_close", label: "Close the team", action: "modal#close"`; optional `classes:`): the one round ghost close button of a pop-up. The six dashboard pop-ups that carried their own pasted copy use it.
@@ -236,4 +238,8 @@ Deleted: the `.quest-tier*` rules (quests.css), `.crew-invite__copy` look rules 
 - Boost rows `.boost-row` (a button laid out as a row of icon, title, clock and track, over the stage) and boost groups: game HUD.
 - The sticker-gate plate and its claim link `.sticker-gate__claim`: a plate in the gear's blue with the stage's chip radius and lift, the same family as the gear and quest opener skins (see the stage section).
 - `.crew-invite__self` (avatar and name as one bare button): a text-and-face row, not a button look. Its focus ring is now the site ring.
+- `details.multi__more` ("Show all N", the to-do list's fold, the same fold as the Hackatime picker): a plain disclosure with its own toggle row; the accordion kind stays off (a switch-on would touch every disclosure).
+- The to-do tick rows `.changes-todos__row` and the quote `.changes-todos__quote` (review changes box): a tappable label row with a compact checkbox and a quoted note with a left rule. Basecoat has no option row and no blockquote.
+- The notification time sub-row `.notification-settings__time-row`: a field group indented under its toggle row with a left rule, a layout of the page's own option rows.
+- The boost group lists `.boosts__group`, `.boosts__members`, `.boosts__member` (streak, team and commit pop-ups): a titled block of text and a two-column name and state list. Basecoat's item part is held back; these are plain text rows, not controls.
 - `details.boosts__paste` (one underlined summary): a plain disclosure; the accordion kind stays off (switching it on touches every disclosure).

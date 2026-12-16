@@ -101,6 +101,14 @@
   .basecoat .btn:is([data-size="lg"], [data-size="choice"]):where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
 
+  /* "close": the round close button of every pop-up (the pre-approved round ghost close button): a ghost button with a cream face, a navy cross, no padding and a
+     full radius. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css. The legacy hook class .shop-sheet__close, still on
+     the close buttons of other pop-ups, takes the same look until their markup says data-variant="close". Keyboard focus is the site ring (3px, offset 2px). */
+  .basecoat .btn:is([data-variant="close"], .shop-sheet__close) { --btn-bg: var(--color-bg); --btn-fg: var(--color-ink-blue); padding: 0; border-radius: var(--radius-full); }
+  .basecoat .btn[data-variant="close"] { --btn-border: transparent; --btn-edge: transparent; }
+  .basecoat .btn[data-variant="close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+
   /* Dashboard pop-ups (package bcp2/dashboard-dialogs). "copy": the pink Copy button set inside the team pop-up's link field: small, a hard inset pink edge
      instead of the press tint, and a radius concentric with the field (the field's radius less its padding, --field-pad, set by the page). A disabled one
      takes the standard 55%. "choice": the large pink button of a two-way question (the guide pop-up): 96px tall, 20px label, centered, never wraps; on a

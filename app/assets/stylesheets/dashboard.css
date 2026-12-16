@@ -630,7 +630,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .pace-choices__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
 .pace-choices__row:has(:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent); }
 .pace-choices__row:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.pace-choices__radio { flex: none; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--color-primary); }
 .pace-choices__text { display: grid; gap: 0.125rem; }
 .pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
 .pace-choices__actions { display: flex; justify-content: center; }
@@ -854,7 +853,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts > * { margin: 0; }
 .boosts__group { display: grid; gap: var(--space-2); }
 .boosts__group > * { margin: 0; }
-.boosts__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); color: var(--color-navy); }
 .boosts__big { font-weight: 700; font-size: var(--text-lg); }
 .boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
 .boosts__actions { display: flex; }
@@ -863,8 +861,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
 .boosts__member-state { color: var(--color-text-muted); }
 .boosts__member.is-coded .boosts__member-state { color: var(--color-success); font-weight: 700; }
-.boosts__invite { display: grid; gap: var(--space-1); justify-items: start; }
-.boosts__invite .input { inline-size: 100%; }
 .boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
 .shop-free-merch { margin: 0; color: var(--color-text-muted); }
 
@@ -996,6 +992,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .changes-todos__title { margin: 0 0 var(--space-1); font-family: inherit; font-size: var(--text-sm); font-weight: 700; }
 .changes-todos__quote { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-3); border-inline-start: 4px solid var(--color-border); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .changes-todos__row { display: flex; align-items: flex-start; gap: var(--space-3); min-block-size: 2.25rem; padding-block: var(--space-1); font-size: var(--text-sm); font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
-.changes-todos__row > .input { margin-block-start: 0.05rem; inline-size: 1.25rem; block-size: 1.25rem; }
+.changes-todos__row > .input { margin-block-start: 0.05rem; }
 .changes-todos__row > span { padding-block-start: 0.05rem; }
 .changes-todos a { color: var(--color-link-on-light, var(--color-ink-blue)); text-decoration: underline; text-underline-offset: 0.2em; }
