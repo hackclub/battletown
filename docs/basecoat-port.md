@@ -48,6 +48,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--lg`, `btn--cta`, `btn--primary btn--lg` | `data-size="lg"` | DONE. A primary large button takes `--color-cta` (the same pink). `btn--cta` was only in the styleguide: now primary + lg. |
 | `btn--sm` | `data-size="sm"` | DONE. Height stays 44px. |
 | `btn--block` | `data-width="block"` | DONE (a site attribute: `display:flex; width:100%`). |
+| `btn` wrapping label | `data-wrap="text"` | DONE (a site attribute: the label wraps and centers, `max-inline-size: 100%`; the YSWS "Nevermind" button). |
 | `btn--danger` | `data-variant="destructive"` | DONE. Label cream, as before. |
 | `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
 | `btn--icon` | none | dead modifier, dropped. |
@@ -156,7 +157,6 @@ The sign-up funnel and the YSWS import pages (they render its frame) carry `.onb
 | button | primary + `data-size="lg"` is the blue flat Continue (display type, no edge, 150ms fade, white hover and press text, navy 3px focus ring, off-state a pale face with muted text and no arrow); every primary there takes the one-step blue hover and press; `.btn` keeps one line, no shrink, no text selection | `theme/button.css` |
 | fields | white fill and tan (`--color-border`) edge, danger edge when invalid; label is a 14px one-line flex row; input 36px min, quick color and ring fade; field children full width | `theme/fields.css` |
 | badge | one line, clipped, centered, 20px (the prize cards' Sale tag) | `theme/badge.css` |
-| card | `data-variant="summary"`: the celebrate recap (flat peach, no edge, padding that tightens on a short window) | `theme/card.css` |
 | pill toggle | a 4px hard edge under each pill (tan at rest, pink picked) and row room for it | `components.css` (`.onboarding-page .toggle__*`) |
 | picture card as a `<button>` | `button.option-card` drops the browser's button chrome (YSWS import picks) | `theme/option-rows.css` |
 

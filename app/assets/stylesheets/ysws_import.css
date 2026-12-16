@@ -22,13 +22,12 @@
 .ysws-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: stretch; }
 .ysws-ships > form, .ysws-choices > form { display: grid; margin: 0; }
 .ysws-ships > form > button, .ysws-choices > form > button { inline-size: 100%; cursor: pointer; }
-.onboarding-page .option-card.ysws-choice { grid-template-rows: none; align-content: center; justify-items: center; min-height: 9rem; padding: var(--space-6); border-radius: var(--radius-lg); text-decoration: none; }
-.onboarding-page .option-card.ysws-choice .option-card__name { font-size: var(--text-xl); white-space: normal; text-align: center; }
+.onboarding-page .option-card.ysws-choice { grid-template-rows: none; align-content: center; justify-items: center; }
+.onboarding-page .option-card.ysws-choice .option-card__name { white-space: normal; text-align: center; }
 .onboarding-page .option-card.ysws-choice--project { align-content: start; justify-items: stretch; gap: var(--space-3); }
 .onboarding-page .option-card.ysws-choice--project .option-card__name { text-align: center; }
-.onboarding-page .option-card.ysws-ship { display: grid; grid-template-columns: 10rem 1fr; grid-template-rows: none; gap: var(--space-4); align-items: stretch; justify-items: stretch; text-align: start; padding: var(--space-3); border-radius: var(--radius-lg); text-decoration: none; }
+.onboarding-page .option-card.ysws-ship { display: grid; grid-template-columns: 10rem 1fr; grid-template-rows: none; gap: var(--space-4); align-items: stretch; justify-items: stretch; text-align: start; }
 .onboarding-page .ysws-ship--stacked .ysws-ship__shot { --inset: var(--space-3); aspect-ratio: 4 / 3; }
-.onboarding-page .option-card.ysws-choice--project { padding: var(--space-3); }
 .onboarding-page .ysws-ship--stacked .ysws-ship__body { padding: 0 var(--space-3) var(--space-3); }
 .onboarding-page .ysws-ship--stacked { display: grid; gap: var(--space-3); text-align: start; }
 /* The screenshot slot stretches to the card's height with the same inset (12px) on top, left and bottom; its radius is the card's minus the inset, so the corners are concentric. */
@@ -46,20 +45,15 @@
 .ysws-help { text-align: center; font-size: var(--text-sm); color: var(--color-muted-on-light); margin: var(--space-3) 0 0; }
 @media (max-width: 36rem) {
   .ysws-choices { grid-template-columns: 1fr; }
-  .onboarding-page .option-card.ysws-choice { min-height: 6rem; }
   .onboarding-page .option-card.ysws-ship { grid-template-columns: 5.5rem 1fr; gap: var(--space-3); }
   .ysws-ship__shot { font-size: var(--text-xs, 0.75rem); }
   .onboarding-page .ysws-ship--stacked .ysws-ship__shot { aspect-ratio: 16 / 9; }
 }
 .onboarding-page .ysws-nevermind { display: flex; justify-content: center; margin: 3rem 0 var(--space-4); }
 .onboarding-page .ysws-nevermind form { margin: 0; max-inline-size: 100%; }
-.onboarding-page .ysws-nevermind .btn { white-space: normal; text-align: center; max-inline-size: 100%; }
 /* The welcome coins sit straight on the page: the shop tag's paper backdrop is dropped (the shop's own tag is untouched). */
 .item-tag.item-tag--bare::before, .item-tag.item-tag--bare::after { content: none; }
 .ysws-bonus .item-tag--bare { padding-inline-end: 0; }
-
-/* A project made from a ship in another program shows that program's logo beside its title. */
-.project__origin { display: block; block-size: 1.75rem; inline-size: auto; }
 
 /* The dashboard card for a player who finished onboarding before the import existed (ysws_imports/_offer). Card and buttons are the next-step slot's own. */
 .ysws-offer .ysws-offer__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

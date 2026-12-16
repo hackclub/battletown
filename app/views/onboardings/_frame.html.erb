@@ -47,7 +47,7 @@
         <div class="onboarding-top__side">
           <% unless signed_in? %>
             <%# Turbo is off: the OmniAuth redirect goes cross-origin. %>
-            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "onboarding-top__signin", form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
+            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "btn onboarding-top__signin", data: { variant: "strip" }, form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
           <% end %>
         </div>
       </div>

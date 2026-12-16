@@ -62,6 +62,16 @@
   .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="ghost"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+  /* Strip: the plain bold text "Sign in" in the onboarding top strip. No fill, no edge (and no press nudge: the ground skips it); the tap height is the 44px minimum;
+     hover is the link color with an underline. */
+  .basecoat .btn[data-variant="strip"] {
+    --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-text);
+    height: auto; min-width: 0; padding: 0 var(--space-2); border: 0; border-radius: 0; box-shadow: none;
+    font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; line-height: inherit; letter-spacing: inherit;
+    flex-shrink: 1; gap: normal; justify-content: normal; white-space: normal; -webkit-user-select: auto; user-select: auto; transition-timing-function: ease;
+  }
+  .basecoat .btn[data-variant="strip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="strip"]:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
   /* Basecoat's own extra variants, themed for the showcase and for new parts (no site page uses them yet). */
   .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
   .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }
@@ -83,6 +93,8 @@
   }
   .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+  /* data-wrap="text": a long label wraps and centers instead of running on one line (the YSWS "Nevermind" button). */
+  .basecoat .btn[data-wrap="text"] { white-space: normal; text-align: center; max-inline-size: 100%; }
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
@@ -109,10 +121,14 @@
   /* ---- The onboarding ground (.onboarding-page: the sign-up funnel, and the YSWS import pages that render its frame) ----
      Named ground: every .btn on it keeps what these pages have always shown. The funnel's blue flat Continue is the primary large
      button on this ground (its own page rules used to restyle it). */
-  .onboarding-page .btn { flex-shrink: 0; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+  .onboarding-page .btn { height: 2.25rem; flex-shrink: 0; white-space: nowrap; -webkit-user-select: none; user-select: none; }
   .onboarding-page .btn svg { pointer-events: none; flex-shrink: 0; }
-  /* Fades on the ground keep Basecoat's curve. (No 1px press nudge: buttons are flat, see button_press_stylesheet_test.) */
+  /* The press nudge the funnel's buttons have always had (the old frozen sheet carried it). Open pick for the owner: the rest of the site is flat. */
+  .onboarding-page .btn:not([data-variant="strip"]):active { translate: 0 1px; }
+  /* Fades on the ground keep Basecoat's curve. */
   .onboarding-page :is(.btn, .badge) { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  /* A button in a dialog does not fade (theme/dialog.css says so; this theme's layer ranks above it, so the ground restates it). */
+  .onboarding-page .dialog > * > .btn { transition: none; }
   .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] {
     --btn-bg: var(--color-blue);
     --btn-fg: var(--color-surface);

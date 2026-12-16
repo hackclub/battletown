@@ -118,7 +118,6 @@
 .onboarding__fieldset { margin: 0 0 var(--space-6); padding: 0; border: 0; }
 .onboarding__legend { margin-bottom: var(--space-3); padding: 0; font-family: var(--font-display); font-size: var(--text-lg); }
 .onboarding__field { margin-bottom: var(--space-6); }
-.onboarding__note { margin: 0 0 var(--space-3); }
 .onboarding__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
 .onboarding__actions > form { display: contents; } /* a button_to (its own little form) lays out like a plain button */
 .onboarding__fieldset > .field__error { margin-bottom: var(--space-3); }
@@ -138,15 +137,8 @@
   .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
 
-.placeholder-link { max-width: 100%; white-space: normal; }
-
 /* Celebration */
 .celebration { display: block; }
-.celebration__main { display: grid; gap: var(--space-4); }
-.celebration__lead { margin: 0; font-size: var(--text-lg); }
-.celebration__summary { display: grid; gap: var(--space-3); margin: 0; }
-.celebration__summary div { display: grid; gap: var(--space-1); }
-.celebration__summary dd { margin: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
 
 .confetti { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .confetti__piece {
