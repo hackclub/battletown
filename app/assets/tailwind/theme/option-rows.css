@@ -45,6 +45,8 @@
   }
   /* A picture card is a <label>, and a label is bold on the site (the bare label rule went to .label). Not in the showcase, which never had it. */
   .basecoat:not(.basecoat-ground) .option-card { font-weight: 700; }
+  /* A picture card that is a <button> (it posts: the YSWS import picks): none of the browser's button chrome, the page's text face. */
+  .basecoat:not(.basecoat-ground) button.option-card { border: 0; box-shadow: none; font: inherit; color: inherit; }
   .basecoat .option-card__art { display: grid; place-items: center; width: 100%; min-height: 6rem; }
   .basecoat .option-card__art img { width: 100%; max-height: 7rem; object-fit: contain; }
   .basecoat .option-card__name { font-weight: 700; }
@@ -61,4 +63,36 @@
   }
   .basecoat :is(.option-row, .option-card) > input:checked { border-color: var(--color-primary); background-color: var(--color-primary); color: var(--color-surface); }
   .basecoat :is(.option-row, .option-card) > input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+  /* ---- The onboarding ground (.onboarding-page: the funnel's choice steps and the YSWS import pages) ----
+     What the funnel's rows and picture cards look like on top of the parts above. Where they sit (grids, art sizing, wrapping) is the
+     page's; what they look like is here. */
+  .onboarding-page .option-row { min-height: 4.25rem; padding-block: var(--space-3); }
+  .onboarding-page .option-row .choice__name { font-size: var(--text-lg); }
+  .onboarding-page .option-card { padding: var(--space-3) var(--space-2); }
+  .onboarding-page .option-card__art { padding: 0; background: none; border-radius: 0; }
+  .onboarding-page .option-card__name { font-size: var(--text-base); line-height: 1.15; }
+  .onboarding-page .option-card__note { white-space: nowrap; }
+  .onboarding-page .option-card__note:has(.sale-tag) { white-space: normal; } /* a prize on sale: the Sale badge and the old hours may wrap above the new hours */
+  @media (max-width: 39.99rem) { .onboarding-page .option-card__name { font-size: var(--text-sm); } }
+  /* The YSWS import's big choice cards (continue with a ship, or start fresh) and its ship cards. */
+  .onboarding-page .option-card.ysws-choice { min-height: 9rem; padding: var(--space-6); border-radius: var(--radius-lg); text-decoration: none; }
+  .onboarding-page .option-card.ysws-choice .option-card__name { font-size: var(--text-xl); }
+  .onboarding-page .option-card.ysws-choice--project { padding: var(--space-3); }
+  .onboarding-page .option-card.ysws-ship { padding: var(--space-3); border-radius: var(--radius-lg); text-decoration: none; }
+  @media (max-width: 36rem) { .onboarding-page .option-card.ysws-choice { min-height: 6rem; } }
+  /* More: the native <details data-variant="more"> that holds the rest of a list behind a bold underlined text link (the prize step's "See all prizes").
+     Once it is open the link has done its job and goes. The wrapper's spacing is the page's. */
+  .onboarding-page details[data-variant="more"] > summary {
+    display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
+    color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
+  }
+  .onboarding-page details[data-variant="more"] > summary::-webkit-details-marker { display: none; }
+  .onboarding-page details[data-variant="more"][open] > summary { display: none; }
+  .onboarding-page details[data-variant="more"] > summary:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
+  /* A hover fades the fill in and out over 120ms (the color is the theme's hover token); a pick fades the fill and the text over 150ms; no ring, no outline. */
+  @media (prefers-reduced-motion: no-preference) {
+    .onboarding-page :is(.option-row, .option-card) { transition: background-color 120ms ease; }
+    .onboarding-page :is(.option-row, .option-card):has(> input:checked) { transition: background-color 150ms ease, color 150ms ease; }
+  }
 }

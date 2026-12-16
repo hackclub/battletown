@@ -15,9 +15,12 @@
 
 @layer components {
   /* Basecoat's structure: width fit-content, no shrink, centered content, overflow hidden, and no pointer events on an icon. The site's
-     badge sets none of them. Not on onboarding pages (they keep what the frozen whole-library CSS gave them). */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .badge svg) { pointer-events: revert; }
+     badge sets none of them. */
+  :where(.basecoat:not(.basecoat-ground) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
+  :where(.basecoat:not(.basecoat-ground) .badge svg) { pointer-events: revert; }
+  /* The onboarding ground (.onboarding-page) keeps the structure Basecoat gave its badges (the prize cards' sale tag): one line, clipped, centered, 20px tall. */
+  .onboarding-page .badge { height: 1.25rem; flex-shrink: 0; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .onboarding-page .badge svg { pointer-events: none; }
 
   :where(.basecoat:not(.basecoat-ground)) .badge {
     --badge-bg: var(--color-primary);
@@ -81,4 +84,45 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-hard"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); --badge-border: var(--color-pink-edge); }
   /* bcp2/admin-b "scrim": the "Primary" tag laid over the first screenshot tile on the ship review (dark see-through pill, white text, regular weight, no edge). The page places it. */
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="scrim"] { --badge-bg: rgb(0 0 0 / 0.72); --badge-fg: var(--color-surface); display: block; padding: 0.1rem 0.5rem; border: 0; font-weight: inherit; line-height: inherit; white-space: normal; }
+
+  /* Landing badges (bcp2/landing). "chip-blue|chip-pink|chip-yellow": the colored word in a step title, which takes the title's own type and sits in the line.
+     "sale" and "sale-tiered": the white sale tag on a prize (old hours struck through, new hours bold); the page places it (position, left, top, translate). */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant^="chip-"] {
+    display: inline-block;
+    align-items: normal;
+    gap: normal;
+    padding: 0.02em 0.55em 0.08em;
+    border: 0;
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font: inherit;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-blue"] { --badge-bg: var(--color-blue); --badge-fg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-pink"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-yellow"] { --badge-bg: var(--color-yellow); --badge-fg: var(--lc-ink, var(--color-navy)); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) {
+    --badge-bg: var(--color-surface);
+    --badge-fg: var(--lc-ink, var(--color-navy));
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: 0.18em 0.8em 0.26em;
+    border: 0;
+    box-shadow: 0 0.16em 0 var(--lc-card-edge, var(--color-border));
+    font: 400 var(--tag-fs, 1rem)/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) strong { font-weight: 400; }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) s {
+    color: var(--lc-muted, var(--color-text-muted));
+    font-size: 0.82em;
+    text-decoration-line: line-through;
+    text-decoration-thickness: 0.1em;
+    text-decoration-color: var(--lc-ink, var(--color-navy));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] { flex-direction: column; align-items: center; gap: 0; padding: 0.2em 0.85em 0.28em; border-radius: 0.8em; line-height: 1.05; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] s { font-size: 0.78em; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] strong { font-size: 1.1em; }
 }

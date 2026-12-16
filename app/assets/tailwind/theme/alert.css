@@ -13,9 +13,9 @@
  */
 
 @layer components {
-  /* Basecoat's structure: relative, full width, a minimum title height. Not on onboarding pages (frozen whole-library CSS keeps its leak). */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .alert) { position: revert; width: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
+  /* Basecoat's structure: relative, full width, a minimum title height. */
+  :where(.basecoat:not(.basecoat-ground) .alert) { position: revert; width: revert; }
+  :where(.basecoat:not(.basecoat-ground) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat:not(.basecoat-ground)) .alert {
@@ -68,4 +68,18 @@
   /* bcp2/admin: data-variant="destructive boxed" is the stand-alone box: the same danger colors, but a 2px edge on every side, no outer margin and the
      normal text weight (the push-stopped notice on the NPS and Unified pages). Tokens combine: the edge color follows the other token. */
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="boxed"] { margin: 0; border: 2px solid var(--alert-edge); font-weight: inherit; }
+  /* Landing referral banner (bcp2/landing): "Welcome from X!" in cream on the hero, flat and centered; from 48rem it is a pill (the page floats it at the top center). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="referral"] {
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-weight: 700;
+    text-align: center;
+  }
+  @media (min-width: 48rem) {
+    :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="referral"] { padding-inline: var(--space-6); border-radius: var(--radius-full); white-space: nowrap; }
+  }
 }

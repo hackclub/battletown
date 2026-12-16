@@ -22,12 +22,11 @@
  */
 
 @layer components {
-  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). Not on
-     onboarding pages: their frame still links the frozen whole-library CSS (onboarding_legacy.css) and keeps what that gave them. */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card) { display: revert; flex-direction: revert; }
+  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). */
+  :where(.basecoat:not(.basecoat-ground) .card) { display: revert; flex-direction: revert; }
   /* ...and gives its slots (header, footer) a container, a grid, a tight line height and a flex row. The site's header and footer are its own. */
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
-  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > footer) { display: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground) .card > footer) { display: revert; align-items: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat:not(.basecoat-ground)) .card {
@@ -81,6 +80,27 @@
   :is(.dev-page .card, .card[data-variant="dev"]):not([data-variant="chunky"]) { color: var(--color-text); }
   /* The review page: flat panels, a 1px line instead of the heavy edge. */
   :is(.review-page .card, .card[data-variant="review"]) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+
+  /* Landing grounds (bcp2/landing). The landing's white cards sit on the sky and take a hard lavender edge instead of the cream bottom edge. They read the landing's
+     own variables (--lc-pad, --lc-r, --lc-card, --lc-card-edge, --lc-ink) with fallbacks. "landing": the FAQ and the proof card. "landing-step": a step card.
+     "landing-media": the example project card (picture, name, hours; preview only). */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"], [data-variant="landing-media"]) {
+    border: 0;
+    background: var(--lc-card, var(--color-surface));
+    color: var(--lc-ink, var(--color-navy));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"]) { position: relative; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing"] {
+    padding: var(--lc-pad, 1.5rem);
+    border-radius: var(--lc-r, 2.25rem);
+    box-shadow: 0 0.4rem 0 var(--lc-card-edge, var(--color-border));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing-step"], [data-variant="landing-media"]) {
+    border-radius: 1.75rem;
+    box-shadow: 0 0.3rem 0 var(--lc-card-edge, var(--color-border));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-step"] { padding: var(--lc-pad, 1.5rem); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-media"] { padding: 0.75rem 0.75rem 1rem; text-align: left; }
   /* Dashboard stage, fix round 1: the cream tiles of the stage (prize, ship rewards, pace chart) and the reviewer-notes box. Fill, edge, radius and lift are here; each
      page rule keeps only the tile's own padding and inner layout. "tile": 28px corners, 5px lift. "tile-sm": 16px corners, 3px lift. "tile-chart": 18px corners, 5px lift.
      "note": a cream box with a 2px line all round and no lift. */

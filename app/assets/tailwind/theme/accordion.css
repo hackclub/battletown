@@ -1,0 +1,59 @@
+/* Theme partial "accordion": the Battletown accordion. Imported by kinds/accordion.css (site build and showcase).
+ *
+ * Markup contract (Basecoat's): <div class="accordion"> with <details> children, each a <summary> (its last child may be an icon svg) and the answer.
+ * The Vega slice (vega/accordion.css) is the plain look; the site has one named variant:
+ *   data-variant="faq"  the landing FAQ: lavender rows (--lc-row) with the corners of the card around them (--lc-inner), a 3.5rem display-font question
+ *                       line, a chevron that turns when the row is open, the answer in the body font. The rows are also `<details name="...">`, so the
+ *                       browser closes the others on its own; the Basecoat script does the same (data-multiple would turn that off).
+ *   <div class="accordion lc-faq__list" data-variant="faq"><details name="landing-faq" open><summary><span>Question</span><%= icon "chevron-down", size: 24 %></summary><p>Answer</p></details> ...</div>
+ *
+ * LAYER: the site's `components` layer (above `base`, whose :focus-visible ring would otherwise beat a rule of ours). The page only places the list (margin).
+ * The landing's own variables (--lc-row, --lc-inner, --lc-ink, --lc-body) are read with fallbacks, as theme/fields.css does for the recessed field. */
+
+@layer components {
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] { display: grid; gap: 0.625rem; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details {
+    border: 0;
+    border-radius: var(--lc-inner, 0.75rem);
+    background: var(--lc-row, var(--color-surface-raised));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.5rem;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+    list-style: none;
+    text-align: inherit;
+    text-decoration: none;
+    font: 400 1.25rem/1.2 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > summary::-webkit-details-marker { display: none; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > summary:hover { text-decoration: none; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > summary:focus-visible {
+    border-color: currentColor;
+    border-radius: inherit;
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > summary > svg:last-child {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-start: 0;
+    color: inherit;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details[open] > summary > svg:last-child { rotate: 180deg; }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details > :not(summary) {
+    max-width: 42rem;
+    padding: 0 1.5rem 1.25rem;
+    font: 600 var(--lc-body, 1.0625rem)/1.5 var(--font-body);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant="faq"] > details a { color: inherit; text-decoration-color: currentColor; }
+}

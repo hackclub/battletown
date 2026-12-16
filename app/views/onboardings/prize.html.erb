@@ -13,7 +13,7 @@
       <% rest = onboarding_pickable_prizes - featured %>
       <%= render "onboardings/choice_group", layout: :cards, name: "user[prize_key]", options: options.call(featured), submit: rest.empty? %>
       <% if rest.any? %>
-        <details class="prize-more"<%= " open" if rest.any? { |prize| prize.key == selected } %>>
+        <details class="prize-more" data-variant="more"<%= " open" if rest.any? { |prize| prize.key == selected } %>>
           <summary class="prize-more__toggle">See all prizes</summary>
           <%= render "onboardings/choice_group", layout: :cards, name: "user[prize_key]", options: options.call(rest) %>
         </details>
