@@ -15,7 +15,7 @@
 @layer components {
   /* Basecoat's structure: relative, full width, a minimum title height. Not on onboarding pages (frozen whole-library CSS keeps its leak). */
   :where(.basecoat:not(:has(.onboarding-page)) .alert) { position: revert; width: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .alert > [data-title]) { min-height: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
 
   /* Light surfaces inside a dark band put the light-surface colours back. */
   :where(.basecoat) .alert {

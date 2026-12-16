@@ -20,7 +20,7 @@
      need). Not on onboarding pages (frozen whole-library CSS keeps its leak). */
   :where(.basecoat:not(:has(.onboarding-page)) .table-container) { width: revert; position: revert; }
   :where(.basecoat:not(:has(.onboarding-page)) .table) { caption-side: revert; }
-  :where(.basecoat:not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-bottom-width: revert; border-bottom-style: revert; border-top-width: revert; border-top-style: revert; transition: revert; }
+  :where(.basecoat:not(:has(.onboarding-page)) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
   :where(.basecoat:not(:has(.onboarding-page)) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
   :where(.basecoat:not(:has(.onboarding-page)) .table tfoot) { font-weight: revert; }
 
