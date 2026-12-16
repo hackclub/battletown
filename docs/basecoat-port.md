@@ -48,6 +48,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `btn--lg`, `btn--cta`, `btn--primary btn--lg` | `data-size="lg"` | DONE. A primary large button takes `--color-cta` (the same pink). `btn--cta` was only in the styleguide: now primary + lg. |
 | `btn--sm` | `data-size="sm"` | DONE. Height stays 44px. |
 | `btn--block` | `data-width="block"` | DONE (a site attribute: `display:flex; width:100%`). |
+| Sign in in the onboarding top strip (a plain bold text submit) | `btn` + `data-variant="strip"` | DONE (bcp2/entry). No fill, no edge, 44px tap height, hover link color + underline, navy focus ring, no press nudge, the browser's own tap flash. `<%= button_to "Sign in", path, class: "btn", data: { variant: "strip" } %>` |
 | `btn` wrapping label | `data-wrap="text"` | DONE (a site attribute: the label wraps and centers, `max-inline-size: 100%`; the YSWS "Nevermind" button). |
 | `btn--danger` | `data-variant="destructive"` | DONE. Label cream, as before. |
 | `btn--ghost` | `data-variant="ghost"` | DONE. Hover: cream fill + underline, as before (not the Basecoat blue tint). |
@@ -157,6 +158,9 @@ The sign-up funnel and the YSWS import pages (they render its frame) carry `.onb
 | button | primary + `data-size="lg"` is the blue flat Continue (display type, no edge, 150ms fade, white hover and press text, navy 3px focus ring, off-state a pale face with muted text and no arrow); every primary there takes the one-step blue hover and press; `.btn` keeps one line, no shrink, no text selection | `theme/button.css` |
 | fields | white fill and tan (`--color-border`) edge, danger edge when invalid; label is a 14px one-line flex row; input 36px min, quick color and ring fade; field children full width | `theme/fields.css` |
 | badge | one line, clipped, centered, 20px (the prize cards' Sale tag) | `theme/badge.css` |
+| option rows and picture cards | onboarding ground rules: row min-height 4.25rem and 12px block padding, 18px row names, card padding, 16px (14px under 40rem) card names with a one-line note, card art with no padding or fill, YSWS big choice cards (9rem, 24px padding, large radius) and ship cards, 120ms hover fade and 150ms pick fade (motion allowed only) | `theme/option-rows.css` |
+| "See all" disclosure | `<details class="prize-more" data-variant="more">`: the summary is a bold underlined text link that goes once open (the page only spaces it) | `theme/option-rows.css` |
+| button, strip and wrap | `data-variant="strip"` (Sign in), `data-wrap="text"` (a label that wraps and centers: YSWS "Nevermind"); ground buttons stay 36px tall, sink 1px when pressed, and do not fade inside a dialog | `theme/button.css` |
 | pill toggle | a 4px hard edge under each pill (tan at rest, pink picked) and row room for it | `components.css` (`.onboarding-page .toggle__*`) |
 | picture card as a `<button>` | `button.option-card` drops the browser's button chrome (YSWS import picks) | `theme/option-rows.css` |
 
@@ -170,7 +174,6 @@ Snippet (unchanged markup): `<button class="btn" data-variant="primary" data-siz
 - Option rows and picture cards (`theme/option-rows.css`): a Battletown part with no Basecoat equivalent.
 - Transitions between steps (`onboarding_transition_controller.js`, `.transition*`): animation, not a part.
 - Info illustrations (`.info__*`): art.
-- Sign in `.onboarding-top__signin`: a plain-text POST submit in the top strip; kept custom because the single-choice test forbids a `form button.btn` on those steps and no Basecoat button is a bare text link.
 - Prize dock and top strip layout (`.onboarding-dock`, `.onboarding-top`): fixed placement.
 
 ## Landing page (bcp2/landing)

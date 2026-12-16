@@ -123,7 +123,6 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 
 /* Two widths in all: narrow (48rem) for the one-column steps, wide (64rem) for the prize grid and the two-column schedule */
 .onboarding-page:has(.choice-grid--cards) { --ob-fit-width: 64rem; }
-.onboarding__legend { margin: 0 0 var(--space-2); font-size: clamp(1rem, 2.4vh, var(--text-lg)); }
 
 /* schedule: tighter pills and rows; time and pace side by side from phone width up */
 .celebration { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--ob-gap); }
@@ -268,11 +267,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
    ====================================================================================================================================== */
 .onboarding-page { --card-edge: 0px; }
 
-/* -- the body font for everything that is not a heading or a button label -- */
-.onboarding__legend { font-family: var(--font-body); }
-
-.onboarding__legend { font-weight: 800; }
-
 /* -- hard shadows only: zero blur, a solid darker blue, a clear offset -- */
 /* The logo's white sticker edge against the pale ground: a thin hard edge on every side (zero blur), the lightest logo-family blue that is 3:1 against the white. */
 .onboarding-top__logo img, .transition__logo {
@@ -366,17 +360,10 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 .prize-more { margin-top: var(--space-2); text-align: center; }
 .prize-more > .choice-wrap { margin-top: var(--space-3); text-align: left; }
-.prize-more__toggle {
-  display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
-  color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
-}
-.prize-more__toggle::-webkit-details-marker { display: none; }
 /* Once the full list is open the link has done its job: it goes, and the rest of the prizes continue the grid. */
-.prize-more[open] > .prize-more__toggle { display: none; }
 .prize-more[open] { margin-top: var(--space-3); }
 .prize-more[open] > .choice-wrap { margin-top: 0; }
 @media (max-width: 39.99rem) { .prize-more[open] { margin-top: var(--space-2); } }
-.prize-more__toggle:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /* ---- The quiz's generic screens: the info screens ---- */
 .onboarding__panel > form.info { display: grid; flex: none; gap: max(var(--ob-gap), var(--space-4)); justify-items: center; align-content: start; }

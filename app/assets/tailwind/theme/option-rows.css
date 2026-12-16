@@ -81,6 +81,15 @@
   .onboarding-page .option-card.ysws-choice--project { padding: var(--space-3); }
   .onboarding-page .option-card.ysws-ship { padding: var(--space-3); border-radius: var(--radius-lg); text-decoration: none; }
   @media (max-width: 36rem) { .onboarding-page .option-card.ysws-choice { min-height: 6rem; } }
+  /* More: the native <details data-variant="more"> that holds the rest of a list behind a bold underlined text link (the prize step's "See all prizes").
+     Once it is open the link has done its job and goes. The wrapper's spacing is the page's. */
+  .onboarding-page details[data-variant="more"] > summary {
+    display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
+    color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
+  }
+  .onboarding-page details[data-variant="more"] > summary::-webkit-details-marker { display: none; }
+  .onboarding-page details[data-variant="more"][open] > summary { display: none; }
+  .onboarding-page details[data-variant="more"] > summary:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
   /* A hover fades the fill in and out over 120ms (the color is the theme's hover token); a pick fades the fill and the text over 150ms; no ring, no outline. */
   @media (prefers-reduced-motion: no-preference) {
     .onboarding-page :is(.option-row, .option-card) { transition: background-color 120ms ease; }

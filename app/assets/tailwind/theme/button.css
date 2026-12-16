@@ -69,6 +69,7 @@
     height: auto; min-width: 0; padding: 0 var(--space-2); border: 0; border-radius: 0; box-shadow: none;
     font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; line-height: inherit; letter-spacing: inherit;
     flex-shrink: 1; gap: normal; justify-content: normal; white-space: normal; -webkit-user-select: auto; user-select: auto; transition-timing-function: ease;
+    -webkit-tap-highlight-color: rgb(0 0 0 / 0.18); /* the browser's own flash on a touch, as the plain text button always had */
   }
   .basecoat .btn[data-variant="strip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
   .basecoat .btn[data-variant="strip"]:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
