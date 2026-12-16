@@ -18,7 +18,7 @@ module DocsHelper
              [ %w[install Install\ GitHub\ Desktop], %w[repository Add\ your\ project], %w[commit Commit\ about\ once\ an\ hour], %w[publish Publish\ it],
                %w[connect Connect\ it\ to\ Battletown] ]),
     Page.new("faq", "FAQ", "Short answers to the questions players ask most.",
-             [ %w[time Your\ time], %w[project Your\ project], %w[prizes Prizes] ])
+             [ %w[time Your\ time], %w[project Your\ project], %w[prizes Prizes], %w[about About\ Battletown] ])
   ].freeze
   SLUGS = PAGES.map(&:slug).freeze
 
