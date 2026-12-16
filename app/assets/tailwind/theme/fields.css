@@ -83,6 +83,10 @@
     border-radius: var(--bar-r, var(--radius-md));
     background: var(--lc-row, var(--color-surface-raised));
     color: var(--lc-ink, var(--color-text));
+    font-family: var(--font-body);
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); /* recessed: a shadow along the top edge only; resets the raised cream bottom edge */
   }
   /* Disabled keeps the row's own look (the generic disabled block would turn it peach with a muted ink). */
   :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"]:disabled {
@@ -126,4 +130,10 @@
   }
   .basecoat-ground input[role="switch"]:checked { background-color: var(--color-primary); }
   .basecoat-ground :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+}
+
+/* The recessed field's placeholder and focus ring live in the site's `components` layer: the global :focus-visible ring (layer base) outranks the battletown layer above. */
+@layer components {
+  :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"]::placeholder { color: #6b7399; }
+  :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"]:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 }

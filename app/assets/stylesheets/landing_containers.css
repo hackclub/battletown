@@ -117,20 +117,12 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-tag { display: contents; --tag-fs: clamp(0.95rem, 1.6cqw, 1.45rem); }
 .landing--lc .lc-more .lc-tag { --tag-fs: 0.9rem; }
 .landing--lc .lc-tag__pill {
-  position: absolute; z-index: 2; left: 50%; top: 100%; translate: -50% -58%; display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.18em 0.8em 0.26em;
-  border-radius: var(--radius-full); background: #fff; color: var(--lc-ink); font: 400 var(--tag-fs)/1.2 var(--font-display); letter-spacing: -0.01em; white-space: nowrap;
-  box-shadow: 0 0.16em 0 var(--lc-card-edge);
+  position: absolute; z-index: 2; left: 50%; top: 100%; translate: -50% -58%;
 }
-.landing--lc .lc-tag__pill strong { font-weight: 400; }
-/* 2: two tiers on a rounded white tag, the old hours small above the bold new ones. */
-.landing--lc .lc-tag--2 .lc-tag__pill { flex-direction: column; align-items: center; gap: 0; padding: 0.2em 0.85em 0.28em; border-radius: 0.8em; line-height: 1.05; }
-.landing--lc .lc-tag--2 .lc-tag__pill s { font-size: 0.78em; }
-.landing--lc .lc-tag--2 .lc-tag__pill strong { font-size: 1.1em; }
+/* the pill is a Basecoat badge, data-variant="sale" or "sale-tiered" (theme/badge.css); here only where it sits. */
 /* 3: marked down by hand: the new hours in the pill, the old ones written above it, struck with a scribble (inline SVG, like the page's hand-drawn arrows). */
-.landing--lc .lc-tag--3 .lc-tag__pill { position: absolute; }
 .landing--lc .lc-tag__old { position: absolute; left: 50%; bottom: 100%; translate: -50% 0.05em; rotate: -5deg; padding: 0.05em 0.2em; font-size: 0.95em; line-height: 1.1; color: var(--lc-ink); -webkit-text-stroke: 0.22em #fff; paint-order: stroke fill; text-stroke: 0.22em #fff; }
 .landing--lc .lc-tag__scribble { position: absolute; left: -6%; top: 10%; width: 112%; height: 80%; overflow: visible; fill: none; stroke: var(--color-pink); stroke-width: 3; stroke-linecap: round; paint-order: normal; }
-.landing--lc .lc-tag__pill s { color: #6b7399; font-size: 0.82em; text-decoration-line: line-through; text-decoration-thickness: 0.1em; text-decoration-color: var(--lc-ink); }
 
 /* The boss guards the prizes. On a phone: the four prizes in a two by two group, the boss standing below them. From 48rem up: the boss stands in front on the left of
    the hill and the prizes sit as a group behind it on the right, each clear of its body (no pillars, no plinths). The boss has no white die-cut outline, so it never reads as one more prize. */
@@ -167,19 +159,12 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-steps { position: relative; z-index: 1; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: 1.5rem auto 0; padding: 0 var(--lc-edge); display: grid; gap: 0.25rem; justify-items: center; }
 .landing--lc .lc-steps__title { color: var(--lc-ink); font: 400 var(--lc-h2)/1.1 var(--font-display); letter-spacing: -0.02em; text-align: center; margin-bottom: 0.75rem; }
 .landing--lc .lc-steps__grid { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 0; width: 100%; max-width: 34rem; }
-.landing--lc .lc-step {
-  position: relative; padding: var(--lc-pad); border-radius: 1.75rem; background: #fff; color: var(--lc-ink);
-  box-shadow: 0 0.3rem 0 var(--lc-card-edge);
-  width: min(100%, 23rem); justify-self: center; /* stacked: each card sizes to its content; the desktop loop makes all three the same height */
-}
+/* the step card is a Basecoat card, data-variant="landing-step" (theme/card.css); here only its size */
+.landing--lc .lc-step { width: min(100%, 23rem); justify-self: center; /* stacked: each card sizes to its content; the desktop loop makes all three the same height */ }
 .landing--lc .lc-step__title { font: 400 var(--lc-card-title)/1.3 var(--font-display); letter-spacing: -0.01em; padding-right: 3rem; }
-.landing--lc .lc-step__title .lc-chip { font-size: 1em; }
 .landing--lc .lc-step__body { margin-top: 0.35rem; max-width: 30rem; font: 500 var(--lc-body)/1.5 var(--font-body); }
 .landing--lc .lc-step__n { position: absolute; top: 0.5rem; right: 1.25rem; color: #dccfc9; font: 400 3rem/1 var(--font-display); }
-.landing--lc .lc-chip { display: inline-block; padding: 0.02em 0.55em 0.08em; border-radius: var(--radius-full); line-height: 1.3; }
-.landing--lc .lc-chip--blue { background: var(--color-blue); color: #fff; }
-.landing--lc .lc-chip--pink { background: var(--color-pink); color: #fff; }
-.landing--lc .lc-chip--yellow { background: var(--color-yellow); color: var(--lc-ink); }
+/* the colored words in the step titles are Basecoat badges, data-variant="chip-blue|chip-pink|chip-yellow" (theme/badge.css) */
 .landing--lc .lc-scribble-cell { display: none; list-style: none; color: #6f98cf; } /* the hand-drawn arrows: a mid sky blue, not navy */
 .landing--lc .lc-scribble { display: block; overflow: visible; width: 100%; height: auto; }
 /* phone and tablet: card, wobbly arrow down, card, arrow down, card */
@@ -227,23 +212,13 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 
 /* ---- The FAQ card, on the same blue ---- */
 .landing--lc .lc-stack { display: grid; gap: var(--lc-gap); padding-top: var(--lc-section); padding-bottom: var(--lc-gap); }
-.landing--lc .lc-card {
-  position: relative; padding: var(--lc-pad); border-radius: var(--lc-r); background: var(--lc-card); color: var(--lc-ink);
-  box-shadow: 0 0.4rem 0 var(--lc-card-edge);
-}
+/* .lc-card is a Basecoat card, data-variant="landing" (theme/card.css) */
 .landing--lc .lc-card h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1 var(--font-display); letter-spacing: -0.04em; text-align: center; }
 
 /* FAQ: lavender rows inside the card; a row's corners follow the card's (radius minus padding) */
 .landing--lc .lc-faq h2 { text-align: left; padding: 0.25rem 0.5rem 0; }
-.landing--lc .lc-faq__list { display: grid; gap: 0.625rem; margin-top: clamp(0.75rem, 2vw, 1.25rem); }
-.landing--lc .lc-faq details { border-radius: var(--lc-inner); background: var(--lc-row); }
-.landing--lc .lc-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: 0.5rem 1.5rem; cursor: pointer; list-style: none; font: 400 1.25rem/1.2 var(--font-display); letter-spacing: -0.02em; }
-.landing--lc .lc-faq summary::-webkit-details-marker { display: none; }
-.landing--lc .lc-faq summary:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; border-radius: inherit; }
-.landing--lc .lc-faq summary .icon { flex: none; width: 1.5rem; height: 1.5rem; }
-.landing--lc .lc-faq details[open] summary .icon { rotate: 180deg; }
-.landing--lc .lc-faq details p { max-width: 42rem; padding: 0 1.5rem 1.25rem; font: 600 var(--lc-body)/1.5 var(--font-body); }
-.landing--lc .lc-faq details a { color: inherit; text-decoration-color: currentColor; }
+.landing--lc .lc-faq__list { margin-top: clamp(0.75rem, 2vw, 1.25rem); }
+/* the rows are a Basecoat accordion, data-variant="faq" (theme/accordion.css) */
 
 /* ---- Last section: the FAQ card in the pale sky of his hills drawing (footer-hills.svg, 1440x1024), then the hills with the flag and the footer links. The drawing is cut in two so the sky
    between the wave and the hills can grow with the card without stretching the art: the wave band (art rows 220 to 560) is pinned to the top, the hills (rows 640 to 1024) to the bottom,
@@ -503,9 +478,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
    stand up from behind its top edge, inside its width, and the "Join" line sits under it in white. */
 .landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; align-items: stretch; width: min(100%, 40rem); margin-top: 2.2rem; }
 .landing--lc[data-hero="voyage"] .lc-bar { position: relative; z-index: 2; display: flex; flex-direction: column; --bar-pad: 0.5rem; --bar-r: 0.8rem; gap: 0.5rem; padding: var(--bar-pad); border-radius: calc(var(--bar-r) + var(--bar-pad)); background: var(--lc-card); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
-.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.75rem 0.9rem; font: 600 1.2rem/1.3 var(--font-body); box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
-.landing--lc[data-hero="voyage"] .lc-bar__input::placeholder { color: #6b7399; }
-.landing--lc[data-hero="voyage"] .lc-bar__input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+/* the email box is a Basecoat input, data-variant="recessed" (theme/fields.css: fill, type, inset edge, placeholder, focus ring); the page sets its size, which scales with the hero */
+.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.75rem 0.9rem; font-size: 1.2rem; }
 .landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
@@ -597,7 +571,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lcl-sentence { margin: 1.25rem 0 0; font: 600 var(--lc-body)/1.5 var(--font-body); text-wrap: balance; }
 .landing--lc .lcl-label { display: inline-block; position: relative; margin-top: -0.9rem; padding: 0.15rem 0.8rem 0.25rem; border-radius: 0.6rem; background: var(--color-pink); color: #fff; font: 400 1.25rem/1.2 var(--font-display); rotate: -3deg; box-shadow: 0.12rem 0.18rem 0 var(--lc-shadow); }
 /* the real project card: its screenshot, name and hours */
-.landing--lc .lcl-proj { margin: 0; padding: 0.75rem 0.75rem 1rem; border-radius: 1.75rem; background: #fff; color: var(--lc-ink); box-shadow: 0 0.3rem 0 var(--lc-card-edge); text-align: left; }
+.landing--lc .lcl-proj { margin: 0; } /* a Basecoat card, data-variant="landing-media" (theme/card.css) */
 .landing--lc .lcl-proj__shot { display: block; width: 100%; height: auto; border-radius: 1.1rem; }
 .landing--lc .lcl-proj figcaption { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.85rem 0.5rem 0; }
 .landing--lc .lcl-proj b { font: 400 1.5rem/1.1 var(--font-display); }

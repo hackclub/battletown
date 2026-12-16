@@ -148,6 +148,29 @@ Rules that fight the base layer (paragraph margins) live in components.css, not 
 The range script belongs to kind `slider` (`basecoat_loader.js`), so the site's custom sliders are not touched while fields is on.
 File, color and range inputs and the page-specific inline editors have no Basecoat part and stay as they were.
 
+## Landing page (bcp2/landing)
+
+The landing page keeps its look to the pixel; its controls are Basecoat parts with named variants (all read the landing's own `--lc-*` colors with fallbacks, so they also render in `/dev/styleguide`, section "Landing parts"). Page rules only place them.
+
+| Part | Variant | Where | Snippet |
+| --- | --- | --- | --- |
+| accordion (kind switched on with a theme partial, `theme/accordion.css`) | `data-variant="faq"` | the FAQ | `<div class="accordion" data-variant="faq"><details name="g" open><summary><span>Question</span><%= icon "chevron-down", size: 24 %></summary><p>Answer</p></details></div>` (keep `name`: the browser closes the others; Basecoat's script does the same) |
+| card | `landing` (FAQ and proof card), `landing-step`, `landing-media` | cards on the sky: white, lavender hard edge | `<div class="card" data-variant="landing">...</div>` |
+| badge | `chip-blue`, `chip-pink`, `chip-yellow` | colored words inside a step title (takes the title's type) | `<span class="badge" data-variant="chip-pink">damage</span>` |
+| badge | `sale`, `sale-tiered` | the sale tag on a prize | `<span class="badge" data-variant="sale"><s>40 hrs</s> <strong>30 hrs</strong></span>` (the page sets position, left, top, translate) |
+| alert | `referral` | "Welcome from X!" banner | `<p class="alert" data-variant="referral" role="status">...</p>` (the page floats it at wide widths) |
+| input | `recessed` (now also the type, inset edge, placeholder and focus ring) | the hero email box | `<input class="input" data-variant="recessed" type="email">`; the page sets width and size (they scale with the hero) |
+
+Note: a rule in a theme partial sits in a cascade layer, so an unlayered page rule beats it. `landing.css` used to reset `padding: 0` on every `p` and heading, which would have erased a part's padding; it now resets padding on lists only.
+
+### Custom parts (landing), kept as they are
+- Raised slab call to action `.slab-btn.cta` (hero, dock, sign-in): the owner's one raised button; no Basecoat button lifts a face over a fixed base.
+- Count tab `.lc-pill` under the button: a shape butted to the button, not a status badge.
+- Dock `.lc-dock` (fixed navy bar, slides in and out by `landing_dock_controller.js`): no toast, dialog or card fits a fixed action bar.
+- Sale banner `.lc-salehead`: a rotated pink promo sticker, not a message.
+- Painted hero, boss, prize stickers (die-cut SVG filter), hand-drawn scribble arrows, sticker fan, event photos, footer hills and flag, the tagline outline text, the style 3 scribble on a sale tag: art.
+- Footer links, `.lc-hero__more` (preview only), `.lcl-label` and `.lcl-sale` (preview only): plain links and decoration, no button look is drawn.
+
 ## Rebuild / upgrade
 
 `bin/rails tailwindcss:build` builds both entries. After upgrading Basecoat: replace the vendored files, `bin/rails basecoat:split`,

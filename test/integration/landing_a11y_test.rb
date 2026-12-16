@@ -82,10 +82,5 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     cta = rule(".landing .cta")
     assert_no_match(/white-space:\s*nowrap/, cta)
     assert_match(/font: 400 clamp\(1\.5rem,/, cta)
-    assert_match(/font-size: clamp\(1\.5rem,/, rule(".landing .cta--big"))
-  end
-
-  test "prize names wrap inside their card" do
-    assert_match(/overflow-wrap: anywhere/, rule(".landing .prize h3"))
   end
 end

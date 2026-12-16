@@ -81,4 +81,25 @@
   :is(.dev-page .card, .card[data-variant="dev"]):not([data-variant="chunky"]) { color: var(--color-text); }
   /* The review page: flat panels, a 1px line instead of the heavy edge. */
   :is(.review-page .card, .card[data-variant="review"]) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+
+  /* Landing grounds (bcp2/landing). The landing's white cards sit on the sky and take a hard lavender edge instead of the cream bottom edge. They read the landing's
+     own variables (--lc-pad, --lc-r, --lc-card, --lc-card-edge, --lc-ink) with fallbacks. "landing": the FAQ and the proof card. "landing-step": a step card.
+     "landing-media": the example project card (picture, name, hours; preview only). */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"], [data-variant="landing-media"]) {
+    border: 0;
+    background: var(--lc-card, #fff);
+    color: var(--lc-ink, var(--color-navy));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"]) { position: relative; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing"] {
+    padding: var(--lc-pad, 1.5rem);
+    border-radius: var(--lc-r, 2.25rem);
+    box-shadow: 0 0.4rem 0 var(--lc-card-edge, #b4c1ee);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing-step"], [data-variant="landing-media"]) {
+    border-radius: 1.75rem;
+    box-shadow: 0 0.3rem 0 var(--lc-card-edge, #b4c1ee);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-step"] { padding: var(--lc-pad, 1.5rem); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-media"] { padding: 0.75rem 0.75rem 1rem; text-align: left; }
 }

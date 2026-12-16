@@ -11,7 +11,7 @@
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff landing assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -381,6 +381,27 @@
     <div class="sg-row">
       <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "ghost") } %>
     </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Landing parts (bcp2/landing) %>
+  <section class="sg-section" id="landing" aria-labelledby="h-landing">
+    <h2 id="h-landing">Landing parts</h2>
+    <p class="sg-note">Named variants the landing page uses (<code>card</code> data-variant landing, landing-step, landing-media; <code>badge</code> chip-blue/pink/yellow, sale, sale-tiered; <code>alert</code> referral; <code>accordion</code> faq; <code>input</code> recessed). They read the landing's own colors with fallbacks, so they look the same here.</p>
+    <div class="sg-row">
+      <span class="badge" data-variant="chip-blue">code</span><span class="badge" data-variant="chip-pink">damage</span><span class="badge" data-variant="chip-yellow">prizes</span>
+      <span class="badge" data-variant="sale"><s>40 hrs</s> <strong>30 hrs</strong></span><span class="badge" data-variant="sale-tiered"><s>40 hrs</s><strong>30 hrs</strong></span>
+    </div>
+    <div class="sg-row">
+      <article class="card" data-variant="landing"><h3 class="card-title">.card[data-variant=landing]</h3><p>FAQ and proof card.</p></article>
+      <article class="card" data-variant="landing-step"><h3 class="card-title">.card[data-variant=landing-step]</h3><p>A step card.</p></article>
+      <article class="card" data-variant="landing-media"><h3 class="card-title">.card[data-variant=landing-media]</h3><p>Example project card.</p></article>
+    </div>
+    <p class="alert" data-variant="referral" role="note">.alert[data-variant=referral]: Welcome from a friend! Join the fight.</p>
+    <div class="accordion" data-variant="faq">
+      <details name="sg-faq" open><summary><span>.accordion[data-variant=faq]</span><%= icon "chevron-down", size: 24 %></summary><p>The answer, in the body font.</p></details>
+      <details name="sg-faq"><summary><span>A second question</span><%= icon "chevron-down", size: 24 %></summary><p>Another answer.</p></details>
+    </div>
+    <input class="input" data-variant="recessed" type="email" placeholder="you@example.com" aria-label="Recessed field">
   </section>
 
   <%# ------------------------------------------------------------ Assets %>
