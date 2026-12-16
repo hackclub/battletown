@@ -217,10 +217,71 @@
   /* data-wrap="text": a long label wraps and centers instead of running on one line (the YSWS "Nevermind" button). */
   .basecoat .btn[data-wrap="text"] { white-space: normal; text-align: center; max-inline-size: 100%; }
 
+  /* bcp2/projects. Named grounds: a button that takes its face from the surface it stands on. Page stylesheets only place a button; they never recolor it. */
+  /* Pale ground: on the white project list card (.ov-list) and on the edit pages (.edit) a cream (or pale-blue) button has the pale-blue face; on the
+     row of the picked radio it goes back to cream, so it stays visible on that row's own pale blue. */
+  .basecoat :is(.ov-list, .edit) .btn:is([data-variant="cream"], [data-variant="secondary"]) { --btn-bg: var(--color-cool-ground); }
+  .basecoat .ov-row:has(.ov-radio:checked) .btn:is([data-variant="cream"], [data-variant="secondary"]) { --btn-bg: var(--color-bg); }
+  /* Open row: while a row of the edit page is open, the header's next-step button (pink) steps back to the plain pale blue, so the row's Save is the one pink button. */
+  .basecoat .edit:has(.edit-row__panel) .btn.edit-head__step { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-text); }
+  /* "scene": a quiet button on a painted band (the dashboard's "All projects"). Ghost, but its words are cream with a soft navy drop so they read on the sky,
+     and the hover is a 20% white tint over the picture, with no underline. */
+  .basecoat .btn[data-variant="scene"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-bg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+  /* The count that may follow the label inside a scene button (<span class="btn__count">): bold small body type, so it reads as a number next to the display-font label. */
+  .basecoat .btn[data-variant="scene"] > .btn__count { font: 700 var(--text-sm) / 1 var(--font-body); }
+  .basecoat .btn[data-variant="scene"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 20%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: none; }
+  .basecoat .btn[data-variant="scene"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+
+  /* "toast-close" with data-size="icon": the round-cornered square cross inside a colored toast. No fill, the toast's own ink, a 18% white tint on hover and a ring in that ink
+     inside the box (the toast's blue would swallow the site's blue ring). Page rules only place it (top right corner). */
+  .basecoat .btn[data-size="icon"] { --btn-pt: 0; --btn-px: 0; --btn-pb: 0; inline-size: var(--tap-size); block-size: var(--tap-size); border: 0 none; -webkit-tap-highlight-color: revert; }
+  .basecoat .btn[data-variant="toast-close"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: inherit; color: inherit; }
+  .basecoat .btn[data-variant="toast-close"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, white 18%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); color: inherit; }
+  .basecoat .btn[data-variant="toast-close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="toast-close"]:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+
+  /* bcp2/ships. Named variants of the ship form's buttons; page rules (ship_form.css, ships.css) only place them.
+     "round": the white round back button of the ship form (a link): 3.25rem circle, hard 3px edge, no hover or pressed tint (it never had one). Its icon is 20px.
+     "raised": the plain button on a white sheet: the pale peach face (surface-raised) inside the cream edge, instead of all cream (the "Change" button of a Done row).
+     "bordered": a white face with the 2px field border (the screenshot picker's "Change").
+     "upload": the pink call to action inside the screenshot drop zone: white label, and the click goes to the label around it (no pointer events).
+     "submit": the big pink Submit of the ship form: gap, 1.05rem label, tighter side padding, and the fade a disabled button takes (opacity). 1rem and one line on the phone bar.
+     "chip-close": the small round cross inside a quest chip: no fill, the pink-deep ink, 1.5rem, no hover tint (it never had one).
+     "tile-bin": the round navy bin on a filled screenshot tile: 2.25rem, white icon, no hover tint; the tile rule places it and fades it in. */
+  .basecoat .btn[data-variant="round"] {
+    --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); --btn-pt: 0; --btn-px: 0; --btn-pb: 0;
+    display: grid; place-items: center; gap: normal; justify-content: normal; flex: none; min-width: auto; min-height: auto; inline-size: 3.25rem; block-size: 3.25rem; border: 0 none; border-radius: var(--radius-full); box-shadow: 0 0.1875rem 0 var(--color-cool-tint-edge); -webkit-tap-highlight-color: revert;
+  }
+  .basecoat .btn[data-variant="round"] .icon { inline-size: 1.25rem; block-size: 1.25rem; }
+  .basecoat .btn[data-variant="raised"] { --btn-bg: var(--color-surface-raised); --btn-border: var(--color-bg); --btn-fg: var(--color-ink-blue); }
+  .basecoat .btn[data-variant="bordered"] { --btn-bg: var(--color-surface); --btn-border: var(--color-field-border); --btn-fg: var(--color-ink-blue); }
+  .basecoat .btn[data-variant="upload"] { --btn-fg: var(--color-surface); pointer-events: none; }
+  .basecoat .btn[data-variant="submit"] { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); gap: var(--space-2); }
+  /* The submit is 1.05rem with tighter sides in the "What's left" card; on a phone (below 62rem) the bar holds it at 1rem on one line. */
+  .basecoat .ship-side .btn[data-variant="submit"] { --btn-px: var(--space-3); font-size: 1.05rem; }
+  @media (max-width: 61.99rem) { .basecoat .ship-phone-bar .btn[data-variant="submit"] { --btn-px: var(--space-3); font-size: 1rem; white-space: nowrap; } }
+  .basecoat .btn[data-variant="chip-close"] {
+    --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-pink-deep); --btn-edge: transparent; --btn-min-h: 0; --btn-pt: 1px; --btn-px: 6px; --btn-pb: 1px;
+    display: grid; place-items: center; gap: normal; justify-content: normal; box-shadow: none; min-width: 0; inline-size: 1.5rem; block-size: 1.5rem; border: 0 none; border-radius: var(--radius-full);
+  }
+  .basecoat .btn[data-variant="chip-close"] .icon { inline-size: 12px; block-size: 12px; } /* the 14px icon sat in a 12px-wide content box (the button's own side padding) and shrank to 12 */
+  .basecoat .btn[data-variant="chip-close"]:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[data-variant="chip-close"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+
+  .basecoat .btn[data-variant="tile-bin"] {
+    --btn-bg: var(--color-navy); --btn-border: transparent; --btn-fg: var(--color-surface); --btn-edge: transparent; --btn-min-h: 0; --btn-pt: 0; --btn-px: 0; --btn-pb: 0;
+    display: grid; place-items: center; gap: normal; justify-content: normal; box-shadow: none; min-width: 0; inline-size: 2.25rem; block-size: 2.25rem; border: 0 none; border-radius: var(--radius-full); font: inherit; -webkit-tap-highlight-color: revert;
+  }
+  .basecoat .btn[data-variant="tile-bin"] .icon { inline-size: 18px; block-size: 18px; }
+  .basecoat .btn[data-variant="tile-bin"]:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[data-variant="tile-bin"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
     .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
+    .basecoat .btn[data-variant="scene"] { transition: background-color 120ms ease; }
+    .basecoat .btn[data-variant="submit"] { transition: opacity var(--ship-move, 220ms) var(--ship-ease, cubic-bezier(0.25, 0.8, 0.25, 1)), box-shadow 120ms ease, background-color 120ms ease; }
   }
+
+  @media (prefers-reduced-motion: reduce) { .basecoat .btn[data-variant="submit"] { transition: none; } }
 
   /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css) leak properties this theme does not
      set: a fixed height, nowrap, shrink, select-none, pointer-events, the press nudge, background-clip, transition. Each is put back to

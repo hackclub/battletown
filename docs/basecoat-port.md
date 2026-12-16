@@ -368,3 +368,80 @@ Every one is `data-variant` on the Basecoat part (tokens combine with a space). 
 - Character counter (`.limit-field`, `.limit-field__count`, ships/_checklist): a count drawn inside the corner of a field, switched on by script; Basecoat has no counter part.
 - `.admin-dl` (ships/show, the tutorial guard): a key/value grid next to `.dl.dl--key-10`. It differs in two places (it aligns rows on the text baseline and does not collapse to one column on a phone), so merging would move pixels (open pick, see the changelog).
 - Event simulator shell, `.slab-btn`, `.sg-*` style guide furniture, `/dev/basecoat` (keeps Basecoat's own look).
+## Projects (bcp2/projects)
+
+Named variants this package added. Page stylesheets (projects*.css, project_entry.css) only place these parts; they no longer draw them.
+
+- Button grounds (`theme/button.css`): "pale ground" (a cream or secondary `.btn` inside `.ov-list` or `.edit` takes the pale-blue face, and the cream face on the row of a picked radio),
+  "open row" (the edit header's next step steps back to pale blue while a row is open), `data-variant="scene"` (the quiet "All projects" button on the painted band; an optional `<span class="btn__count">` after the label gets the bold small body-font count).
+- Card (`theme/card.css`): `data-size="list"` (the card of a list of rows; sets `--radius` and `--pad`), `data-size="rows"` (hairline rows, small block padding),
+  `data-variant="mini"` (a white card inside another box), `data-variant="pane"` (the pale-blue open row inside a card).
+- Alert (`theme/alert.css`): `data-variant="callout"` (the "Is this yours?" box: roomier, large corner).
+- Badge (`theme/badge.css`): `data-variant="name"` (a Hackatime project name: outlined, mono, wraps; bold inside a mini card). The `chip-name` class stays on the element only as a test hook.
+- Button (`theme/button.css`): `data-variant="toast-close"` with `data-size="icon"` (the cross inside a colored toast: no fill, the toast's ink, a white tint on hover, an inset ring in that ink).
+- Disclosure row (`components.css`, `.disclosure__summary`): `data-variant="fold"` (edit-page folds), `"more"` ("Show N more" / "Show fewer", on a summary or a button).
+- Label (`theme/fields.css`): `.label[data-variant="option"]` (tappable row in the Hackatime dropdown) and `"option-card"` (the dashboard's inline list row, with ticked and keyboard states).
+- Fields (`theme/fields.css`): `summary.input[data-variant="dropdown"]` (the closed face of a native `<details>` dropdown, with `aria-disabled="true"` as its switched-off look),
+  `data-variant="option"` on a checkbox or radio inside a tappable option row, and the slanted placeholder of `.projects-form` fields.
+
+```erb
+<section class="card" data-size="rows">...</section>            <%# rows card %>
+<div class="card" data-variant="pane">...</div>                  <%# open row panel %>
+<section class="alert" data-variant="callout">...</section>
+<summary class="input" data-variant="dropdown">Choose projects</summary>
+<%= check_box_tag "x[]", v, false, class: "input", data: { variant: "option" } %>
+<%= link_to "All projects", path, class: "btn", "data-variant": "scene", "data-size": "sm" %>
+<span class="btn__count">3</span>                                 <%# inside a scene button, after the label %>
+```
+
+Custom parts that stay in this area (no Basecoat part fits, pixels and code untouched):
+
+- Hackatime multi-select (`multi_select_controller.js`, `details.multi__box`): a native `<details>` that works open with no JavaScript, with a search box, a live count in its summary,
+  Escape that closes only the dropdown (the surrounding dialog stays open) and a "nudge" on the disabled reason. Basecoat's combobox/popover would change the no-JS fallback and the keys.
+- Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room; ported together with the account menu later.
+- Edit-page folds (`.edit-summary`, drawn chevron) and `.ov-name` link with its chevron: placement and the chevron glyph only; the summary look is the shared disclosure one.
+- Hackatime dropdown panel (`.multi__panel`, `.multi__options` scroll box): a bordered box that opens under the dropdown's face; part of the custom multi-select above, no Basecoat popover (it would change the no-JavaScript open list and the keys).
+- `.project-pic` (the project picture tile and its `--sm`/`--md` sizes): an image tile with a fixed width, not a Basecoat avatar (it holds a ship screenshot or a drawn placeholder, square-cornered).
+- `.auto-switch-toast` (the one-time "Now on <project>" notice): a fixed-position card wearing the toast look of toasts.css, outside Basecoat's toaster (see "Toasts"); only its close button is a Basecoat button.
+- `.edit-row__saved` ("Saved" line that fades out): a status line with its own fade, not an alert; it wears the shared `settings-saved` look.
+- `.ov-row` / `.ov-pick` (`projects_overview.css`): a list row with a radio cell, a picked-row fill (`:has(.ov-radio:checked)`, cool ground), a hover fill on the radio cell only and a 120ms fill fade.
+  It is a choice row, not a Basecoat `item` (an item has no selected or hover-on-one-cell state, and the whole left cell is the radio's label while the name stays a separate link). The look lives only in these rules, so a second use would be a new named variant of the list card's rows.
+- `.edit-row` dividers (`projects_edit.css`): one hairline of `--color-cream-edge` between the rows of the `data-size="rows"` card, dropped on both sides of an open row so its pale panel sits flush. A divider that depends on which neighbor is open is state of this row list, not a card or table look.
+- `.project-switch__button` trigger and `.project-switch__item` / `__rule` (`project_entry.css`): the tint, hover/open tint, focus ring and item hover belong to the painted-scene switcher above and move with the account menu port, not before.
+- `.dialog .projects-actions` (`projects.css`): the dialog's button row takes the dialog ground and sticks to its bottom edge only on roomy windows; a placement and stacking rule of this form's footer, not a dialog look.
+- `.multi__reason--nudge` (`projects.css`): the 3px ring that flashes on a disabled-reason line when its disabled button is pressed; script-driven attention state of the custom multi-select, not an alert.
+- `modal_controller.js` and the `data-controller="modal"` projects dialog: the discard `confirm()`, backdrop and frame behavior are kept. The `modal` class on this dialog carried no CSS and is gone;
+  other dialogs still carry `modal`/`modal--*` hooks that dashboard.css and shop.css style (not this package).
+
+## Ships and the ship form (bcp2/ships)
+
+Named variants this package added. The page stylesheets (ship_form.css, ships.css) only place these parts (grid areas, margins, sticky, widths); every look is in a theme partial. All are shown in /dev/styleguide under "Ship form variants".
+
+- Button (`theme/button.css`): `data-variant="round"` (the white round back link, 3.25rem, hard 3px edge, no hover tint), `"raised"` (peach face inside the cream edge, the "Change" button of a Done row),
+  `"bordered"` (white face, 2px field border: the picker's "Change"), `"upload"` (pink, white label, no pointer events: the call to action inside the drop zone's label), `"submit"` (the big pink Submit; its size and padding come from the grounds `.ship-side` and `.ship-phone-bar`, the phone bar holds it at 1rem on one line below 62rem), `"chip-close"` (the small round cross in a quest chip), `"tile-bin"` (the round navy bin on a filled screenshot tile; the tile rule places it and fades it in).
+- Badge (`theme/badge.css`): `data-variant="count"` (pink "3 to do"; `data-zero="1"` turns it green; on a `<button>` it is the phone bar's count and is roomier below 62rem), `"bonus"` ("+10%", white inside a chip), `"coins"` ("about 40 coins"), `"chip"` (the pink quest chip).
+- Card (`theme/card.css`): `data-variant="sheet"` (the ship form's white sheet and, with `data-size="sm"`, the "What's left" card: hard 4px cool edge, no heavy bottom edge), `"ring-danger"` and `"ring-warning"` (a 3px ring around a rejected or needs-changes ship's page card).
+- Alert (`theme/alert.css`): `data-variant="note"` (warning look, lines after the title a step lighter: the "coins unlock when you verify" note).
+- Option row (`theme/fields.css`): `.label.option[data-variant="choice"]` (an answer as a boxed row, navy edge when picked: the tutorial question).
+
+```erb
+<%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back" %>
+<button type="button" class="btn" data-variant="raised" data-size="sm">Change</button>
+<span class="badge" data-variant="count">3 to do</span>   <%# data-zero="1" when none are left %>
+<div class="card" data-variant="sheet">...</div>          <%# with data-size="sm" for a padded side card %>
+<p class="alert" data-variant="note" role="note"><span data-title>Title</span> ...</p>
+<label class="label option" data-variant="choice"><input class="input" type="radio"> Answer</label>
+```
+
+Dead code deleted after grep proved it unreferenced: `.ship-details*`, `.ship-actions`, `.ship-rate`, the five-slot `.ship-images*` rules (only `.ship-images__thumb` is live), `_quest_picker.html.erb` and `.quest-picker__list/item/text/note/desc`, the helper `ship_details_summary`. The classes `ship-pill`, `ship-bonus`, `ship-chip`, `ship-coins`, `ship-submit`, `ship-note`, `ship-result--*` stay on elements only as hooks for tests and the controller.
+
+Custom parts that stay in this area (no Basecoat part fits, pixels and code untouched):
+
+- Screenshot tiles (`.ship-shot*`, `ship_shot_controller.js`): a dashed "Add screenshot" label tile with a hidden file input, and a filled tile with a Replace overlay (whole-tile hit area) and a bin (button variant `tile-bin`) that appear on hover, focus or first tap. Basecoat has no dropzone or image tile.
+- Screenshot picker (`.shot-picker*`, `shot_picker_controller.js`): a styled drop zone over the real file input (native control without JavaScript), drag and drop, preview, type and size messages.
+- Ship thumbnails (`.ship-images__thumb`, `.ship-shots__*`): a cropped 4:3 picture and its link; shared with the project picture. Not an avatar (fixed aspect crop, square corners).
+- Sections (`.ship-item`, `.ship-sheet__open/__done`, `ship_form_controller.js`): the form's own Not done / Done state machine with a row grid; the tick (`.ship-item__tick`), "What's left" list with its ring and fold-away (`.ship-left`, `.ship-ring`), check lines with their spinner (`.ship-checks`). Game-like state animations, not an accordion or item.
+- Phone bar (`.ship-phone-bar`): a fixed bottom bar; its children are the badge and button variants above.
+- Add quest menu (`details.ship-addquest`, `.ship-add`, `.ship-addquest__menu`): a native `<details>` that works without JavaScript and opens in the flow (the sheet clips overflow, so a floating Basecoat dropdown-menu would be cut off). It closes on an outside click only; Escape and arrow keys are not added (open pick).
+- Details list (`dl.ship-dl`): a two-column key-value layout; Basecoat has no description list.
+- Reviewer to-do quote (`.reviewer-notes__quote`): a left-bordered quote block.

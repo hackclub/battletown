@@ -2,7 +2,7 @@
 <% state = current_user.spend_state %>
 <% if state == :not_eligible || state == :stale %>
   <%# Verified, but the eligibility gate (flag `eligibility_gate`) says not yet. Never says why. %>
-  <div class="alert ship-note" data-variant="warning" role="note">
+  <div class="alert ship-note" data-variant="note" role="note">
     <p class="ship-note__title" data-title><%= eligibility_text(state) %></p>
     <p>The coins are saved for you and you keep earning them. Coding and shipping are never blocked.</p>
     <% if state == :stale %>
@@ -11,7 +11,7 @@
   </div>
 <% elsif state == :unverified %>
   <% if current_user.verification_ineligible? %>
-    <div class="alert ship-note" data-variant="warning" role="note">
+    <div class="alert ship-note" data-variant="note" role="note">
       <p>Your Hack Club account can't be verified for this program right now. Ask us in <%= Support.where_to_ask %> and we'll help.</p>
     </div>
   <% elsif current_user.verification_pending? %>

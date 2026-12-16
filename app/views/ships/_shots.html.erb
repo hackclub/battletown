@@ -22,7 +22,7 @@
           <%= image_tag(image ? ship_image_path(source, position) : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", alt: (image ? image.alt_text(source.project&.name) : "Screenshot #{position}"),
                         class: "ship-shot__img", data: { ship_shot_target: "img" }, loading: "lazy") %>
           <button type="button" class="ship-shot__replace" data-action="ship-shot#open" data-ship-shot-target="replace" aria-label="Replace screenshot <%= position %>"><span>Replace</span></button>
-          <button type="button" class="ship-shot__bin" data-action="ship-shot#bin" aria-label="Remove screenshot <%= position %>"><%= icon "delete", size: 18 %></button>
+          <button type="button" class="btn ship-shot__bin" data-variant="tile-bin" data-action="ship-shot#bin" aria-label="Remove screenshot <%= position %>"><%= icon "delete", size: 18 %></button>
         </div>
       </li>
     <% end %>

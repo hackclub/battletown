@@ -125,4 +125,82 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] { flex-direction: column; align-items: center; gap: 0; padding: 0.2em 0.85em 0.28em; border-radius: 0.8em; line-height: 1.05; }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] s { font-size: 0.78em; }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] strong { font-size: 1.1em; }
+  /* bcp2/projects. data-variant="name": a Hackatime project name (the .chip-name hook stays on the element for tests): a one-pixel outlined pill in the body's own
+     size and ink, mono type at medium weight, long names wrap. Bold inside a white mini card (the "Is this yours?" question). */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="name"] {
+    --badge-bg: var(--color-surface-raised);
+    --badge-border: var(--color-border);
+    display: inline-block;
+    align-items: normal;
+    gap: normal;
+    padding: 0 var(--space-2);
+    border-width: 1px;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] .badge[data-variant="name"] { font-weight: 700; }
+  /* bcp2/ships. Named variants of the ship form's pills. They set no border (the old pills had none) and take the line height of the text around them.
+     "count": the pink "3 to do" pill (data-zero="1" turns it green); on a <button> it is the phone bar's count, roomier below 62rem.
+     "bonus": the small warning-yellow "+10%" pill, white on a pink chip. "coins": the larger yellow "about 40 coins" pill. "chip": the pink quest chip around a title, a bonus and a cross. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="chip"]) { --badge-bg: var(--color-pink-tint); --badge-fg: var(--color-pink-deep); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="bonus"], [data-variant="coins"], [data-variant="chip"]) {
+    align-items: normal;
+    gap: normal;
+    border: 0 none;
+    transition: revert;
+    font: inherit;
+    font-weight: 800;
+    line-height: inherit;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"][data-zero="1"] { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); }
+  @media (max-width: 61.99rem) { :where(.basecoat:not(.basecoat-ground)) .ship-phone-bar .badge[data-variant="count"] { padding: 0.5rem 1rem; font-size: var(--text-base); } }
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"] { cursor: pointer; }
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:disabled { cursor: default; }
+  /* The phone-bar count button keeps the site focus ring (outline only): Basecoat's badge focus ring would add a second box-shadow ring. */
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:focus-visible { box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="bonus"] {
+    --badge-bg: var(--color-warning-bg);
+    --badge-fg: var(--color-warning-ink);
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    font-size: var(--text-sm);
+    vertical-align: 0.1em;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] .badge[data-variant="bonus"] { --badge-bg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="coins"] {
+    --badge-bg: var(--color-warning-bg);
+    --badge-fg: var(--color-warning-ink);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem 0.75rem;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    font-size: var(--text-base);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] { transition: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] { transition: background-color var(--ship-move, 220ms) var(--ship-ease, cubic-bezier(0.25, 0.8, 0.25, 1)), color var(--ship-move, 220ms) var(--ship-ease, cubic-bezier(0.25, 0.8, 0.25, 1)); }
+  }
 }

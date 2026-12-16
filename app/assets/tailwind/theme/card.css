@@ -52,6 +52,29 @@
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
+  /* bcp2/projects. data-size="list": the card of a list of rows (the projects page); its rows take the corner less the padding, so the card says both (--radius, --pad).
+     data-size="rows": a card of hairline-divided rows keeps the side padding but only a small padding above and below.
+     data-variant="mini": a small white card inside another box (a question inside the "Is this yours?" callout): no edge, no shadow, the middle corner.
+     data-variant="pane": a pale-blue panel inside a card (the open row of the edit page); its corner is the card's less the gap between them. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="list"] { --radius: var(--radius-lg); --pad: var(--space-2); padding: var(--pad); border-radius: var(--radius); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="rows"] { padding-block: var(--space-2); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] { padding: var(--space-4); border-bottom: 0 none; border-radius: var(--radius-md); box-shadow: none; font-weight: 500; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="pane"] {
+    --radius: var(--radius-lg);
+    --gap: var(--space-4);
+    padding: var(--space-4);
+    border-bottom: 0 none;
+    border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius) - var(--gap)));
+    background: var(--color-cool-ground);
+    box-shadow: none;
+  }
+  /* bcp2/ships. data-variant="sheet": the ship form's white sheet and its "What's left" side card: no heavy bottom edge, a hard 4px cool edge under it, corners that clip what is
+     inside, and no padding (the sections pad themselves); with data-size="sm" the side card's own padding. data-variant="ring-danger" and "ring-warning": a ship's page card
+     in a 3px ring (red for a rejected ship, yellow for one that needs changes) with the usual soft shadow after the ring. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sheet"] { padding: 0; border-bottom: 0 none; box-shadow: 0 0.25rem 0 var(--color-cool-tint-edge); overflow: hidden; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sheet"][data-size="sm"] { padding: var(--space-4); overflow: visible; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="ring-danger"] { box-shadow: 0 0rem 0 0.1875rem var(--color-danger), var(--shadow-sm); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="ring-warning"] { box-shadow: 0 0rem 0 0.1875rem var(--color-yellow-edge), var(--shadow-sm); }
   :where(.basecoat:not(.basecoat-ground)) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
   :where(.basecoat:not(.basecoat-ground)) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
 

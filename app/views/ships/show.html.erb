@@ -39,7 +39,7 @@
     </section>
   <% when "changes_needed" %>
     <% notes = Ships::ReviewerNotes.for(@ship) %>
-    <section class="card ship-result ship-result--changes stack" aria-labelledby="ship-result-heading">
+    <section class="card ship-result ship-result--changes stack" data-variant="ring-warning" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Changes needed</h2>
       <% if notes.todos.any? %>
         <p>A reviewer asked for this before you ship again:</p>
@@ -60,7 +60,7 @@
       <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
     </section>
   <% when "rejected" %>
-    <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
+    <section class="card ship-result ship-result--rejected stack" data-variant="ring-danger" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Rejected</h2>
       <p class="alert" data-variant="destructive">A reviewer said: <%= @ship.rejection_reason %></p>
       <% if @ship.rejected_as_tutorial? %>

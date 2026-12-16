@@ -60,12 +60,6 @@ module ShipsHelper
     [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", "about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" ].compact.join(" · ")
   end
 
-  # The folded project details row on the ship form: "Pixel Pup · github.com/you/repo · you.itch.io/pup" (links without https://).
-  def ship_details_summary(project)
-    shorten = ->(url) { url.to_s.sub(%r{\Ahttps?://}i, "").delete_suffix("/").presence }
-    [ project_saved_name(project), shorten.call(project.repo_url), shorten.call(project.demo_url) ].compact_blank.join(" · ")
-  end
-
   # "Nov 3 to Nov 9" (or just "Nov 3" for one day).
   def ship_dates_text(first, last)
     return "" unless first && last

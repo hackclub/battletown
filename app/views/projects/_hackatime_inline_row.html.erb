@@ -1,5 +1,5 @@
 <%# One tappable row of the dashboard's inline Hackatime list (see _hackatime_picker). Locals: name, index, ticked, linked. -%>
-<label class="label multi__option" for="hackatime-option-<%= index %>" data-project-filter-target="option" data-name="<%= name.downcase %>">
-  <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check" %>
+<label class="label multi__option" data-variant="option-card" for="hackatime-option-<%= index %>" data-project-filter-target="option" data-name="<%= name.downcase %>">
+  <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check", data: { variant: "option" } %>
   <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
 </label>

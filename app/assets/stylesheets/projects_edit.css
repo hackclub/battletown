@@ -10,8 +10,6 @@
 .edit-head form { margin: 0; }
 
 /* ---- Folds: a native <details> whose line says what is behind it. */
-.edit-summary { justify-content: space-between; gap: var(--space-3); font-weight: 700; color: var(--color-ink-blue); border-radius: var(--radius-md); }
-.edit-summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .edit-summary__chevron { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
 .edit-summary__chevron .icon { display: block; }
 details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
@@ -35,7 +33,7 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 /* ---- A card of rows, each read first. A row is a Turbo Frame: read, or open with its field. */
 .edit-head__step { flex: 1 1 100%; }
 @media (min-width: 40rem) { .edit-head__step { flex: 0 0 auto; margin-inline-start: auto; } }
-.edit-rows { --pad: var(--space-6); display: grid; padding-block: var(--space-2); }
+.edit-rows { display: grid; }
 .edit-row { display: block; padding-block: var(--space-3); }
 .edit-row + .edit-row { border-top: 1px solid var(--color-cream-edge); }
 .edit-row__read { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-block-size: 3rem; }
@@ -55,11 +53,9 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 /* An open row is a tinted panel inside the card, its corners the card's less the gap between them. */
 .edit-row:has(.edit-row__panel) { padding-block: var(--space-2); border-top: 0; }
 .edit-row:has(.edit-row__panel) + .edit-row { border-top: 0; }
-.edit-row__panel { --radius: var(--radius-lg); --gap: var(--space-4); padding: var(--space-4); border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius) - var(--gap))); background: var(--color-cool-ground); }
 .edit-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 /* The ship history's "View" link is a finger wide. */
 .edit-fold .project__ships-latest a { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); }
 
-/* While a row is open for editing its Save is the one pink button: the header's next step steps back to the ordinary pale blue secondary. */
-.edit:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }
+/* While a row is open for editing its Save is the one pink button: the header's next step steps back to the pale blue ("open row" ground, theme/button.css). */

@@ -21,25 +21,8 @@ body:has(.stage) .auto-switch-toast { inset-block-start: 6rem; }
 .auto-switch-toast--leaving .auto-switch-toast__card { opacity: 0; }
 .auto-switch-toast__text { margin: 0; }
 .auto-switch-toast__back { display: block; margin: var(--space-2) 0 0; }
-.auto-switch-toast__close {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  inline-size: var(--tap-size, 2.75rem);
-  block-size: var(--tap-size, 2.75rem);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
+.auto-switch-toast__close { position: absolute; inset-block-start: 0; inset-inline-end: 0; } /* the button itself is the ghost icon button variant "toast-close" (theme/button.css) */
 .auto-switch-toast__close[hidden] { display: none; }
-.auto-switch-toast__close:hover { background: rgb(255 255 255 / 0.18); }
-.auto-switch-toast__close:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) {
-  .auto-switch-toast__card, .auto-switch-toast__close { transition-duration: 0.01ms; }
+  .auto-switch-toast__card { transition-duration: 0.01ms; }
 }

@@ -12,7 +12,7 @@
       <div class="edit-row__value<%= " edit-row__value--empty" if empty %>">
         <% if field == "name" %><%= project.display_name %>
         <% elsif field == "hackatime" %>
-          <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "chip-name") }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
+          <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "badge chip-name", data: { variant: "name" }) }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
         <% elsif field == "repo_url" || field == "demo_url" %>
           <% url = project.public_send(field) %>
           <%= empty ? "Not added yet. Needed to ship." : safe_join(url.split(%r{(?<=/)}), tag.wbr) %>
