@@ -107,7 +107,7 @@ def commit_popup(p, state, m):
 def ship_prompt(p, state, m):
     with_state(m, *FULL); c = m.Ctx(p, 760, 900, state=state); c.go("/dashboard"); m.check_again(c.pg); c.go("/dashboard"); c.pg.wait_for_timeout(800)
     m.popup_shot(c, "#ship-dialog", "ship-prompt"); c.b.close()
-    m.ALT["ship-prompt"] = "The Time to ship pop-up for Space Farm, with the line about the coding since the last ship, two reward cards (about how many coins once approved and about how many HP off the boss when you ship) and a pink Ship button."
+    m.ALT["ship-prompt"] = "The Time to ship pop-up for space game, with the line about the coding since the last ship, two reward cards (about how many coins once approved and about how many HP off the boss when you ship) and a pink Ship button."
 
 def ship_now_warning(p, state, m):
     with_state(m, [(65, 270), (60, 180), (60, 120), (60, 60), (65, 5)], [240, 150, 100])
@@ -177,7 +177,4 @@ def boss_hit(p, state, m):
     m.ALT["boss-hit"] = "Screen recording: the boss's health bar drops, with fighter circles around it, when other players' ships land on the boss."
 
 # boss-bar, team-invite, quests-panel and ship-now-warning were taken off the docs pages and out of the manifest: they are not in this list on purpose.
-SHOTS = {"dashboard-overview": overview, "bar-fills": bar_fills, "commit-due": commit_due, "commit-popup": commit_popup, "ship-prompt": ship_prompt,
-         "streak-freeze": streak_freeze, "quest-set-active": quest_set_active, "team-members": team_members, "daily-goal": daily_goal, "boss-hit": boss_hit}
-# Not in the docs (too tall for what it adds): settings_notifications is kept above but no longer in the run list.
-_UNUSED = {"bar-marks": bar_marks}
+SHOTS = {"dashboard-overview": overview, "commit-popup": commit_popup, "bar-fills": bar_fills}   # exactly what config/docs_media/dashboard.yml lists; the other functions above are kept but not run

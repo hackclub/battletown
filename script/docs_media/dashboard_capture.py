@@ -26,11 +26,11 @@ meta = {}
 
 def sql(q): subprocess.run(["psql", DB, "-q", "-c", q], check=True, capture_output=True)
 
-# ---- state of today's coding on Space Farm: rows of (minutes, recorded N minutes ago); commits as minutes ago -------------------------
+# ---- state of today's coding on space game: rows of (minutes, recorded N minutes ago); commits as minutes ago -------------------------
 def coding(rows, commits=()):
     sql("delete from hour_entries where user_id=1 and idempotency_key like 'seed:today%'")
     for i, (mins, ago) in enumerate(rows):
-        sql(f"insert into hour_entries(user_id,local_date,seconds,hackatime_project,source,idempotency_key,note,recorded_at) select 1,(now() at time zone 'America/New_York')::date,{mins*60},'space-farm','manual','seed:today-{i}','docs seed',(now() at time zone 'utc')-interval '{ago} minutes'")
+        sql(f"insert into hour_entries(user_id,local_date,seconds,hackatime_project,source,idempotency_key,note,recorded_at) select 1,(now() at time zone 'America/New_York')::date,{mins*60},'space-game','manual','seed:today-{i}','docs seed',(now() at time zone 'utc')-interval '{ago} minutes'")
     msgs = ["Add watering can", "Crops grow over time", "Fix planet rotation", "Add seed shop"]
     d = ROOT / "tmp/dev_fake_commits"; d.mkdir(parents=True, exist_ok=True)
     (d / "1.json").write_text(json.dumps([{"message": msgs[i % 4], "at": time.time() - m * 60, "author": "dev-user"} for i, m in enumerate(sorted(commits, reverse=True))]))
@@ -66,7 +66,9 @@ MAT_PX = 24   # CSS px of flat mat on every side of a pop-up
 
 def mat_color():
     """The progress band's own purple: one pixel from the flat area under the bar in the bar picture (bar-marks.webp), the same color for every pop-up."""
-    im = Image.open(IMG / "bar-marks.webp").convert("RGB"); return im.getpixel((30, im.height - 8))
+    f = IMG / "bar-marks.webp"
+    if not f.exists(): return (96, 90, 142)   # the value sampled from that picture; bar-marks is no longer part of the docs, so the constant stands in
+    im = Image.open(f).convert("RGB"); return im.getpixel((30, im.height - 8))
 
 CAPTURE_ONLY = """html,body{background:transparent!important}
 ::backdrop{background:transparent!important;backdrop-filter:none!important}

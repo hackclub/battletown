@@ -25,9 +25,13 @@ unless user.hackatime_connection
   HackatimeConnection.create!(user: user, hackatime_uid: "9100#{user.id}", access_token: "docs-media-token", scopes: "profile read", connected_at: 5.days.ago, last_synced_at: Time.current)
 end
 
-REPO = "https://github.com/samrivera/space-farm".freeze
-farm = user.projects.find_by(name: "Space Farm") || Project.create!(user: user, name: "Space Farm", kind: "game", repo_url: REPO, idea: "Grow crops on a tiny planet.")
-farm.hackatime_links.find_or_create_by!(user_id: user.id, hackatime_project: "space-farm") { |link| link.link_method = "manual" }
+REPO = "https://github.com/NanoMars/space-game".freeze
+# The demo project is the real game (the repo is on Armand's account): "space game", Hackatime project "space-game". An older seed called it "Space Farm", so rename that one.
+farm = user.projects.find_by(name: "space game") || user.projects.find_by(name: "Space Farm") || Project.create!(user: user, name: "space game", kind: "game", repo_url: REPO, idea: "A space game.")
+farm.update!(name: "space game", repo_url: REPO, idea: "A space game.")
+HackatimeLink.where(user_id: user.id, hackatime_project: "space-farm").update_all(hackatime_project: "space-game")
+HourEntry.where(user_id: user.id, hackatime_project: "space-farm").update_all(hackatime_project: "space-game")
+farm.hackatime_links.find_or_create_by!(user_id: user.id, hackatime_project: "space-game") { |link| link.link_method = "manual" }
 earlier = user.projects.find_by(name: "Pixel Pals") || Project.create!(user: user, name: "Pixel Pals", kind: "game", idea: "A pet that lives in your terminal.")
 earlier.hackatime_links.find_or_create_by!(user_id: user.id, hackatime_project: "pixel-pals") { |link| link.link_method = "manual" }
 farm.make_active! unless farm.reload.active?
@@ -40,7 +44,7 @@ zone = Hours::Days.zone(ZONE)
   DayMark.where(user_id: user.id, local_date: date).delete_all
   DayMark.create!(user: user, local_date: date, reached_at: zone.local(date.year, date.month, date.day, 9, 0), source: "sync")
 end
-code!(user, "today", today, 80 * 60, "space-farm")
+code!(user, "today", today, 80 * 60, "space-game")
 DayMark.where(user_id: user.id, local_date: today).delete_all
 DayMark.create!(user: user, local_date: today, reached_at: zone.local(today.year, today.month, today.day, 10, 5), source: "sync")
 
