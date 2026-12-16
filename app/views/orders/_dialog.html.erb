@@ -33,7 +33,7 @@
           <span><%= message %></span>
         </p>
         <% else %>
-        <p class="alert alert--danger orders-dialog__note" role="alert" tabindex="-1" <%= "autofocus" if index.zero? %> data-modal-target="note"><%= message %></p>
+        <p class="alert orders-dialog__note" data-variant="destructive" role="alert" tabindex="-1" <%= "autofocus" if index.zero? %> data-modal-target="note"><%= message %></p>
         <% end %>
       <% end %>
       <turbo-frame id="orders" class="orders-frame">

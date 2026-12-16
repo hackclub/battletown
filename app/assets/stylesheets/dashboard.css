@@ -220,7 +220,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__gear .account-menu__button--gear:hover, .stage__gear .account-menu--gear[open] > .account-menu__button--gear { background: var(--color-blue); filter: brightness(1.08); }
 .stage__gear .account-menu__gear { inline-size: 1.875rem; block-size: 1.875rem; }
 
-/* The free sticker, under the gear: a plate in the gear's blue, the same corner radius and hard lift, with the "Free sticker" label, the shared .progress__bar and
+/* The free sticker, under the gear: a plate in the gear's blue, the same corner radius and hard lift, with the "Free sticker" label, the shared .meter__bar and
    "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate, in pink. It is as wide as the row above it (the chip, the gap and the gear):
    in the gear's own column on a phone, and from 64rem hung under the gear with both edges on that row's. The track's radius is the plate's minus its padding. */
 .sticker-gate { inline-size: 100%; color: var(--color-primary-contrast); }
@@ -230,10 +230,10 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
 }
 .sticker-gate__locked { --progress-track: var(--color-navy); --progress-fill: var(--color-primary-contrast); --progress-radius: calc(var(--chip-radius) - var(--chip-pad)); --progress-rim: 0px; --progress-shadow: none; }
-.sticker-gate .sticker-gate__locked .progress__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
-.sticker-gate .progress__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
-.sticker-gate .progress__label, .sticker-gate .progress__text { color: inherit; font-weight: 700; white-space: nowrap; }
-@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .progress__head { column-gap: var(--space-1); } .sticker-gate .sticker-gate__claim { font-size: var(--text-xs); } } /* a phone's row is narrow: the plate must not be wider than it */
+.sticker-gate .sticker-gate__locked .meter__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
+.sticker-gate .meter__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
+.sticker-gate .meter__label, .sticker-gate .meter__text { color: inherit; font-weight: 700; white-space: nowrap; }
+@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } .sticker-gate .sticker-gate__claim { font-size: var(--text-xs); } } /* a phone's row is narrow: the plate must not be wider than it */
 /* Unlocked: the one pink call to action of the corner. */
 .sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 var(--chip-lift) 0 var(--color-pink-edge); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
 .sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
@@ -244,7 +244,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 @media (min-width: 64rem) {
   .stage__gear { display: block; }
   .stage__gear-flow { position: absolute; inset-block-start: calc(100% + var(--space-3)); inset-inline: 0; }
-  .sticker-gate .progress__head { font-size: var(--text-sm); }
+  .sticker-gate .meter__head { font-size: var(--text-sm); }
 }
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
@@ -783,7 +783,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
 .stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
-.stage__toast .alert__title { margin: 0; font-size: var(--text-base); }
+.stage__toast [data-title] { margin: 0; font-size: var(--text-base); }
 .stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
 
 

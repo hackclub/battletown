@@ -36,14 +36,14 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
       assert_page_structure
     end
     get projects_path
-    assert_select ".ov-row .badge--active", text: "Active"
+    assert_select ".ov-row .badge[data-variant=primary]", text: "Active"
   end
 
   test "an empty projects list explains what a project is" do
     @project.destroy
     get projects_path
     assert_page_structure
-    assert_select ".empty .empty__text", /Add a project to get started/
+    assert_select ".empty header p", /Add a project to get started/
   end
 
   test "ships pages show status in words and the requirements checklist" do

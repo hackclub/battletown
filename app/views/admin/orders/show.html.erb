@@ -10,14 +10,14 @@
       <h1>Order #<%= order.id %>: <%= order.display_name %></h1>
       <p class="admin-dashboard__note">
         <%= admin_order_badge(order) %>
-        <% if order.overdue? %><span class="badge badge--danger shop-status shop-status--overdue">Overdue</span><% end %>
+        <% if order.overdue? %><span class="badge shop-status shop-status--overdue" data-variant="destructive">Overdue</span><% end %>
         Ordered <%= order.created_at.utc.strftime("%-d %b %Y %H:%M UTC") %> (<%= order_age_text(order) == "today" ? "today" : "#{order_age_text(order)} ago" %>)
       </p>
     </header>
 
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="order-facts">
-        <h2 id="order-facts" class="card__title">Order and person</h2>
+        <h2 id="order-facts" class="card-title">Order and person</h2>
         <dl class="dl dl--key-10">
           <dt>Item</dt><dd><%= order.display_name %> (<%= order.kind.tr("_", " ") %>)</dd>
           <dt>Coins paid</dt><dd><%= order.coins %><%= " (item #{order.base_price} + choices #{order.options_total})" if order.options_total.positive? %></dd>
@@ -37,7 +37,7 @@
       </section>
 
       <section class="card admin-panel" aria-labelledby="order-history">
-        <h2 id="order-history" class="card__title">History</h2>
+        <h2 id="order-history" class="card-title">History</h2>
         <ol class="admin-history" role="list">
           <% @events.each do |event| %>
             <li>
@@ -76,7 +76,7 @@
     <div class="admin-grid grid grid--2">
       <% if @actions.include?("hold") %>
         <section class="card admin-panel" aria-labelledby="order-hold">
-          <h2 id="order-hold" class="card__title">Put on hold</h2>
+          <h2 id="order-hold" class="card-title">Put on hold</h2>
           <p class="small">Parks the order (a stock problem, a question for the buyer). They still see "Requested" and get no message. Coins stay spent.</p>
           <%= form_with url: hold_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -90,7 +90,7 @@
 
       <% if @actions.include?("release") %>
         <section class="card admin-panel" aria-labelledby="order-release">
-          <h2 id="order-release" class="card__title">Take off hold</h2>
+          <h2 id="order-release" class="card-title">Take off hold</h2>
           <p class="small">The order is requested again. No message is sent.</p>
           <%= form_with url: release_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -104,10 +104,10 @@
 
       <% if @actions.include?("ship") %>
         <section class="card admin-panel" aria-labelledby="order-ship">
-          <h2 id="order-ship" class="card__title">Mark shipped</h2>
+          <h2 id="order-ship" class="card-title">Mark shipped</h2>
           <p class="small">The buyer is told it is on its way (the message never includes the tracking number). Tracking is optional.</p>
           <% if order.address_needed? %>
-            <p class="alert alert--warning" role="status" id="ship-needs-address"><strong>Needs an address.</strong> The buyer has not chosen where to send this. Ask them to pick one on their order page, or use the override below with a reason.</p>
+            <p class="alert" data-variant="warning" role="status" id="ship-needs-address"><strong>Needs an address.</strong> The buyer has not chosen where to send this. Ask them to pick one on their order page, or use the override below with a reason.</p>
           <% end %>
           <%= form_with url: ship_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -143,7 +143,7 @@
 
       <% if @actions.include?("fulfil") %>
         <section class="card admin-panel" aria-labelledby="order-fulfil">
-          <h2 id="order-fulfil" class="card__title">Mark fulfilled</h2>
+          <h2 id="order-fulfil" class="card-title">Mark fulfilled</h2>
           <p class="small">The order was handed over. The buyer is told once.</p>
           <%= form_with url: fulfil_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -157,7 +157,7 @@
 
       <% if order.shipped? || order.fulfilled? %>
         <section class="card admin-panel" aria-labelledby="order-tracking">
-          <h2 id="order-tracking" class="card__title">Tracking</h2>
+          <h2 id="order-tracking" class="card-title">Tracking</h2>
           <p class="small">Add or fix the tracking. Leave the carrier empty to remove it. The buyer is not told.</p>
           <%= form_with url: tracking_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -179,7 +179,7 @@
 
       <% unless order.cancelled? %>
         <section class="card admin-panel" aria-labelledby="order-paid">
-          <h2 id="order-paid" class="card__title">What Hack Club paid</h2>
+          <h2 id="order-paid" class="card-title">What Hack Club paid</h2>
           <p class="small">The card charge for this order in US dollars: item, tax and shipping, not the duty the buyer pays. 0 for a free replacement, empty to clear it. The buyer is not told.</p>
           <%= form_with url: paid_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -193,7 +193,7 @@
 
       <% if @actions.include?("cancel") %>
         <section class="card admin-panel" aria-labelledby="order-cancel">
-          <h2 id="order-cancel" class="card__title">Cancel and refund</h2>
+          <h2 id="order-cancel" class="card-title">Cancel and refund</h2>
           <p class="small">Cancels the order and gives back <%= order.coins.positive? ? "#{order.coins} coins, once" : "nothing (it was free)" %>. Pick a reason and type CANCEL to confirm.</p>
           <%= form_with url: cancel_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -215,7 +215,7 @@
 
       <% if @actions.include?("refund") %>
         <section class="card admin-panel" aria-labelledby="order-refund">
-          <h2 id="order-refund" class="card__title">Refund</h2>
+          <h2 id="order-refund" class="card-title">Refund</h2>
           <p class="small">For an order that was sent but lost or wrong. Gives back <%= order.coins.positive? ? "#{order.coins} coins, once" : "nothing (it was free)" %>. Pick a reason and type REFUND to confirm.</p>
           <%= form_with url: refund_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
@@ -236,7 +236,7 @@
       <% end %>
 
       <section class="card admin-panel" aria-labelledby="order-note">
-        <h2 id="order-note" class="card__title">Add a note</h2>
+        <h2 id="order-note" class="card-title">Add a note</h2>
         <p class="small">Staff only: the buyer never sees it. No personal details (no addresses, phone numbers or emails). Up to <%= config.note_max %> characters.</p>
         <%= form_with url: note_admin_order_path(order), method: :post, class: "admin-form stack" do %>
           <div class="field">

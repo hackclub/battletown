@@ -1,7 +1,7 @@
 <%# locals: (subject:) -%>
 <%# The answers given so far, each with what it means: the prize with its picture and hours, the pace as days of coding to that prize (an estimate). %>
 <% prize = subject.goal %>
-<dl class="celebration__summary card card--cream card--flat reveal__plan">
+<dl class="celebration__summary card reveal__plan" data-variant="cream-flat">
   <% if prize %>
     <div class="reveal__prize">
       <% if prize.image.present? %><%= image_tag prize.image, alt: "", class: "reveal__prize-image" %><% end %>

@@ -116,7 +116,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-filter--current", text: "Waiting (2)"
     assert_select ".admin-filter", text: "All (3)"
     assert_select ".ship-card__badges .badge", text: "Waiting 3 days"
-    assert_select ".ship-card__badges .badge.badge--warning", text: "Waiting 24 h"
+    assert_select ".ship-card__badges .badge[data-variant=warning]", text: "Waiting 24 h"
     assert_not_includes response.body, "casey@example.com"
     assert_not_includes response.body, "U0CASEY"
 

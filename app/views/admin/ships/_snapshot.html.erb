@@ -46,7 +46,7 @@
         </h3>
         <%= admin_ship_badge(entry) %>
         <% if entry.tutorial_based? %>
-          <span class="badge badge--warning" title="The player says this started from a tutorial, guide, jam or template (see the Review tab)">Tutorial-based</span>
+          <span class="badge" data-variant="warning" title="The player says this started from a tutorial, guide, jam or template (see the Review tab)">Tutorial-based</span>
         <% end %>
         <%= render "admin/projects/flagged_chip", project: entry.project if current %>
         <% if entry.hackatime_projects.any? %>
@@ -109,7 +109,7 @@
           <ul class="snapshot-quests">
             <% quests.each do |link| %>
               <li class="snapshot-quest">
-                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge badge--muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge badge--success") if link.confirmed? %></p>
+                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge" data-variant="muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge", data: { variant: "success" }) if link.confirmed? %></p>
                 <p class="snapshot-quest__ask"><%= link.quest.description %></p>
                 <blockquote class="snapshot-quest__note"><%= link.note.presence || "They didn't describe what they did for this quest." %></blockquote>
               </li>

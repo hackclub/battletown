@@ -10,7 +10,7 @@
 
     <p class="admin-dashboard__note" id="swallowed-critical">
       Swallowed critical messages, last 7 days:
-      <%= @swallowed_week.zero? ? admin_badge("0", "badge--success") : admin_badge(@swallowed_week.to_s, "badge--danger") %>
+      <%= @swallowed_week.zero? ? admin_badge("0", "success") : admin_badge(@swallowed_week.to_s, "destructive") %>
       <small>A critical need (ship step, streak saver) left unsent for a reason other than quiet hours, the player's own choice or a cap. It should always be zero.</small>
     </p>
 
@@ -20,7 +20,7 @@
       <p class="alert">No messages yet.</p>
     <% else %>
       <%= table_region("Messages") do %>
-        <table class="table table--zebra admin-table admin-table--cards dm-table">
+        <table class="table admin-table admin-table--cards dm-table" data-variant="zebra">
           <caption class="visually-hidden">Messages</caption>
           <thead>
             <tr>
@@ -48,7 +48,7 @@
                 <td data-label="Trigger"><span title="<%= dm_trigger(message) %>"><%= dm_trigger_short(message) %></span></td>
                 <td data-label="State">
                   <span class="dm-state">
-                    <%= message.enabled? ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %>
+                    <%= message.enabled? ? admin_badge("On", "success") : admin_badge("Off", "muted") %>
                     <%= button_to (message.enabled? ? "Turn off" : "Turn on"), toggle_admin_message_path(message), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                           form: { class: "admin-queue__form" }, "aria-label": "#{message.enabled? ? 'Turn off' : 'Turn on'} #{message.name}" %>
                   </span>

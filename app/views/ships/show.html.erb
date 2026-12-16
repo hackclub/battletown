@@ -11,7 +11,7 @@
     <p class="alert projects-lead">Waiting for review<%= " (#{typical_wait})" if typical_wait %>. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Approved</h2>
+      <h2 id="ship-result-heading" class="card-title">Approved</h2>
       <p class="ship-result__line">
         <%= ship_hours(@ship.approved_seconds) %> approved <span aria-hidden="true">&rarr;</span><span class="visually-hidden">gives</span>
         <%= @breakdown[:base] %> base <%= "coin".pluralize(@breakdown[:base]) %> + <%= @breakdown[:bonus] %> streak bonus <%= "coin".pluralize(@breakdown[:bonus]) %><% if @breakdown[:quests].positive? %> + <%= @breakdown[:quests] %> quest bonus <%= "coin".pluralize(@breakdown[:quests]) %><% end %>
@@ -40,14 +40,14 @@
   <% when "changes_needed" %>
     <% notes = Ships::ReviewerNotes.for(@ship) %>
     <section class="card ship-result ship-result--changes stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Changes needed</h2>
+      <h2 id="ship-result-heading" class="card-title">Changes needed</h2>
       <% if notes.todos.any? %>
         <p>A reviewer asked for this before you ship again:</p>
         <ul class="ship-result__todos">
           <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
         </ul>
       <% else %>
-        <blockquote class="alert alert--warning ship-result__quote">A reviewer said: <%= notes.quote %></blockquote>
+        <blockquote class="alert ship-result__quote" data-variant="warning">A reviewer said: <%= notes.quote %></blockquote>
       <% end %>
       <%# A reason from the tutorial guard: encouraging, and says what to do. Not a new message: this page already shows the reviewer's reason. -%>
       <% if @ship.rejected_as_tutorial? %>
@@ -61,8 +61,8 @@
     </section>
   <% when "rejected" %>
     <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Rejected</h2>
-      <p class="alert alert--danger">A reviewer said: <%= @ship.rejection_reason %></p>
+      <h2 id="ship-result-heading" class="card-title">Rejected</h2>
+      <p class="alert" data-variant="destructive">A reviewer said: <%= @ship.rejection_reason %></p>
       <% if @ship.rejected_as_tutorial? %>
         <p>Starting from a tutorial is a great way to learn. This one stayed too close to the tutorial as it is written.</p>
       <% end %>
@@ -82,7 +82,7 @@
   <% end %>
 
   <section class="card ship-facts stack" aria-labelledby="ship-facts-heading">
-    <h2 id="ship-facts-heading" class="card__title"><%= @ship.status_draft? ? "What you have so far" : "What you sent" %></h2>
+    <h2 id="ship-facts-heading" class="card-title"><%= @ship.status_draft? ? "What you have so far" : "What you sent" %></h2>
     <dl class="ship-dl">
       <dt>Hours coded</dt><dd><%= ship_hours(@ship.coded_seconds) %> (<%= ship_dates_text(@ship.window_start_date, @ship.window_end_date) %>)</dd>
       <% if @ship.submitted_at %><dt>Submitted</dt><dd><%= ship_submitted_on(@ship, year: true) %></dd><% end %>

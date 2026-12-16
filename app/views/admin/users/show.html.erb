@@ -11,8 +11,8 @@
     </header>
 
     <% if own %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This is your own account</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This is your own account</p>
         <p><%= AdminUsers::Adjustment::OWN_ACCOUNT_MESSAGE %></p>
         <p>To see what players see, you can put simulated time on your own account (marked as simulated, and removed in one click).</p>
       </div>
@@ -28,7 +28,7 @@
 
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="user-profile">
-        <h2 id="user-profile" class="card__title">Profile</h2>
+        <h2 id="user-profile" class="card-title">Profile</h2>
         <dl class="dl dl--key-10">
           <dt>Display name</dt><dd><%= user.display_name.presence || "None" %></dd>
           <dt>Email</dt><dd><%= user.email.presence || "None" %></dd>
@@ -60,7 +60,7 @@
       </section>
 
       <section class="card admin-panel" aria-labelledby="user-streak">
-        <h2 id="user-streak" class="card__title">Streak</h2>
+        <h2 id="user-streak" class="card-title">Streak</h2>
         <% if profile.streak %>
           <% streak = profile.streak %>
           <dl class="dl dl--key-10">
@@ -79,7 +79,7 @@
           <p>Nothing queued or sent.</p>
         <% else %>
           <%= table_region("Notification outbox counts") do %>
-            <table class="table table--zebra admin-table">
+            <table class="table admin-table" data-variant="zebra">
               <caption>Messages by kind and state (counts only)</caption>
               <thead><tr><th scope="col">Kind</th><th scope="col">State</th><th scope="col" class="num admin-table__num">Count</th></tr></thead>
               <tbody>
@@ -96,12 +96,12 @@
     </div>
 
     <section class="card admin-panel" aria-labelledby="user-projects">
-      <h2 id="user-projects" class="card__title">Projects and ships</h2>
+      <h2 id="user-projects" class="card-title">Projects and ships</h2>
       <% if profile.projects.empty? %>
         <p>No projects yet.</p>
       <% else %>
         <%= table_region("Projects and ships table") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Projects with their ships</caption>
             <thead>
               <tr><th scope="col">Project</th><th scope="col">Kind</th><th scope="col">Project status</th><th scope="col">Ships</th></tr>
@@ -138,13 +138,13 @@
     </section>
 
     <section class="card admin-panel" aria-labelledby="user-coins">
-      <h2 id="user-coins" class="card__title">Coins</h2>
+      <h2 id="user-coins" class="card-title">Coins</h2>
       <p class="admin-count">Balance <strong id="coin-balance"><%= number_with_delimiter(profile.balance) %></strong></p>
       <% if profile.ledger.empty? %>
         <p>No coin entries yet.</p>
       <% else %>
         <%= table_region("Coin ledger") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Latest <%= AdminUsers::Profile::LEDGER_ROWS %> coin entries, newest first</caption>
             <thead>
               <tr><th scope="col">When (UTC)</th><th scope="col">Kind</th><th scope="col" class="num admin-table__num">Coins</th><th scope="col">For</th><th scope="col">Note</th><th scope="col">By</th></tr>
@@ -167,9 +167,9 @@
     </section>
 
     <section class="card admin-panel" aria-labelledby="user-hours">
-      <h2 id="user-hours" class="card__title">Hours, last <%= AdminUsers::Profile::HOURS_DAYS %> days</h2>
+      <h2 id="user-hours" class="card-title">Hours, last <%= AdminUsers::Profile::HOURS_DAYS %> days</h2>
       <%= table_region("Hours by day") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Coded time on each local date (<%= profile.user.time_zone.presence || "UTC" %>), newest first. Read-only.</caption>
           <thead>
             <tr><th scope="col">Date</th><th scope="col" class="num admin-table__num">Coded</th><th scope="col" class="num admin-table__num" title="Time on linked Hackatime projects plus staff credits: what the player sees">Counts in game</th><th scope="col" class="num admin-table__num">Of which adjusted</th><th scope="col">Day</th></tr>
@@ -190,12 +190,12 @@
     </section>
 
     <section class="card admin-panel" aria-labelledby="user-orders">
-      <h2 id="user-orders" class="card__title">Orders</h2>
+      <h2 id="user-orders" class="card-title">Orders</h2>
       <% if profile.orders.empty? %>
         <p>No orders.</p>
       <% else %>
         <%= table_region("Orders table") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Latest orders, newest first</caption>
             <thead><tr><th scope="col">Item</th><th scope="col" class="num admin-table__num">Coins</th><th scope="col">Status</th><th scope="col">Ordered (UTC)</th></tr></thead>
             <tbody>
@@ -215,7 +215,7 @@
     </section>
 
     <section class="card admin-panel" id="notes" aria-labelledby="user-notes">
-      <h2 id="user-notes" class="card__title">Private staff notes</h2>
+      <h2 id="user-notes" class="card-title">Private staff notes</h2>
       <p class="small">Only staff see these. They can't be edited or deleted. Keep them short and factual: no phone numbers, addresses or other contact details.</p>
       <%= form_with url: admin_user_notes_path(user), method: :post, class: "admin-form stack" do |form| %>
         <div class="field">
@@ -240,12 +240,12 @@
     </section>
 
     <section class="card admin-panel" aria-labelledby="user-audit">
-      <h2 id="user-audit" class="card__title">Audit trail for this person</h2>
+      <h2 id="user-audit" class="card-title">Audit trail for this person</h2>
       <% if profile.audit_events.empty? %>
         <p>Nothing recorded yet.</p>
       <% else %>
         <%= table_region("Audit events table") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Latest <%= AdminUsers::Profile::AUDIT_ROWS %> events about this person</caption>
             <thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
             <tbody>

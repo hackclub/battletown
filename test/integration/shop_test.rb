@@ -123,7 +123,7 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select "h2#shop-item-keychain-title", text: "8BitDo Ultimate 2C"
       assert_select ".shop-sheet__description", text: /Hall effect controller/
       assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
-      assert_select ".shop-sheet__price progress.progress__bar[value='30'][max='30']"
+      assert_select ".shop-sheet__price progress.progress[value='30'][max='30']"
       assert_select ".shop-sheet__price", text: /Enough/
       assert_select ".shop-sheet__price", text: /left/, count: 0
       assert_select ".shop-sheet__price progress[aria-describedby]", 0
@@ -139,7 +139,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     left = [ Prize.hours_for(Prize.find("tshirt").coins - 10).round, 1 ].max
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__price" do
-      assert_select ".progress__text#shop-item-tshirt-hours", text: "about #{left} #{'hour'.pluralize(left)} left"
+      assert_select ".meter__text#shop-item-tshirt-hours", text: "about #{left} #{'hour'.pluralize(left)} left"
       assert_select "progress[aria-describedby='shop-item-tshirt-hours']", 1
     end
   end
@@ -152,7 +152,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
       assert_select ".shop-sheet__actions .btn", 1
       assert_select ".shop-sheet__actions form[action='#{shop_goal_path}'] button.btn[data-variant=primary]", text: "Set as goal"
-      assert_select ".shop-sheet__price progress.progress__bar[value='10']"
+      assert_select ".shop-sheet__price progress.progress[value='10']"
       assert_select ".shop-sheet__coins", text: %r{10 / 50}
       assert_select "a.btn[data-variant=primary]", 0
       assert_select "button[disabled]", 0
@@ -451,7 +451,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shop-sums__after--low", 0, "a healthy balance is not shown as a warning"
     assert_select ".address-step", /Ship to/
     assert_select ".address-step turbo-frame#address-card[loading=lazy]", 1
-    assert_select ".shop-note", /cancel the order from Your orders on your dashboard/
+    assert_select ".alert.shop-alert", /cancel the order from Your orders on your dashboard/
     assert_select "form[action='#{orders_path}'] input[name=idempotency_key][type=hidden]", 1
     assert_select "form[action='#{orders_path}'] input[name=prize_key][value=tshirt]", 1
     assert_select "form[action='#{orders_path}'] button[type=submit]", text: /Place order for 50 coins/
@@ -669,9 +669,9 @@ class ShopTest < ActionDispatch::IntegrationTest
     cancelled = buy(@user, "sticker_pack")
     Orders::Cancel.call(order: cancelled, by: @user)
     get_orders_list
-    assert_select "#order-#{requested.id} .badge.badge--warning", text: "Requested"
-    assert_select "#order-#{fulfilled.id} .badge.badge--success", text: "Fulfilled"
-    assert_select "#order-#{cancelled.id} .badge.badge--muted", text: "Canceled"
+    assert_select "#order-#{requested.id} .badge[data-variant=warning]", text: "Requested"
+    assert_select "#order-#{fulfilled.id} .badge[data-variant=success]", text: "Fulfilled"
+    assert_select "#order-#{cancelled.id} .badge[data-variant=muted]", text: "Canceled"
     assert_select "#order-#{requested.id} button", text: "Cancel order"
   end
 

@@ -34,8 +34,8 @@
 
     <h3>Contrast (WCAG 2.x)</h3>
     <p class="sg-note">Needs 4.5:1 for text, 3:1 for large text (24px+ display type) and for borders, focus rings and fills. Computed from the tokens above.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Contrast table">
-      <table class="table table--zebra">
+    <div class="table-container" tabindex="0" role="region" aria-label="Contrast table">
+      <table class="table" data-variant="zebra">
         <thead><tr><th scope="col">Pair</th><th scope="col">Foreground</th><th scope="col">Background</th><th scope="col" class="num">Ratio</th><th scope="col">Needs</th><th scope="col">Result</th></tr></thead>
         <tbody>
           <% @contrast.each do |pair, ratio, ok| %>
@@ -45,7 +45,7 @@
               <td><code><%= pair.bg %></code></td>
               <td class="num"><%= format("%.2f", ratio) %>:1</td>
               <td><%= pair.need %>:1 <%= "(#{pair.note})" if pair.note %></td>
-              <td><span class="badge <%= ok ? "badge--success" : "badge--danger" %>"><%= ok ? "Pass" : "Fail" %></span></td>
+              <td><span class="badge" data-variant="<%= ok ? "success" : "destructive" %>"><%= ok ? "Pass" : "Fail" %></span></td>
             </tr>
           <% end %>
         </tbody>
@@ -205,15 +205,15 @@
   <section class="sg-section" id="cards" aria-labelledby="h-cards">
     <h2 id="h-cards">Cards and panels</h2>
     <div class="grid grid--3">
-      <article class="card"><h3 class="card__title">.card</h3><p>White, 28px radius, 6px cream edge.</p></article>
-      <article class="card card--cream"><h3 class="card__title">.card--cream</h3><p>Cream face.</p></article>
-      <article class="card card--sky"><h3 class="card__title">.card--sky</h3><p>Sky face, for hints.</p></article>
-      <article class="card card--flat"><h3 class="card__title">.card--flat</h3><p>No edge or shadow, for nesting.</p></article>
-      <article class="card card--chunky">
-        <%= image_tag "design/boss-weekly.webp", alt: "", class: "card__media sg-card-media" %>
-        <h3 class="card__title">.card--chunky</h3>
+      <article class="card"><h3 class="card-title">.card</h3><p>White, 28px radius, 6px cream edge.</p></article>
+      <article class="card" data-variant="cream"><h3 class="card-title">.card--cream</h3><p>Cream face.</p></article>
+      <article class="card" data-variant="sky"><h3 class="card-title">.card--sky</h3><p>Sky face, for hints.</p></article>
+      <article class="card" data-variant="flat"><h3 class="card-title">.card--flat</h3><p>No edge or shadow, for nesting.</p></article>
+      <article class="card" data-variant="chunky">
+        <%= image_tag "design/boss-weekly.webp", alt: "", class: "card-media sg-card-media" %>
+        <h3 class="card-title">.card--chunky</h3>
         <p>The armoury and prize card (Figma 156:665).</p>
-        <span class="badge badge--warning">20 coins</span>
+        <span class="badge" data-variant="warning">20 coins</span>
       </article>
     </div>
     <section class="panel stack"><h3>.panel</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>.panel--white</code> for white and <code>.panel--narrow</code> for a centred 42rem column.</p></section>
@@ -231,9 +231,9 @@
         <h3>Map band with a wave cap</h3>
         <p>Cream text on <code>--color-map</code> (4.7:1). <a href="#bands">A link</a>.</p>
         <div class="card"><p>A card inside the band keeps its own colours. <a href="#bands">Link inside the card</a>.</p></div>
-        <div class="progress progress--boss">
-          <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 HP left</span></div>
-          <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 HP left</progress>
+        <div class="meter meter--boss">
+          <div class="meter__head"><span class="meter__label" id="sg-hp-map">Boss health</span><span class="meter__text">150 of 300 HP left</span></div>
+          <progress class="meter__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 HP left</progress>
         </div>
       </div>
     </div>
@@ -244,36 +244,36 @@
   <section class="sg-section" id="badges" aria-labelledby="h-badges">
     <h2 id="h-badges">Badges</h2>
     <div class="sg-row">
-      <span class="badge">Default</span><span class="badge badge--primary">Active</span><span class="badge badge--info">Info</span>
-      <span class="badge badge--success">Approved</span><span class="badge badge--warning">Waiting</span>
-      <span class="badge badge--danger">Rejected</span><span class="badge badge--muted">Muted</span>
+      <span class="badge" data-variant="plain">Default</span><span class="badge" data-variant="primary">Active</span><span class="badge" data-variant="info">Info</span>
+      <span class="badge" data-variant="success">Approved</span><span class="badge" data-variant="warning">Waiting</span>
+      <span class="badge" data-variant="destructive">Rejected</span><span class="badge" data-variant="muted">Muted</span>
     </div>
   </section>
 
   <%# ------------------------------------------------------------ Progress %>
   <section class="sg-section" id="progress" aria-labelledby="h-progress">
     <h2 id="h-progress">Progress bars</h2>
-    <p class="sg-note">One component over a native <code>&lt;progress&gt;</code>: the numbers are in text (<code>.progress__text</code>), so no colour-only meaning and no JavaScript.</p>
+    <p class="sg-note">One component over a native <code>&lt;progress&gt;</code>: the numbers are in text (<code>.meter__text</code>), so no colour-only meaning and no JavaScript.</p>
     <div class="card stack">
       <% [
         [ "", "Onboarding (default pink)", 2, 5, "Step 2 of 5" ],
-        [ "progress--goal", "Daily goal", 10, 15, "10 of 15 minutes" ],
-        [ "progress--prize", "Prize", 12, 20, "12 of 20 coins" ],
-        [ "progress--goal progress--sm", "Daily goal, small", 5, 15, "5 of 15 minutes" ],
-        [ "progress--goal", "Empty", 0, 15, "0 of 15 minutes" ],
-        [ "progress--goal", "Full", 15, 15, "15 of 15 minutes" ]
+        [ "meter--goal", "Daily goal", 10, 15, "10 of 15 minutes" ],
+        [ "meter--prize", "Prize", 12, 20, "12 of 20 coins" ],
+        [ "meter--goal meter--sm", "Daily goal, small", 5, 15, "5 of 15 minutes" ],
+        [ "meter--goal", "Empty", 0, 15, "0 of 15 minutes" ],
+        [ "meter--goal", "Full", 15, 15, "15 of 15 minutes" ]
       ].each_with_index do |(variant, label, value, max, text), index| %>
-        <div class="progress <%= variant %>">
-          <div class="progress__head"><span class="progress__label" id="sg-p<%= index %>"><%= label %></span><span class="progress__text"><%= text %></span></div>
-          <progress class="progress__bar" max="<%= max %>" value="<%= value %>" aria-labelledby="sg-p<%= index %>"><%= text %></progress>
+        <div class="meter <%= variant %>">
+          <div class="meter__head"><span class="meter__label" id="sg-p<%= index %>"><%= label %></span><span class="meter__text"><%= text %></span></div>
+          <progress class="meter__bar" max="<%= max %>" value="<%= value %>" aria-labelledby="sg-p<%= index %>"><%= text %></progress>
         </div>
       <% end %>
     </div>
     <div class="card stack">
       <% [ [ 150, "150 of 300 HP left" ], [ 30, "30 of 300 HP left" ], [ 300, "300 of 300 HP left" ] ].each_with_index do |(value, text), index| %>
-        <div class="progress progress--boss">
-          <div class="progress__head"><span class="progress__label" id="sg-b<%= index %>">Boss health</span><span class="progress__text"><%= text %></span></div>
-          <progress class="progress__bar" max="300" value="<%= value %>" aria-labelledby="sg-b<%= index %>"><%= text %></progress>
+        <div class="meter meter--boss">
+          <div class="meter__head"><span class="meter__label" id="sg-b<%= index %>">Boss health</span><span class="meter__text"><%= text %></span></div>
+          <progress class="meter__bar" max="300" value="<%= value %>" aria-labelledby="sg-b<%= index %>"><%= text %></progress>
         </div>
       <% end %>
     </div>
@@ -282,19 +282,19 @@
   <%# ------------------------------------------------------------ Tables %>
   <section class="sg-section" id="tables" aria-labelledby="h-tables">
     <h2 id="h-tables">Tables and lists</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Orders example">
-      <table class="table table--zebra">
+    <div class="table-container" tabindex="0" role="region" aria-label="Orders example">
+      <table class="table" data-variant="zebra">
         <caption>Your orders</caption>
         <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col" class="num">Coins</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Sticker pack</th><td><span class="badge badge--success">Fulfilled</span></td><td class="num">20</td></tr>
-          <tr><th scope="row">Keychain</th><td><span class="badge badge--warning">Waiting</span></td><td class="num">60</td></tr>
-          <tr><th scope="row">Enamel pin</th><td><span class="badge badge--danger">Cancelled</span></td><td class="num">80</td></tr>
+          <tr><th scope="row">Sticker pack</th><td><span class="badge" data-variant="success">Fulfilled</span></td><td class="num">20</td></tr>
+          <tr><th scope="row">Keychain</th><td><span class="badge" data-variant="warning">Waiting</span></td><td class="num">60</td></tr>
+          <tr><th scope="row">Enamel pin</th><td><span class="badge" data-variant="destructive">Cancelled</span></td><td class="num">80</td></tr>
         </tbody>
       </table>
     </div>
     <ul class="list card">
-      <li><span>Dashboard</span><span class="badge">Done</span></li>
+      <li><span>Dashboard</span><span class="badge" data-variant="plain">Done</span></li>
       <li><span>Projects</span><a href="#tables">Open</a></li>
       <li><span>Armoury</span><span class="muted">Coming soon</span></li>
     </ul>
@@ -310,9 +310,9 @@
       <div class="toast toast--warning" role="status">Heads up. A warning toast.</div>
       <div class="toast" role="status">Plain info toast (any other type).</div>
     </div>
-    <div class="alert alert--success"><p class="alert__title">Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
-    <div class="alert alert--danger"><p class="alert__title">We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
-    <div class="alert alert--warning"><p>Waiting for review: usually within a day.</p></div>
+    <div class="alert" data-variant="success"><p data-title>Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
+    <div class="alert" data-variant="destructive"><p data-title>We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
+    <div class="alert" data-variant="warning"><p>Waiting for review: usually within a day.</p></div>
     <div class="alert"><p>Info alert: cream with an ink-blue edge.</p></div>
     <div class="callout"><p class="callout__title">Code for 15 minutes to start your streak.</p><p>A <code>.callout</code> is the yellow sign plate for the one thing to do or to celebrate on a card.</p></div>
   </section>
@@ -321,9 +321,11 @@
   <section class="sg-section" id="empty" aria-labelledby="h-empty">
     <h2 id="h-empty">Empty state and section headings</h2>
     <div class="empty">
-      <h3 class="empty__title">No projects yet</h3>
-      <p class="empty__text">A project is what you code on and ship. Add your first one to start.</p>
-      <div class="empty__actions"><a class="btn" data-variant="primary" href="#empty">Add a project</a><a class="btn" data-variant="ghost" href="#empty">How it works</a></div>
+      <header>
+        <h3>No projects yet</h3>
+        <p>A project is what you code on and ship. Add your first one to start.</p>
+      </header>
+      <footer><a class="btn" data-variant="primary" href="#empty">Add a project</a><a class="btn" data-variant="ghost" href="#empty">How it works</a></footer>
     </div>
     <div class="section-head"><h2>Section heading</h2><a href="#empty">View all</a></div>
     <div class="page-header"><p class="eyebrow">Page header</p><h1>Page title</h1><p class="lead">A short lead under the title.</p></div>

@@ -106,7 +106,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage > .stage__prize-area div.stage__coins"
     assert_select ".stage__arena > a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
-    assert_select ".progress.progress--boss progress#stage-boss-health", 1
+    assert_select ".meter.meter--boss progress#stage-boss-health", 1
   end
   test "every native progress element has a label and a text value" do
     fill_in_everything(@user)
@@ -289,7 +289,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "from 4 hours the warning box says how long is left, under the Ship step" do
     sign_in_as @user
     deflation_dashboard(4 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding to keep reviews quick."
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship within 1h more coding to keep reviews quick."
   end
 
   test "just under 4 hours there is no warning yet" do
@@ -301,7 +301,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "exactly 5 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
     deflation_dashboard(5 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
   end
 
   test "a first ship in its fall says what an hour earns, alongside the alert" do
@@ -631,7 +631,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user, seconds: 7 * 60)
     dashboard
     assert_select ".stage__gear .sticker-gate", 1
-    assert_select ".sticker-gate progress.progress__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
+    assert_select ".sticker-gate progress.meter__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
     assert_select ".sticker-gate label.sticker-gate__label[for='sticker-gate-bar']", text: "Free sticker unlock", count: 1 # "unlock" is for assistive tech only
     assert_select ".sticker-gate label .visually-hidden", text: "unlock"
     assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"

@@ -1,4 +1,5 @@
-/* Basecoat "alert": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+/* Basecoat "alert": its structure file and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+/* Basecoat's Vega slice (vega/alert.css) is NOT imported on purpose: the theme sets the whole look itself (the site's own), and Vega's text size,
+   spacing, ring and hover would each leak a property the site does not set. The structure file's own leaks are put back in the theme partial. */
 @import "../../../../vendor/basecoat/components/alert.css" layer(basecoat);
-@import "../vega/alert.css" layer(basecoat);
 @import "../theme/alert.css";

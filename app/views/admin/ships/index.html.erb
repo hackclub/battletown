@@ -68,8 +68,8 @@
                 </span>
               </span>
               <span class="ship-card__badges">
-                <% if ship.project.review_flagged? %><%= admin_badge("Flagged project", "badge--danger") %><% end %>
-                <% if ship.tutorial_based? %><%= admin_badge("Tutorial", "badge--warning") %><% end %>
+                <% if ship.project.review_flagged? %><%= admin_badge("Flagged project", "destructive") %><% end %>
+                <% if ship.tutorial_based? %><%= admin_badge("Tutorial", "warning") %><% end %>
                 <%= ship.status_submitted? ? admin_wait_badge(ship) : admin_ship_badge(ship) %>
               </span>
               <% if holder %>

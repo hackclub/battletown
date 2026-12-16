@@ -19,12 +19,8 @@
 .admin-count { margin: 0; font-size: var(--text-lg); }
 .admin-count strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 
-/* Staff-only headings and tables: a hint of the staff tint, so a screenshot of an admin table is never mistaken for a
-   teen-facing page. */
-.admin-page .table thead th { background: var(--color-admin-bg); color: var(--color-admin-ink); }
-.admin-page .card, .admin-page .table-wrap { border-bottom-color: var(--color-admin); color: var(--color-text); }
-.dev-page .table thead th { background: var(--color-dev-bg); color: var(--color-dev-ink); }
-.dev-page .card, .dev-page .table-wrap { border-bottom-color: var(--color-dev); color: var(--color-text); }
+/* The staff tint on cards and tables (admin orange, dev ground) is the "admin" and "dev" grounds of the card and table themes:
+   app/assets/tailwind/theme/card.css and theme/table.css. */
 
 /* Stat tiles (shop item, survey pages). */
 .admin-stat { --grid-min: 12rem; }
@@ -41,14 +37,13 @@
 .admin-table__nowrap { white-space: nowrap; }
 /* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
 .admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
-.admin-page .table-wrap, .dev-page .table-wrap { position: relative; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-actions form { margin: 0; }
 /* position: relative keeps the visually hidden column headings inside the scrolling box instead of widening the page.
-   Wide tables scroll inside .table-wrap on a phone; cells keep a single line so nothing squeezes into a letter a line. */
+   Wide tables scroll inside .table-container on a phone; cells keep a single line so nothing squeezes into a letter a line. */
 @media (max-width: 40rem) {
   .admin-table th, .admin-table td { white-space: nowrap; }
-  .admin-table .card__title, .admin-table caption { white-space: normal; }
+  .admin-table .card-title, .admin-table caption { white-space: normal; }
   /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
   .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
   .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
@@ -62,8 +57,8 @@
   .admin-table--cards tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
   .admin-table--cards tbody tr:last-child { border-bottom: 0; }
   .admin-table--cards th, .admin-table--cards td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
-  .admin-table--cards.table--zebra tbody tr:nth-child(even) { background: var(--color-bg); }
-  .admin-table--cards.table--zebra tbody tr:nth-child(even) > * { background: transparent; }
+  .admin-table--cards[data-variant=zebra] tbody tr:nth-child(even) { background: var(--color-bg); }
+  .admin-table--cards[data-variant=zebra] tbody tr:nth-child(even) > * { background: transparent; }
   .admin-table--cards td[data-label]::before { content: attr(data-label); font-weight: 700; }
   .admin-table--cards td.admin-table__num { text-align: start; }
   .admin-table--cards .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
@@ -94,11 +89,11 @@
 .admin-text { white-space: pre-line; }
 .admin-panel { align-content: start; }
 .admin-panel > h3 { margin-top: var(--space-6); }
-.admin-panel .table-wrap { margin-top: var(--space-4); }
+.admin-panel .table-container { margin-top: var(--space-4); }
 .admin-warning { margin: 0; }
 /* The tutorial guard on the review page: the declaration, the reviewer's hint and the one-click rejection under it. */
 .admin-tutorial { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
-.admin-tutorial .card__title { margin: 0; }
+.admin-tutorial .card-title { margin: 0; }
 .admin-tutorial .admin-dl { margin: 0; }
 .admin-tutorial form { margin: 0; }
 .admin-tutorial .btn { max-inline-size: 100%; white-space: normal; }
@@ -399,8 +394,7 @@
 .review-queue { margin-inline: 4.5rem; }
 
 /* Flat panels in the review UI: no heavy bottom edge on cards, alerts or tables. */
-.review-page :is(.card, .alert, .table-wrap, .panel) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
-.review-page .alert { border-bottom-color: var(--alert-edge); }
+.review-page .panel { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; } /* cards, alerts and tables do the same in their themes (the "review" ground) */
 
 /* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
 .review-split__list { --list-pad: var(--space-2); }
@@ -467,7 +461,7 @@
 .review-split__list > .btn:disabled:hover { background: #ececec; }
 .review-split__list > .btn:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
 /* Boxes inside the floating bar are concentric with it, like its inputs and buttons: radius = the bar's less the padding, no extra margin so the gap is the bar's own. */
-.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; border-radius: var(--bar-inner); }
+.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; --alert-radius: var(--bar-inner); } /* the alert reads its corner from --alert-radius (theme/alert.css) */
 .review-bar .review-final { margin-top: 0; }
 
 /* Screenshots: every picture, primary or not, is the same size in one horizontal scroller, with the dashed drop tile at the end the same size too. */
@@ -489,7 +483,6 @@
 .ship-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .ship-card:hover, .ship-card:focus-visible { outline: 2px solid currentColor; }
-.ship-card--late .badge { font-weight: 700; }
 .ship-card__thumb { flex: 0 0 auto; align-self: stretch; width: 11rem; height: auto; object-fit: cover; background: color-mix(in srgb, currentColor 10%, transparent); }
 .ship-card__body { display: grid; min-width: 0; flex: 1 1 auto; gap: 0.2rem; padding: var(--space-3) 0; }
 .ship-card__project { overflow: hidden; font-size: var(--text-lg, 1.15rem); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

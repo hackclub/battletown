@@ -1,21 +1,84 @@
-/* Theme partial "card": white flat card with a hard base. Imported by kinds/card.css. */
+/* Theme partial "card": the Battletown card. Imported by kinds/card.css (site build and showcase).
+ *
+ * It is the whole look of every .card on the site: the legacy rules of components.css moved here with the same variables and values, so a
+ * page that restyles a card still does it with its own rule (a page rule is unlayered or later in `components`).
+ *
+ * Markup contract (docs/basecoat-port.md, "Cards, badges, alerts, tables, progress, empty states"):
+ *   <div class="card" data-variant="cream|sky|flat|cream-flat|chunky" data-size="sm">
+ *     <h3 class="card-title">Title</h3> ...free content...
+ *   </div>
+ *   no data-variant = the white card with the 6px cream bottom edge. data-size="sm" = the tight padding (1rem).
+ *   Legacy: card--cream, card--sky, card--flat, card--cream card--flat (cream-flat), card--chunky, card--tight (data-size="sm"),
+ *   card__title (card-title), card__media (card-media).
+ *   Staff grounds are named variants too: a card inside .admin-page takes the admin edge (orange), inside .dev-page the dev edge
+ *   (green), inside .review-page the flat review line. data-variant="admin|dev|review" does the same on a card outside those grounds.
+ *
+ * LAYER. The site's own `components` layer, where the legacy rules were (so they rank against the site's p, h, a and .dl rules exactly as before).
+ * application.css declares the site's layer names after Basecoat's so that `components` sits above `base`, as in the stylesheets build; page stylesheets rank above it.
+ *
+ * No reset block (the site has its own) and no Vega slice: Basecoat's structure file (flex column) is put back below, and its Vega look
+ * (ring, 14px text, overflow hidden, gaps and per-slot padding) is not loaded. The header/section/footer slots of Basecoat's documented
+ * card are not used by the site, so the card takes free content.
+ */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.card), :where(.card) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.card) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.card) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.card) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.card) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.card, .card *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.card, .card *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.card) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.card) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
-}
+@layer components {
+  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). Not on
+     onboarding pages: their frame still links the frozen whole-library CSS (onboarding_legacy.css) and keeps what that gave them. */
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card) { display: revert; flex-direction: revert; }
+  /* ...and gives its slots (header, footer) a container, a grid, a tight line height and a flex row. The site's header and footer are its own. */
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .card > footer) { display: revert; align-items: revert; }
 
-@layer battletown {
-  /* Cards: white, flat, a hard base in the ground's darker shade. No border. */
-  .basecoat .card { background-color: var(--color-surface); color: var(--color-text); border: 0; overflow: visible; /* a menu popover inside a card must not be clipped */ border-radius: var(--radius-lg); box-shadow: 0 0.25rem 0 var(--color-cool-tint-edge); }
-  .basecoat .card :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
-  .basecoat .card > header h2 { font-family: var(--font-display); font-weight: 400; }
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat:not(.basecoat-ground)) .card {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  /* Standard card: white, 28px radius and the 6px cream bottom edge of the Figma CTA wrapper. */
+  :where(.basecoat:not(.basecoat-ground)) .card {
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card > :first-child { margin-top: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
+  :where(.basecoat:not(.basecoat-ground)) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
+  :where(.basecoat:not(.basecoat-ground)) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
+
+  /* Chunky blue card (the shop / prize card, 156:665): face, extruded base, product image and a pale-blue title. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] {
+    margin-bottom: 0;
+    border-bottom: 0.6rem solid var(--color-card-blue-edge); /* the extruded base is a darker-shade border edge, not an offset shadow */
+    border-radius: var(--radius-card);
+    background: var(--color-card-blue);
+    box-shadow: none;
+    --color-focus: var(--color-bg);
+    --color-link: var(--color-card-title);
+    --color-text-muted: var(--color-card-title);
+    color: var(--color-bg);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-title { color: var(--color-card-title); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  /* A link in a chunky card is pale blue; a .btn keeps its own label colour (a cream button face needs ink, not pale blue). */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] a:not(.btn) { color: var(--color-card-title); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-media { background: var(--color-card-blue-light); }
+
+  /* Staff grounds. Staff pages tint every card's edge with their own color and set its text to the ink; the chunky shop preview keeps the
+     shop card's own text color (it must look exactly like the shop's blue card). */
+  :is(.admin-page .card, .card[data-variant="admin"]) { border-bottom-color: var(--color-admin); }
+  :is(.admin-page .card, .card[data-variant="admin"]):not([data-variant="chunky"]) { color: var(--color-text); }
+  :is(.dev-page .card, .card[data-variant="dev"]) { border-bottom-color: var(--color-dev); }
+  :is(.dev-page .card, .card[data-variant="dev"]):not([data-variant="chunky"]) { color: var(--color-text); }
+  /* The review page: flat panels, a 1px line instead of the heavy edge. */
+  :is(.review-page .card, .card[data-variant="review"]) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
 }

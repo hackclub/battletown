@@ -13,13 +13,13 @@
       <%= render "shared/error_summary", title: "Nothing was changed.", id: "adjustment-errors", css: "admin-form__errors", items: adjustment.errors.full_messages.map { |message| [ message, nil ] } %>
     <% end %>
     <% if @user.id == current_user.id %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This is your own account</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This is your own account</p>
         <p><%= AdminUsers::Adjustment::OWN_ACCOUNT_MESSAGE %></p>
       </div>
     <% else %>
       <section class="card admin-panel admin-form-card" aria-labelledby="hours-form">
-        <h2 id="hours-form" class="card__title">What to change</h2>
+        <h2 id="hours-form" class="card-title">What to change</h2>
         <%= form_with url: confirm_admin_user_hours_adjustment_path(@user), method: :post, class: "admin-form stack", data: { turbo: false } do |form| %>
           <%= hidden_field_tag :token, adjustment.token, id: nil %>
           <fieldset class="field">

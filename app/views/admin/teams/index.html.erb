@@ -7,9 +7,9 @@
     </header>
 
     <dl class="admin-stat grid">
-      <div class="card card--tight admin-stat__item"><dt>Teams</dt><dd><%= number_with_delimiter(@crew_count) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>People in teams</dt><dd><%= number_with_delimiter(@people_in_crews) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Bonus coins paid</dt><dd><%= number_with_delimiter(@total_paid) %></dd></div>
+      <div class="card admin-stat__item" data-size="sm"><dt>Teams</dt><dd><%= number_with_delimiter(@crew_count) %></dd></div>
+      <div class="card admin-stat__item" data-size="sm"><dt>People in teams</dt><dd><%= number_with_delimiter(@people_in_crews) %></dd></div>
+      <div class="card admin-stat__item" data-size="sm"><dt>Bonus coins paid</dt><dd><%= number_with_delimiter(@total_paid) %></dd></div>
     </dl>
 
     <% if @teams.empty? %>

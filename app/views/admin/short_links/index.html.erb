@@ -12,7 +12,7 @@
       <p class="alert">No short links yet.</p>
     <% else %>
       <%= table_region("Short links") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Short links</caption>
           <thead>
             <tr>
@@ -47,7 +47,7 @@
                   </small>
                 </td>
                 <td class="num admin-table__num"><%= number_with_delimiter(link.clicks_count) %></td>
-                <td><%= link.active ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %></td>
+                <td><%= link.active ? admin_badge("On", "success") : admin_badge("Off", "muted") %></td>
               </tr>
             <% end %>
           </tbody>

@@ -543,7 +543,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     post "/admin/projects/#{@project.id}/flag", params: { reason_preset: "Other", details: "" }
     assert_response :unprocessable_content
-    assert_select ".alert--danger", text: /Say a few words about why/
+    assert_select ".alert[data-variant=destructive]", text: /Say a few words about why/
     post "/admin/projects/#{@project.id}/flag", params: { details: "x" * 501 }
     assert_response :unprocessable_content
     assert_select "textarea[name=details]", text: "x" * 501
@@ -555,7 +555,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     post "/admin/projects/#{@project.id}/clear"
     assert_response :unprocessable_content
-    assert_select ".alert--danger", text: /not flagged/
+    assert_select ".alert[data-variant=destructive]", text: /not flagged/
     post "/admin/projects/#{@project.id}/note", params: { note: "too early" }
     assert_response :unprocessable_content
     post "/admin/projects/#{@project.id}/flag", params: { details: "odd" }
@@ -593,7 +593,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     %w[ok flag clear note].each do |action|
       post "/admin/projects/#{mine.id}/#{action}", params: { details: "x", note: "x" }
       assert_response :unprocessable_content, action
-      assert_select ".alert--danger", text: /someone else on the team/
+      assert_select ".alert[data-variant=destructive]", text: /someone else on the team/
     end
     assert_equal 0, ProjectReview.count
   end

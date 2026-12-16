@@ -18,7 +18,7 @@
        data-plinko-balls-value="<%= @balls.available %>">
     <div class="plinko__col plinko__col--play">
     <section class="card plinko__board" aria-labelledby="plinko-board-title">
-      <h2 id="plinko-board-title" class="card__title">Drop a ball</h2>
+      <h2 id="plinko-board-title" class="card-title">Drop a ball</h2>
       <canvas class="plinko__canvas" data-plinko-target="canvas" role="img"
               aria-label="A Plinko board: a ball falls through <%= @board.rows %> rows of pegs into one of <%= @board.slots %> slots. The slots on the edges pay the most."></canvas>
       <p class="plinko__status" id="plinko-status" role="status" aria-live="polite" data-plinko-target="status">
@@ -29,7 +29,7 @@
         <p class="plinko__balls"><strong data-plinko-target="balls"><%= @balls.available %></strong> <span data-plinko-target="ballsLabel"><%= @balls.available == 1 ? "ball" : "balls" %></span> ready</p>
         <button type="button" class="btn" data-variant="ghost" data-plinko-target="sound" data-action="plinko#toggleSound" aria-pressed="true">Sound: <span data-state>on</span></button>
       </div>
-      <noscript><p class="alert alert--warning">Plinko needs JavaScript to drop a ball.</p></noscript>
+      <noscript><p class="alert" data-variant="warning">Plinko needs JavaScript to drop a ball.</p></noscript>
       <p class="plinko__next muted" data-plinko-target="next">
         <% if @balls.full %>
           Your bank is full (<%= @config.max_balls_banked %> balls). Drop some so new ones are not lost.
@@ -43,10 +43,10 @@
     </section>
 
     <section class="card plinko__odds" aria-labelledby="plinko-odds-title">
-      <h2 id="plinko-odds-title" class="card__title">The odds</h2>
+      <h2 id="plinko-odds-title" class="card-title">The odds</h2>
       <p class="small">Every peg sends the ball left or right with the same chance, so the middle is the most likely. The server picks the route; your browser only shows it. An average ball is worth about <%= number_with_precision(@board.expected_points, precision: 0) %> points.</p>
       <%= table_region("Slot odds and points") do %>
-        <table class="table table--zebra">
+        <table class="table" data-variant="zebra">
           <caption>Slot odds and points</caption>
           <thead>
             <tr><th scope="col">Slot</th><th scope="col" class="num">Chance</th><th scope="col" class="num">Points</th></tr>
@@ -67,7 +67,7 @@
 
     <div class="plinko__col plinko__col--score">
     <section class="card plinko__stats" aria-labelledby="plinko-stats-title">
-      <h2 id="plinko-stats-title" class="card__title">Your points</h2>
+      <h2 id="plinko-stats-title" class="card-title">Your points</h2>
       <dl class="plinko__totals">
         <div><dt>Today</dt><dd data-plinko-target="today"><%= number_with_delimiter(@standings.today_points) %></dd></div>
         <div><dt>This week</dt><dd data-plinko-target="week"><%= number_with_delimiter(@standings.week_points) %></dd></div>
@@ -82,7 +82,7 @@
         <% end %>
       </p>
       <%= table_region("Your last 7 days") do %>
-        <table class="table table--zebra">
+        <table class="table" data-variant="zebra">
           <caption>Your last 7 days</caption>
           <thead>
             <tr><th scope="col">Day</th><th scope="col" class="num">Balls dropped</th><th scope="col" class="num">Points</th></tr>
@@ -101,7 +101,7 @@
     </section>
 
     <section class="card plinko__leaderboard" aria-labelledby="plinko-board-heading">
-      <h2 id="plinko-board-heading" class="card__title">Weekly leaderboard</h2>
+      <h2 id="plinko-board-heading" class="card-title">Weekly leaderboard</h2>
       <p class="small">Top <%= @config.leaderboard_size %> this week, by nickname and points only. No names, no photos. It is just for fun: there are no prizes.</p>
       <%= form_with url: leaderboard_plinko_path, method: :patch, class: "plinko__optin", data: { turbo: false } do %>
         <%= hidden_field_tag :leaderboard_opt_in, "0", id: nil %>
@@ -121,13 +121,13 @@
         <ol class="plinko__list">
           <% rows.each do |row| %>
             <li class="<%= "is-you" if row.you %>">
-              <span class="plinko__nick"><%= row.nickname %><%= tag.span("you", class: "badge badge--primary") if row.you %></span>
+              <span class="plinko__nick"><%= row.nickname %><%= tag.span("you", class: "badge", data: { variant: "primary" }) if row.you %></span>
               <span class="plinko__score num"><%= number_with_delimiter(row.points) %></span>
             </li>
           <% end %>
         </ol>
       <% else %>
-        <p class="empty__text">Nobody is on the board yet this week.</p>
+        <p class="plinko__empty">Nobody is on the board yet this week.</p>
       <% end %>
     </section>
 

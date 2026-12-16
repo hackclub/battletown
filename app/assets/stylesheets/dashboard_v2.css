@@ -154,7 +154,7 @@
 .stage--v2 .stage__next--v2 .stage__edit { justify-content: flex-start; min-block-size: var(--tap-size); margin-block-end: 0; font-size: var(--text-lg); }
 .stage--v2 .stage__edit-note { font: 700 var(--text-sm)/1 var(--font-body); opacity: 0.85; text-shadow: none; }
 .stage--v2 .ship-bar { margin-block: 3.25rem 2.25rem; } /* the room above is for the marks' labels, under it for "now" */
-.stage--v2 .progress--ship {
+.stage--v2 .meter--ship {
   --progress-height: 1.625rem; --progress-rim: 2px; --progress-edge: color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); --progress-track: var(--color-progress-track);
   --progress-fill: repeating-linear-gradient(135deg, var(--color-progress) 0 0.75rem, var(--color-progress-stripe) 0 1.5rem); --progress-shadow: inset 0 2px 3px color-mix(in srgb, var(--color-navy) 18%, transparent);
 }
@@ -261,7 +261,7 @@
   .stage--v2 .stage__next--v2 .stage__edit { font-size: 1.0625rem; }
   .stage--v2 .stage__edit-note { display: none; }
   .stage--v2 .ship-bar { margin-block: 2.75rem 2rem; }
-  .stage--v2 .progress--ship { --progress-height: 1.375rem; }
+  .stage--v2 .meter--ship { --progress-height: 1.375rem; }
   .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
   .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
   .stage--v2 .ship-mark--streak .ship-mark__label { translate: -50% 0; } /* centred on its mark, as in the frame: pulled left by a quarter, the flame and "Streak" ran into the 1h Commit label */

@@ -4,7 +4,7 @@
 <% config = Orders::Config.current %>
 <% lines = order.option_lines %>
 <section class="card admin-panel admin-order-options" aria-labelledby="order-options">
-  <h2 id="order-options" class="card__title">Choices</h2>
+  <h2 id="order-options" class="card-title">Choices</h2>
   <% if lines.any? %>
     <%= table_region("Choices on this order") do %>
       <table class="table admin-table">

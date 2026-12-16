@@ -14,7 +14,7 @@
       <%= form.text_field :label, id: "#{id}-label", class: "input", maxlength: ShopOption::LABEL_MAX, required: true, autocomplete: "off" %>
     <% end %>
     <small>Key <code><%= option.key %></code></small>
-    <% unless option.active %><%= admin_badge("Archived", "badge--muted") %><% end %>
+    <% unless option.active %><%= admin_badge("Archived", "muted") %><% end %>
   </th>
   <td class="num admin-table__num" data-label="Extra coins">
     <label for="<%= id %>-delta" class="visually-hidden">Extra coins for <%= option.label_was %></label>

@@ -3,7 +3,7 @@
 <% all_time = params[:all] == "1" %>
 <section class="card stack" aria-labelledby="ab-test">
   <div class="cluster cluster--between">
-    <h2 id="ab-test" class="card__title">A/B test</h2>
+    <h2 id="ab-test" class="card-title">A/B test</h2>
     <div class="admin-actions">
       <%= link_to (all_time ? "Show this test only" : "Show all time"), edit_admin_message_path(message, all: (all_time ? nil : 1)), class: "btn", "data-variant": "cream", "data-size": "sm" %>
       <%= button_to "Start new test", start_test_admin_message_path(message), method: :post, class: "btn", "data-variant": "cream", "data-size": "sm", form: { class: "admin-queue__form", data: { turbo_confirm: "Start a new test of #{message.name}? Everyone is shuffled again, the numbers below start from zero, and a picked winner is cleared." } } %>
@@ -22,7 +22,7 @@
   </p>
 
   <%= table_region("A/B test results") do %>
-    <table class="table table--zebra admin-table admin-table--cards dm-table">
+    <table class="table admin-table admin-table--cards dm-table" data-variant="zebra">
       <caption class="visually-hidden">A/B test results by variant</caption>
       <thead>
         <tr>
@@ -44,7 +44,7 @@
           <tr>
             <th scope="row" class="admin-card__title">
               <%= row.label %>
-              <% if winner %><%= admin_badge("Winner", "badge--success") %><% elsif row.variant && !row.variant.active? %><%= admin_badge("Off", "badge--muted") %><% end %>
+              <% if winner %><%= admin_badge("Winner", "success") %><% elsif row.variant && !row.variant.active? %><%= admin_badge("Off", "muted") %><% end %>
             </th>
             <td data-label="Assigned" class="num admin-table__num"><%= number_with_delimiter(row.assigned) %></td>
             <td data-label="Sent" class="num admin-table__num"><%= row.holdout ? "—" : number_with_delimiter(row.sent) %></td>
@@ -70,9 +70,9 @@
   <% end %>
   <% gif_rows = Dms::Stats.for_gifs(message, all_time: all_time) %>
   <% if gif_rows.any? %>
-    <h3 class="card__title">By GIF</h3>
+    <h3 class="card-title">By GIF</h3>
     <%= table_region("Results by GIF") do %>
-      <table class="table table--zebra admin-table admin-table--cards dm-table">
+      <table class="table admin-table admin-table--cards dm-table" data-variant="zebra">
         <caption class="visually-hidden">Results by GIF sent</caption>
         <thead>
           <tr>

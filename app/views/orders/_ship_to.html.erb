@@ -7,7 +7,7 @@
 <%# Turbo ignores Cache-Control: no-store for its own back/forward snapshots, so a page that shows an address opts out of them. -%>
 <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
 <section class="card shop-ship-to stack" aria-labelledby="ship-to-title">
-  <h2 id="ship-to-title" class="card__title">Ship to</h2>
+  <h2 id="ship-to-title" class="card-title">Ship to</h2>
   <% if address %>
     <address class="address-preview__lines">
       <% address.lines.each do |line| %><%= line %><br><% end %>

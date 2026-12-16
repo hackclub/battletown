@@ -187,48 +187,14 @@
 
 /* --------------------------------------------------------- Cards and panels */
 @layer components {
-  /* Light surfaces inside a dark band put the light-surface colours back. */
-  .card, .panel, .empty, .table-wrap, .alert, .flash, .on-light {
+  /* Light surfaces inside a dark band put the light-surface colours back. (.card, .empty, .table-container and .alert do the same in
+     their theme partials, app/assets/tailwind/theme/.) */
+  .panel, .flash, .on-light {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
     --color-focus: var(--color-focus-on-light);
   }
-
-  /* Standard card: white, 28px radius and the 6px cream bottom edge of the Figma CTA wrapper. */
-  .card {
-    padding: var(--space-6);
-    border-radius: var(--radius-lg);
-    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-    color: var(--color-text);
-  }
-  .card > :first-child { margin-top: 0; }
-  .card > :last-child { margin-bottom: 0; }
-  .card--cream { background: var(--color-bg); }
-  .card--flat { border-bottom-width: 0; box-shadow: none; }
-  .card--sky { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
-  .card--tight { padding: var(--space-4); }
-  .card__title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
-  .card__media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
-
-  /* Chunky blue card (the shop / prize card, 156:665): face, extruded base, product image and a pale-blue title. */
-  .card--chunky {
-    margin-bottom: 0;
-    border-bottom: 0.6rem solid var(--color-card-blue-edge); /* the extruded base is a darker-shade border edge, not an offset shadow */
-    border-radius: var(--radius-card);
-    background: var(--color-card-blue);
-    box-shadow: none;
-    --color-focus: var(--color-bg);
-    --color-link: var(--color-card-title);
-    --color-text-muted: var(--color-card-title);
-    color: var(--color-bg);
-  }
-  .card--chunky .card__title { color: var(--color-card-title); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-  /* A link in a chunky card is pale blue; a .btn keeps its own label colour (a cream button face needs ink, not pale blue). */
-  .card--chunky a:not(.btn) { color: var(--color-card-title); }
-  .card--chunky .card__media { background: var(--color-card-blue-light); }
 
   /* Large cream sheet for a whole page section or a form: Figma's CTA wrapper at page scale (48px radius). */
   .panel {
@@ -286,53 +252,34 @@
 
 /* --------------------------------------------------------- Badges and pills */
 @layer components {
-  .badge {
-    --badge-bg: var(--color-surface-raised);
-    --badge-fg: var(--color-ink-brown);
-    --badge-border: var(--badge-bg);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    padding: 0 var(--space-3);
-    border: 2px solid var(--badge-border);
-    border-radius: var(--radius-full);
-    background: var(--badge-bg);
-    color: var(--badge-fg);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    line-height: 1.6;
-    white-space: nowrap;
-  }
-  .badge--primary, .badge--active { --badge-bg: var(--color-primary); --badge-fg: var(--color-primary-contrast); }
-  .badge--info { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-bg); }
-  .badge--success { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); --badge-border: var(--color-success); }
-  .badge--danger { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
-  .badge--warning { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
-  .badge--muted { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+  /* The badge itself is a Basecoat part: app/assets/tailwind/theme/badge.css. */
   /* A sale (ShopHelper#sale_was): the pink "Sale" badge, then the old price struck through and set a step smaller than the price it sits before.
      The words "was ... now" are in visually hidden text beside it, so the strikethrough is never the only way the old price is told apart. */
   .sale-tag { vertical-align: 0.1em; }
   .sale-was { font-size: 0.8em; font-weight: 500; text-decoration-line: line-through; text-decoration-thickness: 0.1em; white-space: nowrap; }
 }
 
-/* ------------------------------------------------------------ Progress bars */
+/* ------------------------------------------------------------ Meters: the game's bars */
 @layer components {
-  /* One component over a native <progress> (value and max carry the numbers, so it works without JavaScript and
+  /* The game's bars (daily goal, boss health, ship, free sticker, landing boss) and the label-and-numbers wrapper every bar sits in. They are
+     custom, not a Basecoat part: Basecoat's `progress` part is a native <progress class="progress"> (theme/progress.css) that the plain bars
+     use (the shop price bar, the admin bars). These keep their own class names (meter, meter__bar) so switching that kind on touches none.
+     One component over a native <progress> (value and max carry the numbers, so it works without JavaScript and
      screen readers read it). The label and the numbers are text outside the bar, never only colour.
-       <div class="progress progress--goal">
-         <div class="progress__head"><span class="progress__label" id="g">Daily goal</span>
-                                     <span class="progress__text">10 of 15 minutes</span></div>
-         <progress class="progress__bar" max="15" value="10" aria-labelledby="g">10 of 15 minutes</progress>
+       <div class="meter meter--goal">
+         <div class="meter__head"><span class="meter__label" id="g">Daily goal</span>
+                                  <span class="meter__text">10 of 15 minutes</span></div>
+         <progress class="meter__bar" max="15" value="10" aria-labelledby="g">10 of 15 minutes</progress>
        </div>
      Variants: (none) pink, --goal green stripes, --prize blue, --boss parallelogram health bar, --sm thin. */
-  .progress { --progress-fill: var(--color-primary); --progress-track: var(--color-progress-track); display: grid; gap: var(--space-1); min-width: 0; }
-  .progress__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
-  .progress__label { font-weight: 700; }
-  .progress__text { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .meter { --progress-fill: var(--color-primary); --progress-track: var(--color-progress-track); display: grid; gap: var(--space-1); min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+  .meter__label { font-weight: 700; }
+  .meter__text { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-weight: 700; }
   /* The one bar. Every build of it is this rule with different variables (each has a default here, so a bar outside a .progress works too):
      --progress-fill, --progress-track, --progress-edge (the rim color, the track by default), --progress-rim (rim width), --progress-height,
      --progress-radius, --progress-shadow, --progress-slant (the skew of a boss bar). */
-  .progress__bar {
+  .meter__bar {
     -webkit-appearance: none;
     appearance: none;
     display: block;
@@ -345,32 +292,22 @@
     overflow: hidden;
     transform: var(--progress-slant, none);
   }
-  .progress__bar::-webkit-progress-bar { background: var(--progress-track); }
-  .progress__bar::-webkit-progress-value { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
-  .progress__bar::-moz-progress-bar { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
+  .meter__bar::-webkit-progress-bar { background: var(--progress-track); }
+  .meter__bar::-webkit-progress-value { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
+  .meter__bar::-moz-progress-bar { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
 
-  /* Admin tables (/admin/metrics): the admin orange on the admin ground, a thin ink rim, no inset shadow. */
-  .progress__bar--admin {
-    --progress-fill: var(--color-admin);
-    --progress-track: var(--color-admin-bg);
-    --progress-edge: var(--color-admin-ink);
-    --progress-rim: 2px;
-    --progress-height: var(--space-3);
-    --progress-shadow: none;
-  }
-
-  .progress--sm .progress__bar { height: 0.875rem; border-width: 2px; }
+    .meter--sm .meter__bar { height: 0.875rem; border-width: 2px; }
 
   /* Goal: the green striped bar of the dashboard concept (13:11). */
-  .progress--goal { --progress-fill: repeating-linear-gradient(135deg, var(--color-progress) 0 0.75rem, var(--color-progress-stripe) 0 1.5rem); }
-  .progress--goal .progress__bar { height: 2rem; }
+  .meter--goal { --progress-fill: repeating-linear-gradient(135deg, var(--color-progress) 0 0.75rem, var(--color-progress-stripe) 0 1.5rem); }
+  .meter--goal .meter__bar { height: 2rem; }
 
   /* Prize: blue on cream. */
-  .progress--prize { --progress-fill: var(--color-secondary); --progress-track: var(--color-bg); }
+  .meter--prize { --progress-fill: var(--color-secondary); --progress-track: var(--color-bg); }
 
   /* Boss health (152:545): a parallelogram skewed -15deg, pink fill = health left, deep pink = health lost, rimmed in the deep pink.
      The label sits above the bar (its own row), unskewed. */
-  .progress--boss {
+  .meter--boss {
     --progress-fill: var(--color-hp-fill);
     --progress-track: var(--color-hp-empty);
     --boss-skew: -15deg; /* the landing page's boss bar leans -24deg: see .landing .fight__health */
@@ -381,40 +318,17 @@
     --progress-shadow: none;
     --progress-slant: skewX(var(--boss-skew));
   }
-  .progress--boss .progress__label { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
-  .progress--boss.progress--sm .progress__bar { height: 1.5rem; border-width: 3px; }
+  .meter--boss .meter__label { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  .meter--boss.meter--sm .meter__bar { height: 1.5rem; border-width: 3px; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .progress__bar::-webkit-progress-value { transition: inline-size 400ms ease-out; }
+    .meter__bar::-webkit-progress-value { transition: inline-size 400ms ease-out; }
   }
 }
 
 /* ----------------------------------------------------------- Tables, lists */
 @layer components {
-  /* Wrap a wide table in .table-wrap: it scrolls sideways inside the card instead of the page. Give the wrapper
-     tabindex="0" and an aria-label when the table can overflow, so keyboard users can scroll it. */
-  .table-wrap {
-    max-width: 100%;
-    overflow-x: auto;
-    border-radius: var(--radius-lg);
-    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-  }
-  .table { width: 100%; border-collapse: collapse; }
-  .table caption { padding: var(--space-3) var(--space-4); font-family: var(--font-display); font-size: var(--text-lg); text-align: start; }
-  .table th, .table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
-  .table thead th {
-    background: var(--color-surface-raised);
-    color: var(--color-ink-brown);
-    font-family: var(--font-display);
-    font-size: var(--text-base);
-    font-weight: 400;
-    white-space: nowrap;
-  }
-  .table tbody tr:last-child > * { border-bottom: 0; }
-  .table--zebra tbody tr:nth-child(even) > * { background: var(--color-bg); }
-  .table .num { text-align: end; font-variant-numeric: tabular-nums; }
+  /* Tables are a Basecoat part: app/assets/tailwind/theme/table.css (.table-container, .table, data-variant="zebra", .num). */
 
   /* Simple list: rows divided by a line, inside a .card or on its own. */
   /* Key-value rows: a term on the left, its value on the right; one column on a phone. */
@@ -432,11 +346,12 @@
   .list > li:last-child { border-bottom: 0; }
 }
 
-/* --------------------------------------------------- Alerts and flash messages */
+/* --------------------------------------------------- Flash messages */
 @layer components {
-  /* .alert is an inline message; .flash is the same thing as a full-width band at the top of the page (the layout renders one
-     per Rails flash with role="status"). Meaning is carried by words and the heavy bottom edge, not colour alone. */
-  .alert, .flash {
+  /* .flash is a full-width band at the top of the page (the layout renders one per Rails flash with role="status"; the toast package
+     owns what it becomes). Meaning is carried by words and the heavy bottom edge, not colour alone. The inline message, .alert, is a Basecoat
+     part: app/assets/tailwind/theme/alert.css. */
+  .flash {
     --alert-bg: var(--color-info-bg);
     --alert-ink: var(--color-info-ink);
     --alert-edge: var(--color-secondary);
@@ -446,39 +361,18 @@
     color: var(--alert-ink);
     font-weight: 700;
   }
-  .alert { margin-bottom: var(--space-4); border-radius: var(--radius-md); }
-  .alert > :last-child { margin-bottom: 0; }
   .flash { margin: 0; text-align: center; }
-  .alert a, .flash a { color: inherit; }
+  .flash a { color: inherit; }
   /* A button inside a banner (the "Make it active" one after adding a project): sits after the sentence, wraps under it on a phone. */
   .flash__action { display: inline-block; margin: var(--space-1) 0 0 var(--space-2); }
-  .alert__title { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
-  /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
-  .error-summary { margin-bottom: var(--space-6); }
-  .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-  .error-summary ul { margin: 0; padding-left: var(--space-6); }
-  .error-summary a { font-weight: 700; }
-  .alert--success, .flash--notice, .flash--success { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
-  .alert--danger, .flash--alert, .flash--error { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
-  .alert--warning, .flash--warning { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
+  .flash--notice, .flash--success { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
+  .flash--alert, .flash--error { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
+  .flash--warning { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
 }
 
 /* -------------------------------------------- Empty state and section headings */
 @layer components {
-  .empty {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    padding: var(--space-12) var(--space-6);
-    border: 3px dashed color-mix(in srgb, var(--color-navy) 30%, var(--color-bg));
-    border-radius: var(--radius-lg);
-    background: var(--color-bg);
-    text-align: center;
-  }
-  .empty > * { margin: 0; }
-  .empty__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-  .empty__text { max-width: 32rem; color: var(--color-text-muted); }
-  .empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+  /* The empty state is a Basecoat part: app/assets/tailwind/theme/empty.css. */
 
   .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
   .section-head > :is(h1, h2, h3) { margin-bottom: 0; }

@@ -10,27 +10,27 @@
     <%= admin_boss_tabs(:chain) %>
 
     <% unless @live %>
-      <div class="alert alert--warning admin-boss-notice" role="status" id="boss-none-live">
+      <div class="alert admin-boss-notice" data-variant="warning" role="status" id="boss-none-live">
         <p><strong>No boss is live.</strong> Players see "a boss is on its way" until the chain starts. It normally starts by itself (the next ship, or the hourly check), so this only happens on an empty database.</p>
         <%= button_to "Start the chain", admin_bosses_path, method: :post, class: "btn", "data-variant": "primary" %>
       </div>
     <% end %>
 
     <% if @unrecorded_defeat %>
-      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-unrecorded">
+      <p class="alert admin-boss-notice" data-variant="warning" role="status" id="boss-unrecorded">
         <strong><%= @live.name %> has taken all its damage but is not recorded as defeated yet.</strong>
         The step that records a defeat failed after the last ship. The next ship, or the hourly check, records it and brings in the next boss.
       </p>
     <% end %>
 
     <% if @images_enabled.zero? %>
-      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-no-pictures">
+      <p class="alert admin-boss-notice" data-variant="warning" role="status" id="boss-no-pictures">
         <strong>No picture is switched on.</strong> New bosses use the built-in picture until you <%= link_to "add some", admin_boss_images_path %>.
       </p>
     <% end %>
 
     <% if @names_total.zero? %>
-      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-no-names">
+      <p class="alert admin-boss-notice" data-variant="warning" role="status" id="boss-no-names">
         <strong>The name list is empty.</strong> New bosses are called "Boss" until you <%= link_to "add some names", admin_boss_names_path %>.
       </p>
     <% end %>
@@ -39,13 +39,13 @@
       <section class="card admin-boss-card" aria-labelledby="live-boss-title">
         <%= image_tag @live.art_path, alt: @live.art_alt_text, class: "admin-boss-art", width: @live.art_dimensions.first, height: @live.art_dimensions.last %>
         <div class="stack">
-          <h2 id="live-boss-title"><%= @live.name %> <%= admin_badge("Live", "badge--info") %></h2>
-          <div class="progress">
-            <div class="progress__head">
-              <span class="progress__label" id="live-boss-health">Health left</span>
-              <span class="progress__text"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP</span>
+          <h2 id="live-boss-title"><%= @live.name %> <%= admin_badge("Live", "info") %></h2>
+          <div class="meter">
+            <div class="meter__head">
+              <span class="meter__label" id="live-boss-health">Health left</span>
+              <span class="meter__text"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP</span>
             </div>
-            <progress class="progress__bar" max="<%= @live.hp_seconds %>" value="<%= @hp_left_seconds %>" aria-labelledby="live-boss-health"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP left</progress>
+            <progress class="progress" max="<%= @live.hp_seconds %>" value="<%= @hp_left_seconds %>" aria-labelledby="live-boss-health"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP left</progress>
           </div>
           <dl class="admin-facts">
             <div><dt>Damage rate in force now</dt><dd><%= boss_rate_text(@multiplier_milli) %> HP per hour shipped</dd></div>
@@ -83,7 +83,7 @@
       <h2 id="history-title">History</h2>
       <%= table_region("Bosses") do %>
         <%# On a phone each boss is a card (name, then label and value pairs) so State and Damage are not off to the right of a scrolling table. %>
-        <table class="table table--zebra admin-table admin-table--cards">
+        <table class="table admin-table admin-table--cards" data-variant="zebra">
           <caption>Bosses, newest first (<%= @pager.range_text %>)</caption>
           <thead>
             <tr>
@@ -104,9 +104,9 @@
                 <td><%= image_tag boss.art_path, alt: boss.art_alt_text, class: "admin-boss-thumb", loading: "lazy" %></td>
                 <th scope="row" class="admin-card__title"><%= boss.number %>. <%= boss.name %></th>
                 <td data-label="State">
-                  <% if boss.phase == :live %><%= admin_badge("Live", "badge--info") %>
-                  <% elsif boss.phase == :defeated %><%= admin_badge("Defeated", "badge--success") %>
-                  <% else %><%= admin_badge("Ended before the chain", "badge--muted") %>
+                  <% if boss.phase == :live %><%= admin_badge("Live", "info") %>
+                  <% elsif boss.phase == :defeated %><%= admin_badge("Defeated", "success") %>
+                  <% else %><%= admin_badge("Ended before the chain", "muted") %>
                   <% end %>
                 </td>
                 <td data-label="Spawned (UTC)" class="admin-table__wrap"><%= boss.spawned_at.utc.strftime("%a %-d %b %Y %H:%M") %></td>

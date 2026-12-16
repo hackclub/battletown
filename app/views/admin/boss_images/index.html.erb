@@ -14,7 +14,7 @@
     <% end %>
 
     <% if @enabled_total.zero? %>
-      <p class="alert alert--warning admin-boss-notice" role="status">
+      <p class="alert admin-boss-notice" data-variant="warning" role="status">
         <strong>No picture is switched on.</strong> New bosses use the built-in picture until you add one or switch one on.
       </p>
     <% end %>
@@ -50,11 +50,11 @@
         <ul class="grid admin-boss-library">
           <% @images.each do |image| %>
             <% uses = @uses.fetch(image.id, 0) %>
-            <li class="card card--tight admin-boss-image" id="picture-<%= image.id %>">
+            <li class="card admin-boss-image" data-size="sm" id="picture-<%= image.id %>">
               <%= image_tag admin_boss_image_path(image, v: image.version), alt: image.alt_text, class: "admin-boss-art", width: image.width, height: image.height, loading: "lazy" %>
               <p class="cluster">
-                <%= image.enabled ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %>
-                <%= admin_badge(uses.zero? ? "Not used yet" : "Used by #{uses} #{'boss'.pluralize(uses)}", "badge--muted") %>
+                <%= image.enabled ? admin_badge("On", "success") : admin_badge("Off", "muted") %>
+                <%= admin_badge(uses.zero? ? "Not used yet" : "Used by #{uses} #{'boss'.pluralize(uses)}", "muted") %>
               </p>
               <%= form_with scope: :boss_image, url: admin_boss_image_path(image), method: :patch, class: "admin-form stack" do |form| %>
                 <%= form.hidden_field :lock_version, value: image.lock_version, id: "boss_image_lock_version_#{image.id}" %>

@@ -4,7 +4,7 @@
     <p class="eyebrow">Battletown armoury</p>
     <h1><%= @order.display_name %></h1>
     <p class="lead shop-lead">
-      <span class="badge shop-status <%= order_status_class(@order) %> <%= order_status_badge(@order) %>"><%= order_status_text(@order) %></span>
+      <span class="badge shop-status <%= order_status_class(@order) %>" data-variant="<%= order_status_badge(@order) %>"><%= order_status_text(@order) %></span>
       <%= order_status_explanation(@order) %>
     </p>
     <p><%= link_to "Back to your orders", your_orders_path, class: "btn", "data-variant": "ghost" %></p>
@@ -38,7 +38,7 @@
   <% end %>
 
   <section class="card shop-timeline-card" aria-labelledby="order-timeline">
-    <h2 id="order-timeline" class="card__title">What happened</h2>
+    <h2 id="order-timeline" class="card-title">What happened</h2>
     <ol class="shop-timeline" role="list">
       <li><span class="shop-timeline__what">Ordered</span> <span class="shop-timeline__when"><%= order_date(@order.created_at) %></span></li>
       <% @events.each do |event| %>

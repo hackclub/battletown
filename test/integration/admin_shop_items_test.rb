@@ -345,11 +345,11 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     users(:new_user).update_columns(prize_key: "poster")
     admin!
     get "/admin/shop/poster/edit"
-    assert_select ".alert--warning", /2 people are working toward this/
-    assert_select ".alert--warning", /Orders already made keep the price they were made at/
+    assert_select ".alert[data-variant=warning]", /2 people are working toward this/
+    assert_select ".alert[data-variant=warning]", /Orders already made keep the price they were made at/
 
     get "/admin/shop/keychain/edit"
-    assert_select ".alert--warning", 0
+    assert_select ".alert[data-variant=warning]", 0
   end
 
   test "the price line and live preview use coins and hours only" do
@@ -648,6 +648,6 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     get "/admin/shop"
     assert_response :success
-    assert_select ".alert--warning", /shop_items:import/
+    assert_select ".alert[data-variant=warning]", /shop_items:import/
   end
 end

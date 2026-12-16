@@ -4,10 +4,10 @@
 <section class="card admin-form-card admin-shop-spend" aria-labelledby="spend-heading">
   <h2 id="spend-heading">Spending</h2>
   <dl class="admin-stat grid admin-shop-facts" aria-label="What the shop costs">
-    <div class="card card--tight admin-stat__item"><dt>Orders cost so far</dt><dd><%= number_to_currency(spend.cents / 100.0) %></dd></div>
-    <div class="card card--tight admin-stat__item"><dt>Approved hours</dt><dd><%= number_with_delimiter((spend.approved_seconds / 3600.0).round) %></dd></div>
-    <div class="card card--tight admin-stat__item"><dt>Per approved hour</dt><dd><%= spend.cents_per_hour ? number_to_currency(spend.cents_per_hour / 100.0) : "–" %></dd></div>
-    <div class="card card--tight admin-stat__item"><dt>Coins held, not spent</dt><dd><%= number_with_delimiter(spend.coins_held) %><% if spend.held_cents %><br><small>about <%= number_to_currency(spend.held_cents / 100.0) %></small><% end %></dd></div>
+    <div class="card admin-stat__item" data-size="sm"><dt>Orders cost so far</dt><dd><%= number_to_currency(spend.cents / 100.0) %></dd></div>
+    <div class="card admin-stat__item" data-size="sm"><dt>Approved hours</dt><dd><%= number_with_delimiter((spend.approved_seconds / 3600.0).round) %></dd></div>
+    <div class="card admin-stat__item" data-size="sm"><dt>Per approved hour</dt><dd><%= spend.cents_per_hour ? number_to_currency(spend.cents_per_hour / 100.0) : "–" %></dd></div>
+    <div class="card admin-stat__item" data-size="sm"><dt>Coins held, not spent</dt><dd><%= number_with_delimiter(spend.coins_held) %><% if spend.held_cents %><br><small>about <%= number_to_currency(spend.held_cents / 100.0) %></small><% end %></dd></div>
   </dl>
   <p class="admin-form__hint">
     Every order that still stands (not cancelled or refunded), at what Hack Club paid for it when that has been entered on the order, otherwise at the cost expected for its region when it was placed, over every approved hour. The sale aims at <%= number_to_currency(target / 100.0) %> an hour before bonuses.

@@ -1,18 +1,43 @@
-/* Theme partial "empty": Basecoat's Vega look, only the display font on its heading. Imported by kinds/empty.css. */
+/* Theme partial "empty": the Battletown empty state. Imported by kinds/empty.css (site build and showcase).
+ *
+ * The whole look of every .empty on the site: the legacy rules of components.css moved here (same values).
+ *
+ * Markup contract (Basecoat's): <div class="empty"><header><h2>Title</h2><p>Words</p></header><footer>actions</footer></div>
+ *   Legacy: empty__title > the header's h2/h3, empty__text > the header's p, empty__actions > the footer. A bare
+ *   <p class="empty">words</p> (a line of text in the dashed box) stays as it is.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 3rem frame, tan border and 14px text are not the site's).
+ */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.empty), :where(.empty) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.empty) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.empty) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.empty) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.empty) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.empty, .empty *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.empty, .empty *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.empty) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.empty) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
-}
+@layer components {
+  /* Basecoat's structure: a full-width flex column that can grow (flex-1), balanced text, a header, a section and a footer that are
+     flex columns with a max width. The site's box is a centered grid; the header and footer below say what they need. Not on onboarding pages. */
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty) { flex: revert; width: revert; min-width: revert; text-wrap: revert; align-items: revert; justify-content: revert; flex-direction: revert; }
+  :where(.basecoat:not(.basecoat-ground):not(:has(.onboarding-page)) .empty > :is(header, section, footer)) { flex-direction: revert; align-items: revert; width: revert; min-width: revert; text-wrap: revert; }
 
-@layer battletown {
-  .basecoat .empty :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat:not(.basecoat-ground)) .empty {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  :where(.basecoat:not(.basecoat-ground)) .empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-6);
+    border: 3px dashed color-mix(in srgb, var(--color-navy) 30%, var(--color-bg));
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    text-align: center;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .empty > * { margin: 0; }
+  /* The header holds the title and the words, laid out as the box's own grid was: the same gap, nothing narrower than the box. */
+  :where(.basecoat:not(.basecoat-ground)) .empty > header { display: grid; justify-items: center; gap: var(--space-3); max-width: none; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > * { margin: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > :is(h1, h2, h3) { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  :where(.basecoat:not(.basecoat-ground)) .empty > header > p { max-width: 32rem; color: var(--color-text-muted); }
+  :where(.basecoat:not(.basecoat-ground)) .empty > footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); width: auto; max-width: none; }
 }

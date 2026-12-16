@@ -140,7 +140,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".alert[role=status]", text: /Your project details were saved\. The ship has not been sent yet/
     assert_select "[data-controller=focus-errors] #tutorial-own-error", 1
     assert_select "[data-tutorial-toggle-target=error]", 1 # the script drops it as soon as the player types, so it never contradicts the live count
-    assert_select ".alert--success", text: /details were saved/, count: 0
+    assert_select ".alert[data-variant=success]", text: /details were saved/, count: 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
   end
 

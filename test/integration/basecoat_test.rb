@@ -74,8 +74,12 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "a kind that is on has no root class or attribute that the site's own stylesheets and templates use" do
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
-    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover" }
-    ported = %w[button] # kinds whose site markup is the Basecoat markup now (docs/basecoat-port.md): the site uses the class on purpose
+    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "kbd" => ".kbd" }
+    # Kinds the site itself is ported to (docs/basecoat-port.md): its markup IS the part, and the legacy rules are gone, so the site using the class is the point.
+    ported = %w[button card badge alert table progress empty]
+    # ...but none of the legacy modifier classes may survive in markup: they have no CSS any more (a `badge--success` once rendered plain).
+    legacy = /class="(?:[^"]*\s)?(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))(?=[\s"])/
+    assert_no_match(legacy, site_text, "a legacy modifier class of a ported kind is still in a template")
     (BasecoatHelper.kinds_on - ported).each do |kind|
       root = roots.fetch(kind, kind)
       # `this.popover` in a controller is a JS property, not a class
@@ -114,7 +118,8 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/gradient\(/, css)
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
     css.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
-      assert(shadow.start_with?("inset", "none") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+      # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
+      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
     end
     assert_match(/option-row:has\(> input:checked\)[^}]*background: var\(--color-blue\)[^}]*color: var\(--color-surface\)/, css, "a picked option is solid blue with white text")
   end

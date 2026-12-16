@@ -12,12 +12,12 @@
   </header>
 
   <section class="card shop-options-card" aria-labelledby="options-heading">
-    <h2 id="options-heading" class="card__title">Your choices</h2>
+    <h2 id="options-heading" class="card-title">Your choices</h2>
     <%= render "shop/option_fields", form: @form, form_id: "options-form", ask_required: false %>
   </section>
 
   <div class="card shop-confirm-sums">
-    <h2 class="card__title">What it costs</h2>
+    <h2 class="card-title">What it costs</h2>
     <dl class="shop-sums">
       <div><dt>Now</dt><dd><%= coins_text(@order.coins) %></dd></div>
       <div><dt>After this change</dt><%= tag.dd coins_text(@form.total), data: { option_picker_target: "price" } %></div>

@@ -55,7 +55,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin bosses - Battletown"
     assert_select "h2#live-boss-title", text: /Sir Segfault\s*Live/
-    assert_select ".progress__text", text: "380 of 500 HP"
+    assert_select ".meter__text", text: "380 of 500 HP"
     assert_select "progress[value='#{380 * 3600}'][max='#{500 * 3600}']"
     assert_select ".admin-facts", text: /Damage rate in force now\s*12 HP per hour shipped/
     assert_select ".admin-facts", text: /Its own base rate\s*10 HP per hour/
