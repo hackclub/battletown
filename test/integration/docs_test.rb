@@ -4,6 +4,8 @@ require "test_helper"
 # pictures under the sentences they show (Armand, 2026-12-15). Six pages, about the size of Fallen's docs, with no sign-up
 # walk-through and no terminal commands (Armand, 2026-12-16).
 class DocsTest < ActionDispatch::IntegrationTest
+  include ProfilesHelper
+
   PARTIALS = Rails.root.join("app/views/pages/docs")
 
   def path_for(page) = page.slug == "start" ? docs_path : docs_section_path(page.slug)
@@ -76,5 +78,30 @@ class DocsTest < ActionDispatch::IntegrationTest
         DocsHelper.media_file?(kind == "video" ? "videos/docs/#{slug}.mp4" : "images/docs/#{slug}.webp")
     end
     assert_empty missing.map(&:last), "pictures the docs ask for that are missing or have no alt text"
+  end
+
+  test "no docs page has the site footer, and the landing page still does" do
+    DocsHelper::PAGES.each do |page|
+      get path_for(page)
+      assert_select "footer", 0, page.slug
+    end
+    get root_path
+    assert_select "footer.site-footer", 1
+  end
+
+  test "a signed-out visitor's way back from the docs is the round back button to the landing page" do
+    DocsHelper::PAGES.each do |page|
+      get path_for(page)
+      assert_select ".docs__masthead a.shop-hud__back[href=?][aria-label='Back to Battletown']", root_path, 1, page.slug
+      assert_select ".docs__masthead a.shop-hud__back svg[aria-hidden=true]", 1
+    end
+  end
+
+  test "a signed-in player's way back from the docs goes to the dashboard" do
+    sign_in_as users(:onboarded)
+    get docs_section_path("shipping")
+    assert_response :success
+    assert_select ".docs__masthead a.shop-hud__back[href=?][aria-label='Back to Battletown']", dashboard_path, 1
+    assert_select "footer", 0
   end
 end

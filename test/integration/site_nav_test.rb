@@ -79,10 +79,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer .admin-only", 0, "Admin is for admins"
   end
 
-  test "every page with a footer has them: settings, the projects list, a player page and a docs page" do
+  test "every page with a footer has them: settings, the projects list and a player page" do
     me = users(:onboarded)
     sign_in_as me
-    [ settings_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
+    [ settings_path, projects_path, player_path(me.public_slug) ].each do |path|
       get path
       assert_response :success, path
       assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links, path
@@ -130,7 +130,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
 
   test "someone still onboarding gets Sign out and nothing else (no dashboard or settings to open yet)" do
     sign_in_as users(:new_user)
-    get coding_time_docs_path # a page they can open before onboarding (settings and the rest send them back to the flow)
+    get root_path # a page they can open before onboarding (settings and the rest send them back to the flow)
     assert_response :success
     assert_equal [ "Sign out" ], footer_links
     assert_select "footer a[href='#{dashboard_path}'], footer a[href='#{shop_path}'], footer a[href='#{settings_path}']", 0
@@ -151,7 +151,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:new_user)
     make_admin(me)
     sign_in_as me
-    get coding_time_docs_path
+    get root_path
     assert_equal [ "Admin", "Sign out" ], footer_links
   end
 

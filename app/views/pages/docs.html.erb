@@ -2,13 +2,16 @@
 <% content_for :meta_description, @page.lead %>
 <% previous_page = docs_previous(@page) %>
 <% next_page = docs_next(@page) %>
+<% content_for :hide_footer, true %>
 <% page_number = DocsHelper::PAGES.index(@page) + 1 %>
 <%# The docs page. One list finds everything: every page in reading order, numbered, with the open page's sections folded out
     under it. From 64rem it is a sticky column on the sky to the left of the sheet; below that it folds into one bar that names
     the open page and opens the list. Beside it: the open page's title on the sky, its text on one white sheet, and the way on.
-    Styles: docs.css. docs_nav_controller.js folds the list on a narrow window and marks the section being read. -%>
+    The site footer is left out (content_for :hide_footer): the masthead's round back button is the way out. Styles: docs.css. docs_nav_controller.js folds the list on a narrow window and marks the section being read. -%>
 <div class="container docs" data-controller="docs-nav">
   <header class="docs__masthead">
+    <%# The way back to the main site, the Armoury's round back button: a player goes to the dashboard, a visitor to the landing page. %>
+    <%= render "shared/back_button", path: (signed_in? ? dashboard_path : root_path), label: "Back to Battletown" %>
     <%= link_to root_path, class: "docs__brand" do %>
       <%= image_tag "design/logo.svg", alt: "Battletown", class: "docs__logo", width: 580, height: 341 %>
     <% end %>
