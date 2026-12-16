@@ -180,7 +180,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     post "/terra/ships/#{ship.id}"
     assert_redirected_to "/onboarding/prize"
     assert_equal [ "Two" ], @new.projects.where(active: true).map(&:name)
-    @new.update_columns(prize_key: Prize.paid.first.key)
+    @new.update_columns(prize_key: Prize.paid.first.key, pace_minutes: 30)
     get "/terra/rules"
     assert_response :success
     assert_select "form[action=?]", "/terra/rules"

@@ -71,7 +71,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     list!(@new)
     screens = terra_screens(@new)
     assert_includes screens[:projects], "You can continue a project you started in Terra, or start something new. Either way, ship 10#{N}hours on Battletown and you#{N}get#{N}15#{N}coins."
-    assert_includes screens[:pick], "Your Terra hours don't carry over. Coding time counts from today. Whichever you pick, you get 15#{N}coins for shipping 10#{N}hours on Battletown."
+    assert_includes Nokogiri::HTML(screens[:pick]).css(".onboarding__encouragement").text, "Your Terra hours don't carry over: coding time counts from today."
     assert_includes screens[:pick], "Nevermind, I want to start something new"
     assert_not_includes screens[:pick], "(no bonus)"
   end
@@ -83,7 +83,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     stub_method(YswsImport::Milestone::Config, :current, -> { config }) do
       screens = terra_screens(@new)
       assert_includes screens[:projects], "Either way, ship 12#{N}hours on Battletown and you#{N}get#{N}20#{N}coins."
-      assert_includes screens[:pick], "Whichever you pick, you get 20#{N}coins for shipping 12#{N}hours on Battletown."
+      assert_not_includes screens[:pick], "Whichever you pick"
     end
   end
 
