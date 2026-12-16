@@ -114,12 +114,12 @@
      "chip-close": the small round cross inside a quest chip: no fill, the pink-deep ink, 1.5rem, no hover tint (it never had one). */
   .basecoat .btn[data-variant="round"] {
     --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); --btn-pt: 0; --btn-px: 0; --btn-pb: 0;
-    display: grid; place-items: center; gap: normal; justify-content: normal; flex: none; min-width: auto; min-height: auto; inline-size: 3.25rem; block-size: 3.25rem; border: 0 none; border-radius: var(--radius-full); box-shadow: 0 3px 0 var(--color-cool-tint-edge); -webkit-tap-highlight-color: revert;
+    display: grid; place-items: center; gap: normal; justify-content: normal; flex: none; min-width: auto; min-height: auto; inline-size: 3.25rem; block-size: 3.25rem; border: 0 none; border-radius: var(--radius-full); box-shadow: 0 0.1875rem 0 var(--color-cool-tint-edge); -webkit-tap-highlight-color: revert;
   }
   .basecoat .btn[data-variant="round"] .icon { inline-size: 1.25rem; block-size: 1.25rem; }
   .basecoat .btn[data-variant="raised"] { --btn-bg: var(--color-surface-raised); --btn-border: var(--color-bg); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="bordered"] { --btn-bg: var(--color-surface); --btn-border: var(--color-field-border); --btn-fg: var(--color-ink-blue); }
-  .basecoat .btn[data-variant="upload"] { --btn-fg: #fff; pointer-events: none; }
+  .basecoat .btn[data-variant="upload"] { --btn-fg: var(--color-surface); pointer-events: none; }
   .basecoat .btn[data-variant="submit"] { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); gap: var(--space-2); }
   /* The submit is 1.05rem with tighter sides in the "What's left" card; on a phone (below 62rem) the bar holds it at 1rem on one line. */
   .basecoat .ship-side .btn[data-variant="submit"] { --btn-px: var(--space-3); font-size: 1.05rem; }

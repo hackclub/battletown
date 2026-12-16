@@ -66,7 +66,7 @@
   /* bcp2/ships. Named variants of the ship form's pills. They set no border (the old pills had none) and take the line height of the text around them.
      "count": the pink "3 to do" pill (data-zero="1" turns it green); on a <button> it is the phone bar's count, roomier below 62rem.
      "bonus": the small warning-yellow "+10%" pill, white on a pink chip. "coins": the larger yellow "about 40 coins" pill. "chip": the pink quest chip around a title, a bonus and a cross. */
-  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="chip"]) { --pink-tint: #ffe3ef; --badge-bg: var(--pink-tint); --badge-fg: var(--color-pink-deep); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="chip"]) { --badge-bg: var(--color-pink-tint); --badge-fg: var(--color-pink-deep); }
   :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="bonus"], [data-variant="coins"], [data-variant="chip"]) {
     align-items: normal;
     gap: normal;
@@ -97,7 +97,7 @@
     font-size: var(--text-sm);
     vertical-align: 0.1em;
   }
-  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] .badge[data-variant="bonus"] { --badge-bg: #fff; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] .badge[data-variant="bonus"] { --badge-bg: var(--color-surface); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="coins"] {
     --badge-bg: var(--color-warning-bg);
     --badge-fg: var(--color-warning-ink);

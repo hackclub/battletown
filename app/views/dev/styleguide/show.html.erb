@@ -11,7 +11,7 @@
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards ship-variants bands badges progress tables alerts popups empty layout staff assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -217,6 +217,38 @@
       </article>
     </div>
     <section class="panel stack"><h3>.panel</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>.panel--white</code> for white and <code>.panel--narrow</code> for a centred 42rem column.</p></section>
+  </section>
+
+  <%# ------------------------------------------------------------ Ship form variants (bcp2/ships) %>
+  <section class="sg-section" id="ship-variants" aria-labelledby="h-ship-variants">
+    <h2 id="h-ship-variants">Ship form variants</h2>
+    <p class="sg-note">Named variants the ship form uses. The page stylesheets only place them.</p>
+    <div class="stack stack--sm">
+      <p>
+        <a href="#ship-variants" class="btn" data-variant="round" aria-label="round"><%= icon "back", size: 20 %></a>
+        <button type="button" class="btn" data-variant="raised" data-size="sm">raised</button>
+        <button type="button" class="btn" data-variant="bordered" data-size="sm">bordered</button>
+        <button type="button" class="btn" data-variant="submit" data-size="lg"><%= icon "send", size: 18 %> submit</button>
+        <button type="button" class="btn" data-variant="chip-close" aria-label="chip-close"><%= icon "close", size: 14 %></button>
+      </p>
+      <p>
+        <span class="badge" data-variant="count">3 to do</span>
+        <span class="badge" data-variant="count" data-zero="1">0 to do</span>
+        <span class="badge" data-variant="bonus">+10%</span>
+        <span class="badge" data-variant="coins">about 40 coins</span>
+        <span class="badge" data-variant="chip">A quest <span class="badge" data-variant="bonus">+10%</span></span>
+      </p>
+      <div class="grid grid--3">
+        <div class="card" data-variant="sheet" data-size="sm"><p>.card[data-variant=sheet] (with data-size=sm for its padding)</p></div>
+        <div class="card" data-variant="ring-danger"><p>.card[data-variant=ring-danger]</p></div>
+        <div class="card" data-variant="ring-warning"><p>.card[data-variant=ring-warning]</p></div>
+      </div>
+      <div class="alert" data-variant="note" role="note"><p data-title>.alert[data-variant=note]</p><p>The lines after the title are a step lighter.</p></div>
+      <div class="tutorial-field__choices ship-form">
+        <label class="label option" data-variant="choice"><input class="input" type="radio" name="sg-choice" checked> <span>label.option[data-variant=choice]</span></label>
+        <label class="label option" data-variant="choice"><input class="input" type="radio" name="sg-choice"> <span>The second answer</span></label>
+      </div>
+    </div>
   </section>
 
   <%# ------------------------------------------------------------ Bands %>

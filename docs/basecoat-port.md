@@ -214,3 +214,36 @@ Custom parts that stay in this area (no Basecoat part fits, pixels and code unto
 - `.multi__reason--nudge` (`projects.css`): the 3px ring that flashes on a disabled-reason line when its disabled button is pressed; script-driven attention state of the custom multi-select, not an alert.
 - `modal_controller.js` and the `data-controller="modal"` projects dialog: the discard `confirm()`, backdrop and frame behavior are kept. The `modal` class on this dialog carried no CSS and is gone;
   other dialogs still carry `modal`/`modal--*` hooks that dashboard.css and shop.css style (not this package).
+
+## Ships and the ship form (bcp2/ships)
+
+Named variants this package added. The page stylesheets (ship_form.css, ships.css) only place these parts (grid areas, margins, sticky, widths); every look is in a theme partial. All are shown in /dev/styleguide under "Ship form variants".
+
+- Button (`theme/button.css`): `data-variant="round"` (the white round back link, 3.25rem, hard 3px edge, no hover tint), `"raised"` (peach face inside the cream edge, the "Change" button of a Done row),
+  `"bordered"` (white face, 2px field border: the picker's "Change"), `"upload"` (pink, white label, no pointer events: the call to action inside the drop zone's label), `"submit"` (the big pink Submit; its size and padding come from the grounds `.ship-side` and `.ship-phone-bar`, the phone bar holds it at 1rem on one line below 62rem), `"chip-close"` (the small round cross in a quest chip).
+- Badge (`theme/badge.css`): `data-variant="count"` (pink "3 to do"; `data-zero="1"` turns it green; on a `<button>` it is the phone bar's count and is roomier below 62rem), `"bonus"` ("+10%", white inside a chip), `"coins"` ("about 40 coins"), `"chip"` (the pink quest chip).
+- Card (`theme/card.css`): `data-variant="sheet"` (the ship form's white sheet and, with `data-size="sm"`, the "What's left" card: hard 4px cool edge, no heavy bottom edge), `"ring-danger"` and `"ring-warning"` (a 3px ring around a rejected or needs-changes ship's page card).
+- Alert (`theme/alert.css`): `data-variant="note"` (warning look, lines after the title a step lighter: the "coins unlock when you verify" note).
+- Option row (`theme/fields.css`): `.label.option[data-variant="choice"]` (an answer as a boxed row, navy edge when picked: the tutorial question).
+
+```erb
+<%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back" %>
+<button type="button" class="btn" data-variant="raised" data-size="sm">Change</button>
+<span class="badge" data-variant="count">3 to do</span>   <%# data-zero="1" when none are left %>
+<div class="card" data-variant="sheet">...</div>          <%# with data-size="sm" for a padded side card %>
+<p class="alert" data-variant="note" role="note"><span data-title>Title</span> ...</p>
+<label class="label option" data-variant="choice"><input class="input" type="radio"> Answer</label>
+```
+
+Dead code deleted after grep proved it unreferenced: `.ship-details*`, `.ship-actions`, `.ship-rate`, the five-slot `.ship-images*` rules (only `.ship-images__thumb` is live), `_quest_picker.html.erb` and `.quest-picker__list/item/text/note/desc`, the helper `ship_details_summary`. The classes `ship-pill`, `ship-bonus`, `ship-chip`, `ship-coins`, `ship-submit`, `ship-note`, `ship-result--*` stay on elements only as hooks for tests and the controller.
+
+Custom parts that stay in this area (no Basecoat part fits, pixels and code untouched):
+
+- Screenshot tiles (`.ship-shot*`, `ship_shot_controller.js`): a dashed "Add screenshot" label tile with a hidden file input, and a filled tile with a Replace overlay (whole-tile hit area) and a bin that appear on hover, focus or first tap. Basecoat has no dropzone or image tile.
+- Screenshot picker (`.shot-picker*`, `shot_picker_controller.js`): a styled drop zone over the real file input (native control without JavaScript), drag and drop, preview, type and size messages.
+- Ship thumbnails (`.ship-images__thumb`, `.ship-shots__*`): a cropped 4:3 picture and its link; shared with the project picture. Not an avatar (fixed aspect crop, square corners).
+- Sections (`.ship-item`, `.ship-sheet__open/__done`, `ship_form_controller.js`): the form's own Not done / Done state machine with a row grid; the tick (`.ship-item__tick`), "What's left" list with its ring and fold-away (`.ship-left`, `.ship-ring`), check lines with their spinner (`.ship-checks`). Game-like state animations, not an accordion or item.
+- Phone bar (`.ship-phone-bar`): a fixed bottom bar; its children are the badge and button variants above.
+- Add quest menu (`details.ship-addquest`, `.ship-add`, `.ship-addquest__menu`): a native `<details>` that works without JavaScript and opens in the flow (the sheet clips overflow, so a floating Basecoat dropdown-menu would be cut off). It closes on an outside click only; Escape and arrow keys are not added (open pick).
+- Details list (`dl.ship-dl`): a two-column key-value layout; Basecoat has no description list.
+- Reviewer to-do quote (`.reviewer-notes__quote`): a left-bordered quote block.
