@@ -67,7 +67,7 @@
 /* The hint, the error and the legend of a .field (the Basecoat field itself is in theme/fields.css). Site classes on a paragraph, so they
    sit in the components layer, above the base layer's paragraph margin. */
 @layer components {
-  .field__label { font-weight: 700; } /* a span or summary used as a label; real labels are bold from theme/fields.css */
+  .field > label, .field__label { font-weight: 700; } /* the one bold rule for a label inside a field (and a span or summary used as a label); a bare .label is bold from theme/fields.css */
   .field__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
   .field__error {
     display: flex;

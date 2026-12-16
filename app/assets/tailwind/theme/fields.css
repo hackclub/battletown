@@ -71,7 +71,7 @@
   }
 
   /* Label: bold. */
-  :where(.basecoat:not(.basecoat-ground)) :is(.label, .field > label) { font-weight: 700; }
+  :where(.basecoat:not(.basecoat-ground)) .label { font-weight: 700; }
 
   /* Field group: label, hint, control, error. Wire the hint and the error with aria-describedby. */
   :where(.basecoat:not(.basecoat-ground)) .field { display: grid; gap: var(--space-2); min-width: 0; }
