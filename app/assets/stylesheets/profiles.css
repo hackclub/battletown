@@ -38,8 +38,8 @@
 .profile__header { display: flex; align-items: center; gap: var(--space-4); }
 .profile__who { display: grid; gap: var(--space-1); min-width: 0; }
 .profile__name { margin: 0; overflow-wrap: anywhere; }
-.profile__since, .profile__note, .profile__empty { margin: 0; color: var(--color-text-muted); }
-.profile__note { color: inherit; }
+.profile__since, .profile__empty { margin: 0; color: var(--color-text-muted); }
+.profile__note { margin: 0; }
 .profile__section > * { margin-block: 0; }
 .profile__section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .profile__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4); margin: 0; }

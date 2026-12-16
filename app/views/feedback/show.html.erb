@@ -24,7 +24,7 @@
       <% end %>
 
       <% score_error = @errors[:score] %>
-      <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
+      <fieldset class="field <%= "field--invalid" if score_error %>" id="feedback_score"
                 aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
         <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["required_label"] %>)</span></legend>
         <% if score_error %>

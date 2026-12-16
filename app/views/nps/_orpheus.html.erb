@@ -51,7 +51,7 @@
         <%= hidden_field_tag :window, window, id: nil %>
         <div class="nps-sheet__score">
           <p class="badge" data-variant="score"><span><%= copy["score_label"] %></span> <strong class="badge" data-variant="disc" data-nps-orpheus-target="chip"></strong></p>
-          <button type="button" class="btn nps-sheet__change" data-variant="text" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
+          <button type="button" class="btn" data-variant="text" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
         </div>
         <p class="alert nps-sheet__error" data-variant="destructive-outline" role="alert" data-nps-orpheus-target="error" hidden></p>
         <p class="nps-sheet__note" id="nps_orpheus_need"><%= copy["need_text_hint"] %></p>

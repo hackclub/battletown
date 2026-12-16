@@ -15,7 +15,7 @@
       <p>Your Hack Club account can't be verified for this program right now. Ask us in <%= Support.where_to_ask %> and we'll help.</p>
     </div>
   <% elsif current_user.verification_pending? %>
-    <p class="verify-line">Locked while Hack Club checks your identity</p>
+    <p class="badge verify-line" data-variant="verify">Locked while Hack Club checks your identity</p>
   <% else %>
     <%= render "shared/verified_refresh" %>
   <% end %>

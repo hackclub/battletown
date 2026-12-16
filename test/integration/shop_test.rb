@@ -333,7 +333,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
     assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
-    assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
+    assert_select "#shop-verify-note .badge:not(.verify-line)", 0, "one line, no badge and no explanation"
     assert_select "button[type=submit][disabled]", text: /Place order/
     assert_no_difference "Order.count" do
       post orders_path, params: { prize_key: "tshirt", idempotency_key: SecureRandom.hex(8), expected_coins: Prize.find("tshirt").coins }

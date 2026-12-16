@@ -3,7 +3,7 @@
  * The whole look of every .badge on the site: the legacy rules of components.css moved here, same variables (--badge-bg, --badge-fg,
  * --badge-border: a page can still set them on a badge) and same values.
  *
- * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted|score|disc" data-size="lg">Words</span>  (data-size lg: the "Saved" status line, see below)
+ * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted|score|disc|verify" data-size="lg">Words</span>  (data-size lg: the "Saved" status line, see below)
  *   no data-variant = Basecoat's default, pink (the same pink as primary). Every site badge names its variant; the old default
  *   (cream pill, navy words) is data-variant="plain".
  *   Legacy: bare .badge > plain, badge--primary and badge--active > primary, badge--info > info, badge--success > success,
@@ -90,6 +90,27 @@
     font-weight: 400;
     line-height: 1;
   }
+
+  /* bcp3/shop: "verify", the one-line "Coins locked until you verify your identity" pill (a div, so it can hold the link and the hidden "Check again"
+     form): a cream pill on a hard cream-edge shadow, navy bold words that wrap on a narrow window. The link inside has no underline until hover; the
+     [data-mark] span is the round blue (i). The .verify-line class stays on it as the test hook. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] {
+    --badge-bg: var(--color-bg);
+    --badge-fg: var(--color-ink-blue);
+    gap: normal;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+    font-size: inherit;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] > a { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; text-decoration: none; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] > a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] [data-mark] { display: inline-grid; place-items: center; inline-size: 1.125rem; block-size: 1.125rem; border-radius: 50%; background: var(--color-ink-blue); color: var(--color-bg); font-size: var(--text-xs); font-style: italic; font-weight: 700; line-height: 1; }
 
   /* bcp2/shop: status marks. A status badge (an order's status, on the buyer's pages and in staff's lists) carries a mark in front of its word and a
      border style, so the status never rests on color alone: requested and on hold dashed, canceled and refunded dotted. The word is always written
