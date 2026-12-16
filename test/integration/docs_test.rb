@@ -53,7 +53,7 @@ class DocsTest < ActionDispatch::IntegrationTest
     game = Game::Config.current
     get docs_section_path("coins")
     assert_select "#rate + p", /worth #{game.coins_per_hour} coins/
-    assert_select "#bonuses ~ ul li", /#{Teams::Config.current.max_size} friends/
+    assert_select "#bonuses ~ ul li", /#{Teams::Config.current.max_size} people/
   end
 
   test "the docs stay short: at most six pages, none of them a sign-up walk-through, and no terminal commands" do

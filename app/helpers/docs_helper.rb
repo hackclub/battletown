@@ -13,7 +13,7 @@ module DocsHelper
     Page.new("shipping", "Shipping and review", "A ship sends the hours you have coded to a reviewer. Here is what it needs and what can happen.",
              [ %w[shipping Shipping], %w[needs What\ a\ ship\ needs], %w[own-work Your\ own\ work], %w[review Review] ]),
     Page.new("coins", "Coins and prizes", "Approved hours turn into coins. Coins buy prizes.",
-             [ %w[rate The\ rate], %w[bonuses Bonuses], %w[boss The\ boss], %w[armoury The\ Armoury], %w[ordering Ordering] ]),
+             [ %w[rate The\ rate], %w[bonuses Bonuses], %w[boss The\ boss], %w[armoury The\ Armoury], %w[sale How\ the\ sale\ works], %w[ordering Ordering] ]),
     Page.new("github", "Committing", "New to git? GitHub Desktop puts your project on GitHub with a few buttons.",
              [ %w[install Install\ GitHub\ Desktop], %w[repository Add\ your\ project], %w[commit Commit\ about\ once\ an\ hour], %w[publish Publish\ it],
                %w[connect Connect\ it\ to\ Battletown] ]),

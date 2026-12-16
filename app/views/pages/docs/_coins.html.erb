@@ -12,8 +12,8 @@
 <p>Three bonuses add coins on top. Together they can add at most <%= docs_percent(docs_game.max_total_bonus_bps) %>.</p>
 <ul>
   <li><strong>Streak.</strong> Code for <%= docs_minutes(docs_game.quick_seconds) %> a day. Day one adds <%= docs_percent(docs_game.ramp_bps.first) %>, rising to <%= docs_percent(docs_game.ramp_bps.last) %> by day <%= docs_game.ramp_bps.size %>. One freeze saves your streak the first day you miss.</li>
-  <li><strong>Team.</strong> Make a team of up to <%= docs_team.max_size %> friends from your dashboard. On days when you and a teammate both code, your hours earn <%= docs_percent(docs_team.bonus_bps) %> more.</li>
-  <li><strong>Quests.</strong> A quest is a small challenge to build into your project. Each one a reviewer confirms adds <%= docs_quests.difficulties.values.map { |percent| "#{percent}%" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %> on the first <%= docs_quests.bonus_hours_cap %> approved hours of that ship.</li>
+  <li><strong>Team.</strong> Make a team of up to <%= docs_team.max_size %> people from your dashboard. On days when you and a teammate both code, your hours earn <%= docs_percent(docs_team.bonus_bps) %> more.</li>
+  <li><strong>Quests.</strong> A quest is a small daily challenge to build into your project. Each one a reviewer confirms adds <%= docs_quests.difficulties.values.map { |percent| "#{percent}%" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %> on the first <%= docs_quests.bonus_hours_cap %> approved hours of that ship.</li>
 </ul>
 
 <h2 id="boss">The boss</h2>
@@ -22,9 +22,13 @@
 
 <h2 id="armoury">The Armoury</h2>
 <p>The <%= link_to "Armoury", shop_path %> is Battletown's shop. A prize at <%= rate * 10 %> coins is about 10 hours of approved coding.</p>
+
+<h2 id="sale">How the sale works</h2>
 <% if (sale_end = docs_sale_end) %>
-  <p>Prizes are on sale until Battletown ends on <%= sale_end %>. To buy at the sale price, ship before then.</p>
+  <p>Until Battletown ends on <%= sale_end %>, every prize costs fewer coins than usual. To buy at the sale price, ship before then.</p>
   <%= docs_shot "armoury-sale" %>
+<% else %>
+  <p>No sale is running right now.</p>
 <% end %>
 
 <h2 id="ordering">Ordering</h2>

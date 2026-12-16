@@ -7,7 +7,7 @@ class CodingTimeDocsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "What counts as coding time"
     assert_select "h2", "Linking projects"
-    assert_select "p", /counts at a third/
+    assert_select "p", /counts for a third/
   end
 
   test "the landing FAQ links to the full rules" do
