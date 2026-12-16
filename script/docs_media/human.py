@@ -11,9 +11,11 @@ Used by every docs recording:
     h.scroll_to(pg.locator("#x"))               # wheel bursts
     rec.stop(); rec.encode("out.mp4", fps=30)
 
+Typos are OFF by default (Armand does not want typos in recordings); Human(typos=2) turns the typo-and-fix behavior on.
 All waiting goes through page.wait_for_timeout so Playwright keeps delivering events (screencast frames) while the script sleeps.
 """
 import base64
+import json
 import math
 import random
 import subprocess
@@ -22,18 +24,24 @@ from pathlib import Path
 
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
-# A macOS-style arrow (black, thin white outline, slight shadow, about 17x23, hot spot at the tip), a pointing hand and an I-beam, drawn as an
-# overlay that follows the real mouse. The shape follows getComputedStyle(elementFromPoint).cursor, like a real cursor. No ring, no ripple.
-CURSOR_JS = r"""(() => {
-  const ARROW = '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="23" viewBox="0 0 17 23" style="display:block;max-width:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.38))"><path d="M2 1.4 L2 17.6 L6.1 13.9 L8.9 20.6 L11.5 19.5 L8.8 12.9 L14.3 12.7 Z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  const HAND = '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="24" viewBox="0 0 21 24" style="display:block;max-width:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.38))"><path d="M8.2 1.5c1 0 1.8.8 1.8 1.8V10c.3-.2.7-.3 1.1-.3.9 0 1.6.5 1.9 1.3.3-.2.7-.3 1.1-.3.9 0 1.7.6 1.9 1.4.3-.2.6-.3 1-.3 1.1 0 1.9.9 1.9 1.9V17c0 3.5-2.3 6-5.6 6h-1.9c-2 0-3.4-.9-4.6-2.5L3.4 15.7c-.6-.8-.3-1.8.5-2.1.7-.3 1.4 0 1.9.5L6.5 15V3.3c0-1 .7-1.8 1.7-1.8z" fill="#fff" stroke="#000" stroke-width="1.15" stroke-linejoin="round"/><path d="M10.2 10.2v4.2M13.1 11.2v3.4M16 12.4v2.8" stroke="#000" stroke-width="1" stroke-linecap="round" fill="none"/></svg>';
-  const IBEAM = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="21" viewBox="0 0 11 21" style="display:block;max-width:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.38))"><path d="M2.5 1.5h6M5.5 1.5v18M2.5 19.5h6" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M2.5 1.5h6M5.5 1.5v18M2.5 19.5h6" stroke="#000" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>';
-  const SHAPES = {arrow: [ARROW, 2, 1.4, 17, 23], hand: [HAND, 8.2, 1.5, 21, 24], text: [IBEAM, 5.5, 10.5, 11, 21]};
-  const el = document.createElement('div');
+# The macOS system cursors themselves (NSCursor.arrow, .pointingHand, .iBeam), exported by script/docs_media/export_cursors.swift to
+# script/docs_media/cursors/*.png (2x) with their hot spots. They are embedded as data: URIs and drawn at their natural point size, placed by
+# hot spot, on an overlay that follows the real mouse. The cursor follows getComputedStyle(elementFromPoint).cursor, like a real one.
+CURSOR_DIR = Path(__file__).resolve().parent / "cursors"
+CURSORS = {  # name: (png, width pt, height pt, hot spot x pt, hot spot y pt), from export_cursors.swift
+    "arrow": ("arrow.png", 28, 40, 4, 2),
+    "hand": ("pointingHand.png", 32, 32, 12, 8),
+    "text": ("iBeam.png", 23, 22, 7.5, 12),
+}
+
+
+def _cursor_js():
+    shapes = {k: ["data:image/png;base64," + base64.b64encode((CURSOR_DIR / f).read_bytes()).decode(), w, h, hx, hy] for k, (f, w, h, hx, hy) in CURSORS.items()}
+    return "(() => {\n  const SHAPES = " + json.dumps(shapes) + ";\n" + r"""  const el = document.createElement('div');
   el.id = '__docs_pointer';
   el.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;display:none';
-  const img = document.createElement('div');
-  img.style.cssText = 'position:absolute;line-height:0';
+  const img = document.createElement('img');
+  img.style.cssText = 'position:absolute;display:block;max-width:none;max-height:none;pointer-events:none';
   el.appendChild(img);
   let shape = '';
   const kind = (x, y) => {
@@ -47,11 +55,14 @@ CURSOR_JS = r"""(() => {
     if (t.closest('a[href], button:not([disabled]), summary, label, select, input[type=checkbox], input[type=radio], [role=button]')) return 'hand';
     return 'arrow';
   };
-  const set = k => { if (k === shape) return; shape = k; const [svg, hx, hy, w, h] = SHAPES[k]; img.innerHTML = svg; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.left = -hx + 'px'; img.style.top = -hy + 'px'; };
+  const set = k => { if (k === shape) return; shape = k; const [src, w, h, hx, hy] = SHAPES[k]; img.src = src; img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.left = -hx + 'px'; img.style.top = -hy + 'px'; };
   const add = () => document.documentElement.appendChild(el);
   (document.documentElement ? add() : document.addEventListener('DOMContentLoaded', add));
   document.addEventListener('mousemove', e => { set(kind(e.clientX, e.clientY)); el.style.display = 'block'; el.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, true);
 })();"""
+
+
+CURSOR_JS = _cursor_js()
 
 QWERTY = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 COMMON = {"th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or", "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "ou", "ha", "se", "ve", "me"}
@@ -81,7 +92,14 @@ def neighbours(ch):
 
 
 class Human:
-    def __init__(self, pg, start=(470.0, 70.0), seed=7, hz=60):
+    def __init__(self, pg, start=(470.0, 70.0), seed=7, hz=60, fitts=(60, 70), dwell=(50, 110), hold=(40, 70), after=(70, 160),
+                 key_median=38, key_clamp=(18, 110), space_pause=(60, 120), comma_pause=(120, 220), typos=0, thinking=False):
+        """Defaults are the quick hand Armand asked for (2026-12-16): Fitts a=60 ms, b=70 ms; dwell 50-110 ms; press held 40-70 ms; 70-160 ms after a
+        click; typing median 38 ms a key (clamp 18-110) with short pauses only. `typos` (default 0 = OFF; Armand does not want typos in recordings)
+        sets how many typos are made and fixed per type() call; `thinking` (default False) adds long pauses at commas."""
+        self.fitts, self.dwell, self.hold, self.after = fitts, dwell, hold, after
+        self.key_median, self.key_clamp, self.space_pause, self.comma_pause = key_median, key_clamp, space_pause, comma_pause
+        self.typos, self.thinking = typos, thinking
         self.pg = pg
         self.r = random.Random(seed)
         self.hz = hz
@@ -104,8 +122,9 @@ class Human:
         return box["x"] + w * self.r.uniform(0.25, 0.75), box["y"] + h * self.r.uniform(0.25, 0.75)
 
     def _duration(self, dist, width):
-        b = self.r.uniform(130, 160)
-        t = 120 + b * math.log2(dist / max(width, 8) + 1)
+        a, b = self.fitts
+        b *= self.r.uniform(0.9, 1.1)
+        t = a + b * math.log2(dist / max(width, 8) + 1)
         return t * self.r.uniform(0.85, 1.15) / 1000
 
     def _travel(self, tx, ty, T, tremor=True):
@@ -155,8 +174,8 @@ class Human:
             ux, uy = (tx - self.x) / D, (ty - self.y) / D
             over = self.r.uniform(6, 14)
             self._travel(tx + ux * over, ty + uy * over, T)
-            self.sleep(self.r.uniform(60, 120))
-            self._travel(tx, ty, self.r.uniform(0.18, 0.32), tremor=False)
+            self.sleep(self.r.uniform(40, 80))
+            self._travel(tx, ty, self.r.uniform(0.12, 0.2), tremor=False)
         else:
             self._travel(tx, ty, T)
 
@@ -167,17 +186,17 @@ class Human:
     def click(self, loc):
         box = loc.bounding_box()
         self.move_to(box)
-        self.sleep(self.r.uniform(90, 250))
+        self.sleep(self.r.uniform(*self.dwell))
         self.pg.mouse.down()
-        self.sleep(self.r.uniform(60, 110))
+        self.sleep(self.r.uniform(*self.hold))
         self.pg.mouse.up()
-        self.sleep(self.r.uniform(150, 400))
+        self.sleep(self.r.uniform(*self.after))
 
     def rest_off(self, loc, below=34):
         """Slide the pointer to blank space just below a field, as people do before typing."""
         b = loc.bounding_box()
         self.move_to({"x": b["x"] + b["width"] * 0.55, "y": b["y"] + b["height"] + below, "width": 80, "height": 8}, width=60)
-        self.sleep(self.r.uniform(150, 300))
+        self.sleep(self.r.uniform(60, 120))
 
     # ---- scrolling ------------------------------------------------------------------------------------------------------------------------
     def scroll_by(self, dy):
@@ -204,12 +223,12 @@ class Human:
 
     # ---- keyboard -------------------------------------------------------------------------------------------------------------------------
     def _gap(self, prev, ch, wordf):
-        g = 95 * math.exp(0.33 * self.r.gauss(0, 1)) * wordf
+        g = self.key_median * math.exp(0.33 * self.r.gauss(0, 1)) * wordf
         if prev and (prev + ch).lower() in COMMON:
             g *= 0.75
         if ch.isupper() or (not ch.isalnum() and ch != " "):
-            g += self.r.uniform(40, 90)
-        return max(35, min(320, g))
+            g += self.r.uniform(10, 30)
+        return max(self.key_clamp[0], min(self.key_clamp[1], g))
 
     def _plan(self, text, typos):
         """A list of ('k', char) and ('b', None) keystrokes that ends with exactly `text`."""
@@ -242,41 +261,48 @@ class Human:
                 i += 1
         return plan
 
-    def type(self, text, typos=3):
-        plan = self._plan(text, typos)
-        thinks = self.r.choice((1, 2))
+    def type(self, text, typos=None):
+        """Type one key at a time on an absolute schedule (so the key rate holds whatever each call costs). No typos unless `typos` (or the
+        constructor's) is above 0. Returns (characters, seconds) for the rate."""
+        typos = self.typos if typos is None else typos
+        plan = self._plan(text, typos) if typos else [("k", c) for c in text]
+        thinks = self.r.choice((1, 2)) if self.thinking else 0
         wordf, prev, wordlen = 1.0, "", 0
+        t0 = time.perf_counter()
+        due = 0.0
         for kind, ch in plan:
             if kind == "notice":
-                self.sleep(self.r.uniform(150, 350))
+                due += self.r.uniform(150, 350) / 1000
                 continue
             if kind == "b":
                 self.pg.keyboard.press("Backspace")
-                self.sleep(self.r.uniform(60, 110))
+                due += self.r.uniform(60, 110) / 1000
+                self.sleep(due * 1000 - (time.perf_counter() - t0) * 1000)
                 continue
             self.pg.keyboard.type(ch)
             gap = self._gap(prev, ch, wordf)
             if ch == " ":
                 wordf = math.exp(0.22 * self.r.gauss(0, 1))
-                if wordlen >= 6 and self.r.random() < 0.3:
-                    gap += self.r.uniform(120, 320)
+                if wordlen >= 6 and self.r.random() < 0.5:
+                    gap += self.r.uniform(*self.space_pause)
                 wordlen = 0
             elif ch.isalpha():
                 wordlen += 1
             if ch in ",.":
-                gap += self.r.uniform(250, 600)
-            if thinks and ch == "," and True:
+                gap += self.r.uniform(*self.comma_pause)
+            if thinks and ch == ",":
                 gap += self.r.uniform(500, 900)
                 thinks -= 1
             prev = ch
-            self.sleep(gap)
-        return plan
+            due += gap / 1000
+            self.sleep(due * 1000 - (time.perf_counter() - t0) * 1000)
+        return len(text), time.perf_counter() - t0
 
     def paste(self, text):
         """Cmd+V style: a short pause, then the whole value at once."""
-        self.sleep(self.r.uniform(250, 450))
+        self.sleep(self.r.uniform(80, 160))
         self.pg.keyboard.insert_text(text)
-        self.sleep(self.r.uniform(150, 300))
+        self.sleep(self.r.uniform(60, 120))
 
 
 class Recorder:

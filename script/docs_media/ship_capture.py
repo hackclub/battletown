@@ -243,8 +243,8 @@ def fill_basics(pg, desc=DESC, repo=README_REPO, demo="https://hackclub.com", de
 # real, person-made project screenshot to add the upload step first.
 UPLOAD_SHOT = None
 FILL_TEXT = "added a tractor you can drive, and crops grow faster at night"
-FILL_ALT = ("Screen recording: filling in the ship form in real time. The pointer moves to the description box and the description is typed, "
-            "a couple of typos are fixed, the code link is pasted, the checks run, and the README box is ticked.")
+FILL_ALT = ("Screen recording: filling in the ship form. The pointer clicks the description box and the description is typed, then it clicks the code "
+            "field, pastes the repository link and ticks the README box, and the to-do count drops from five to three.")
 
 
 def fill_video(b):
@@ -259,34 +259,35 @@ def fill_video(b):
     rec = human.Recorder(pg, 700, 900, folder=str(TMP / "frames"))
     rec.start()
     t_start = time.time()
-    h.rest(400, 600)
+    h.rest(250, 350)  # the first frame holds about 0.3 s
     if UPLOAD_SHOT:
         with pg.expect_file_chooser() as fc:
             h.click(pg.locator(".ship-shot__add").first)
         fc.value.set_files(UPLOAD_SHOT)
-        idle(pg, pend, 1200)
+        idle(pg, pend, 400)
     area = pg.locator("#ship-form textarea[name='ship[description]']")
     h.click(area)
     h.rest_off(area)
-    h.type(FILL_TEXT, typos=2)
+    chars, secs = h.type(FILL_TEXT)  # no typos: Human(typos=0) is the default
+    print(f"typing: {chars} characters in {secs:.2f} s = {chars / secs:.1f} characters a second", flush=True)
     assert area.input_value() == FILL_TEXT, area.input_value()
-    idle(pg, pend, 900)
-    h.rest(250, 400)
+    idle(pg, pend, 250)
     repo = pg.locator("#ship-form input[name='project[repo_url]']")
     h.scroll_to(repo)
     h.click(repo)
     h.paste(README_REPO)
-    pg.wait_for_selector("#ship-item-code .ship-check", timeout=30000)
-    h.rest(600, 900)
+    pg.wait_for_selector("#ship-item-code .ship-check", timeout=30000)  # the check rows appear straight away; they finish later
     tick = pg.locator("#confirm-readme")
     h.scroll_to(tick)
     h.click(tick)
-    idle(pg, pend)
-    h.rest(500, 700)
+    h.move_to({"x": 590.0, "y": 505.0, "width": 70.0, "height": 40.0})  # the pointer ends on calm blank space
+    h.rest(250, 350)
     rec.stop()
     t_end = time.time()
-    n = rec.encode(VID / "ship-form-fill.mp4", fps=30)
+    n = rec.encode(VID / "ship-form-fill.mp4", fps=30, hold_end=0.8)  # the last frame holds 0.8 s
     print("frames captured:", n, "jump px:", round(human.max_pointer_jump(h.log, t_start + 0.3, t_end - 0.3), 1), flush=True)
+    import json as _json
+    (TMP / "fill-pointer-log.json").write_text(_json.dumps([[round(t - t_start, 4), round(x, 1), round(y, 1)] for t, x, y in h.log]))
     ctx.close()
     mp4 = VID / "ship-form-fill.mp4"
     png = TMP / "ship-form-fill-poster.png"

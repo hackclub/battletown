@@ -11,9 +11,11 @@ Everything is captured headless from a local development copy with fake people (
 5. Capture: `python script/docs_media/ship_capture.py [group ...]` with groups ship-pages, fill, checks, quests, onboarding, pages
    (no group = all). `--relogin` signs the fake people in again (script/docs_media/ship_persona.rb restores their names).
    Stills: device scale 2, WebP; the manifest is config/docs_media/ship.yml. The `armoury` still is no longer captured (armoury-sale shows the shelf).
-   The `fill` recording (ship-form-fill) is real time, never sped up: it uses `script/docs_media/human.py` (macOS-style arrow cursor that changes
-   shape, Bezier arcs with minimum-jerk speed and Fitts's-law timing, overshoots, log-normal typing with corrected typos, pasted URLs, wheel
-   scrolling) and its own 60 Hz DevTools screencast, encoded at 30 fps with ffmpeg. Use `human.py` for every later recording.
+   The `fill` recording (ship-form-fill) is recorded quickly for real, never time-stretched: it uses `script/docs_media/human.py` (the real macOS
+   cursors, exported by `swift script/docs_media/export_cursors.swift` into script/docs_media/cursors/ and embedded as data: URIs; Bezier arcs with
+   minimum-jerk speed and a quick Fitts's-law time; about 38 ms a key with no typos, since Armand does not want them; a pasted URL) and its own 60 Hz
+   DevTools screencast, encoded at 30 fps with ffmpeg. The clip is about 8 s and ends on the README box ticked, held 0.8 s. Use `human.py` for every
+   later recording.
    `UPLOAD_SHOT` at the top of the fill section of ship_capture.py is the project picture uploaded in the recording; it is `None` for now, so the
    recording stops before the screenshot step. `SEED=n` changes the pointer and typing variation.
 

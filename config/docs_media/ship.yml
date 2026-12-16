@@ -17,4 +17,4 @@ ship-form-fill:
   kind: video
   width: 700
   height: 900
-  alt: "Screen recording: filling in the ship form in real time. The pointer moves to the description box and the description is typed, a couple of typos are fixed, the code link is pasted, the checks run, and the README box is ticked."
+  alt: "Screen recording: filling in the ship form. The pointer clicks the description box and the description is typed, then it clicks the code field, pastes the repository link and ticks the README box, and the to-do count drops from five to three."
