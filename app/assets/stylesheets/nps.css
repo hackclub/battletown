@@ -1,7 +1,6 @@
 /* Orpheus (the in-app survey prompt, the .nps-ask block at the end), the feedback page (/feedback) and the staff NPS page (/admin/nps). Tokens only. */
 
 /* The feedback page: one card, the optional 1 to 10 question as ten real radio buttons in a row (five on a phone), then the two boxes. */
-.feedback { max-width: 44rem; }
 .feedback__form { display: grid; gap: var(--space-6); }
 .feedback__form .field, .feedback__note { margin: 0; }
 .feedback__optional { font-weight: 400; color: var(--color-text-muted); }

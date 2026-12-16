@@ -79,10 +79,14 @@
   }
   .basecoat .option-setting:has(:checked) { border-color: var(--color-primary); background: var(--color-surface); }
   .basecoat .option-setting:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-  .basecoat .option-setting:has(:focus-visible) :focus-visible { outline: none; }
 
   .basecoat .option-score { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border: 2px solid var(--color-field-border); border-radius: var(--radius-md); cursor: pointer; }
   .basecoat .option-score:has(input:checked) { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-bg); }
   .basecoat .option-score:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
   .basecoat .option-score__number { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
+}
+
+/* The row rings on keyboard focus, so the switch inside it takes no ring of its own. The site-wide :focus-visible rule is in layer base, which comes after layer battletown, so this has to sit in a later layer (battletown-button, before components) to win. */
+@layer battletown-button {
+  .basecoat .option-setting:has(:focus-visible) :focus-visible { outline: none; }
 }
