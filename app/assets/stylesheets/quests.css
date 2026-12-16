@@ -157,14 +157,6 @@ dialog[data-variant~="quests"] .quest-row__desc { font-size: 0.8125rem; line-hei
 dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
 
 
-/* ---- Ship form picker ---- */
-.quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.quest-picker__item { border-radius: var(--radius-md); background: var(--color-bg); border-bottom: 0.2rem solid var(--color-cream-edge); padding-inline: var(--space-3); }
-.quest-picker__text { display: grid; gap: var(--space-1); }
-.quest-picker__note { padding-block: var(--space-2) var(--space-3); padding-inline: var(--space-1); }
-.quest-picker__note[hidden] { display: none; }
-.quest-picker__desc { font-weight: 400; }
-
 /* ---- Admin ---- */
 .quest-schedule { display: grid; gap: var(--space-3); margin-block: var(--space-6); }
 .quest-day { box-shadow: none; }

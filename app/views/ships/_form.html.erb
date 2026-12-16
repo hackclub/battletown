@@ -34,10 +34,10 @@
                                             ship_form_hours_value: ship_hours(window.seconds), ship_form_busy_value: false, action: "input->ship-form#touched change->ship-form#touched focusout->ship-form#left ship-shot:changed->ship-form#shotChanged submit->ship-form#submitted click->ship-form#clicked" } do |f| %>
     <%# The ship being fixed or taken back comes with the form (its quests and words), even with the screenshots flag off (ships/_shots adds it too when on). -%>
     <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] && !shots_on %>
-    <p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "ship-back", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= ship_project_line(project, window, coins) %></span></p>
+    <p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= ship_project_line(project, window, coins) %></span></p>
 
     <div class="ship-layout">
-      <div class="ship-sheet" data-ship-form-target="sheet">
+      <div class="card ship-sheet" data-variant="sheet" data-ship-form-target="sheet">
         <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
         <p class="alert ship-save-error" data-variant="destructive" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="ship-form#retry">Retry</button></p>
 
@@ -49,7 +49,7 @@
         <% end %>
 
         <div class="ship-sheet__open" data-ship-form-target="openList">
-          <h2 class="ship-sheet__heading">Not done <span class="ship-pill" data-ship-form-target="openCount">0 to do</span></h2>
+          <h2 class="ship-sheet__heading">Not done <span class="badge ship-pill" data-variant="count" data-ship-form-target="openCount">0 to do</span></h2>
           <%# The sections, in the order they are asked. Each starts here; the controller files it under Done once it is finished. -%>
           <% if notes_ship %>
             <%= render "ships/item", key: "notes", order: 0, label: "Reviewer's to-dos" do %>
@@ -103,7 +103,7 @@
             <% note = params[:quest_notes].respond_to?(:key?) ? params[:quest_notes][id.to_s].to_s : saved_notes[id].to_s %>
             <% note_error = (@quest_note_errors || []).include?(id) %>
             <%= render "ships/item", key: "quest-#{id}", order: 60 + choices.index(choice), label: choice.quest.title, hidden: !ticked_quests.include?(id), quest_id: id, hint: (choice.held? ? "Held for you: you selected this one earlier." : nil),
-                       title: safe_join([ "What did you do for #{choice.quest.title}? ", tag.span("+#{quest_config.percent(choice.quest.difficulty)}%", class: "ship-bonus") ]) do %>
+                       title: safe_join([ "What did you do for #{choice.quest.title}? ", tag.span("+#{quest_config.percent(choice.quest.difficulty)}%", class: "badge ship-bonus", data: { variant: "bonus" }) ]) do %>
               <% if note_error %><p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or remove it with the button below.</p><% end %>
               <%= text_area_tag "quest_notes[#{id}]", note, id: "quest-note-#{id}", class: "textarea", rows: 2, maxlength: ShipQuest::NOTE_MAX, placeholder: "One or two lines is fine.",
                                 "aria-label": "What did you do for #{choice.quest.title}?", data: { quest_note: id }, "aria-invalid": (note_error ? "true" : nil) %>
@@ -128,10 +128,10 @@
               <span class="ship-chips" data-ship-form-target="chips">
                 <% choices.each do |choice| %>
                   <% id = choice.quest.id %>
-                  <span class="ship-chip" data-quest-chip="<%= id %>"<%= " hidden" unless ticked_quests.include?(id) %>>
+                  <span class="badge ship-chip" data-variant="chip" data-quest-chip="<%= id %>"<%= " hidden" unless ticked_quests.include?(id) %>>
                     <%= check_box_tag "quest_ids[]", id, ticked_quests.include?(id), id: "quest-pick-#{id}", class: "input visually-hidden", "aria-label": choice.quest.title, data: { ship_form_target: "quest", id: id } %>
-                    <span><%= choice.quest.title %></span><span class="ship-bonus"><%= "+#{quest_config.percent(choice.quest.difficulty)}%" %></span>
-                    <button type="button" class="ship-chip__x" data-action="ship-form#dropQuest" data-id="<%= id %>" aria-label="Remove <%= choice.quest.title %>"><%= icon "close", size: 14 %></button>
+                    <span><%= choice.quest.title %></span><span class="badge ship-bonus" data-variant="bonus"><%= "+#{quest_config.percent(choice.quest.difficulty)}%" %></span>
+                    <button type="button" class="btn ship-chip__x" data-variant="chip-close" data-action="ship-form#dropQuest" data-id="<%= id %>" aria-label="Remove <%= choice.quest.title %>"><%= icon "close", size: 14 %></button>
                   </span>
                 <% end %>
                 <span class="ship-none" data-ship-form-target="noQuests"<%= " hidden" if ticked_quests.any? %>>None</span>
@@ -141,7 +141,7 @@
                     <ul class="ship-addquest__menu">
                       <% choices.each do |choice| %>
                         <li data-quest-option="<%= choice.quest.id %>"<%= " hidden" if ticked_quests.include?(choice.quest.id) %>>
-                          <button type="button" data-action="ship-form#addQuest" data-id="<%= choice.quest.id %>"><span><%= choice.quest.title %></span><span class="ship-bonus"><%= "+#{quest_config.percent(choice.quest.difficulty)}%" %></span></button>
+                          <button type="button" data-action="ship-form#addQuest" data-id="<%= choice.quest.id %>"><span><%= choice.quest.title %></span><span class="badge ship-bonus" data-variant="bonus"><%= "+#{quest_config.percent(choice.quest.difficulty)}%" %></span></button>
                         </li>
                       <% end %>
                     </ul>
@@ -162,9 +162,9 @@
       </div>
 
       <aside class="ship-side" aria-label="What is left">
-        <div class="ship-side__card">
-          <div class="ship-side__top"><span class="ship-side__hours"><%= ship_hours(window.seconds) %></span><span class="ship-coins"><%= image_tag "design/battlecoin.svg", alt: "", class: "ship-coins__coin", width: 2918, height: 2108 %> about <%= number_with_delimiter(coins) %> <%= coins == 1 ? "coin" : "coins" %></span></div>
-          <h2 class="ship-side__heading">What's left <span class="ship-pill" data-ship-form-target="leftCount">0 to go</span></h2>
+        <div class="card ship-side__card" data-variant="sheet" data-size="sm">
+          <div class="ship-side__top"><span class="ship-side__hours"><%= ship_hours(window.seconds) %></span><span class="badge ship-coins" data-variant="coins"><%= image_tag "design/battlecoin.svg", alt: "", class: "ship-coins__coin", width: 2918, height: 2108 %> about <%= number_with_delimiter(coins) %> <%= coins == 1 ? "coin" : "coins" %></span></div>
+          <h2 class="ship-side__heading">What's left <span class="badge ship-pill" data-variant="count" data-ship-form-target="leftCount">0 to go</span></h2>
           <%# Each line goes to its section (the same ids ships/_item gives them); ship_form_controller.js scrolls there smoothly and focuses the first thing to do. -%>
           <% todo_line = ->(key, text) { tag.li(data: { todo: key }) { link_to("#ship-item-#{key}", class: "ship-left__link", data: { action: "ship-form#goto", key: key }) { safe_join([ tag.span("", class: "ship-ring", "aria-hidden": "true"), tag.span(text, class: "ship-left__text") ]) } } } %>
           <ul class="ship-left" data-ship-form-target="left">
@@ -176,7 +176,7 @@
             <%= todo_line.call("tutorial", "Answer the tutorial question") %>
             <% choices.each do |choice| %><%= todo_line.call("quest-#{choice.quest.id}", choice.quest.title) %><% end %>
           </ul>
-          <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "primary", "data-size": "lg", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
+          <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
         </div>
       </aside>
     </div>
@@ -190,8 +190,8 @@
     <p class="ship-review-note">Review may deflate your time. All final decisions about your project are up to the reviewer.</p>
 
     <div class="ship-phone-bar">
-      <button type="button" class="ship-pill ship-pill--button" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
-      <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "primary", "data-size": "lg", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
+      <button type="button" class="badge ship-pill" data-variant="count" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
+      <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
     </div>
   <% end %>
 <% else %>

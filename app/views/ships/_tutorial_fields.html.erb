@@ -14,11 +14,11 @@
     <%= tag.div(**error_box.call(true)) do %><p class="field__error" id="tutorial-answer-error" role="alert"><%= answer_error %></p><% end %>
   <% end %>
   <div class="tutorial-field__choices">
-  <%= f.label :based_on_tutorial, value: false, class: "label option" do %>
+  <%= f.label :based_on_tutorial, value: false, class: "label option", data: { variant: "choice" } do %>
     <%= f.radio_button :based_on_tutorial, false, class: "input", data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>No, it is my own idea</span>
   <% end %>
-  <%= f.label :based_on_tutorial, value: true, class: "label option" do %>
+  <%= f.label :based_on_tutorial, value: true, class: "label option", data: { variant: "choice" } do %>
     <%= f.radio_button :based_on_tutorial, true, class: "input", data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>Yes, I started from one</span>
   <% end %>

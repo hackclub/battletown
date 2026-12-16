@@ -9,7 +9,6 @@
 .ship-form[data-settling] *, .ship-form[data-settling] *::before, .ship-form[data-settling] *::after { transition: none !important; }
 
 .ship-bar-line { display: flex; align-items: center; gap: var(--space-4); margin: 0; }
-.ship-back { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 3px 0 var(--color-cool-tint-edge); }
 .ship-line { font-weight: 700; color: var(--color-text-muted); }
 .ship-bar__coins { display: none; }
 
@@ -19,7 +18,7 @@
 }
 
 /* The sheet. */
-.ship-sheet { min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); overflow: hidden; animation: ship-reveal 0s 1.2s forwards; }
+.ship-sheet { min-width: 0; animation: ship-reveal 0s 1.2s forwards; }
 .ship-form[data-ship-form-ready] .ship-sheet { animation: none; }
 .ship-form:not([data-ship-form-ready]) .ship-sheet { opacity: 0; }
 @keyframes ship-reveal { to { opacity: 1; } }
@@ -28,12 +27,6 @@
 .ship-sheet__done { border-top: var(--ship-rule); }
 .ship-sheet__open:not(:has(.ship-item)), .ship-sheet__done:not(:has(.ship-item)) { display: none; }
 .ship-sheet__heading { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
-.ship-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; line-height: 1.4; }
-.ship-pill[data-zero="1"] { background: var(--color-success-bg); color: var(--color-success-ink); }
-.ship-pill { transition: background-color var(--ship-move) var(--ship-ease), color var(--ship-move) var(--ship-ease); }
-/* The phone bar's count is a button: it goes to the first section still open. */
-.ship-pill--button { border: 0; font: inherit; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; line-height: 1.4; cursor: pointer; }
-.ship-pill--button:disabled { cursor: default; }
 
 /* One section. Open: its heading and editor. Done: one row (label, value, Change) with the editor folded away until Change. */
 .ship-item { min-width: 0; padding-block: var(--space-4); }
@@ -57,7 +50,6 @@
 .ship-item__tick { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--radius-full); background: var(--color-success); color: #fff; }
 .ship-item__label { font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .ship-item__value { min-width: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
-.ship-item__change { background: var(--color-surface-raised); }
 @media (max-width: 40rem) {
   .ship-item[data-state="done"] .ship-item__row { grid-template-columns: auto minmax(0, 1fr) auto; }
   .ship-item__value { grid-column: 2 / -1; }
@@ -65,7 +57,6 @@
 }
 .ship-item .field__hint, .ship-count { color: var(--color-text-muted); }
 .ship-count { margin: var(--space-2) 0 0; text-align: right; font-weight: 800; }
-.ship-bonus { display: inline-block; padding: 0.05rem 0.5rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; vertical-align: 0.1em; }
 
 /* The reviewer's to-dos sit as the first open section. */
 .ship-item--notes .reviewer-notes > legend { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
@@ -106,9 +97,6 @@
 /* Quests in Done: chips with a cross, and the add menu. */
 .ship-item--quests .ship-item__row { align-items: start; }
 .ship-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.ship-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.5rem 0.25rem 0.75rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-size: var(--text-base); font-weight: 800; }
-.ship-chip .ship-bonus { background: #fff; }
-.ship-chip__x { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-pink-deep); cursor: pointer; }
 .ship-none { color: var(--color-text-muted); font-weight: 700; }
 .ship-addquest { position: relative; }
 .ship-add { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; padding: 0 var(--space-3); border: 2px dashed var(--color-field-border); border-radius: var(--radius-full); font-size: var(--text-base); font-weight: 800; color: var(--color-ink-blue); cursor: pointer; list-style: none; }
@@ -124,10 +112,9 @@
 
 /* The side card. */
 .ship-side { position: sticky; top: var(--space-4); align-self: start; }
-.ship-side__card { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); max-height: calc(100vh - var(--space-8)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.ship-side__card { display: grid; gap: var(--space-3); max-height: calc(100vh - var(--space-8)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .ship-side__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--ship-rule); }
 .ship-side__hours { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-.ship-coins { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-weight: 800; }
 .ship-coins__coin { width: auto; height: 1.1em; flex: none; }
 .ship-side__heading { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
 .ship-left { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
@@ -140,9 +127,6 @@
 .ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
 .ship-left > li[data-met="1"] .ship-ring { background: var(--color-success); border-color: var(--color-success); }
 .ship-left > li[data-met="1"] .ship-ring::after { opacity: 1; transform: translateY(-0.08rem) rotate(45deg) scale(1); }
-.ship-submit { width: 100%; justify-content: center; gap: var(--space-2); }
-.ship-submit { transition: opacity var(--ship-move) var(--ship-ease), box-shadow 120ms ease, background-color 120ms ease; }
-.ship-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .ship-lock, .ship-review-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 .ship-save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -154,11 +138,10 @@
   .ship-bar__coins { display: inline; }
   .ship-form { padding-bottom: 5.5rem; }
   .ship-phone-bar { position: fixed; z-index: 20; inset: auto 0 0 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface); box-shadow: 0 -3px 0 var(--color-cool-tint-edge); }
-  .ship-phone-bar .ship-submit { flex: 1; width: auto; padding-inline: var(--space-3); font-size: 1rem; white-space: nowrap; }
-  .ship-phone-bar .ship-pill { padding: 0.5rem 1rem; font-size: var(--text-base); }
+  .ship-phone-bar .ship-submit { flex: 1; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ship-left > li, .ship-left__link, .ship-ring, .ship-ring::after, .ship-checks, .ship-pill, .ship-submit { transition: none; }
+  .ship-left > li, .ship-left__link, .ship-ring, .ship-ring::after, .ship-checks { transition: none; }
   .ship-check--pending .ship-check__mark { animation: none; }
   /* No pulse: the section just shows a soft background for a moment (the controller takes it off). */
   .ship-item[data-flash] { animation: none; background-color: color-mix(in srgb, var(--color-primary) 14%, transparent); }
@@ -166,10 +149,7 @@
 
 /* The tutorial question: the two answers are boxed rows, one under the other. */
 .ship-form .tutorial-field__choices { flex-direction: column; gap: var(--space-2); }
-.ship-form .tutorial-field__choices .option { align-items: center; padding: var(--space-2) var(--space-4); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); background: var(--color-bg); }
-.ship-form .tutorial-field__choices .option:has(input:checked) { border-color: var(--color-ink-blue); }
 .ship-form .tutorial-field__detail { margin-top: var(--space-2); border-top: 0; padding-top: 0; }
-.ship-side .ship-submit { font-size: 1.05rem; padding-inline: var(--space-3); }
 
-.ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; --btn-fg: var(--color-ink-blue); }
+.ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; }
 .ship-addquest__menu .ship-bonus { flex: none; white-space: nowrap; }

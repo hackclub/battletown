@@ -175,6 +175,10 @@
   :where(.basecoat:not(.basecoat-ground)) .label[data-variant="option-card"]:has(input:checked) { background: var(--color-cool-hover); font-weight: 700; }
   :where(.basecoat:not(.basecoat-ground)) .label[data-variant="option-card"]:has(input:focus-visible) { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
 
+  /* bcp2/ships. data-variant="choice" (on a label.label.option): one answer of a short question as a boxed row, the picked one edged in navy (the tutorial question of the ship form). */
+  :where(.basecoat:not(.basecoat-ground)) .label.option[data-variant="choice"] { align-items: center; padding: var(--space-2) var(--space-4); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .label.option[data-variant="choice"]:has(input:checked) { border-color: var(--color-ink-blue); }
+
   /* The project forms (.projects-form): an example in an empty field is slanted, so it never reads as a value someone already typed. */
   :where(.basecoat:not(.basecoat-ground)) .projects-form :is(.input, .textarea)::placeholder { font-style: italic; }
 }
