@@ -13,9 +13,7 @@
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
       <%= render "shared/sticker_art" %>
-      <button type="button" class="btn shop-sheet__close" data-variant="ghost" aria-label="Close" data-action="modal#close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <%= render "shared/dialog_close", label: "Close", action: "modal#close", classes: "shop-sheet__close" %>
     </div>
     <%= render "shop/item_tag", name: "Free sticker", name_tag: :h2, name_id: "sticker-title", price_text: "", tag_class: "item-tag--centered" %>
     <div class="card shop-sheet sticker-offer">

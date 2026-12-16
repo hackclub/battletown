@@ -210,3 +210,30 @@ Deleted: `.stage__cta[disabled]` (no view ever rendered a disabled next-step but
 - The dev strip (`details.stage__dev` and its summary, dashboard.css): a dev-only native disclosure with its own strip look; it is not shown to players.
 - The "Edit project" link (`.stage__edit`, dashboard.css): a small text link set into the stage scene beside the project name, not a button.
 - The fighter hover card `.stage__tip` and the boss-bar tip: Basecoat's tooltip is text only.
+
+
+## Dashboard pop-ups, quests, team, tour, notifications (package bcp2/dashboard-dialogs)
+
+Named variants added (theme partials; the page rules only place them):
+
+| Part | Variant | Look | Snippet |
+| --- | --- | --- | --- |
+| badge | `data-variant="tier-easy"` / `"tier-medium"` / `"tier-hard"` | the quest difficulty pill (cream / navy / pink, hard 0.15rem edge underneath, body type, takes the surrounding line height). Emitted by `quest_tier_pill` | `<span class="badge" data-variant="tier-hard">Hard · +15%</span>` |
+| button | `data-variant="copy"` | the pink Copy button inside the team pop-up's link field: small, hard inset pink edge, radius = the field's radius less `--field-pad` (set by the page), min width 5.5rem; disabled is the standard 55% | `<button class="btn crew-invite__copy" data-variant="copy">Copy</button>` |
+| button | `data-size="choice"` | the big pink button of a two-way question (guide pop-up): 96px tall, 20px label, centered, no wrap; 72px and wrapping on a phone | `<button class="btn" data-variant="primary" data-size="choice">Yes, guide me</button>` |
+
+New partial `shared/_dialog_close.html.erb` (`render "shared/dialog_close", label: "Close the team", action: "modal#close"`; optional `classes:`): the one round ghost close button of a pop-up. The six dashboard pop-ups that carried their own pasted copy use it.
+Deleted: the `.quest-tier*` rules (quests.css), `.crew-invite__copy` look rules (team.css), `.guide__form .btn` look rules (dashboard.css), `.tour__foot .btn` min height (the small button is already 44px).
+
+### Custom parts kept in this area (and why no Basecoat part fits)
+
+- The quest ticket `.quest-row`, its green "Set active" button `.quest-row__btn` (and `--on`, `--static`), the "Quests" opener `.stage__quests-open` with its count chip and the quest sheet head: painted game art, kept by ruling (ring, stroked label, drifting stripes).
+- Coach marks (`.tour__shield`, `.tour__ring`, `.tour__bubble`, `.tour__arrow`): the ring, shield and window-coordinate placement have no part; the bubble is a small card but its navy 3px edge and pointer arrow are its own. Its two buttons are ordinary button parts.
+- Option rows with a bordered, tappable face: the notification rows `.notification-settings__item` and the pace radio rows `.pace-choices__row`. Basecoat has no option row (same open pick as `.option`).
+- The quest picker row `.quest-picker__item` (cream row with a hard bottom edge), the admin quest note quote `.quest-checks__note` and the bulk day fieldset `.quest-bulk__day`: list rows and a quote block; no part.
+- The team pop-up picture `.crew-invite__art`, the round chips `.crew-invite__chip` (reused by the commit steps), and the link field `.crew-invite__field` (an ellipsis-in-the-middle link, not an input): scene art and a cut text.
+- The commit steps `.commit-steps` (a stepper of small chips): Basecoat has no stepper.
+- Boost rows `.boost-row` (a button laid out as a row of icon, title, clock and track, over the stage) and boost groups: game HUD.
+- The sticker-gate plate and its claim link `.sticker-gate__claim`: a plate in the gear's blue with the stage's chip radius and lift, the same family as the gear and quest opener skins (see the stage section).
+- `.crew-invite__self` (avatar and name as one bare button): a text-and-face row, not a button look. Its focus ring is now the site ring.
+- `details.boosts__paste` (one underlined summary): a plain disclosure; the accordion kind stays off (switching it on touches every disclosure).

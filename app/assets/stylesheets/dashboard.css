@@ -727,14 +727,12 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 }
 
 
-/* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
+/* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone); the buttons are the "choice" size (theme/button.css). */
 .guide__title { font-family: var(--font-display); }
 .guide__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .guide__form { display: grid; margin: 0; }
-.guide__form .btn { justify-content: center; min-block-size: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
 @media (max-width: 40rem) {
   .guide__choices { grid-template-columns: minmax(0, 1fr); }
-  .guide__form .btn { min-block-size: 4.5rem; white-space: normal; }
 }
 .stage__start { margin: 0; gap: var(--space-3); }
 .stage__start .btn { inline-size: 100%; justify-content: center; } /* the Connect button sits in a form, so it needs the stretch the link button gets from stage__cta */

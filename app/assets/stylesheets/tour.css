@@ -16,7 +16,6 @@
 .tour__text { margin: 0; font-size: var(--text-base); line-height: 1.4; text-wrap: pretty; }
 .tour__foot { display: flex; align-items: center; gap: var(--space-2); }
 .tour__count { margin-inline-end: auto; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.tour__foot .btn { min-block-size: 2.75rem; } /* a comfortable thumb target on a phone */
 /* The arrow: a square turned 45 degrees, its two outer edges drawn, on the side of the bubble that faces the part. Its left is set by the controller. */
 .tour__arrow {
   position: absolute; inline-size: 14px; block-size: 14px; box-sizing: border-box; translate: -50% 0;

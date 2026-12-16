@@ -9,9 +9,9 @@
   <div class="dialog__body guide">
     <h2 id="guide-title" class="dialog__title guide__title">Do you want to follow a guide for your project?</h2>
     <div class="guide__choices">
-      <%= button_to "Yes, guide me", dashboard_guide_path, params: { choice: "guide" }, class: "btn", "data-variant": "primary", "data-size": "lg", form_class: "guide__form",
+      <%= button_to "Yes, guide me", dashboard_guide_path, params: { choice: "guide" }, class: "btn", "data-variant": "primary", "data-size": "choice", form_class: "guide__form",
                     form: { target: "_blank", data: { turbo: false, action: "submit->modal#choseElsewhere" } } %>
-      <%= button_to "No, I'll do it myself", dashboard_guide_path, params: { choice: "own" }, class: "btn", "data-variant": "primary", "data-size": "lg", form_class: "guide__form",
+      <%= button_to "No, I'll do it myself", dashboard_guide_path, params: { choice: "own" }, class: "btn", "data-variant": "primary", "data-size": "choice", form_class: "guide__form",
                     form: { data: { turbo: false, modal_target: "dismiss", action: "submit->modal#chose" } } %>
     </div>
   </div>

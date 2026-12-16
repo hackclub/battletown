@@ -88,7 +88,7 @@
 
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
-  .basecoat .btn[data-size="lg"] {
+  .basecoat .btn:is([data-size="lg"], [data-size="choice"]) {
     --btn-edge-size: 0.1667em;
     --btn-min-h: 3.5rem;
     --btn-pt: 0.35em;
@@ -98,8 +98,19 @@
     font-size: var(--text-md);
     letter-spacing: var(--tracking-display);
   }
-  .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
+  .basecoat .btn:is([data-size="lg"], [data-size="choice"]):where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+
+  /* Dashboard pop-ups (package bcp2/dashboard-dialogs). "copy": the pink Copy button set inside the team pop-up's link field: small, a hard inset pink edge
+     instead of the press tint, and a radius concentric with the field (the field's radius less its padding, --field-pad, set by the page). A disabled one
+     takes the standard 55%. "choice": the large pink button of a two-way question (the guide pop-up): 96px tall, 20px label, centered, never wraps; on a
+     phone 72px tall and it may wrap. The page only places the buttons (a grid). */
+  .basecoat .btn[data-variant="copy"] {
+    --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; min-width: 5.5rem; font-size: var(--text-sm);
+    border-radius: calc(var(--radius-lg) - var(--field-pad, var(--space-2))); box-shadow: inset 0 -0.2em 0 var(--color-pink-edge);
+  }
+  .basecoat .btn[data-size="choice"] { --btn-min-h: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
+  @media (max-width: 40rem) { .basecoat .btn[data-size="choice"] { --btn-min-h: 4.5rem; white-space: normal; } }
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {

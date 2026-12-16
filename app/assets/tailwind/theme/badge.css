@@ -71,4 +71,12 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="date"] {
     --badge-bg: var(--color-surface); --badge-fg: var(--color-pink-deep); display: inline-block; padding: 0.125rem 0.625rem 0.1875rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); font: 400 var(--text-lg)/1.2 var(--font-display); letter-spacing: -0.01em;
   }
+  /* Dashboard pop-ups (package bcp2/dashboard-dialogs). "tier-easy" / "tier-medium" / "tier-hard": the quest difficulty pill, always words ("Hard · +15%").
+     Body type, a hard 0.15rem edge underneath and no other border; it takes the line height of the text it sits in. White on pink and on blue. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="tier-easy"], [data-variant="tier-medium"], [data-variant="tier-hard"]) {
+    display: inline-block; gap: 0; padding: 0.1em 0.65em 0.15em; border-width: 0 0 0.15rem; vertical-align: middle; line-height: inherit; font-family: var(--font-body);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-easy"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-ink-blue); --badge-border: var(--color-cream-edge); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-medium"] { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-surface); --badge-border: var(--color-ink-blue); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-hard"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); --badge-border: var(--color-pink-edge); }
 }
