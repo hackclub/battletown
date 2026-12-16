@@ -3,7 +3,7 @@
 .shop.container--narrow { --narrow-width: 40rem; } /* the shop's narrow pages stay 40rem; the others are 48rem (a width ruling is pending) */
 .shop-back { margin: 0; }
 /* A quiet button at the start of a line lines its label up with the text under it. */
-.shop-back .btn, .shop .page-header .btn--ghost { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
+.shop-back .btn, .shop .page-header :where(.btn)[data-variant="ghost"] { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
 .shop-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .alert.shop-note { color: var(--alert-ink); font-size: var(--text-base); }
 
@@ -38,7 +38,7 @@
 .shop-item__description { flex: 1; margin: 0; }
 .shop-item__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
 .shop-item__price { padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.6; font-variant-numeric: tabular-nums; }
-.shop-item .btn--primary { --btn-border: var(--color-primary); }
+.shop-item :where(.btn)[data-variant="primary"] { --btn-border: var(--color-primary); }
 /* A button you cannot press yet stays fully readable: dashed cream outline instead of a washed-out fill. */
 .shop-item .btn:disabled { --btn-bg: rgb(255 254 245 / 0.16); --btn-fg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; opacity: 1; }
 

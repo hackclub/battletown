@@ -29,7 +29,7 @@
         <label><%= form.check_box :fresh_sync, checked: true %> Treat this as a fresh sync</label>
         <p class="field__hint">Time for another of your projects makes it the active project, as a real sync would. Ticked, it also ignores the hold after you tapped Make active.</p>
       </div>
-      <div><%= form.submit "Add time", class: "btn btn--primary" %></div>
+      <div><%= form.submit "Add time", class: "btn", "data-variant": "primary" %></div>
     <% end %>
 
     <h2>Last 7 days</h2>

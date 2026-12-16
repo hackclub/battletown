@@ -31,7 +31,7 @@
                   <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
                   <span class="crew-invite__step-text"><%= crew_member_name(member) %> (you)</span>
                 </button>
-                <%= button_to "Leave", leave_team_path, method: :delete, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form crew-invite__leave", title: "Leave team", "aria-label": "Leave team",
+                <%= button_to "Leave", leave_team_path, method: :delete, class: "btn", "data-variant": "ghost", "data-size": "sm", form_class: "crew-invite__form crew-invite__leave", title: "Leave team", "aria-label": "Leave team",
                               form: { data: { turbo_confirm: "Leave this team? You can join another one after #{@config.leave_cooldown_seconds / 3600} hours." } } %>
               <% else %>
                 <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
@@ -44,8 +44,8 @@
               <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(request.user).first.to_s.upcase, Profiles::Presenter.tone_for(request.user.public_slug), size: :md) %></span>
               <span class="crew-invite__step-text"><%= crew_member_name(request.user) %><span class="crew-invite__asked">asked to join</span></span>
               <span class="crew-invite__actions">
-                <%= button_to "Accept", team_request_path(request.decision_token), method: :patch, params: { decision: "accept" }, class: "btn btn--primary btn--sm", form_class: "crew-invite__form" %>
-                <%= button_to "Decline", team_request_path(request.decision_token), method: :patch, params: { decision: "decline" }, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form" %>
+                <%= button_to "Accept", team_request_path(request.decision_token), method: :patch, params: { decision: "accept" }, class: "btn", "data-variant": "primary", "data-size": "sm", form_class: "crew-invite__form" %>
+                <%= button_to "Decline", team_request_path(request.decision_token), method: :patch, params: { decision: "decline" }, class: "btn", "data-variant": "ghost", "data-size": "sm", form_class: "crew-invite__form" %>
               </span>
             </li>
           <% end %>

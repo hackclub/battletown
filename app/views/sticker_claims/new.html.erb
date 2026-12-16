@@ -44,18 +44,18 @@
       <%= form_with url: shop_sticker_path, method: :post, id: "sticker-form", class: "sticker-claim__actions" do %>
         <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen), as on an order. -%>
         <p id="sticker-reason" class="shop-note sticker-claim__reason" data-ship-to-picker-target="reason">Choose an address under &ldquo;Ship to&rdquo; first.</p>
-        <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg",
+        <%= button_tag "Claim your free sticker", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg",
                        disabled: true, aria: { describedby: "sticker-reason" },
                        data: { ship_to_picker_target: "submit", turbo_submits_with: "Claiming..." } %>
-        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
+        <%= link_to "Not now", shop_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
       <% end %>
     </div>
   <% else %>
     <div class="sticker-claim__side stack">
       <p class="alert shop-note">The team will message you on Slack to arrange delivery.</p>
       <%= form_with url: shop_sticker_path, method: :post, class: "sticker-claim__actions" do %>
-        <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg", data: { turbo_submits_with: "Claiming..." } %>
-        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
+        <%= button_tag "Claim your free sticker", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg", data: { turbo_submits_with: "Claiming..." } %>
+        <%= link_to "Not now", shop_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
       <% end %>
     </div>
   <% end %>

@@ -23,7 +23,7 @@
     <% if row.closed? %>
       <%= render "projects/overviews/rejected" %>
     <% else %>
-      <%= overview_step_link(row, class_name: class_names("btn", "btn--sm", "btn--primary": row.active?)) if row.active? || overview_urgent_step?(row) %>
+      <%= overview_step_link(row, variant: (row.active? ? "primary" : "cream")) if row.active? || overview_urgent_step?(row) %>
     <% end %>
   </div>
 </li>

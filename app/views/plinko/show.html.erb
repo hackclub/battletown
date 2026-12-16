@@ -25,9 +25,9 @@
         <%= @balls.any? ? "Press the button to drop a ball." : "No balls yet. Code for a bit to earn one." %>
       </p>
       <div class="cluster plinko__controls">
-        <button type="button" class="btn btn--primary btn--lg" data-plinko-target="drop" data-action="plinko#drop" aria-describedby="plinko-status"<%= " disabled".html_safe unless @balls.any? %>>Drop a ball</button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg" data-plinko-target="drop" data-action="plinko#drop" aria-describedby="plinko-status"<%= " disabled".html_safe unless @balls.any? %>>Drop a ball</button>
         <p class="plinko__balls"><strong data-plinko-target="balls"><%= @balls.available %></strong> <span data-plinko-target="ballsLabel"><%= @balls.available == 1 ? "ball" : "balls" %></span> ready</p>
-        <button type="button" class="btn btn--ghost" data-plinko-target="sound" data-action="plinko#toggleSound" aria-pressed="true">Sound: <span data-state>on</span></button>
+        <button type="button" class="btn" data-variant="ghost" data-plinko-target="sound" data-action="plinko#toggleSound" aria-pressed="true">Sound: <span data-state>on</span></button>
       </div>
       <noscript><p class="alert alert--warning">Plinko needs JavaScript to drop a ball.</p></noscript>
       <p class="plinko__next muted" data-plinko-target="next">
@@ -112,9 +112,9 @@
           </label>
           <p class="field__hint" id="plinko-optin-hint">Off by default. Your nickname is <strong><%= @player.nickname %></strong>: made up for you, never your name.</p>
         </div>
-        <%= button_tag "Save", type: "submit", class: "btn btn--primary btn--sm" %>
+        <%= button_tag "Save", type: "submit", class: "btn", "data-variant": "primary", "data-size": "sm" %>
       <% end %>
-      <%= button_to "Get a new nickname", nickname_plinko_path, class: "btn btn--ghost btn--sm", form: { data: { turbo: false } } %>
+      <%= button_to "Get a new nickname", nickname_plinko_path, class: "btn", "data-variant": "ghost", "data-size": "sm", form: { data: { turbo: false } } %>
 
       <% rows = @standings.leaderboard %>
       <% if rows.any? %>
@@ -134,5 +134,5 @@
     </div>
   </div>
 
-  <p><%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %></p>
+  <p><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %></p>
 </div>

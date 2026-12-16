@@ -19,7 +19,7 @@
     <div class="empty">
       <h3 class="empty__title">No orders yet</h3>
       <p class="empty__text">When you get something from the armoury, it shows up here.</p>
-      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
+      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn", "data-variant": "primary", data: { turbo_frame: "_top" } %></div>
     </div>
   <% else %>
     <ul class="shop-orders" role="list">
@@ -43,9 +43,9 @@
               <p class="shop-note"><%= order.address_on_file? ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
             <% end %>
             <div class="shop-order__actions">
-              <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
+              <%= link_to "See order", order_path(order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
               <% if order.requested? && !order.signup_sticker? %>
-                <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
+                <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                               "aria-label": "Cancel order: #{order.display_name}",
                               form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>
               <% end %>

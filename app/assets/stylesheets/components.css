@@ -11,88 +11,10 @@
 
 /* ------------------------------------------------------------------ Buttons */
 @layer components {
-  /* FLAT by default (Armand, 2026-11-27: the animated 3D button is for sparing use): a solid fill in the button's own color, no edge, no
-     shadow, no movement. Hover is one step darker, pressed one more, through an inset fill (hard, zero blur) so the box never changes.
-     The raised slab is the opt-in .slab-btn below (the landing .cta and the onboarding hold-to-sign). */
-  .btn {
-    --btn-bg: var(--color-bg);
-    --btn-fg: var(--color-ink-blue);
-    --btn-border: var(--btn-bg); /* no outline: the border is the fill's own color */
-    --btn-edge: color-mix(in oklab, var(--btn-bg) 87%, black); /* the raised edge is ALWAYS the button's own fill, darker: a page that changes --btn-bg (or --color-primary) changes the edge with it. Never set an edge color by hand (ghost: transparent) */
-    --btn-edge-size: 0.2em;
-    --btn-min-h: var(--tap-size);
-    --btn-pt: 0.45em;
-    --btn-px: 1.25em;
-    --btn-pb: 0.45em;
-    --btn-step: 0 0 0 999px rgb(0 0 0 / 0);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5em;
-    min-width: var(--tap-size);
-    min-height: var(--btn-min-h);
-    padding: var(--btn-pt) var(--btn-px) var(--btn-pb);
-    border: 2px solid var(--btn-border);
-    border-radius: var(--radius-md);
-    background: var(--btn-bg);
-    box-shadow: inset var(--btn-step);
-    color: var(--btn-fg);
-    font: inherit;
-    font-family: var(--font-display);
-    font-size: var(--text-base);
-    font-weight: 400;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--btn-fg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0.08); }
-  .btn:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.16); }
-
-  /* Primary: the pink fill, cream label. Use for the one main action of a form or card. */
-  .btn--primary {
-    --btn-bg: var(--color-primary);
-    --btn-fg: var(--color-primary-contrast);
-  }
-
-  /* Large / CTA: the Figma pink CTA (151:271), the same pink as .btn--primary (cream label 3.14:1, the owner's choice). */
-  .btn--lg, .btn--cta {
-    --btn-edge-size: 0.1667em;
-    --btn-min-h: 3.5rem;
-    --btn-pt: 0.35em;
-    --btn-px: 1.1em;
-    --btn-pb: 0.35em;
-    border-radius: var(--radius-lg);
-    font-size: var(--text-md);
-    letter-spacing: var(--tracking-display);
-  }
-  .btn--primary.btn--lg, .btn--cta {
-    --btn-bg: var(--color-cta);
-    --btn-fg: var(--color-primary-contrast);
-  }
-
-  .btn--sm { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
-  .btn--block { display: flex; width: 100%; }
-
-  .btn--danger {
-    --btn-bg: var(--color-danger);
-    --btn-fg: var(--color-primary-contrast);
-  }
-
-  /* Ghost: no fill, no edge; underline on hover. For header buttons, "Cancel" and other quiet actions. */
-  .btn--ghost {
-    --btn-bg: transparent;
-    --btn-border: transparent;
-    --btn-edge: transparent;
-    --btn-fg: var(--color-ink-blue);
-  }
-  .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
-  .btn--ghost:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
-
-  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-
-  .btn .icon { flex: none; width: 1em; height: 1em; }
+  /* The .btn button (flat fill, hover one step darker, ghost, sm, lg, block) is a Basecoat part: its whole look is in
+     app/assets/tailwind/theme/button.css (layer battletown-button, between `layout` and `components`), and the markup is
+     <button class="btn" data-variant data-size data-width> (docs/basecoat-port.md, "How to use button"). Page stylesheets still recolor and
+     resize a button with the --btn-* variables, and still override it, exactly as before. Only the raised slab stays here. */
 
   /* THE RAISED SLAB (opt-in, used sparingly: the landing sign-up buttons and the onboarding hold-to-sign; the one raised button on the
      site). The element is the BASE: a static darker shade of the face's own color that never moves, repaints or transitions, so the click
@@ -135,7 +57,6 @@
 
   /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
-    .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
     .slab-btn__face { transition: --press 120ms ease; }
     .slab-btn:is(:hover, :focus-visible) .slab-btn__face { --press: round(nearest, var(--press-rise), 1px); }
     .slab-btn:active .slab-btn__face { --press: round(nearest, calc(var(--press-sink) - var(--slab-edge)), 1px); }
@@ -339,8 +260,10 @@
     --color-text-muted: var(--color-bg);
     color: var(--color-bg);
   }
-  .band--map .btn--ghost, .band--ink .btn--ghost, .on-map .btn--ghost, .on-ink .btn--ghost { --btn-fg: var(--color-bg); }
-  .band--map .btn--ghost:hover, .band--ink .btn--ghost:hover, .on-map .btn--ghost:hover, .on-ink .btn--ghost:hover { --btn-bg: transparent; }
+  .band--map :where(.btn)[data-variant="ghost"], .band--ink :where(.btn)[data-variant="ghost"], .on-map :where(.btn)[data-variant="ghost"], .on-ink :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-bg); }
+  .band--map :where(.btn)[data-variant="ghost"]:hover, .band--ink :where(.btn)[data-variant="ghost"]:hover, .on-map :where(.btn)[data-variant="ghost"]:hover, .on-ink :where(.btn)[data-variant="ghost"]:hover { --btn-bg: transparent; }
+  /* A light sheet (.on-light: the pop-up dialogs) inside the dark stage (.on-map) takes its quiet buttons back to navy. Same specificity as the rule above, so it comes after it. */
+  .on-light :where(.btn)[data-variant="ghost"] { --btn-fg: var(--color-ink-blue); }
   .band--map { --band-bg: var(--color-map); }
   .band--ink { --band-bg: var(--color-ink-blue); }
 

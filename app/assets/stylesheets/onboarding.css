@@ -151,7 +151,7 @@
     border-top: 2px solid var(--color-border);
     background: var(--color-bg);
   }
-  .onboarding__actions > .btn--primary { flex: 1 1 auto; justify-content: center; }
+  .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
 
 /* Prize cards: the shop's chunky blue card, one radio each. Picked = pink ring and a tick. */

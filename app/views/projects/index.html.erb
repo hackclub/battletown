@@ -22,7 +22,7 @@
             <%= render partial: "projects/overviews/row", collection: rows, as: :row, locals: { choose: true } %>
           </ul>
         </div>
-        <noscript><div class="ov-save"><button type="submit" class="btn">Save</button></div></noscript>
+        <noscript><div class="ov-save"><button type="submit" class="btn" data-variant="cream">Save</button></div></noscript>
       </fieldset>
     <% end %>
   <% elsif rows.any? %>

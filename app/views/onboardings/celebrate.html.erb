@@ -3,7 +3,7 @@
     <div class="confetti" aria-hidden="true" data-onboarding-celebration-target="confetti"></div>
     <%= form_with url: onboarding_step_path("celebrate"), method: :patch do |f| %>
       <div class="onboarding__actions onboarding__actions--center">
-        <%= f.button onboarding_label("Enter Battletown"), class: "btn btn--primary btn--lg" %>
+        <%= f.button onboarding_label("Enter Battletown"), class: "btn", "data-variant": "primary", "data-size": "lg" %>
       </div>
     <% end %>
   </div>

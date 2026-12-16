@@ -23,7 +23,7 @@
       <%= onboarding_field_error(:heard_about, id: "user_heard_about") %>
     </div>
     <div class="onboarding__actions onboarding__actions--center">
-      <%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg", data: { required_choice_target: "submit" } %>
+      <%= f.button onboarding_label("Continue"), class: "btn", "data-variant": "primary", "data-size": "lg", data: { required_choice_target: "submit" } %>
     </div>
   <% end %>
 <% end %>

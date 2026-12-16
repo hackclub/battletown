@@ -27,7 +27,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   end
 
   def page = get(projects_path) && response.body
-  def primaries = css_select(".btn--primary")
+  def primaries = css_select(".btn[data-variant=primary]")
 
   test "the page has the heading, the one lead line, a New project pop-up link and the modal once, in the narrow page column" do
     page
@@ -98,7 +98,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     page
     assert_select ".empty .empty__title", "No projects yet"
     assert_equal 1, primaries.size
-    assert_select ".btn--primary[data-turbo-frame=new_project]", text: /New project/
+    assert_select ".btn[data-variant=primary][data-turbo-frame=new_project]", text: /New project/
   end
 
   test "at the project limit the button is one plain line" do
@@ -160,7 +160,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   test "only the active row and an urgent row show a step; only the active one's is primary" do
     page
     assert_select "li.ov-row a.btn", 2 # Space Farm (active, Ship) and Pixel Dungeon (Fix and ship again); the others show none
-    assert_select "li.ov-row a.btn--primary", 1
+    assert_select "li.ov-row a.btn[data-variant=primary]", 1
     assert_select "li.ov-row a.btn", text: "Fix and ship again"
     assert_no_match(/Link a Hackatime project/, response.body)
   end

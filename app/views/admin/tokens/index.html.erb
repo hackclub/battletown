@@ -12,7 +12,7 @@
         <p>Copy it now: it is shown once. Add the server to Claude Code with:</p>
         <div data-controller="clipboard">
           <textarea class="input" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
-          <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
+          <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
           <span class="small muted" role="status" data-clipboard-target="status"></span>
         </div>
       </section>
@@ -22,7 +22,7 @@
       <% if @error %><p class="alert alert--error" role="alert"><%= @error %></p><% end %>
       <%= form.label :name, "What is it for?" %>
       <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
-      <%= form.submit "Make a token", class: "btn btn--primary" %>
+      <%= form.submit "Make a token", class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @tokens.empty? %>
@@ -50,7 +50,7 @@
                     <%= admin_badge("Revoked", "badge--muted") %>
                   <% else %>
                     <%= admin_badge("Active", "badge--success") %>
-                    <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn btn--sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
+                    <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn", "data-variant": "cream", "data-size": "sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
                   <% end %>
                 </td>
               </tr>

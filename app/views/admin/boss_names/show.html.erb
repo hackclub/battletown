@@ -24,7 +24,7 @@
           <%= form.text_field :add, class: "input", maxlength: Boss::NAME_LENGTH.max, autocomplete: "off", required: true, value: @added,
                               "aria-invalid": (@problem_field == :add ? "true" : nil) %>
         </div>
-        <%= form.submit "Add the name", class: "btn btn--primary" %>
+        <%= form.submit "Add the name", class: "btn", "data-variant": "primary" %>
       <% end %>
     </section>
 
@@ -39,7 +39,7 @@
           <span id="boss-names-hint" class="field__hint admin-form__hint">To add names, type or paste them on new lines (paste as many as you like). To remove one, delete its line. Saving replaces the list with what is in the box, but an empty box is never saved (use "Remove all names" below for that): blank lines are ignored, extra spaces are tidied, and a name that appears twice (capital letters don't matter) is kept once. Up to <%= Admin::BossNamesController::MAX_NAMES %> names; each is 1 to <%= Boss::NAME_LENGTH.max %> characters.</span>
         </div>
         <div class="cluster">
-          <%= form.submit "Save the list", class: "btn btn--primary" %>
+          <%= form.submit "Save the list", class: "btn", "data-variant": "primary" %>
         </div>
       <% end %>
     </section>
@@ -52,7 +52,7 @@
           <p class="field__hint admin-form__hint">This empties the list: <%= whole_list %> <%= saved == 1 ? "is" : "are" %> deleted. Bosses that exist keep their names, and new ones are called "Boss" until you add names again.</p>
           <label class="option"><%= form.check_box :confirm, { id: "boss_names_confirm", required: true }, Admin::BossNamesController::CONFIRM_WORD, nil %> Yes, remove <%= whole_list %></label>
           <div class="cluster">
-            <%= form.submit "Remove all names", class: "btn btn--danger" %>
+            <%= form.submit "Remove all names", class: "btn", "data-variant": "destructive" %>
           </div>
         <% end %>
       </section>

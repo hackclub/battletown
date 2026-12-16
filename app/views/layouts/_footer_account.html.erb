@@ -22,5 +22,5 @@
     <%= safe_join(links.compact, tag.span("&middot;".html_safe, "aria-hidden": "true")) %>
   </nav>
 <% elsif !signed_in? %>
-  <%= dev_tool(:div, label: false) { button_to "Dev login", dev_login_path, class: "btn btn--ghost", form: { data: { turbo: false } } } %>
+  <%= dev_tool(:div, label: false) { button_to "Dev login", dev_login_path, class: "btn", "data-variant": "ghost", form: { data: { turbo: false } } } %>
 <% end %>

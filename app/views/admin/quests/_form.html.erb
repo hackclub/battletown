@@ -36,8 +36,8 @@
       <span id="quest-image-hint" class="field__hint admin-form__hint">PNG, JPEG, WebP or GIF, up to <%= number_with_precision(ShopItems::Config.current.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %> MB. It is shrunk and re-saved as WebP.</span>
     </div>
     <div class="cluster">
-      <%= form.submit "Save quest", class: "btn btn--primary" %>
-      <%= link_to "Cancel", admin_quests_path, class: "btn btn--ghost" %>
+      <%= form.submit "Save quest", class: "btn", "data-variant": "primary" %>
+      <%= link_to "Cancel", admin_quests_path, class: "btn", "data-variant": "ghost" %>
     </div>
   <% end %>
 </div>

@@ -79,7 +79,7 @@
         </tbody>
       </table>
     <% end %>
-    <p class="admin-nps__actions"><%= button_to "Retry refused answers", admin_nps_airtable_retry_path, class: "btn btn--sm", form: { data: { turbo: false } } %></p>
+    <p class="admin-nps__actions"><%= button_to "Retry refused answers", admin_nps_airtable_retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } } %></p>
   <% end %>
 
   <% if sync.review_rows.any? %>
@@ -102,8 +102,8 @@
               <td><code><%= row.error_code || "none" %></code></td>
               <td><code><%= row.marker %></code></td>
               <td class="admin-nps__actions">
-                <%= button_to "It is in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "sent"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                <%= button_to "It is not in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is not in Airtable, try once more" %>
+                <%= button_to "It is in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "sent"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
+                <%= button_to "It is not in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "missing"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is not in Airtable, try once more" %>
               </td>
             </tr>
           <% end %>

@@ -29,10 +29,10 @@
 <% reason_text = capture do %>
   <% if reason == :not_connected %>
     Hackatime counts the time you spend coding, and it isn't connected yet, so we can't list your projects.<%= " You can add the project now and link Hackatime later." if later %>
-    <span class="multi__action"><%= link_to "Connect Hackatime on your dashboard", dashboard_path, class: "btn btn--sm", data: { turbo_frame: "_top" } %></span>
+    <span class="multi__action"><%= link_to "Connect Hackatime on your dashboard", dashboard_path, class: "btn", "data-variant": "cream", "data-size": "sm", data: { turbo_frame: "_top" } %></span>
   <% elsif reason == :unavailable %>
     <%= params[:retried].present? ? "Hackatime still isn't answering, so we can't list your projects. Wait a minute, then try again." : "Hackatime didn't answer just now, so we can't list your projects." %><%= " You can add the project now and link Hackatime later." if later %>
-    <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn btn--sm", data: { action: "click->multi-select#retry" } if retry_path %></span>
+    <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", data: { action: "click->multi-select#retry" } if retry_path %></span>
   <% end %>
 <% end %>
 

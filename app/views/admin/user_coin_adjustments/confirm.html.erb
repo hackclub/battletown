@@ -20,8 +20,8 @@
         <%= hidden_field_tag :confirmed, "1", id: nil %>
         <%= render "admin/shared/adjustment_hidden", adjustment: adjustment, fields: %w[token direction coins reason] %>
         <div class="admin-actions">
-          <%= form.submit "Confirm and apply", class: "btn btn--primary" %>
-          <%= link_to "Start again", new_admin_user_coin_adjustment_path(@user), class: "btn" %>
+          <%= form.submit "Confirm and apply", class: "btn", "data-variant": "primary" %>
+          <%= link_to "Start again", new_admin_user_coin_adjustment_path(@user), class: "btn", "data-variant": "cream" %>
         </div>
       <% end %>
     </section>

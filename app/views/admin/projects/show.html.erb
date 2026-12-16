@@ -75,7 +75,7 @@
                   <td><%= admin_ship_badge(ship) %></td>
                   <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
                   <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn btn--sm", data: { turbo_prefetch: false }, "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
+                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn", "data-variant": "cream", "data-size": "sm", data: { turbo_prefetch: false }, "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
                 </tr>
               <% end %>
             </tbody>
@@ -102,7 +102,7 @@
                 <%= f.label :note, "Note (optional)", for: "clear-note" %>
                 <%= f.text_area :note, id: "clear-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :clear) %>
               </div>
-              <div><%= f.submit "Clear flag", class: "btn btn--primary" %></div>
+              <div><%= f.submit "Clear flag", class: "btn", "data-variant": "primary" %></div>
             <% end %>
           <% else %>
             <%= form_with url: ok_admin_project_path(project), method: :post, class: "admin-form stack" do |f| %>
@@ -111,7 +111,7 @@
                 <%= f.label :note, "Note (optional)", for: "ok-note" %>
                 <%= f.text_area :note, id: "ok-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :ok) %>
               </div>
-              <div><%= f.submit "Mark OK", class: "btn btn--primary" %></div>
+              <div><%= f.submit "Mark OK", class: "btn", "data-variant": "primary" %></div>
             <% end %>
           <% end %>
 
@@ -127,7 +127,7 @@
               <%= f.text_area :details, class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:details] if form[:action] == :flag), "aria-describedby": "flag-hint" %>
               <span id="flag-hint" class="field__hint admin-form__hint">Up to <%= ProjectReview::NOTE_MAX %> characters in all. For staff only.</span>
             </div>
-            <div><%= f.submit "Flag project", class: "btn btn--danger" %></div>
+            <div><%= f.submit "Flag project", class: "btn", "data-variant": "destructive" %></div>
           <% end %>
         </div>
 
@@ -138,7 +138,7 @@
               <%= f.label :note, "Note (keeps the current state: #{project.review_flagged? ? 'flagged' : 'OK'})", for: "add-note" %>
               <%= f.text_area :note, id: "add-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :note) %>
             </div>
-            <div><%= f.submit "Add note", class: "btn" %></div>
+            <div><%= f.submit "Add note", class: "btn", "data-variant": "cream" %></div>
           <% end %>
         <% end %>
       </section>

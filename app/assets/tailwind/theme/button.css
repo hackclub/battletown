@@ -1,43 +1,109 @@
-/* Theme partial "button": the Battletown button: flat fill, own-color border, hard one-step darker hover. Imported by kinds/button.css. */
+/* Theme partial "button": the Battletown button. Imported by kinds/button.css (site build and showcase).
+ *
+ * It is the whole look of every .btn on the site (the legacy rules of components.css moved here, same variables, same values), so a page that
+ * recolors or resizes a button still does it the way it always has: by setting --btn-bg, --btn-fg, --btn-border, --btn-min-h, --btn-pt/px/pb
+ * on the button (a page rule is unlayered or in `components`, which both rank above this layer).
+ *
+ * Markup contract (see docs/basecoat-port.md, "How to use button"):
+ *   <button class="btn" data-variant="primary|cream|ghost|destructive|secondary|blue|outline|link" data-size="sm|lg" data-width="block">
+ *   no data-variant = primary (pink). The legacy modifiers map one to one: btn--primary > primary, bare .btn > cream, btn--ghost > ghost,
+ *   btn--danger > destructive, btn--sm / btn--lg > data-size, btn--block > data-width="block".
+ *
+ * LAYER. This partial is in `battletown-button`, which application.css ranks between the site's `layout` and `components` layers: above `base`
+ * (so it beats the site's own `a` link rules on <a class="btn">, as components.css did) and below `components` and every page stylesheet.
+ */
 
-/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
-@layer bc-reset {
-  :where(.btn), :where(.btn) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
-  :where(.btn) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
-  :where(.btn) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
-  :where(.btn) :where(ul, ol, menu) { padding: 0; list-style: none; }
-  :where(.btn) :where(a) { color: inherit; text-decoration: inherit; }
-  :where(.btn, .btn *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
-  :where(.btn, .btn *):where(button, [role="button"], summary) { cursor: pointer; }
-  :where(.btn) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
-  :where(.btn) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
-}
-
-@layer battletown {
-  .basecoat .btn { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
-
-  /* Buttons: flat fill, own-color border, no edge, no shadow, no movement. Hover and press are one step darker through an
-     inset fill (hard, zero blur), the same as components.css .btn. Focus: a ring on :focus-visible only. */
+@layer battletown-button {
   .basecoat .btn {
     --btn-bg: var(--color-primary);
-    --btn-fg: var(--color-surface);
+    --btn-fg: var(--color-primary-contrast);
+    --btn-border: var(--btn-bg); /* no outline: the border is the fill's own color */
+    --btn-edge: color-mix(in oklab, var(--btn-bg) 87%, black); /* declared for pages (ghost: transparent); the flat button draws no edge */
+    --btn-edge-size: 0.2em;
+    --btn-min-h: var(--tap-size);
+    --btn-pt: 0.45em;
+    --btn-px: 1.25em;
+    --btn-pb: 0.45em;
     --btn-step: 0 0 0 999px rgb(0 0 0 / 0);
-    border-color: var(--btn-bg);
-    background-color: var(--btn-bg);
-    color: var(--btn-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-width: var(--tap-size);
+    min-height: var(--btn-min-h);
+    padding: var(--btn-pt) var(--btn-px) var(--btn-pb);
+    border: 2px solid var(--btn-border);
+    border-radius: var(--radius-md);
+    background: var(--btn-bg);
     box-shadow: inset var(--btn-step);
-    --tw-ring-shadow: 0 0 transparent;
-    transition: none;
+    color: var(--btn-fg);
+    font: inherit;
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  /* Hover is one step darker, pressed one more, through an inset fill (hard, zero blur): the box never changes. Keyboard focus is the
+     site's global ring (base layer), not restated here. */
+  .basecoat .btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--btn-fg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0.08); }
+  .basecoat .btn:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.16); }
+  .basecoat .btn:disabled, .basecoat .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+  .basecoat .btn .icon { flex: none; width: 1em; height: 1em; }
+
+  /* Variants. Pink (primary, also the default with no attribute) is the base above. */
+  .basecoat .btn[data-variant="cream"] { --btn-bg: var(--color-bg); --btn-fg: var(--color-ink-blue); } /* the plain button: cream face, navy label */
+  .basecoat .btn[data-variant="destructive"] { --btn-bg: var(--color-danger); --btn-fg: var(--color-primary-contrast); }
+  /* Ghost: no fill, no edge; underline on hover. For header buttons, "Cancel" and other quiet actions. */
+  .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-ink-blue); }
+  .basecoat .btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="ghost"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+  /* Basecoat's own extra variants, themed for the showcase and for new parts (no site page uses them yet). */
   .basecoat .btn[data-variant="secondary"] { --btn-bg: var(--color-cool-ground); --btn-fg: var(--color-navy); } /* pale blue, navy label */
   .basecoat .btn[data-variant="blue"] { --btn-bg: var(--color-blue); --btn-fg: var(--color-surface); }
-  .basecoat .btn[data-variant="destructive"] { --btn-bg: var(--color-danger); --btn-fg: var(--color-surface); }
   .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
-  .basecoat .btn[data-variant="ghost"] { --btn-bg: transparent; --btn-fg: var(--color-ink-blue); }
-  .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-fg: var(--color-link); }
-  .basecoat .btn:hover:not(:disabled, [aria-disabled="true"]), .basecoat .btn[aria-expanded="true"] { background-color: var(--btn-bg); color: var(--btn-fg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0.08); }
-  .basecoat .btn[data-variant="ghost"]:hover:not(:disabled), .basecoat .btn[data-variant="ghost"][aria-expanded="true"] { background-color: var(--accent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
-  .basecoat .btn[data-variant="link"]:hover:not(:disabled) { text-decoration: underline; --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
-  .basecoat .btn:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.16); }
-  .basecoat .btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
+  .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+
+  /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
+  .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
+  .basecoat .btn[data-size="lg"] {
+    --btn-edge-size: 0.1667em;
+    --btn-min-h: 3.5rem;
+    --btn-pt: 0.35em;
+    --btn-px: 1.1em;
+    --btn-pb: 0.35em;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-display);
+  }
+  .basecoat .btn[data-size="lg"]:where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
+  .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+
+  /* Motion only for people who allow it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .basecoat .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
+  }
+
+  /* Basecoat's own structure and Vega rules (vendor/basecoat/components/button.css) leak properties this theme does not
+     set: a fixed height, nowrap, shrink, select-none, pointer-events, the press nudge, background-clip, transition. Each is put back to
+     what the button had before the port (`revert`: back to the browser's own value, which differs for <input type=submit>). Not on onboarding pages: their frame still links the frozen whole-library CSS
+     (onboarding_legacy.css) and those buttons keep exactly what that leak gave them. Zero specificity in the scope, so the rules above and
+     the motion rule win ties. */
+  :where(.basecoat:not(:has(.onboarding-page))) .btn {
+    height: revert;
+    flex-shrink: revert;
+    white-space: revert;
+    -webkit-user-select: revert;
+    user-select: revert;
+    pointer-events: revert;
+    translate: revert;
+    background-clip: revert;
+    transition: revert;
+  }
+  :where(.basecoat:not(:has(.onboarding-page))) .btn svg { pointer-events: revert; flex-shrink: revert; }
 }

@@ -9,7 +9,7 @@
     <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it.</p>
     <%= form_with url: ship_images_path(ship), method: :post, multipart: true, class: "stack", data: { turbo: false } do %>
       <%= render "ships/shot_picker", id: "ship-add-shot-file", name: "images[#{free.first}][file]", label: "Add a screenshot", describedby: "ship-add-shots-hint" %>
-      <%= submit_tag "Add screenshot", class: "btn btn--primary" %>
+      <%= submit_tag "Add screenshot", class: "btn", "data-variant": "primary" %>
     <% end %>
   </section>
 <% end %>

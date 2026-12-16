@@ -10,7 +10,7 @@
     <span class="ship-item__label"><%= local_assigns[:label] %></span>
     <span class="ship-item__value" data-summary><%= local_assigns[:value] %></span>
     <% unless local_assigns[:no_change] %>
-      <button type="button" class="btn btn--sm ship-item__change" data-action="ship-form#change" aria-expanded="false" aria-label="Change <%= local_assigns[:label].to_s.downcase %>">Change</button>
+      <button type="button" class="btn ship-item__change" data-variant="cream" data-size="sm" data-action="ship-form#change" aria-expanded="false" aria-label="Change <%= local_assigns[:label].to_s.downcase %>">Change</button>
     <% end %>
   </div>
   <div class="ship-item__edit">

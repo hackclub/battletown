@@ -53,8 +53,8 @@
     </div>
 
     <div class="cluster">
-      <%= form.submit (creating ? "Add short link" : "Save short link"), class: "btn btn--primary" %>
-      <%= link_to "Cancel", admin_short_links_path, class: "btn btn--ghost" %>
+      <%= form.submit (creating ? "Add short link" : "Save short link"), class: "btn", "data-variant": "primary" %>
+      <%= link_to "Cancel", admin_short_links_path, class: "btn", "data-variant": "ghost" %>
     </div>
   <% end %>
 </div>

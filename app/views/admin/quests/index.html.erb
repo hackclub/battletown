@@ -9,8 +9,8 @@
     </header>
 
     <p class="cluster">
-      <%= link_to "Write a quest", new_admin_quest_path, class: "btn btn--primary" %>
-      <%= link_to "Add a week at once", bulk_admin_quests_path, class: "btn" %>
+      <%= link_to "Write a quest", new_admin_quest_path, class: "btn", "data-variant": "primary" %>
+      <%= link_to "Add a week at once", bulk_admin_quests_path, class: "btn", "data-variant": "cream" %>
       <% if @needing.positive? %>
         <%= admin_badge("#{pluralize(@needing, 'day')} still need quests", "badge--warning") %>
       <% else %>
@@ -30,7 +30,7 @@
               <% if upcoming && missing.any? %>
                 <%= admin_badge(quests.empty? ? "No quests yet" : "Needs #{missing.map { |tier| "#{tier == 'easy' ? 'an' : 'a'} #{tier}" }.to_sentence} quest", "badge--warning") %>
                 <% missing.each do |tier| %>
-                  <%= link_to "Write #{tier == 'easy' ? 'an' : 'a'} #{tier} one", new_admin_quest_path(day: date.iso8601, difficulty: tier), class: "btn btn--sm" %>
+                  <%= link_to "Write #{tier == 'easy' ? 'an' : 'a'} #{tier} one", new_admin_quest_path(day: date.iso8601, difficulty: tier), class: "btn", "data-variant": "cream", "data-size": "sm" %>
                 <% end %>
               <% elsif upcoming %>
                 <%= admin_badge("Covered", "badge--success") %>
@@ -49,8 +49,8 @@
                       <% if quest.started? %>
                         <%= admin_badge(date > @today ? "Goes live tomorrow" : (date == @today ? "Live" : "Gone live"), "badge--info") %>
                       <% else %>
-                        <%= link_to "Edit", edit_admin_quest_path(quest), class: "btn btn--sm", "aria-label": "Edit #{quest.title}" %>
-                        <%= button_to "Delete", admin_quest_path(quest), method: :delete, class: "btn btn--sm btn--danger", form: { class: "quest-day__form" }, "aria-label": "Delete #{quest.title}", data: { turbo_confirm: "Delete this quest? Nobody has seen it yet." } %>
+                        <%= link_to "Edit", edit_admin_quest_path(quest), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Edit #{quest.title}" %>
+                        <%= button_to "Delete", admin_quest_path(quest), method: :delete, class: "btn", "data-variant": "destructive", "data-size": "sm", form: { class: "quest-day__form" }, "aria-label": "Delete #{quest.title}", data: { turbo_confirm: "Delete this quest? Nobody has seen it yet." } %>
                       <% end %>
                     </div>
                   </li>
@@ -65,7 +65,7 @@
     <% end %>
 
     <% if @days_ahead < Admin::QuestsController::MAX_DAYS_AHEAD %>
-      <p><%= link_to "Show more days ahead", admin_quests_path(days: [ @days_ahead + 14, Admin::QuestsController::MAX_DAYS_AHEAD ].min), class: "btn btn--ghost" %></p>
+      <p><%= link_to "Show more days ahead", admin_quests_path(days: [ @days_ahead + 14, Admin::QuestsController::MAX_DAYS_AHEAD ].min), class: "btn", "data-variant": "ghost" %></p>
     <% end %>
   <% end %>
 </div>

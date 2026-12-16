@@ -83,7 +83,7 @@
               <%= label_tag :hold_note, "Note (optional, staff only)" %>
               <%= text_field_tag :note, typed_value("hold", :note), id: "hold_note", class: "input", maxlength: config.note_max %>
             </div>
-            <div><%= button_tag "Put on hold", type: "submit", name: nil, class: "btn" %></div>
+            <div><%= button_tag "Put on hold", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
           <% end %>
         </section>
       <% end %>
@@ -97,7 +97,7 @@
               <%= label_tag :release_note, "Note (optional, staff only)" %>
               <%= text_field_tag :note, typed_value("release", :note), id: "release_note", class: "input", maxlength: config.note_max %>
             </div>
-            <div><%= button_tag "Release", type: "submit", name: nil, class: "btn btn--primary" %></div>
+            <div><%= button_tag "Release", type: "submit", name: nil, class: "btn", "data-variant": "primary" %></div>
           <% end %>
         </section>
       <% end %>
@@ -136,7 +136,7 @@
                 <span class="field__hint admin-form__hint">For orders placed before addresses existed, or an address you already have. No personal details.</span>
               </fieldset>
             <% end %>
-            <div><%= button_tag "Mark shipped", type: "submit", name: nil, class: "btn btn--primary" %></div>
+            <div><%= button_tag "Mark shipped", type: "submit", name: nil, class: "btn", "data-variant": "primary" %></div>
           <% end %>
         </section>
       <% end %>
@@ -150,7 +150,7 @@
               <%= label_tag :fulfil_note, "Note (optional, staff only)" %>
               <%= text_field_tag :note, typed_value("fulfil", :note), id: "fulfil_note", class: "input", maxlength: config.note_max %>
             </div>
-            <div><%= button_tag "Mark fulfilled", type: "submit", name: nil, class: "btn btn--primary" %></div>
+            <div><%= button_tag "Mark fulfilled", type: "submit", name: nil, class: "btn", "data-variant": "primary" %></div>
           <% end %>
         </section>
       <% end %>
@@ -172,7 +172,7 @@
               <%= label_tag :tracking_label, "Carrier name (only for Other)" %>
               <%= text_field_tag "tracking[label]", typed_value("tracking", :tracking, {})["label"] || order.tracking_label, id: "tracking_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
             </div>
-            <div><%= button_tag "Save tracking", type: "submit", name: nil, class: "btn" %></div>
+            <div><%= button_tag "Save tracking", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
           <% end %>
         </section>
       <% end %>
@@ -186,7 +186,7 @@
               <%= label_tag :paid_usd, "Paid (USD)" %>
               <%= text_field_tag :paid_usd, typed_value("paid", :paid_usd, order.paid_cents && format("%.2f", order.paid_cents / 100.0)), id: "paid_usd", class: "input", inputmode: "decimal", autocomplete: "off", size: 10 %>
             </div>
-            <div><%= button_tag "Save what we paid", type: "submit", name: nil, class: "btn" %></div>
+            <div><%= button_tag "Save what we paid", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
           <% end %>
         </section>
       <% end %>
@@ -208,7 +208,7 @@
               <%= label_tag :cancel_confirm, "Type CANCEL to confirm" %>
               <%= text_field_tag :confirm, typed_value("cancel", :confirm), id: "cancel_confirm", class: "input", autocomplete: "off", required: true %>
             </div>
-            <div><%= button_tag "Cancel and refund", type: "submit", name: nil, class: "btn" %></div>
+            <div><%= button_tag "Cancel and refund", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
           <% end %>
         </section>
       <% end %>
@@ -230,7 +230,7 @@
               <%= label_tag :refund_confirm, "Type REFUND to confirm" %>
               <%= text_field_tag :confirm, typed_value("refund", :confirm), id: "refund_confirm", class: "input", autocomplete: "off", required: true %>
             </div>
-            <div><%= button_tag "Refund", type: "submit", name: nil, class: "btn" %></div>
+            <div><%= button_tag "Refund", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
           <% end %>
         </section>
       <% end %>
@@ -243,7 +243,7 @@
             <%= label_tag :note_text, "Note" %>
             <%= text_field_tag :note, typed_value("note", :note), id: "note_text", class: "input", maxlength: config.note_max, required: true %>
           </div>
-          <div><%= button_tag "Add note", type: "submit", name: nil, class: "btn" %></div>
+          <div><%= button_tag "Add note", type: "submit", name: nil, class: "btn", "data-variant": "cream" %></div>
         <% end %>
       </section>
     </div>

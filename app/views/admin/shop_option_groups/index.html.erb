@@ -71,7 +71,7 @@
             <%= form.label :position, "Position (lower comes first)", for: "new-group-position" %>
             <%= form.number_field :position, id: "new-group-position", class: "input", min: 0, max: ShopOptionGroup::POSITION_MAX, step: 1 %>
           </div>
-          <div><%= form.submit "Add group", class: "btn btn--primary" %></div>
+          <div><%= form.submit "Add group", class: "btn", "data-variant": "primary" %></div>
         <% end %>
       <% end %>
     </section>

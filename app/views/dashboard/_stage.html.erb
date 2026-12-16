@@ -65,7 +65,7 @@
         <%= hidden_field_tag :return_to, "dashboard", id: nil %>
         <%= hidden_field_tag :for_active_project, "1", id: nil %>
         <% [ 15, 30, 60 ].each do |minutes| %>
-          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn btn--sm btn--ghost stage__dev-button" %>
+          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn stage__dev-button", "data-variant": "ghost", "data-size": "sm" %>
         <% end %>
       <% end %>
     </details>

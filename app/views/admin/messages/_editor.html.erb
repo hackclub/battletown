@@ -70,13 +70,13 @@
       <section class="card admin-form-card stack" aria-labelledby="variants-heading" data-controller="message-variants">
         <div class="cluster cluster--between">
           <h2 id="variants-heading" class="card__title">Wording</h2>
-          <button type="button" class="btn btn--sm" data-action="message-variants#addVariant">Add a variant</button>
+          <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="message-variants#addVariant">Add a variant</button>
         </div>
         <div class="dm-variables" aria-label="Variables you can use">
           <p class="field__hint admin-form__hint">Variables for <code><%= message.key.presence || "this message" %></code>. Click one to put it in the box you were typing in:</p>
           <ul class="dm-variables__list">
             <% known.each do |definition| %>
-              <li><button type="button" class="btn btn--sm dm-variables__chip" data-action="message-editor#insert" data-variable="<%= definition.name %>" title="<%= definition.description %>">{<%= definition.name %>}</button> <span class="small muted"><%= definition.description %></span></li>
+              <li><button type="button" class="btn dm-variables__chip" data-variant="cream" data-size="sm" data-action="message-editor#insert" data-variable="<%= definition.name %>" title="<%= definition.description %>">{<%= definition.name %>}</button> <span class="small muted"><%= definition.description %></span></li>
             <% end %>
           </ul>
           <p class="field__hint admin-form__hint">Slack formatting works: <code>*bold*</code>, <code>_italic_</code>, <code>~strike~</code>, <code>`code`</code>, <code>&lt;https://link|label&gt;</code>.</p>
@@ -95,8 +95,8 @@
       </section>
 
       <div class="cluster">
-        <%= form.submit (creating ? "Make the message" : "Save the message"), class: "btn btn--primary" %>
-        <%= link_to "Cancel", admin_messages_path, class: "btn btn--ghost" %>
+        <%= form.submit (creating ? "Make the message" : "Save the message"), class: "btn", "data-variant": "primary" %>
+        <%= link_to "Cancel", admin_messages_path, class: "btn", "data-variant": "ghost" %>
       </div>
     <% end %>
   </div>
@@ -127,7 +127,7 @@
           <label for="dm-test-variant">Variant</label>
           <%= select_tag :variant_id, options_for_select(message.variants.map { |variant| [ variant.label, variant.id ] }), id: "dm-test-variant", class: "select", disabled: message.variants.empty? %>
         </div>
-        <%= form.button "Send test to me", type: :submit, class: "btn btn--primary", disabled: message.variants.empty? %>
+        <%= form.button "Send test to me", type: :submit, class: "btn", "data-variant": "primary", disabled: message.variants.empty? %>
       <% end %>
     <% end %>
   </aside>

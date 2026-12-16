@@ -10,7 +10,7 @@
         <h1 tabindex="-1"><span class="onboarding__title">Signing you in…</span></h1>
       </header>
       <div class="onboarding__actions onboarding__actions--center">
-        <%= button_to "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg hop__button",
+        <%= button_to "/auth/hackatime", method: :post, class: "btn hop__button", "data-variant": "primary", "data-size": "lg",
               form: { data: { turbo: false, controller: "auto-submit" } } do %>Continue<% end %>
       </div>
     </div>

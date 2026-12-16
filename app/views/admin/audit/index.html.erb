@@ -23,7 +23,7 @@
         <%= label_tag :to, "To (UTC date)" %>
         <%= date_field_tag :to, @to&.to_date, class: "input" %>
       </div>
-      <%= button_tag "Filter", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Filter", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <p class="admin-count"><strong id="audit-count"><%= number_with_delimiter(@pager.total) %></strong> <%= @pager.total == 1 ? "event" : "events" %>. Showing <%= @pager.range_text %>.</p>

@@ -1,4 +1,6 @@
-/* Basecoat "button": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+/* Basecoat "button": its structure file and its Battletown theme partial. Imported from application.css (site build) and showcase.css.
+   Basecoat's Vega slice (vega/button.css) is NOT imported on purpose: the theme sets every variant and size itself (the site's own look, 44px
+   tap target), and Vega's `[&_svg:not([class*='size-'])]:size-4` would resize every inline icon in a button, overriding the width and height
+   attributes of the site's SVGs (an attribute cannot be put back from a layer above). The frozen onboarding CSS still carries the whole Vega pack. */
 @import "../../../../vendor/basecoat/components/button.css" layer(basecoat);
-@import "../vega/button.css" layer(basecoat);
 @import "../theme/button.css";

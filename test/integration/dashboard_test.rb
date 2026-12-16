@@ -339,7 +339,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn[data-variant=primary].next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
     assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
@@ -424,7 +424,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     make_project(@user) # linked to space-farm, but no HackatimeConnection
     code(@user, @today, 600)
     dashboard
-    assert_select "#{CONNECT_FORM} button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select "#{CONNECT_FORM} button.btn[data-variant=primary].next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next .next-step__note", "It counts the time you spend coding."
     assert_select ".stage__next #dash-goal", 0, "no progress bar while nothing is syncing: it would look connected"
     assert_select ".stage__next [data-controller='hackatime-watch']", 0, "nothing to poll for: connecting reloads the dashboard"

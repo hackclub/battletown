@@ -13,7 +13,7 @@
             <span class="visually-hidden">(full size, opens in a new tab)</span>
           <% end %>
           <% if local_assigns[:staff] %>
-            <%= button_to "Remove screenshot #{image.position}", admin_ship_image_path(ship_id: ship.id, position: image.position), method: :delete, class: "btn btn--sm btn--danger",
+            <%= button_to "Remove screenshot #{image.position}", admin_ship_image_path(ship_id: ship.id, position: image.position), method: :delete, class: "btn", "data-variant": "destructive", "data-size": "sm",
                           form: { data: { turbo_confirm: "Remove this screenshot? This cannot be undone." } } %>
           <% end %>
         </li>

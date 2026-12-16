@@ -22,5 +22,5 @@
     <%= select_tag "#{prefix}[style]", options_for_select([ [ "Plain", "" ], [ "Green (primary)", "primary" ], [ "Red (danger)", "danger" ] ], button["style"].to_s), id: "#{dom}-style", class: "select" %>
   </div>
   <%= hidden_field_tag "#{prefix}[value_template]", button["value_template"], id: nil %>
-  <button type="button" class="btn btn--sm btn--ghost dm-button__remove" data-action="message-variants#removeButton" aria-label="Remove this button">Remove</button>
+  <button type="button" class="btn dm-button__remove" data-variant="ghost" data-size="sm" data-action="message-variants#removeButton" aria-label="Remove this button">Remove</button>
 </div>

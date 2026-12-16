@@ -51,7 +51,7 @@
         <%= label_tag :options_note, "Note (optional, staff only)" %>
         <%= text_field_tag :note, nil, id: "options_note", class: "input", maxlength: config.note_max %>
       </div>
-      <div><%= button_tag "Save choices", type: "submit", name: nil, class: "btn btn--primary" %></div>
+      <div><%= button_tag "Save choices", type: "submit", name: nil, class: "btn", "data-variant": "primary" %></div>
     <% end %>
   <% elsif changeable && !Features.enabled?(:shop_options) %>
     <p class="small">The choices can't be changed while the <code>shop_options</code> flag is off.</p>

@@ -6,7 +6,7 @@
       <p class="admin-dashboard__note">Find someone's <%= program.ysws_name %> ships by the email they used there, then attach them to a Battletown account.</p>
       <p class="admin-dashboard__note" id="ysws-lookup-status"><strong><%= @status %></strong></p>
       <p class="admin-dashboard__note" id="ysws-sync-status"><%= @sync_status %> The copy syncs about every hour.</p>
-      <%= button_to "Sync now", sync_admin_imports_path, method: :post, class: "btn" %>
+      <%= button_to "Sync now", sync_admin_imports_path, method: :post, class: "btn", "data-variant": "cream" %>
     </header>
 
     <%= form_with url: admin_imports_path, method: :get, class: "card card--tight admin-form admin-form--inline", role: "search" do %>
@@ -14,7 +14,7 @@
         <%= label_tag :q, "#{program.ysws_name} email" %>
         <%= search_field_tag :q, @query, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false, placeholder: "name@school.org" %>
       </div>
-      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @query && @ships.nil? %>
@@ -47,7 +47,7 @@
           <%= label_tag :account, "Battletown account (email or id)" %>
           <%= search_field_tag :account, nil, class: "input", autocomplete: "off", spellcheck: false %>
         </div>
-        <%= button_tag "Attach these #{@ships.size}", type: "submit", name: nil, class: "btn btn--primary" %>
+        <%= button_tag "Attach these #{@ships.size}", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
       <% end %>
       <p class="admin-count">Attaching makes each ship an inactive project on that account (newest first, up to the 10-project limit). If they have not finished onboarding they also pick one and get the welcome coins at their next sign-in. It is written to the audit trail.</p>
     <% else %>
