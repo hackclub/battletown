@@ -16,7 +16,7 @@
   <p class="small muted dm-preview__gifnote">GIFs are off on this server (DM_GIFS). They are shown here so you can see them, but messages go out without them until it is set to 1.</p>
 <% end %>
 <% if variants.empty? %>
-  <p class="alert">Add a variant to see it here.</p>
+  <p class="empty" data-variant="line">Add a variant to see it here.</p>
 <% end %>
 <% variants.each_with_index do |variant, index| %>
   <% body = variant.is_a?(Hash) ? variant[:body] : variant.body %>

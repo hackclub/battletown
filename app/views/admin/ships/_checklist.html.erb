@@ -32,7 +32,7 @@
                    tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair")
        when "readme"
          tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) +
-           (repo.present? ? tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), class: "readme-inline", open: true) : "".html_safe)
+           (repo.present? ? tag.div(tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), open: true), class: "accordion readme-inline", data: { variant: "plain readme" }) : "".html_safe)
        when "hackatime"
          tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| tag.span(hackatime_hours_label(hackatime_name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
        when "lapse"
@@ -63,13 +63,13 @@
       <% if check.group && (position.zero? || check.group != checks[position - 1].group) %>
         <li class="review-checklist__group" role="presentation"><h2 class="review-checklist__heading"><%= check.group %></h2></li>
       <% end %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
+      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check.question %></h3>
           <div class="review-check__evidence"><%= evidence.call(check) %></div>
           <div class="review-check__buttons">
-            <button type="button" class="btn" data-variant="primary" data-action="review-checklist#answer" data-answer="yes">Yes</button>
-            <button type="button" class="btn" data-variant="destructive" data-action="review-checklist#answer" data-answer="no">No</button>
+            <button type="button" class="btn" data-variant="primary" data-width="wide" data-action="review-checklist#answer" data-answer="yes">Yes</button>
+            <button type="button" class="btn" data-variant="destructive" data-width="wide" data-action="review-checklist#answer" data-answer="no">No</button>
           </div>
         </div>
         <p class="review-check__done" hidden>
@@ -146,16 +146,16 @@
     <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
   </div>
   <div class="review-bar__main">
-    <button type="button" class="btn review-bar__collapse" data-variant="cream" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
+    <button type="button" class="btn review-bar__collapse" data-variant="cream" data-size="icon" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
     <div class="review-split" data-sends="approve">
-      <button type="button" class="btn review-split__send" data-variant="cream" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
+      <button type="button" class="btn review-split__send" data-variant="send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
       <details class="review-split__menu" data-review-checklist-target="menu">
-        <summary class="btn review-split__toggle" data-variant="cream" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
+        <summary class="btn review-split__toggle" data-variant="send-caret" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
         <div class="review-split__list" role="menu">
-          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
-          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
-          <button type="button" role="menuitemradio" class="btn" data-variant="cream" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
         </div>
       </details>
     </div>

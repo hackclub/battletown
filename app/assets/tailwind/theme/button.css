@@ -68,6 +68,75 @@
   .basecoat .btn[data-variant="outline"] { --btn-bg: var(--color-surface); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="link"] { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-link); }
   .basecoat .btn[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+  /* bcp2/admin: "off", the disabled end of a pager (Previous on page 1): no fill, the line color for an edge, muted label, a plain arrow cursor. Use with aria-disabled="true" on a span. */
+  .basecoat .btn[data-variant="off"] { --btn-bg: transparent; --btn-border: var(--color-border); --btn-fg: var(--color-text-muted); }
+  .basecoat .btn[data-variant="off"][aria-disabled="true"] { cursor: default; }
+
+  /* bcp2/admin-b: the review bar's one send button and its caret (a split button). The outcome picks the colour: .review-split carries --send / --send-dark
+     (green approve, amber changes, red reject; white text is AA on each; the controller sets data-sends). The corners are concentric with the bar
+     when inside .review-bar (--bar-inner), the plain radius elsewhere. */
+  .basecoat .btn[data-variant="send"] { --btn-bg: var(--send); --btn-fg: var(--color-surface); --btn-border: var(--send); border-radius: var(--bar-inner, var(--radius-md)) 0 0 var(--bar-inner, var(--radius-md)); white-space: nowrap; flex: none; }
+  .basecoat .btn[data-variant="send"]:disabled { opacity: 0.6; }
+  .basecoat .btn[data-variant="send-caret"] { --btn-bg: var(--send-dark); --btn-fg: var(--color-surface); --btn-border: var(--send-dark); border-radius: 0 var(--bar-inner, var(--radius-md)) var(--bar-inner, var(--radius-md)) 0; border-left: 2px solid var(--color-surface); min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; list-style: none; cursor: pointer; }
+  .basecoat .btn[data-variant="send-caret"]::-webkit-details-marker { display: none; }
+  .basecoat .btn[data-variant="send-caret"] span { color: var(--color-surface); }
+  .basecoat .btn[data-variant="send-caret"]:focus-visible { outline: 3px solid var(--color-surface); outline-offset: -5px; }
+  /* The verdict palette (tokens.css --color-verdict-*): .review-split carries --send / --send-dark for the send button and its caret, an outcome row carries
+     --o-ink / --o-tint / --o-mid (and the blocked look --o-off-bg / --o-off-fg). Approve is the default; data-sends / data-outcome pick changes or reject. */
+  .review-split { --send: var(--color-verdict-approve); --send-dark: var(--color-verdict-approve-ink); }
+  .review-split[data-sends="changes"] { --send: var(--color-verdict-changes); --send-dark: var(--color-verdict-changes-ink); }
+  .review-split[data-sends="reject"] { --send: var(--color-verdict-reject); --send-dark: var(--color-verdict-reject-dark); }
+  .basecoat .btn[data-variant="outcome"] { --o-ink: var(--color-verdict-approve-ink); --o-tint: var(--color-verdict-approve-tint); --o-mid: var(--color-verdict-approve-mid); --o-off-bg: var(--color-verdict-off-bg); --o-off-fg: var(--color-verdict-off-fg); }
+  .basecoat .btn[data-variant="outcome"][data-outcome="changes"] { --o-ink: var(--color-verdict-changes-ink); --o-tint: var(--color-verdict-changes-tint); --o-mid: var(--color-verdict-changes-mid); }
+  .basecoat .btn[data-variant="outcome"][data-outcome="reject"] { --o-ink: var(--color-verdict-reject-ink); --o-tint: var(--color-verdict-reject-tint); --o-mid: var(--color-verdict-reject-mid); }
+  /* The outcome menu's items (menuitemradio buttons): flat, tinted by the outcome (data-outcome), the picked one solid, a blocked one grey, struck through and locked (reason in its title). */
+  .basecoat .btn[data-variant="outcome"] { --btn-bg: var(--o-tint); --btn-fg: var(--o-ink); justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad, var(--space-2))); }
+  .basecoat .btn[data-variant="outcome"]:hover, .basecoat .btn[data-variant="outcome"]:focus-visible { --btn-bg: var(--o-mid); }
+  .basecoat .btn[data-variant="outcome"][aria-checked="true"], .basecoat .btn[data-variant="outcome"][aria-checked="true"]:hover { --btn-bg: var(--o-ink); --btn-fg: var(--color-surface); }
+  .basecoat .btn[data-variant="outcome"]:disabled, .basecoat .btn[data-variant="outcome"]:disabled:hover { --btn-bg: var(--o-off-bg); --btn-fg: var(--o-off-fg); text-decoration: line-through; cursor: not-allowed; opacity: 1; }
+  .basecoat .btn[data-variant="outcome"]:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
+
+  /* bcp2/admin-b: small icon buttons. Where a page places one (position, margin, the reveal on hover) it keeps its own class for that. */
+  /* back: the square link to the ship queue / the admin dashboard on the review pages. */
+  .basecoat .btn[data-variant="back"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 3.5rem; height: 3.5rem; min-width: 0; padding: 0; border-width: 1px; border-radius: 1.25rem; box-shadow: none; transition: none; }
+  .basecoat .btn[data-variant="back"]:focus-visible { outline-color: currentColor; } /* the ring keeps the label color, as the page rule drew it */
+  .basecoat .btn[data-variant="back"]:hover { --btn-bg: var(--color-primary); --btn-fg: var(--color-surface); box-shadow: none; }
+  /* round: the queue strip's scroll arrows (a hard shadow, was a soft blur). The 2px top padding keeps the glyph where the old block button drew it (the flex centering alone put it 1px higher). */
+  .basecoat .btn[data-variant="round"] { --btn-bg: var(--color-surface); --btn-fg: currentColor; --btn-border: var(--color-border, transparent); width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 2px 0 0; border-width: 1px; border-radius: 999px; font-size: 1.4rem; line-height: 1; box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); transition: none; }
+  .basecoat .btn[data-variant="round"]:hover { box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.15); }
+  /* scrim: the cross on a screenshot tile (dark disc, white cross). */
+  .basecoat .btn[data-variant="scrim"] { --btn-bg: rgb(0 0 0 / 0.72); --btn-fg: var(--color-surface); --btn-border: transparent; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; font-size: 1.1rem; line-height: 1; transition: none; }
+  .basecoat .btn[data-variant="scrim"]:hover { box-shadow: none; }
+  /* quiet-icon: the remove cross beside a to-do row (transparent, muted, a light fill on hover). */
+  .basecoat .btn[data-variant="quiet-icon"] { --btn-bg: transparent; --btn-fg: var(--color-text-muted); --btn-border: transparent; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0.25rem; box-shadow: none; transition: none; }
+  .basecoat .btn[data-variant="quiet-icon"]:hover { --btn-bg: var(--color-surface-raised); --btn-fg: var(--color-text); box-shadow: none; }
+  /* icon-link: a bare icon that opens a link (Slack, code, demo, Telescreen); hover and focus draw a 2px ring. "empty" = none yet: dashed, dim. */
+  .basecoat .btn[data-variant~="icon-link"] { --btn-bg: transparent; --btn-fg: currentColor; --btn-border: transparent; display: inline-flex; min-width: 0; min-height: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-sm, 0.25rem); box-shadow: none; line-height: normal; transition: none; }
+  .basecoat .btn[data-variant~="icon-link"]:hover, .basecoat .btn[data-variant~="icon-link"]:focus-visible { outline: 2px solid currentColor; box-shadow: none; }
+  .basecoat .btn[data-variant~="icon-link"][data-variant~="empty"] { border: 1px dashed currentColor; opacity: 0.55; }
+
+  /* The icon sizes these variants' markup asks for (icon(name, size:)): the base 1em icon rule must not shrink them. */
+  .basecoat .btn[data-variant~="icon-link"] .icon { width: 22px; height: 22px; }
+  .basecoat .btn[data-variant="back"] .icon { width: 28px; height: 28px; }
+  .basecoat .btn[data-variant="round"] .icon { width: 18px; height: 18px; }
+  .basecoat .btn[data-variant="scrim"] .icon { width: 16px; height: 16px; }
+
+  /* bcp2/admin-b: the dev event simulator panel's buttons (cream on the dark ink panel, the panel's own small type, yellow on hover; "panel-danger" is the
+     see-through one that turns red on hover). Development only. */
+  .basecoat .btn[data-variant~="panel"], .basecoat .btn[data-variant="panel-danger"] { --btn-bg: var(--color-bg); --btn-fg: var(--color-text); --btn-border: var(--color-bg); --btn-pt: var(--space-1); --btn-pb: var(--space-1); --btn-px: var(--space-4); min-width: 0; font: inherit; font-weight: 700; }
+  .basecoat .btn[data-variant="panel"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-highlight); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="panel-danger"] { --btn-bg: transparent; --btn-fg: var(--color-bg); }
+  .basecoat .btn[data-variant="panel-danger"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-danger); --btn-border: var(--color-danger); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant~="panel"]:disabled, .basecoat .btn[data-variant~="panel"][aria-disabled="true"], .basecoat .btn[data-variant="panel-danger"]:disabled, .basecoat .btn[data-variant="panel-danger"][aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+
+  /* bcp2/admin-b: "toc": a pill link in the style guide's table of contents (cream, bold body text in the link color, no edge). Development only. */
+  /* staff-chip (bcp2/admin-b): the one button inside a small staff chip (the footer's "Dev login"): no fill, no border, the chip's own ink (--staff-ink,
+     set by .dev-only / .admin-only); hover draws the chip's dashed-edge color as a border and underlines, as the page rule did. */
+  .basecoat .btn[data-variant="staff-chip"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--staff-ink); }
+  .basecoat .btn[data-variant="staff-chip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-border: var(--staff-border); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .basecoat .btn[data-variant="staff-chip"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
+  .basecoat .btn[data-variant="toc"] { --btn-bg: var(--color-bg); --btn-fg: var(--color-link); --btn-px: var(--space-3); --btn-pt: 0; --btn-pb: 0; border: 0; border-radius: var(--radius-full); font: inherit; font-weight: 700; line-height: inherit; }
+  .basecoat .btn[data-variant="toc"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
 
   /* Dashboard stage (package bcp2/dashboard): the next-step button of the stage's band. Pink like primary (the base above); only the shape is named.
      "row": a slim full-width row (label and arrow), the shape of the progress bar it stands in for. Width and alignment stay with the band's page rule.
@@ -88,6 +157,7 @@
 
   /* Sizes. Default 44px tall; the minimum tap target holds for every size. */
   .basecoat .btn[data-size="sm"] { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
+  .basecoat .btn[data-size="icon"] { --btn-pt: 0.375rem; --btn-px: 0.375rem; --btn-pb: 0.375rem; } /* bcp2/admin-b: an icon-only button (the review bar collapse) */
   .basecoat .btn:is([data-size="lg"], [data-size="choice"]) {
     --btn-edge-size: 0.1667em;
     --btn-min-h: 3.5rem;
@@ -100,6 +170,9 @@
   }
   .basecoat .btn:is([data-size="lg"], [data-size="choice"]):where(:not([data-variant]), [data-variant="primary"]) { --btn-bg: var(--color-cta); --btn-fg: var(--color-primary-contrast); } /* the Figma pink CTA */
   .basecoat .btn[data-width="block"] { display: flex; width: 100%; }
+  .basecoat .btn[data-width="wide"] { min-width: 8rem; } /* bcp2/admin-b: the Yes / No answers */
+  .basecoat .btn[data-width="nowrap"] { white-space: nowrap; } /* bcp2/admin-b: a short label never wraps (the shop item table's row actions) */
+  .basecoat .btn[data-width="wrap"] { max-inline-size: 100%; white-space: normal; } /* bcp2/admin: a long label wraps inside its row (the review page's tutorial rejection) */
 
   /* "close": the round close button of every pop-up (the pre-approved round ghost close button): a ghost button with a cream face, a navy cross, no padding and a
      full radius. Its placement (corner, flex item in a sheet band) stays with app/assets/stylesheets/dialog.css. The legacy hook class .shop-sheet__close, still on

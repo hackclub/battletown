@@ -79,4 +79,6 @@
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-easy"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-ink-blue); --badge-border: var(--color-cream-edge); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-medium"] { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-surface); --badge-border: var(--color-ink-blue); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-hard"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); --badge-border: var(--color-pink-edge); }
+  /* bcp2/admin-b "scrim": the "Primary" tag laid over the first screenshot tile on the ship review (dark see-through pill, white text, regular weight, no edge). The page places it. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="scrim"] { --badge-bg: rgb(0 0 0 / 0.72); --badge-fg: var(--color-surface); display: block; padding: 0.1rem 0.5rem; border: 0; font-weight: inherit; line-height: inherit; white-space: normal; }
 }

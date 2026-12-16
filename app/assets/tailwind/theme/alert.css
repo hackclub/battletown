@@ -42,7 +42,7 @@
   :where(.basecoat:not(.basecoat-ground)) .alert a { color: inherit; }
   :where(.basecoat:not(.basecoat-ground) .alert) [data-title] { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="success"] { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
-  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
 
   /* Dashboard stage (package bcp2/dashboard): the Slack notice under the band, a cream alert in a row with a button. Width and placement stay with the page
@@ -64,4 +64,8 @@
 
   /* The review page: flat panels, a 1px line instead of the heavy edge (the alert keeps its status color on it). */
   .review-page .alert { border-bottom: 1px solid var(--color-border, currentColor); border-bottom-color: var(--alert-edge); box-shadow: none; }
+
+  /* bcp2/admin: data-variant="destructive boxed" is the stand-alone box: the same danger colors, but a 2px edge on every side, no outer margin and the
+     normal text weight (the push-stopped notice on the NPS and Unified pages). Tokens combine: the edge color follows the other token. */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="boxed"] { margin: 0; border: 2px solid var(--alert-edge); font-weight: inherit; }
 }

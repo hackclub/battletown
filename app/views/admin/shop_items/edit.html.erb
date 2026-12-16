@@ -20,10 +20,10 @@
     <% end %>
 
     <dl class="admin-stat grid admin-shop-facts" aria-label="Numbers for this item">
-      <div class="card admin-stat__item" data-size="sm"><dt>Working toward</dt><dd><%= number_with_delimiter(@picks) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Requested now</dt><dd><%= number_with_delimiter(requested) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Fulfilled</dt><dd><%= number_with_delimiter(@orders.fetch("fulfilled", 0)) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Canceled</dt><dd><%= number_with_delimiter(@orders.fetch("cancelled", 0)) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Working toward</dt><dd><%= number_with_delimiter(@picks) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Requested now</dt><dd><%= number_with_delimiter(requested) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Fulfilled</dt><dd><%= number_with_delimiter(@orders.fetch("fulfilled", 0)) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Canceled</dt><dd><%= number_with_delimiter(@orders.fetch("cancelled", 0)) %></dd></div>
     </dl>
 
     <%= render "form", item: @item, url: admin_shop_item_path(@item.key), creating: false %>

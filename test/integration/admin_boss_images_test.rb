@@ -103,7 +103,7 @@ class AdminBossImagesTest < ActionDispatch::IntegrationTest
     as_admin
     get PATH
     assert_select ".alert[data-variant=warning]", text: /No picture is switched on/
-    assert_select "p.alert", text: /No pictures yet/
+    assert_select "p.empty[data-variant=line]", text: /No pictures yet/
     make_boss_image
     get PATH
     assert_select ".alert[data-variant=warning]", 0

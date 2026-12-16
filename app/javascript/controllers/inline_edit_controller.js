@@ -91,7 +91,7 @@ export default class extends Controller {
     label.textContent = icon.dataset.field === "repo_url" ? "Code link" : "Demo link"
     const input = document.createElement("input")
     input.type = "url"
-    input.className = "input snapshot-inline"
+    input.className = "input"
     input.dataset.variant = "inline"
     input.value = icon.dataset.url || ""
     input.placeholder = "https://"

@@ -70,11 +70,11 @@
     <% end %>
 
     <dl class="admin-stat grid" aria-label="Totals for this list">
-      <div class="card admin-stat__item" data-size="sm"><dt>People in this list</dt><dd id="total-users"><%= number_with_delimiter(totals.users) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Onboarded</dt><dd><%= number_with_delimiter(totals.onboarded) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Verified</dt><dd><%= number_with_delimiter(totals.verified) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>YSWS eligible</dt><dd><%= number_with_delimiter(totals.eligible) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Hackatime connected</dt><dd><%= number_with_delimiter(totals.hackatime) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>People in this list</dt><dd id="total-users"><%= number_with_delimiter(totals.users) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Onboarded</dt><dd><%= number_with_delimiter(totals.onboarded) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Verified</dt><dd><%= number_with_delimiter(totals.verified) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>YSWS eligible</dt><dd><%= number_with_delimiter(totals.eligible) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Hackatime connected</dt><dd><%= number_with_delimiter(totals.hackatime) %></dd></div>
     </dl>
 
     <p class="admin-count">Showing <%= result.pager.range_text %>.</p>

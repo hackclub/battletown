@@ -70,7 +70,7 @@
     <% end %>
 
     <% if @actions.empty? %>
-      <p class="alert">This order is <%= staff_order_status_text(order).downcase %>, so no status change is possible. You can still add a note.</p>
+      <p class="empty" data-variant="line">This order is <%= staff_order_status_text(order).downcase %>, so no status change is possible. You can still add a note.</p>
     <% end %>
 
     <div class="admin-grid grid grid--2">

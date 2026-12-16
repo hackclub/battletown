@@ -45,7 +45,7 @@
     <section aria-labelledby="library-title" class="stack">
       <h2 id="library-title">The library (<%= @images.size %> <%= "picture".pluralize(@images.size) %>, <%= @enabled_total %> switched on)</h2>
       <% if @images.empty? %>
-        <p class="alert">No pictures yet. Bosses use the built-in picture until you add some.</p>
+        <p class="empty" data-variant="line">No pictures yet. Bosses use the built-in picture until you add some.</p>
       <% else %>
         <ul class="grid admin-boss-library">
           <% @images.each do |image| %>

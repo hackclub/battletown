@@ -44,9 +44,9 @@ class AdminBossHistorySystemTest < ApplicationSystemTestCase
   test "on a 375 pixel wide phone every boss card shows its State and Damage without a sideways scroll" do
     page.driver.browser.manage.window.resize_to(375, 900)
     visit "/admin/bosses"
-    assert_selector "table.admin-table--cards tbody tr", count: 2
+    assert_selector "table.admin-table[data-variant~=cards] tbody tr", count: 2
 
-    all("table.admin-table--cards tbody tr").each do |row|
+    all("table.admin-table[data-variant~=cards] tbody tr").each do |row|
       within(row) do
         state = find("td[data-label='State']")
         damage = find("td[data-label='Damage (HP)']")

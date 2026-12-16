@@ -11,8 +11,8 @@
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff assets].each do |id| %>
-        <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts popups empty layout staff admin assets].each do |id| %>
+        <li><a class="btn" data-variant="toc" href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
   </nav>
@@ -386,7 +386,103 @@
     <% end %>
     <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn" data-variant="cream" data-size="sm">Approve</button> <button type="button" class="btn" data-variant="destructive" data-size="sm">Reject</button></p></div>
     <div class="sg-row">
-      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "ghost") } %>
+      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "staff-chip") } %>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Admin and review variants %>
+  <section class="sg-section" id="admin" aria-labelledby="h-admin">
+    <h2 id="h-admin">Admin and review variants</h2>
+    <p class="sg-note">Named variants of the Basecoat parts that the staff pages use (bcp2/admin). Each is written as the part with its <code>data-variant</code>; a page only places it. The variant list with snippets is in <code>docs/basecoat-port.md</code>.</p>
+    <h3>Buttons</h3>
+    <div class="sg-demo">
+      <div class="sg-row">
+        <div class="review-split" data-sends="approve"><button type="button" class="btn" data-variant="send">send</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+        <div class="review-split" data-sends="changes"><button type="button" class="btn" data-variant="send">send (changes)</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+        <div class="review-split" data-sends="reject"><button type="button" class="btn" data-variant="send">send (reject)</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="outcome" data-outcome="approve">outcome approve</button>
+        <button type="button" class="btn" data-variant="outcome" data-outcome="changes" aria-checked="true" role="menuitemradio">outcome changes (picked)</button>
+        <button type="button" class="btn" data-variant="outcome" data-outcome="reject" disabled>outcome reject (blocked)</button>
+      </div>
+      <div class="sg-row">
+        <a href="#admin" class="btn" data-variant="back" aria-label="back"><%= icon("back", size: 28) %></a>
+        <button type="button" class="btn" data-variant="round" aria-label="round"><%= icon("arrow-left", size: 18) %></button>
+        <button type="button" class="btn" data-variant="scrim" aria-label="scrim"><%= icon("close", size: 16) %></button>
+        <button type="button" class="btn" data-variant="quiet-icon" aria-label="quiet icon"><%= icon("close", size: 16) %></button>
+        <a href="#admin" class="btn" data-variant="icon-link" aria-label="icon link"><%= icon("play", size: 22) %></a>
+        <button type="button" class="btn" data-variant="icon-link empty" aria-label="icon link, empty"><%= icon("play", size: 22) %></button>
+        <span class="btn" data-variant="off" aria-disabled="true">off</span>
+        <button type="button" class="btn" data-variant="cream" data-size="icon" aria-label="icon size"><%= icon("chevron-down", size: 20) %></button>
+        <button type="button" class="btn" data-variant="primary" data-width="wide">wide</button>
+        <button type="button" class="btn" data-variant="cream" data-size="sm" data-width="nowrap">nowrap (never wraps)</button>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="cream" data-width="wrap">data-width=wrap: a long label wraps inside its row instead of running past it</button>
+      </div>
+      <div class="sg-panel-ground sg-row">
+        <button type="button" class="btn" data-variant="panel">panel</button>
+        <button type="button" class="btn" data-variant="panel-danger">panel-danger</button>
+      </div>
+    </div>
+    <h3>Badges</h3>
+    <div class="sg-demo">
+      <div class="sg-row"><span class="badge" data-variant="scrim">badge[data-variant=scrim] (the Primary tag over a screenshot)</span></div>
+    </div>
+    <h3>Cards</h3>
+    <div class="sg-demo">
+      <div class="grid grid--3">
+        <div class="card" data-variant="box thin" data-size="sm"><p>.card[data-variant="box thin"][data-size=sm] (a review check)</p></div>
+        <a href="#admin" class="card" data-variant="queue"><p>.card[data-variant=queue] (queue strip)</p></a>
+        <a href="#admin" class="card" data-variant="queue current"><p>.card[data-variant="queue current"]</p></a>
+        <a href="#admin" class="card" data-variant="ship"><p>.card[data-variant=ship] (ship list)</p></a>
+        <div class="card" data-variant="box tile hot"><p>.card[data-variant="box tile hot"] (a waiting tile)</p></div>
+        <div class="card" data-variant="box cream wide ink"><p>.card[data-variant="box cream wide ink"] (an NPS answer: keeps the ground's text color)</p></div>
+        <article class="card" data-variant="quest-day"><p>.card[data-variant=quest-day] (a day on the quest calendar: no shadow)</p></article>
+        <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>.card[data-variant=admin-stat]</dt><dd>12</dd></div></dl>
+        <div class="card" data-variant="box cream" data-size="sm"><p>.card[data-variant="box cream"][data-size=sm] (a message variant row)</p></div>
+        <div class="card" data-variant="box plain cream-edge"><p>.card[data-variant="box plain cream-edge"] (a bulk quest day)</p></div>
+      </div>
+    </div>
+    <h3>Fields</h3>
+    <div class="sg-demo">
+      <div class="field"><label class="label" for="sg-inline">textarea[data-variant=inline]</label><textarea id="sg-inline" class="textarea" data-variant="inline" rows="2">Reads as plain text until hovered or focused</textarea></div>
+      <div class="field"><label class="label" for="sg-mono">textarea[data-variant=mono]</label><textarea id="sg-mono" class="textarea" data-variant="mono" rows="2">monospace</textarea></div>
+      <div class="field"><label class="label" for="sg-row">textarea[data-variant=row] (a to-do row)</label><textarea id="sg-row" class="textarea" data-variant="row" rows="1">One to-do</textarea></div>
+      <div class="sg-panel-ground sg-row">
+        <input class="input" data-variant="panel" type="number" value="10" aria-label="panel number box">
+        <label class="label"><input class="input" data-variant="panel" type="checkbox" checked> panel checkbox</label>
+        <label class="label"><input class="input" data-variant="panel" type="radio" name="sg-panel-radio" checked> panel radio</label>
+      </div>
+    </div>
+    <h3>Disclosures</h3>
+    <div class="sg-demo">
+      <div class="accordion" data-variant="plain bold tap"><details><summary>.accordion[data-variant="plain bold tap"]</summary><p>Body.</p></details></div>
+      <div class="accordion" data-variant="plain readme"><details open><summary>.accordion[data-variant="plain readme"] (the README box)</summary><div class="readme-inline__body"><p>A README, as GitHub shows it.</p></div></details></div>
+      <div class="accordion" data-variant="boxed" data-multiple>
+        <details><summary><span>.accordion[data-variant=boxed][data-multiple]</span><b>2</b></summary><p>Each group opens on its own.</p></details>
+        <details data-empty><summary><span>An empty group</span><b>0</b></summary><p>Nothing here.</p></details>
+      </div>
+    </div>
+    <h3>Alerts</h3>
+    <div class="sg-demo">
+      <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> alert[data-variant="destructive boxed"]</p>
+    </div>
+    <h3>Empty line</h3>
+    <div class="sg-demo">
+      <p class="empty" data-variant="line">.empty[data-variant=line] (a one-line "nothing here yet" on a staff page)</p>
+    </div>
+    <h3>Tables</h3>
+    <div class="sg-demo">
+      <table class="table" data-variant="zebra">
+        <thead><tr><th>Step</th><th>People</th></tr></thead>
+        <tbody><tr data-variant="divider"><th scope="rowgroup" colspan="2">tr[data-variant=divider] (names the unit of the rows under it)</th></tr><tr><td>A row</td><td>3</td></tr></tbody>
+      </table>
+      <table class="table" data-variant="zebra cards">
+        <thead><tr><th>Choice</th><th>State</th></tr></thead>
+        <tbody><tr><td data-label="Choice">table[data-variant="zebra cards"]</td><td data-label="State">a card on a phone</td></tr></tbody>
+      </table>
     </div>
   </section>
 

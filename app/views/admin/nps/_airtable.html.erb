@@ -20,38 +20,38 @@
     <%= admin_badge("Base and table: #{sync.configured ? 'set' : 'missing'}", sync.configured ? "success" : "destructive") %>
   </p>
   <% if sync.halt_reason.present? %>
-    <p class="admin-nps__halt" role="status"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
+    <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
   <% end %>
   <% if sync.gaps.any? %>
     <p class="admin-dashboard__note"><strong>Not sent, no matching field in the table:</strong> <%= sync.gaps.map { |name| name.to_s.tr("_", " ") }.to_sentence %>. Ask the owner; we do not add fields.</p>
   <% end %>
 
   <dl class="admin-stat grid">
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Waiting</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Sent</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:sent)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Updates waiting</dt>
       <dd><%= number_with_delimiter(sync.updates_waiting) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Refused by Airtable</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Needs a person to look</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Oldest answer waiting</dt>
       <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Last push that worked</dt>
       <dd><%= sync.last_sent_at ? tag.time(sync.last_sent_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_sent_at.utc.iso8601) : "Never" %></dd>
     </div>

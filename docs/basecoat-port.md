@@ -56,7 +56,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
 | `card--chunky/cream/flat/sky`, `card--cream card--flat`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky|cream-flat"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
 | `progress`, `progress__head/label/text/bar`, `progress--goal/boss/prize/ship/sm` | game bars: `meter`, `meter__head/label/text/bar`, `meter--goal/boss/prize/ship/sm` (custom, components.css, not Basecoat). Plain bars: `<progress class="progress" max value>` (`data-variant="admin"` for the metrics bar) | ported: `theme/progress.css`. The goal, boss, ship, free-sticker and landing bars are custom and only renamed. |
-| `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays (two in admin/nps): on the header/footer contract its text would turn from navy to the muted color, a visible change (open pick). |
+| `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays (two in admin/nps); a one-line message on a staff page is `<p class="empty" data-variant="line">` (see Admin variants): on the header/footer contract its text would turn from navy to the muted color, a visible change (open pick). |
 | `table-wrap`, `table--zebra` | `table-container`, `data-variant="zebra"` | ported: `theme/table.css`. `.num` stays a cell helper. |
 | `.modal` + `modal--settings/orders` | `dialog` + `data-variant="sheet"` | the legacy classes stay on the element as hooks (JS, tests, the screenshot manifest), with no CSS behind them |
 | `modal--simtime` | `data-variant="sheet staff"` | orange bottom edge |
@@ -65,6 +65,9 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `modal--item`, `modal--sticker` | `data-variant="item"` | see-through |
 | `nps-sheet` | `data-variant="orpheus"` | |
 | bare `.modal` (project modal) | `dialog` (no variant) | |
+| `admin-table--cards` (phone: one card per row) | `table` + `data-variant="zebra cards"` (tokens combine; the old class `admin-table--cards` is gone) | bcp2/admin: `theme/table.css`, with the admin cell helpers (`.admin-table*`). |
+| `.admin-pager__off` (disabled pager end) | `btn` `data-variant="off"` + `aria-disabled="true"` | bcp2/admin: `theme/button.css`. |
+| boss tabs, analytics report links, NPS view row | one `nav.admin-filters` row (no `admin-filter` hook classes any more) of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
 | bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
 | bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |
@@ -245,3 +248,70 @@ Deleted: the `.quest-tier*` rules (quests.css), `.crew-invite__copy` look rules 
 - The notification time sub-row `.notification-settings__time-row`: a field group indented under its toggle row with a left rule, a layout of the page's own option rows.
 - The boost group lists `.boosts__group`, `.boosts__members`, `.boosts__member` (streak, team and commit pop-ups): a titled block of text and a two-column name and state list. Basecoat's item part is held back; these are plain text rows, not controls.
 - `details.boosts__paste` (one underlined summary): a plain disclosure; the accordion kind stays off (switching it on touches every disclosure).
+## Admin variants (bcp2/admin)
+
+| Part | Variant | What it is |
+| --- | --- | --- |
+| card | `data-variant="box"` + tokens `cream`, `plain`, `thin`, `cream-edge`, `wide`, `tile` (+ tones `hot`, `alert`, `score`), `data-size="sm"` | the flat 2px-edged staff box: charts and splits (`box`), the waiting tiles (`box tile hot`), NPS answers (`box cream wide ink`), message variant/button/GIF rows, the bulk quest day. Page rules only place it. |
+| card | `data-variant="box cream wide ink"` | token `ink`: the box keeps the ground's text color (the admin ink brown) instead of the card's navy. Snippet: `<li class="card admin-nps__comment" data-variant="box cream wide ink">`. Added in fix round 4: the NPS answers had turned navy. |
+| card | `data-variant="quest-day"` | a day on the admin quest calendar: the standard card with no shadow. `<article class="card" data-variant="quest-day" aria-labelledby="...">` |
+| card | `data-variant="admin-stat"` + `data-size="sm"` | a stat tile: bold small `<dt>` label, big display-font `<dd>` number, a grid with a 0.25rem gap and no outer margin. `<dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>Answers</dt><dd>12</dd></div></dl>`. Named `admin-stat` (not `stat`) because the shop lane has its own card variant `stat`. |
+| empty | `data-variant="line"` | a one-line "nothing here yet" message on a staff page, with the old info-alert look (cream-blue fill, ink text, heavy blue bottom edge, bold, left aligned, 1rem below), not the dashed centered box: `<p class="empty" data-variant="line">No orders match.</p>` (admin analytics, audit, bosses, boss images, messages, orders, merch claims, projects) |
+| table row | `<tr data-variant="divider">` | a section row in a table body: one `<th scope="rowgroup" colspan>` in the admin tint, small, left aligned, wrapping (analytics onboarding drop-off): `<tr data-variant="divider"><th scope="rowgroup" colspan="4">Before sign-up</th></tr>` |
+| alert | `data-variant="destructive boxed"` | the stand-alone danger box (push stopped): 2px edge on every side, no margin |
+| accordion | `data-variant="boxed"` (+ `data-multiple`), `"plain"` + `quiet` / `spaced` | the stuck groups; the cohort and Block Kit disclosures (`theme/accordion-admin.css`) |
+| table | `data-variant="cards"` | phone card layout; the old class `admin-table--cards` is gone |
+| button | `data-variant="off"`, `data-width="wrap"` | disabled pager end; a long label that wraps inside its row |
+| textarea | `data-variant="mono"` / `"code"` | monospace text area (names list; pasted JSON) |
+
+## Custom parts in admin (bcp2/admin: analytics, audit, bosses, dashboard, messages, NPS, orders, quests, projects)
+
+Kept as they are, no Basecoat part fits: the chart drawing and the funnel river (`.admin-chart*` content, `.admin-split*`, `.admin-river*`; SVG drawn by `admin_chart_helper`; their box is the card variant `box`), the Slack message preview (`.slack-*`, must look like Slack), the dashboard stat strip (`.admin-stats`, a row of figures with a left rule), boss art thumbnails and the boss picker preview strip.
+The nav "More" `<details>` (layouts/_admin_nav) stays native: it is a disclosure of navigation links that works without JavaScript and keeps Turbo's cache state; Basecoat's dropdown-menu is a scripted action menu (`role="menu"`, `menuitem`) that would mislabel page links and need JS (same reason as the gear menu).
+The lazy dashboard sections keep their "Loading..." text link (no-JavaScript fallback that is replaced in a moment); a skeleton would change what is shown (open pick).
+Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">` (a native meter, the boss HP bar is game art), the two bare file inputs (boss_images/index, quests/_form: a native file picker has no Basecoat part), the nav pills and panel `.admin-nav__link` and `.admin-nav__menu` (admin_dashboard.css: navigation links in a native disclosure, see above), `.admin-notes__item` (a quoted note with a left rule, not a card or an item) and `.admin-flagged-chip` (a bold line with a link, not a badge).
+
+## Admin B variants (bcp2/admin-b: ship review, dev pages)
+
+Every one is `data-variant` on the Basecoat part (tokens combine with a space). Live examples: `/dev/styleguide#admin`. The verdict colors are tokens (`--color-verdict-*` in `tokens.css`; the button theme maps them to `--send` / `--o-ink`...); the README box's two colors are `--color-readme-edge` / `--color-readme-code`. No raw hex is left in `admin.css`.
+
+| Part | Variant | Snippet |
+| --- | --- | --- |
+| button | `send` + `send-caret` | `<div class="review-split" data-sends="approve"><button class="btn" data-variant="send">Approve</button><summary class="btn" data-variant="send-caret">…</summary></div>` (`data-sends`: approve, changes, reject) |
+| button | `outcome` | `<button class="btn" data-variant="outcome" data-outcome="changes" aria-checked="true">` a row of the verdict menu; `disabled` is the struck-through locked row |
+| button | `back` | `<a class="btn review-backbtn" data-variant="back">` 3.5rem square corner button (the page only places it) |
+| button | `round` | `<button class="btn review-queue__arrow" data-variant="round">` 2.25rem circle with the hard shadow |
+| button | `scrim` | `<button class="btn" data-variant="scrim">` dark disc over a screenshot (remove) |
+| button | `quiet-icon` | `<button class="btn" data-variant="quiet-icon">` bare muted icon (to-do remove) |
+| button | `icon-link` (+ token `empty`) | `<a class="btn" data-variant="icon-link">` 22px icon link in the snapshot; `empty` is dashed and dim |
+| button | `data-size="icon"`, `data-width="wide"` | square icon padding; 8rem minimum width (Yes / No) |
+| button | `panel`, `panel-danger` | the dev event simulator's buttons on its dark panel |
+| button | `toc` | a pill link in the style guide's table of contents (cream, bold body text, no edge) |
+| button | `data-width="nowrap"` | a short label never wraps (the shop item table's row actions) |
+| badge | `scrim` | `<figcaption class="badge snapshot-tile__tag" data-variant="scrim">Primary</figcaption>` dark see-through pill over a screenshot; the page places it |
+| card | `queue` (+ `current`), `ship`, `box thin` + `data-size="sm"` | review queue tile, ship list row, a review check box |
+| textarea / input | `inline` | reads as text, edge on hover and focus (snapshot fields) |
+| textarea | `row` | a to-do row: wraps, grows, 44px with one line |
+| number / checkbox / radio input | `panel` | event simulator controls |
+| accordion | `plain` + tokens `bold`, `tap` | the archived option groups and the simulated-time "what it changes" disclosure |
+| accordion | `plain readme` | the review checklist's README box: 1px edge, white, bold summary, scrolling body (`theme/accordion-admin.css`) |
+| button | `staff-chip` | the footer's Dev login inside its `.dev-only` chip: no fill, no border, the chip's ink, hover shows the chip's edge color |
+
+### Custom parts in admin B (kept, with the reason)
+
+- Review tab pill (sliding), Lapse player, commit timeline, hours slider, lapse split, hours graph: drawn or scripted for this page, no Basecoat part does it.
+- Screenshot tile grid and drop tile, README box inner (`.readme-inline__body`: a scrolling body for rendered Markdown; the box itself is the accordion variant `plain readme`), shop preview chunky card, staff frame: layout of this one page.
+- Review bar shell (`.review-bar`): the floating bar (fixed to the bottom, a surface, a 1px edge, a large radius, a hard shadow) that holds the verdict controls and the note. It is a page-sized docked panel with its own corner geometry (`--bar-r`, `--bar-inner`, which the send button and the note field read to stay concentric), not a card that sits in a flow; the card part has no fixed-dock, concentric-corner variant, so it stays custom.
+- Snapshot warning mark (`.snapshot-warn`, ships/_snapshot): a focusable danger-colored icon with a hover title, not a badge (no fill, no text) and not an alert (no box); Basecoat has no bare icon-with-tooltip part and its tooltip script would replace the native title.
+- Telescreen link (`.snapshot-telescreen`, the labeled form from `telescreen_link` in ships/_checklist; the icon-only form is already the `icon-link` button): an inline text link with an icon, dimmed until hovered; Basecoat has no inline-link part (a `.btn` link variant would add the button box and the tap size).
+- Staff-chip button (`data-variant="staff-chip"`, button theme): the footer's Dev login button, which takes the tint and ink of its `.dev-only` / `.admin-only` chip. The old rule for a `.btn` that was itself the staff element (pill radius) had no user and is deleted.
+- Character counter field ground (`.limit-field`, theme/fields.css): while the count shows, the field's right padding makes room for it; the count itself is drawn in admin.css.
+- Outcome menu (`.review-split__list`) and the link popover (`.snapshot-popover`): hand-built `<details>` menus that need no JavaScript and keep the page's position; Basecoat's dropdown-menu and popover scripts would move focus and positioning (open pick). Their shadows are hard now.
+- Simulated-time chip (`.simtime-chip`, with its link): it is the staff frame (`.admin-only`, staff.css) that every staff-only box shares, not an alert: the frame owns the fill and edge, the chip adds only its fixed placement and a hard shadow, and its link is an inline text link (Basecoat has no inline-link part). Its dashed section divider (`.simtime-frame__section + ...`) is the one dashed rule in admin (open pick: solid like the other dividers?).
+- Review-page field ground (`.review-page :is(.input, .textarea, ...)` and `.review-bar .textarea` in theme/fields.css): one named ground for the review page, flat controls, text areas that grow, concentric corners in the bar. It is keyed on the page ground class rather than on each field because the fields come from shared partials the review page includes.
+- Outcome menu (`.review-split__list`) and link popover (`.snapshot-popover`) draw their own surface (a 1px edge and a hard shadow). Basecoat's popover surface has no edge and a 0.25rem tinted shadow, so switching would restyle both (visible, in no manifest shot): open pick, see the changelog.
+- Quest note (`.snapshot-quest__note`, ships/_snapshot and _checklist): a quoted player note with a left rule and a tint; not an alert (no edge, no icon) and not a card, the same kind as `.admin-notes__item`.
+- Reviewer avatar ring (`.review-queue__holder .avatar`, `.ship-card__holder .avatar`): sizes the shared avatar for a queue tile or a list row; a placement and size of the shared part, kept in the page because the two sizes are used nowhere else.
+- Character counter (`.limit-field`, `.limit-field__count`, ships/_checklist): a count drawn inside the corner of a field, switched on by script; Basecoat has no counter part.
+- `.admin-dl` (ships/show, the tutorial guard): a key/value grid next to `.dl.dl--key-10`. It differs in two places (it aligns rows on the text baseline and does not collapse to one column on a phone), so merging would move pixels (open pick, see the changelog).
+- Event simulator shell, `.slab-btn`, `.sg-*` style guide furniture, `/dev/basecoat` (keeps Basecoat's own look).

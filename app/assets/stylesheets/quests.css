@@ -167,7 +167,6 @@ dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--
 
 /* ---- Admin ---- */
 .quest-schedule { display: grid; gap: var(--space-3); margin-block: var(--space-6); }
-.quest-day { box-shadow: none; }
 .quest-day__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
 .quest-day__date { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
 .quest-day__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -178,7 +177,7 @@ dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--
 .quest-day__actions { display: flex; gap: var(--space-2); align-items: center; }
 .quest-day__form { display: inline; margin: 0; }
 .quest-form__preview { display: block; margin-block: var(--space-2); border-radius: var(--radius-sm); }
-.quest-bulk__day { margin: 0; padding: var(--space-3); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); display: grid; gap: var(--space-3); }
+.quest-bulk__day { margin: 0; display: grid; gap: var(--space-3); } /* a card, data-variant="box plain cream-edge" (theme/card.css) */
 .admin-form-card--bulk { max-width: none; }
 .quest-bulk__row { display: grid; gap: var(--space-2); }
 /* The title column never drops below what 22 characters need; narrower than that, title and description stack. */

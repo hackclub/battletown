@@ -30,39 +30,39 @@
 
     <section aria-labelledby="nps-overall">
       <h2 id="nps-overall"><%= { "latest" => "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", "10d" => "Last #{Nps::Stats::RECENT_DAYS} days" }.fetch(@view, "All time") %></h2>
-      <p class="admin-nps__views">
+      <div class="admin-nps__views admin-filters">
         <% options = [ [ "all", "All answers", admin_nps_path ],
                        [ "10d", "Last #{Nps::Stats::RECENT_DAYS} days", admin_nps_path(view: "10d") ],
                        [ "latest", "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", admin_nps_path(view: "latest") ] ] %>
         <% options.each do |key, label, path| %>
           <% if key == @view %>
-            <span aria-current="true"><strong><%= label %></strong></span>
+            <span class="btn" data-variant="primary" data-size="sm" aria-current="true"><%= label %></span>
           <% else %>
-            <%= link_to label, path %>
+            <%= link_to label, path, class: "btn", "data-variant": "cream", "data-size": "sm" %>
           <% end %>
         <% end %>
         <% if @view == "latest" %>
           <span class="admin-dashboard__note">Everyone counts once, so people who are asked often do not outweigh the rest.</span>
         <% end %>
-      </p>
+      </div>
       <dl class="admin-stat grid">
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>NPS</dt>
           <dd class="admin-nps__score"><%= percent.call(@overall.nps) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Answers</dt>
           <dd><%= number_with_delimiter(@overall.responses) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Promoters (9-10)</dt>
           <dd><%= number_with_delimiter(@overall.promoters) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Passives (7-8)</dt>
           <dd><%= number_with_delimiter(@overall.passives) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Detractors (0-6)</dt>
           <dd><%= number_with_delimiter(@overall.detractors) %></dd>
         </div>
@@ -116,15 +116,15 @@
       <% else %>
         <ul class="admin-nps__comments">
           <% @answers.each do |entry| %>
-            <li class="admin-nps__comment">
+            <li class="card admin-nps__comment" data-variant="box cream wide ink">
               <%= render "answer", answer: entry %>
-              <p class="admin-nps__meta">
+              <div class="admin-nps__meta">
                 <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
                 <%= render "added_later", answer: entry %>
                 <%= render "origin", found: @origins.fetch(entry.id) %>
-                <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
-              </p>
+              </div>
+              <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
             </li>
           <% end %>
         </ul>

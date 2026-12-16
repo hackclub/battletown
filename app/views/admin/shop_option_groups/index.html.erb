@@ -37,14 +37,16 @@
     <% end %>
 
     <% if @archived_groups.any? %>
-      <details class="admin-options__archived" <%= "open" if invalid.is_a?(ShopOption) && @archived_groups.include?(@invalid_group) %>>
-        <summary>Archived groups (<%= @archived_groups.size %>)</summary>
-        <div class="stack">
-          <% @archived_groups.each do |group| %>
-            <%= render "admin/shop_option_groups/group", group: group %>
-          <% end %>
-        </div>
-      </details>
+      <div class="accordion admin-options__archived" data-variant="plain bold tap">
+        <details <%= "open" if invalid.is_a?(ShopOption) && @archived_groups.include?(@invalid_group) %>>
+          <summary>Archived groups (<%= @archived_groups.size %>)</summary>
+          <div class="stack">
+            <% @archived_groups.each do |group| %>
+              <%= render "admin/shop_option_groups/group", group: group %>
+            <% end %>
+          </div>
+        </details>
+      </div>
     <% end %>
 
     <section class="card admin-form-card" aria-labelledby="add-group-title">

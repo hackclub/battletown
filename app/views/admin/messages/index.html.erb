@@ -17,10 +17,10 @@
     <p><%= link_to "New message", new_admin_message_path, class: "btn", "data-variant": "primary" %></p>
 
     <% if @messages.empty? %>
-      <p class="alert">No messages yet.</p>
+      <p class="empty" data-variant="line">No messages yet.</p>
     <% else %>
       <%= table_region("Messages") do %>
-        <table class="table admin-table admin-table--cards dm-table" data-variant="zebra">
+        <table class="table admin-table dm-table" data-variant="zebra cards">
           <caption class="visually-hidden">Messages</caption>
           <thead>
             <tr>

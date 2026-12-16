@@ -57,11 +57,12 @@ class StaffUiTest < ActionDispatch::IntegrationTest
     assert_match(/\.table-container \{[^}]*overflow-x: auto/m, theme)
   end
 
-  test "the staff stylesheet only strips button chrome from small staff chips, never from whole staff pages" do
+  test "the staff chip button is the button variant staff-chip, and the staff stylesheet no longer restyles a .btn" do
     css = Rails.root.join("app/assets/stylesheets/staff.css").read
-    assert_no_match(/\.(dev|admin)-only\.(dev|admin)-only \.btn/, css)
-    assert_match(/\.dev-only--unlabelled\.dev-only--unlabelled \.btn\.btn/, css)
-    assert_match(/\.admin-only--unlabelled\.admin-only--unlabelled \.btn\.btn/, css)
+    theme = Rails.root.join("app/assets/tailwind/theme/button.css").read
+    assert_no_match(/\.btn/, css.gsub(%r{/\*.*?\*/}m, ""), "staff.css must not restyle the shared button")
+    assert_match(/\.btn\[data-variant="staff-chip"\] \{[^}]*--btn-bg: transparent/, theme)
+    assert_match(/\.btn\[data-variant="staff-chip"\]:hover[^{]*\{[^}]*--btn-border: var\(--staff-border\)/, theme)
     assert_match(/\.dev-only :is\(\.input[^{]*\{ max-width: 100%/, css, "staff form fields must not overflow a phone")
   end
 end

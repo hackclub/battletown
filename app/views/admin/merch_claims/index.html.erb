@@ -6,7 +6,7 @@
       <p class="admin-dashboard__note">Requested claims come first. Contact the person on Slack to arrange delivery, then mark the claim fulfilled. No coins are involved. Names and Slack ids are personal data: use them only to deliver the reward.</p>
     </header>
 
-    <section class="card admin-weekless" data-size="sm" aria-labelledby="weekless-title" id="weekless">
+    <section class="card" data-size="sm" aria-labelledby="weekless-title" id="weekless">
       <h2 id="weekless-title">Claims without a week (boss chain cleanup)</h2>
       <% if @weekless.empty? %>
         <p class="admin-dashboard__note">None. Every claim has a week, so this no longer blocks release 2.</p>
@@ -79,7 +79,7 @@
     <% end %>
 
     <% if @claims.empty? %>
-      <p class="alert">No claims match.</p>
+      <p class="empty" data-variant="line">No claims match.</p>
     <% else %>
       <%= table_region("Merch claims") do %>
         <table class="table admin-table">

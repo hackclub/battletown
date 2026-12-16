@@ -79,6 +79,16 @@
 
   /* Field group: label, hint, control, error. Wire the hint and the error with aria-describedby. */
   :where(.basecoat:not(.basecoat-ground)) .field { display: grid; gap: var(--space-2); min-width: 0; }
+  /* bcp2/admin-b: the review page's fields (the ship review ground). Flat: no inset edge on any control; text areas grow with their text (no drag handle);
+     inside the floating review bar a field's corners are concentric with the bar (--bar-inner). Named variants "inline" and "row" (below) come after this block and win. */
+  .review-page :is(.input, .textarea, .select, input[type="submit"], input[type="file"], input[type="range"], input[type="color"], input[type="button"], input[type="hidden"]) { box-shadow: none; }
+  .review-page .textarea, .review-bar .textarea { resize: none; field-sizing: content; min-height: calc(5lh + 1.5rem); max-height: 16rem; overflow-y: auto; }
+  .review-bar .textarea, .review-bar .review-bar__panel .input { border-radius: var(--bar-inner); }
+  /* bcp2/admin-b: the character counter ground (.limit-field, admin.css places the count in the corner): while the count shows, the field makes room for it. */
+  .limit-field:has(.limit-field__count:not([hidden])) > :is(.input, .textarea) { padding-right: 4rem; }
+  /* bcp2/admin-b: "panel": a control on the dev event simulator's dark panel. A number box is cream with the small padding; a tick or radio is 1.5rem with the yellow accent. */
+  :where(.basecoat:not(.basecoat-ground)) input.input[type="number"][data-variant="panel"] { box-sizing: border-box; font: inherit; padding: var(--space-1) var(--space-2); background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) input.input:is([type="checkbox"], [type="radio"])[data-variant="panel"] { accent-color: var(--color-highlight); }
   /* Named variants. "recessed": the landing email field, borderless on a lavender row (its size and its inset edge stay with the landing page).
      "inline": a field that reads as plain text until hovered or focused (the admin ship snapshot); its page rules draw the border and padding. */
   :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"] {
@@ -101,8 +111,20 @@
     box-shadow: none;
     color: inherit;
     line-height: inherit;
+    /* bcp2/admin-b: the look the snapshot page used to draw: plain text with a transparent 1px edge, which shows on hover and on focus. */
+    width: 100%;
+    font: inherit;
+    border: 1px solid transparent;
+    padding: var(--space-1) var(--space-2);
   }
-  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"][aria-invalid="true"] { box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"]:hover { border-color: var(--color-border, currentColor); }
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"]:focus { border-color: currentColor; outline: none; background: var(--color-surface, Canvas); }
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"][aria-invalid="true"] { border-color: var(--color-danger); box-shadow: none; }
+  /* "row": a to-do row of the review bar. A text area that wraps and grows with its text; with one line it is the 44px input it replaced, the line centered in it. */
+  :where(.basecoat:not(.basecoat-ground)) .textarea[data-variant="row"] { display: block; resize: none; overflow: hidden; field-sizing: content; min-height: var(--tap-size); max-height: none; line-height: 1.4; padding-block: max(0.5em, calc((var(--tap-size) - 1lh - 4px) / 2)); }
+  /* bcp2/admin: monospace text areas. data-variant="mono" is the font only (the boss names list); "code" also takes the small size and a 2-space tab (pasted JSON). */
+  :where(.basecoat:not(.basecoat-ground)) .textarea:is([data-variant="mono"], [data-variant="code"]) { font-family: var(--font-mono, monospace); }
+  :where(.basecoat:not(.basecoat-ground)) .textarea[data-variant="code"] { font-size: 0.8125rem; tab-size: 2; }
   /* ---------------------------------------------------------------- 2. The showcase (/dev/basecoat) */
   /* Fields: white, the 2px field border. No inset edge, no shadow. */
   .basecoat-ground :is(.input, .textarea, select.select),
@@ -130,4 +152,10 @@
   }
   .basecoat-ground input[role="switch"]:checked { background-color: var(--color-primary); }
   .basecoat-ground :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+}
+
+/* bcp2/admin-b: the inline field (the admin ship snapshot) shows its focus as the border turning dark, with no ring. This sits in the layer above the site's
+   base layer, whose global :focus-visible ring would otherwise draw on it. */
+@layer battletown-button {
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"]:focus-visible { outline: none; }
 }

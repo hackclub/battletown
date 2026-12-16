@@ -2,7 +2,7 @@
 <%# One GIF of a variant's pool: a small picture of it, its address, and what it shows (alt text). -%>
 <% prefix = "message[variants][#{variant_index}][gifs][#{index}]" %>
 <% dom = "gif-#{variant_index}-#{index}" %>
-<div class="dm-gif" data-message-gifs-target="gif">
+<div class="card dm-gif" data-variant="box thin" data-message-gifs-target="gif">
   <% if gif["url"].present? %><img class="dm-thumb" src="<%= gif["url"] %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% else %><span class="dm-thumb dm-thumb--empty" aria-hidden="true"></span><% end %>
   <div class="field">
     <label class="label" for="<%= dom %>-url">GIF address</label>

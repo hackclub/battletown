@@ -21,7 +21,7 @@
     <% end %>
 
     <% if @items.empty? %>
-      <p class="alert">No item has options yet. Add some from an item's edit page.</p>
+      <p class="empty" data-variant="line">No item has options yet. Add some from an item's edit page.</p>
     <% end %>
 
     <% if @list %>
@@ -31,7 +31,7 @@
         <%= link_to "Edit the options", admin_shop_item_options_path(@item.key) %>
       </p>
       <% if @list.rows.empty? %>
-        <p class="alert">No orders for this item in that state.</p>
+        <p class="empty" data-variant="line">No orders for this item in that state.</p>
       <% else %>
         <%= table_region("Pick list") do %>
           <table class="table admin-table" data-variant="zebra">

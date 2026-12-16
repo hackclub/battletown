@@ -29,7 +29,7 @@
     <p class="admin-count"><strong id="audit-count"><%= number_with_delimiter(@pager.total) %></strong> <%= @pager.total == 1 ? "event" : "events" %>. Showing <%= @pager.range_text %>.</p>
 
     <% if @events.empty? %>
-      <p class="alert">No events match.</p>
+      <p class="empty" data-variant="line">No events match.</p>
     <% else %>
       <%= table_region("Audit events") do %>
         <table class="table admin-table" data-variant="zebra">

@@ -91,3 +91,67 @@
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-chart"] { --tile-radius: 1.125rem; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="note"] { border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: none; }
 }
+
+/* ---- bcp2/admin: the plain bordered boxes (named variant "box") ----
+ * data-variant takes space-separated tokens here. A box is the flat, 2px-edged panel the staff pages use for a chart, a waiting tile, a list
+ * row and a form group: 2px border, radius-md, white, padding space-3, no shadow, no heavy bottom edge. Its tokens:
+ *   cream   cream fill (--color-bg)           plain   no fill       ink  keep the ground's text color (not the card's navy)
+ *   thin    1px edge                          cream-edge  the cream edge color
+ *   wide    padding space-3 space-4           data-size="sm"  padding space-4
+ *   tile    a link tile: muted text, no underline, the edge turns admin orange on hover; tones hot / alert (the waiting tiles) and score
+ *           (quiet count) set the tile's edge, fill and count size.
+ * The page rules that remain only place the box (display grid, gap, margin, grid areas).
+ *   <figure class="card admin-chart" data-variant="box">, <a class="card admin-tile" data-variant="box tile hot">,
+ *   <li class="card admin-nps__comment" data-variant="box cream wide">, <div class="card dm-button" data-variant="box thin"> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"] {
+    padding: var(--space-3);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: none;
+  }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"] > .visually-hidden:first-child { margin-top: -1px; } /* a hidden legend keeps its own margin */
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-size="sm"] { padding: var(--space-4); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="wide"] { padding: var(--space-3) var(--space-4); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="cream"] { background: var(--color-bg); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="plain"] { background-color: transparent; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="thin"] { border-width: 1px; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="cream-edge"] { border-color: var(--color-cream-edge); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] { color: var(--color-text-muted); text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"]:hover { border-color: var(--color-admin-border); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__count { font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__label { font-size: var(--text-sm); font-weight: 700; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__hint { font-size: var(--text-xs); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="hot"] { border-color: var(--color-yellow-edge); background: var(--color-warning-bg); color: var(--color-warning-ink); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="hot"] .admin-tile__count { font-size: var(--text-3xl); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] .admin-tile__count { font-size: var(--text-2xl); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="score"] .admin-tile__count { font-size: var(--text-xl); color: var(--color-text-muted); } /* a score, not a count of problems */
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="ink"] { color: inherit; } /* the box keeps the ground's text color (the admin ink brown) instead of the card's navy */
+}
+
+/* ---- bcp2/admin fix round 4: two more named card variants ----
+ *   "quest-day"   the day card of the admin quest calendar: the standard card (white, cream bottom edge) with no shadow.
+ *                 <article class="card" data-variant="quest-day" aria-labelledby="...">
+ *   "admin-stat"  a stat tile: a small tight card (use with data-size="sm") whose <dt> is a bold small label and whose <dd> is the big display number.
+ *                 It is a grid with a 0.25rem gap and no outer margin. (The shop lane's settings tile is its own variant "stat"; this one is "admin-stat".)
+ *                 <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>Answers</dt><dd>12</dd></div></dl> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="quest-day"] { box-shadow: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] { display: grid; gap: var(--space-1); margin: 0; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dt { font-size: var(--text-sm); font-weight: 700; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
+}
+
+/* ---- bcp2/admin-b: link cards of the ship review (named variants "queue" and "ship") ----
+ * A card that is a link to a ship. "queue" is the small card of the review page's queue strip (concentric corners: the thumbnail's radius is the card's radius
+ * less the padding and the border; change --q-r / --q-pad / --q-border here only); token "current" marks the ship on screen (2px edge, bold).
+ * "ship" is the larger card of the ship list. Both: hover and focus draw a 2px ring in the text color. Page rules place the card (size, flex, inner text).
+ *   <a class="card review-queue__card" data-variant="queue current" aria-current="true">, <a class="card ship-card" data-variant="ship"> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"] { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"][data-variant~="current"] { --q-border: 2px; border-color: currentColor; font-weight: 600; }
+  .basecoat:not(.basecoat-ground) .card[data-variant="ship"] { padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card:is([data-variant~="queue"], [data-variant="ship"]):is(:hover, :focus-visible) { outline: 2px solid currentColor; }
+}

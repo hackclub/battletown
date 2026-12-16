@@ -18,7 +18,7 @@
         </div>
         <% 7.times do |offset| %>
           <% day = @start + offset %>
-          <fieldset class="quest-bulk__day">
+          <fieldset class="card quest-bulk__day" data-variant="box plain cream-edge">
             <legend><%= day.strftime("%A %-d %B") %></legend>
             <% config.per_day.times do |slot| %>
               <% row = (@rows[offset.to_s] || {})[slot.to_s] || {} %>
