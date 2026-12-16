@@ -46,9 +46,9 @@
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="tap"] > details > summary { display: flex; align-items: center; min-height: var(--tap-size); }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="spaced"] > details[open] > summary { margin-block-end: var(--space-2); }
   /* bcp2/admin-b: token "readme" (with plain): the README box of the review checklist, a 1px-edged white box with a bold summary; its body scrolls
-     (the page sets only the body's own max-height and type). The edge and the code-block ground are this box's own two colors: the page sets --readme-edge and --readme-code (admin.css), as it sets the verdict palette; the theme holds no hex. */
-  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] > details { border: 1px solid var(--readme-edge); border-radius: var(--radius-sm, 8px); background: var(--color-surface); }
+     (the page sets only the body's own max-height and type). The edge and the code-block ground are the tokens --color-readme-edge and --color-readme-code (tokens.css); the theme holds no hex. */
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] > details { border: 1px solid var(--color-readme-edge); border-radius: var(--radius-sm, 8px); background: var(--color-surface); }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] > details > summary { padding: var(--space-2) var(--space-3); font-weight: 700; }
   :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] > details > .field__hint { font-size: var(--text-sm); } /* the "Loading..." and error lines stay small; the README itself is body size */
-  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] pre { background: var(--readme-code); }
+  :where(.basecoat:not(.basecoat-ground)) .accordion[data-variant~="readme"] pre { background: var(--color-readme-code); }
 }

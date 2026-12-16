@@ -431,7 +431,9 @@
         <a href="#admin" class="card" data-variant="queue current"><p>.card[data-variant="queue current"]</p></a>
         <a href="#admin" class="card" data-variant="ship"><p>.card[data-variant=ship] (ship list)</p></a>
         <div class="card" data-variant="box tile hot"><p>.card[data-variant="box tile hot"] (a waiting tile)</p></div>
-        <div class="card" data-variant="box cream wide"><p>.card[data-variant="box cream wide"] (an NPS answer)</p></div>
+        <div class="card" data-variant="box cream wide ink"><p>.card[data-variant="box cream wide ink"] (an NPS answer: keeps the ground's text color)</p></div>
+        <article class="card" data-variant="quest-day"><p>.card[data-variant=quest-day] (a day on the quest calendar: no shadow)</p></article>
+        <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>.card[data-variant=admin-stat]</dt><dd>12</dd></div></dl>
         <div class="card" data-variant="box cream" data-size="sm"><p>.card[data-variant="box cream"][data-size=sm] (a message variant row)</p></div>
         <div class="card" data-variant="box plain cream-edge"><p>.card[data-variant="box plain cream-edge"] (a bulk quest day)</p></div>
       </div>
@@ -460,8 +462,16 @@
     <div class="sg-demo">
       <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> alert[data-variant="destructive boxed"]</p>
     </div>
+    <h3>Empty line</h3>
+    <div class="sg-demo">
+      <p class="empty" data-variant="line">.empty[data-variant=line] (a one-line "nothing here yet" on a staff page)</p>
+    </div>
     <h3>Tables</h3>
     <div class="sg-demo">
+      <table class="table" data-variant="zebra">
+        <thead><tr><th>Step</th><th>People</th></tr></thead>
+        <tbody><tr data-variant="divider"><th scope="rowgroup" colspan="2">tr[data-variant=divider] (names the unit of the rows under it)</th></tr><tr><td>A row</td><td>3</td></tr></tbody>
+      </table>
       <table class="table" data-variant="zebra cards">
         <thead><tr><th>Choice</th><th>State</th></tr></thead>
         <tbody><tr><td data-label="Choice">table[data-variant="zebra cards"]</td><td data-label="State">a card on a phone</td></tr></tbody>

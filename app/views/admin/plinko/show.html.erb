@@ -12,10 +12,10 @@
     </header>
 
     <dl class="admin-stat grid">
-      <div class="card admin-stat__item" data-size="sm"><dt>Balls dropped, all time</dt><dd><%= number_with_delimiter(@stats.totals.drops) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Different players</dt><dd><%= number_with_delimiter(@stats.totals.players) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>On the leaderboard</dt><dd><%= number_with_delimiter(@stats.totals.on_leaderboard) %></dd></div>
-      <div class="card admin-stat__item" data-size="sm"><dt>Points scored, all time</dt><dd><%= number_with_delimiter(@stats.totals.points) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Balls dropped, all time</dt><dd><%= number_with_delimiter(@stats.totals.drops) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Different players</dt><dd><%= number_with_delimiter(@stats.totals.players) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>On the leaderboard</dt><dd><%= number_with_delimiter(@stats.totals.on_leaderboard) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Points scored, all time</dt><dd><%= number_with_delimiter(@stats.totals.points) %></dd></div>
     </dl>
 
     <section class="admin-metrics__section" aria-labelledby="plinko-daily">

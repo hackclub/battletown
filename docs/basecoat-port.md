@@ -56,7 +56,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
 | `card--chunky/cream/flat/sky`, `card--cream card--flat`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky|cream-flat"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
 | `progress`, `progress__head/label/text/bar`, `progress--goal/boss/prize/ship/sm` | game bars: `meter`, `meter__head/label/text/bar`, `meter--goal/boss/prize/ship/sm` (custom, components.css, not Basecoat). Plain bars: `<progress class="progress" max value>` (`data-variant="admin"` for the metrics bar) | ported: `theme/progress.css`. The goal, boss, ship, free-sticker and landing bars are custom and only renamed. |
-| `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays (two in admin/nps): on the header/footer contract its text would turn from navy to the muted color, a visible change (open pick). |
+| `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays (two in admin/nps); a one-line message on a staff page is `<p class="empty" data-variant="line">` (see Admin variants): on the header/footer contract its text would turn from navy to the muted color, a visible change (open pick). |
 | `table-wrap`, `table--zebra` | `table-container`, `data-variant="zebra"` | ported: `theme/table.css`. `.num` stays a cell helper. |
 | `.modal` + `modal--settings/orders` | `dialog` + `data-variant="sheet"` | the legacy classes stay on the element as hooks (JS, tests, the screenshot manifest), with no CSS behind them |
 | `modal--simtime` | `data-variant="sheet staff"` | orange bottom edge |
@@ -179,7 +179,12 @@ The six site themes (card, badge, alert, table, progress, empty) are scoped with
 
 | Part | Variant | What it is |
 | --- | --- | --- |
-| card | `data-variant="box"` + tokens `cream`, `plain`, `thin`, `cream-edge`, `wide`, `tile` (+ tones `hot`, `alert`, `score`), `data-size="sm"` | the flat 2px-edged staff box: charts and splits (`box`), the waiting tiles (`box tile hot`), NPS answers (`box cream wide`), message variant/button/GIF rows, the bulk quest day. Page rules only place it. |
+| card | `data-variant="box"` + tokens `cream`, `plain`, `thin`, `cream-edge`, `wide`, `tile` (+ tones `hot`, `alert`, `score`), `data-size="sm"` | the flat 2px-edged staff box: charts and splits (`box`), the waiting tiles (`box tile hot`), NPS answers (`box cream wide ink`), message variant/button/GIF rows, the bulk quest day. Page rules only place it. |
+| card | `data-variant="box cream wide ink"` | token `ink`: the box keeps the ground's text color (the admin ink brown) instead of the card's navy. Snippet: `<li class="card admin-nps__comment" data-variant="box cream wide ink">`. Added in fix round 4: the NPS answers had turned navy. |
+| card | `data-variant="quest-day"` | a day on the admin quest calendar: the standard card with no shadow. `<article class="card" data-variant="quest-day" aria-labelledby="...">` |
+| card | `data-variant="admin-stat"` + `data-size="sm"` | a stat tile: bold small `<dt>` label, big display-font `<dd>` number, a grid with a 0.25rem gap and no outer margin. `<dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>Answers</dt><dd>12</dd></div></dl>`. Named `admin-stat` (not `stat`) because the shop lane has its own card variant `stat`. |
+| empty | `data-variant="line"` | a one-line "nothing here yet" message on a staff page, with the old info-alert look (cream-blue fill, ink text, heavy blue bottom edge, bold, left aligned, 1rem below), not the dashed centered box: `<p class="empty" data-variant="line">No orders match.</p>` (admin analytics, audit, bosses, boss images, messages, orders, merch claims, projects) |
+| table row | `<tr data-variant="divider">` | a section row in a table body: one `<th scope="rowgroup" colspan>` in the admin tint, small, left aligned, wrapping (analytics onboarding drop-off): `<tr data-variant="divider"><th scope="rowgroup" colspan="4">Before sign-up</th></tr>` |
 | alert | `data-variant="destructive boxed"` | the stand-alone danger box (push stopped): 2px edge on every side, no margin |
 | accordion | `data-variant="boxed"` (+ `data-multiple`), `"plain"` + `quiet` / `spaced` | the stuck groups; the cohort and Block Kit disclosures (`theme/accordion-admin.css`) |
 | table | `data-variant="cards"` | phone card layout; the old class `admin-table--cards` is gone |
@@ -195,7 +200,7 @@ Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">
 
 ## Admin B variants (bcp2/admin-b: ship review, dev pages)
 
-Every one is `data-variant` on the Basecoat part (tokens combine with a space). Live examples: `/dev/styleguide#admin`. The verdict colors are the page's (`--send`, `--o-ink`... in `admin.css`); the variants only read them.
+Every one is `data-variant` on the Basecoat part (tokens combine with a space). Live examples: `/dev/styleguide#admin`. The verdict colors are tokens (`--color-verdict-*` in `tokens.css`; the button theme maps them to `--send` / `--o-ink`...); the README box's two colors are `--color-readme-edge` / `--color-readme-code`. No raw hex is left in `admin.css`.
 
 | Part | Variant | Snippet |
 | --- | --- | --- |

@@ -123,6 +123,28 @@
   --color-admin-border: #b45000; /* derived: outline, 4.6:1 on --color-admin-bg, 5.1:1 on --color-bg */
   --color-admin-ink: #8a3a00; /* derived: text, 7.0:1 on --color-admin-bg */
 
+  /* The review verdict palette (admin ship review). Read by the button variants send, send-caret and outcome (theme/button.css): green approves,
+     amber asks for changes, red rejects. White text is AA on each fill. -ink is the dark shade (the caret, the picked row's fill, the row label),
+     -tint the row's fill, -mid its hover. */
+  --color-verdict-approve: #15803d;
+  --color-verdict-approve-ink: #0f5c2b;
+  --color-verdict-approve-tint: #e3f4e8;
+  --color-verdict-approve-mid: #c4e8cd;
+  --color-verdict-changes: #b45309;
+  --color-verdict-changes-ink: #8a3f06;
+  --color-verdict-changes-tint: #fdebd3;
+  --color-verdict-changes-mid: #f9d3a3;
+  --color-verdict-reject: #c0173a;
+  --color-verdict-reject-ink: #a3112f;
+  --color-verdict-reject-dark: #8c0a2a; /* the reject caret (darker than its row label ink) */
+  --color-verdict-reject-tint: #fde4e9;
+  --color-verdict-reject-mid: #f9c2cd;
+  --color-verdict-off-bg: #ececec; /* a blocked outcome row */
+  --color-verdict-off-fg: #6b6b6b;
+  /* The review checklist's README box: its 1px edge and the ground of its code blocks (accordion variant "plain readme"). */
+  --color-readme-edge: #d9d2c3;
+  --color-readme-code: #f6f3ec;
+
   /* Type (both families are self-hosted in app/assets/fonts, see fonts.css; the rest is the fallback stack).
      Poetsen One (--font-display) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (--font-body) for
      paragraphs, labels, inputs and tables. Do not apply --tracking-display below about 24px. */

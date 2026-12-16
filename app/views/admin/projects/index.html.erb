@@ -49,7 +49,7 @@
     <p class="admin-count" role="status"><strong><%= number_with_delimiter(@total) %></strong> <%= @total == 1 ? "project" : "projects" %> match<%= @total == 1 ? "es" : "" %></p>
 
     <% if @projects.empty? %>
-      <p class="alert">No projects match these filters.</p>
+      <p class="empty" data-variant="line">No projects match these filters.</p>
     <% else %>
       <%= table_region("Projects") do %>
         <table class="table admin-table" data-variant="zebra">

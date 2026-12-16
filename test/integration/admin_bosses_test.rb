@@ -102,7 +102,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_select "#boss-no-pictures", text: /No picture is switched on.*built-in picture/m
     assert_select "#boss-no-names", text: /The name list is empty.*called "Boss"/m
     assert_select "#boss-unrecorded", 0
-    assert_select "p.alert", text: /No bosses yet/
+    assert_select "p.empty[data-variant=line]", text: /No bosses yet/
   end
 
   test "with a live boss, an enabled picture and a name the warnings are gone and there is no Start button" do

@@ -359,7 +359,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
   test "an empty result says so" do
     sign_in_admin
     get "/admin/projects", params: { q: "zzzzzz" }
-    assert_select ".alert", text: /No projects match/
+    assert_select ".empty[data-variant=line]", text: /No projects match/
   end
 
   test "the queue has a constant number of queries whether there are 5 or 50 projects" do

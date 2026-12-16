@@ -68,7 +68,7 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
   test "the ship queue's waiting chip and waiting rows are the submitted ships" do
     as_admin(@admin)
     get "/admin/ships", params: { status: "submitted" }
-    assert_select ".admin-filter", text: "Waiting (3)"
+    assert_select "nav.admin-filters a", text: "Waiting (3)"
     assert_select ".ship-card", 3
     assert_equal @waiting_names.sort, css_select(".ship-card__project").map { |cell| cell.text.strip }.sort
     assert_select ".ship-card .badge", text: "Flagged project", count: 1

@@ -16,9 +16,8 @@
 }
 
 /* Staff page: the headline number and the comment list. */
-.admin-nps__score { margin: 0; font-family: var(--font-display); font-size: var(--text-sign-title); line-height: 1; }
 .admin-nps__comments { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.admin-nps__comment { display: grid; gap: var(--space-2); } /* a card, data-variant="box cream wide" (theme/card.css) */
+.admin-nps__comment { display: grid; gap: var(--space-2); } /* a card, data-variant="box cream wide ink" (theme/card.css) */
 .admin-nps__text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 /* the reveal button sits in its own form after the meta row (padding, because the card theme zeroes the last child margin); the 1.5rem keeps the room the old stray empty <p> (1rem margin + a grid gap) left below it */
 .admin-nps__comment > form { padding-bottom: 1.5rem; }

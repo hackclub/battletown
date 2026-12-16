@@ -113,8 +113,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-card__player", text: "Casey Teen"
     assert_equal [ "Website", "Cow Game" ], css_select(".ship-card__project").map(&:text)
     assert_select "a.ship-card[href=?]", "/admin/ships/#{older.id}"
-    assert_select ".admin-filter--current", text: "Waiting (2)"
-    assert_select ".admin-filter", text: "All (3)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
+    assert_select "nav.admin-filters a", text: "All (3)"
     assert_select ".ship-card__badges .badge", text: "Waiting 3 days"
     assert_select ".ship-card__badges .badge[data-variant=warning]", text: "Waiting 24 h"
     assert_not_includes response.body, "casey@example.com"
@@ -123,13 +123,13 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     get "/admin/ships", params: { status: "all" }
     assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select(".ship-card__project").map(&:text)
     assert_select "a.ship-card[href=?]", "/admin/ships/#{done.id}"
-    assert_select ".admin-filter--current", text: "All (3)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "All (3)"
     get "/admin/ships", params: { status: "rejected" }
     assert_select ".ship-card", 1
-    assert_select ".admin-filter--current", text: "Rejected (1)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Rejected (1)"
     get "/admin/ships", params: { status: "bogus" }
     assert_select ".ship-card", 2
-    assert_select ".admin-filter--current", text: "Waiting (2)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
   end
 
   def count_queries

@@ -73,12 +73,12 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nps__panel .badge", text: "Incomplete rows: never sent"
     assert_select ".admin-nps__panel .badge[data-variant=muted]", text: "Submit box: ticked when the row is created"
     assert_select "#unified-not-configured", text: /Still blank: base_id, table_id, code_url/
-    assert_select ".admin-stat__item", text: /Waiting for the player to sign in\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Waiting for the player to sign in\s*1/
     assert_select "#unified-awaiting", text: /no birthday in Hack Club Auth: 1/
-    assert_select ".admin-stat__item", text: /Waiting\s*1/
-    assert_select ".admin-stat__item", text: /Pushed\s*1/
-    assert_select ".admin-stat__item", text: /Failed\s*1/
-    assert_select ".admin-stat__item", text: /Needs a person to look\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Waiting\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Pushed\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Failed\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Needs a person to look\s*1/
     assert_select "th[scope=row]", text: "##{UnifiedAirtablePush.find_by!(ship: refused).id}"
     assert_select "a[href=?]", admin_ship_path(unsure.id)
     assert_select "#unified-never-filled", text: /GitHub Username \(Hack Club Auth has no GitHub username/

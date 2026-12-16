@@ -34,7 +34,7 @@
     <% end %>
 
     <% if @orders.empty? %>
-      <p class="alert">No orders match.</p>
+      <p class="empty" data-variant="line">No orders match.</p>
     <% else %>
       <% caption = "Orders (requested first, then on hold, shipped and the rest, newest first, up to #{Admin::OrdersController::LIMIT})" %>
       <%= table_region("Orders") do %>

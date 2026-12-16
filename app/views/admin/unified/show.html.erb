@@ -53,39 +53,39 @@
       </p>
 
       <dl class="admin-stat grid">
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Waiting</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Waiting for the player to sign in</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_signin)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Held until the player is verified and eligible</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_eligibility)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Pushed</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:pushed)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Failed</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Needs a person to look</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Skipped (not sent)</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:skipped)) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Oldest ship waiting</dt>
           <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Last push that worked</dt>
           <dd><%= sync.last_pushed_at ? tag.time(sync.last_pushed_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_pushed_at.utc.iso8601) : "Never" %></dd>
         </div>

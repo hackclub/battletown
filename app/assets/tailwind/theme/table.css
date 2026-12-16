@@ -113,3 +113,10 @@
   .table:where([data-variant~="cards"]) tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
 }
 .admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }
+
+/* bcp2/admin fix round 4: a named row modifier (data-variant on a <tr>; the selector is written to outrank the zebra and cards fills).
+ *   "divider"  a section row inside the body: one <th scope="rowgroup" colspan> in the admin tint, small, left aligned, wrapping (it names the unit of the rows under it).
+ *   <tr data-variant="divider"><th scope="rowgroup" colspan="4">Before sign-up</th></tr> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .table tbody tr[data-variant~="divider"] > th { background: var(--color-admin-bg); font-size: var(--text-sm); text-align: start; white-space: normal; }
+}

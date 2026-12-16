@@ -40,4 +40,22 @@
   :where(.basecoat:not(.basecoat-ground)) .empty > header > :is(h1, h2, h3) { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
   :where(.basecoat:not(.basecoat-ground)) .empty > header > p { max-width: 32rem; color: var(--color-text-muted); }
   :where(.basecoat:not(.basecoat-ground)) .empty > footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); width: auto; max-width: none; }
+  /* bcp2/admin fix round 4: data-variant="line", a one-line "nothing here yet" message on the staff pages: the box takes the info-alert look it had as a
+     <p class="alert"> (cream-blue fill, ink text, the heavy blue bottom edge, bold, left aligned, 1rem below) instead of the dashed centered box.
+     <p class="empty" data-variant="line">No orders match.</p> */
+  :where(.basecoat:not(.basecoat-ground)) .empty[data-variant="line"] {
+    display: block;
+    gap: normal;
+    justify-items: normal;
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-bottom: 0.25rem solid var(--color-secondary);
+    border-radius: var(--radius-md);
+    background: var(--color-info-bg);
+    color: var(--color-info-ink);
+    font-weight: 700;
+    text-align: start;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .empty[data-variant="line"] a { color: inherit; }
 }

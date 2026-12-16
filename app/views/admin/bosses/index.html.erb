@@ -121,7 +121,7 @@
         </table>
       <% end %>
       <% if @history.empty? %>
-        <p class="alert">No bosses yet. The first one appears when you start the chain, or on the next ship.</p>
+        <p class="empty" data-variant="line">No bosses yet. The first one appears when you start the chain, or on the next ship.</p>
       <% end %>
       <%= render "admin/shared/pager", pager: @pager %>
     </section>

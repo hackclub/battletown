@@ -86,7 +86,7 @@
 /* ---- bcp2/admin: the plain bordered boxes (named variant "box") ----
  * data-variant takes space-separated tokens here. A box is the flat, 2px-edged panel the staff pages use for a chart, a waiting tile, a list
  * row and a form group: 2px border, radius-md, white, padding space-3, no shadow, no heavy bottom edge. Its tokens:
- *   cream   cream fill (--color-bg)           plain   no fill
+ *   cream   cream fill (--color-bg)           plain   no fill       ink  keep the ground's text color (not the card's navy)
  *   thin    1px edge                          cream-edge  the cream edge color
  *   wide    padding space-3 space-4           data-size="sm"  padding space-4
  *   tile    a link tile: muted text, no underline, the edge turns admin orange on hover; tones hot / alert (the waiting tiles) and score
@@ -119,6 +119,20 @@
   .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
   .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] .admin-tile__count { font-size: var(--text-2xl); }
   .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="score"] .admin-tile__count { font-size: var(--text-xl); color: var(--color-text-muted); } /* a score, not a count of problems */
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="ink"] { color: inherit; } /* the box keeps the ground's text color (the admin ink brown) instead of the card's navy */
+}
+
+/* ---- bcp2/admin fix round 4: two more named card variants ----
+ *   "quest-day"   the day card of the admin quest calendar: the standard card (white, cream bottom edge) with no shadow.
+ *                 <article class="card" data-variant="quest-day" aria-labelledby="...">
+ *   "admin-stat"  a stat tile: a small tight card (use with data-size="sm") whose <dt> is a bold small label and whose <dd> is the big display number.
+ *                 It is a grid with a 0.25rem gap and no outer margin. (The shop lane's settings tile is its own variant "stat"; this one is "admin-stat".)
+ *                 <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>Answers</dt><dd>12</dd></div></dl> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="quest-day"] { box-shadow: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] { display: grid; gap: var(--space-1); margin: 0; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dt { font-size: var(--text-sm); font-weight: 700; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
 }
 
 /* ---- bcp2/admin-b: link cards of the ship review (named variants "queue" and "ship") ----

@@ -1,6 +1,6 @@
 <%# locals: (sends:, show_message: false, levels: {}) -%>
 <% if sends.empty? %>
-  <p class="alert">Nothing has been offered yet.</p>
+  <p class="empty" data-variant="line">Nothing has been offered yet.</p>
 <% else %>
   <%= table_region("Recent sends") do %>
     <table class="table admin-table dm-table" data-variant="zebra cards">

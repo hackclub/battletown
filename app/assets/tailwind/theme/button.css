@@ -81,6 +81,14 @@
   .basecoat .btn[data-variant="send-caret"]::-webkit-details-marker { display: none; }
   .basecoat .btn[data-variant="send-caret"] span { color: var(--color-surface); }
   .basecoat .btn[data-variant="send-caret"]:focus-visible { outline: 3px solid var(--color-surface); outline-offset: -5px; }
+  /* The verdict palette (tokens.css --color-verdict-*): .review-split carries --send / --send-dark for the send button and its caret, an outcome row carries
+     --o-ink / --o-tint / --o-mid (and the blocked look --o-off-bg / --o-off-fg). Approve is the default; data-sends / data-outcome pick changes or reject. */
+  .review-split { --send: var(--color-verdict-approve); --send-dark: var(--color-verdict-approve-ink); }
+  .review-split[data-sends="changes"] { --send: var(--color-verdict-changes); --send-dark: var(--color-verdict-changes-ink); }
+  .review-split[data-sends="reject"] { --send: var(--color-verdict-reject); --send-dark: var(--color-verdict-reject-dark); }
+  .basecoat .btn[data-variant="outcome"] { --o-ink: var(--color-verdict-approve-ink); --o-tint: var(--color-verdict-approve-tint); --o-mid: var(--color-verdict-approve-mid); --o-off-bg: var(--color-verdict-off-bg); --o-off-fg: var(--color-verdict-off-fg); }
+  .basecoat .btn[data-variant="outcome"][data-outcome="changes"] { --o-ink: var(--color-verdict-changes-ink); --o-tint: var(--color-verdict-changes-tint); --o-mid: var(--color-verdict-changes-mid); }
+  .basecoat .btn[data-variant="outcome"][data-outcome="reject"] { --o-ink: var(--color-verdict-reject-ink); --o-tint: var(--color-verdict-reject-tint); --o-mid: var(--color-verdict-reject-mid); }
   /* The outcome menu's items (menuitemradio buttons): flat, tinted by the outcome (data-outcome), the picked one solid, a blocked one grey, struck through and locked (reason in its title). */
   .basecoat .btn[data-variant="outcome"] { --btn-bg: var(--o-tint); --btn-fg: var(--o-ink); justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad, var(--space-2))); }
   .basecoat .btn[data-variant="outcome"]:hover, .basecoat .btn[data-variant="outcome"]:focus-visible { --btn-bg: var(--o-mid); }

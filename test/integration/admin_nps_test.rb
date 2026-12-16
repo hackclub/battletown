@@ -366,7 +366,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nps__views [aria-current]", "Last 10 days"
     assert_select ".admin-nps__views a", count: 2
     assert_select ".admin-nps__score", "+33" # 2 promoters, 1 detractor of 3: (2 - 1) / 3
-    assert_select ".admin-stat__item", text: /Answers\s*3/
+    assert_select "[data-variant=admin-stat]", text: /Answers\s*3/
   end
 
   # --- the cadence panel ---
@@ -384,13 +384,13 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     get admin_nps_path
     assert_response :success
     assert_select "#nps-cadence"
-    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /Due now.*\s*1/m
-    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /On the longer wait.*\s*1/m
+    assert_select "dl[aria-labelledby=nps-now] [data-variant=admin-stat]", text: /Due now.*\s*1/m
+    assert_select "dl[aria-labelledby=nps-now] [data-variant=admin-stat]", text: /On the longer wait.*\s*1/m
     assert_match(/no Slack message/, css_select("section[aria-labelledby=nps-cadence]").text.squish)
     assert_no_match(/Slack DM|on the platform/i, css_select("section[aria-labelledby=nps-cadence]").to_s)
-    assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Orpheus shown\s*1/
-    assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Sent Orpheus away\s*1/
-    assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Answers per prompt shown\s*100%/
+    assert_select "dl[aria-labelledby=nps-week] [data-variant=admin-stat]", text: /Orpheus shown\s*1/
+    assert_select "dl[aria-labelledby=nps-week] [data-variant=admin-stat]", text: /Sent Orpheus away\s*1/
+    assert_select "dl[aria-labelledby=nps-week] [data-variant=admin-stat]", text: /Answers per prompt shown\s*100%/
     assert_select ".admin-nps__flags .badge", text: "nps_prompt: on"
     assert_select ".admin-nps__flags .badge", text: "nps_airtable: off"
     %w[here-secret away-secret Hereperson].each { |secret| assert_not_includes response.body, secret }
@@ -417,10 +417,10 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nps__panel .badge", text: "Push switch: on"
     assert_select ".admin-nps__panel .badge", text: "Token: yes"
     assert_select ".admin-nps__panel .badge", text: "Base and table: set"
-    assert_select ".admin-stat__item", text: /Waiting\s*1/
-    assert_select ".admin-stat__item", text: /Sent\s*1/
-    assert_select ".admin-stat__item", text: /Refused by Airtable\s*1/
-    assert_select ".admin-stat__item", text: /Needs a person to look\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Waiting\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Sent\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Refused by Airtable\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Needs a person to look\s*1/
     assert_select "th[scope=row]", text: "##{refused.id}"
     assert_select "th[scope=row]", text: "##{unsure.id}"
     assert_select "td code", text: "bt-nps-#{unsure.push_key}"
@@ -436,7 +436,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sync_page
     assert_select ".admin-nps__panel .badge", text: "Token: no"
     assert_select ".alert[data-variant~=boxed]", /no token/i
-    assert_select ".admin-stat__item", text: /Waiting\s*1/
+    assert_select "[data-variant=admin-stat]", text: /Waiting\s*1/
   end
 
   test "with the push switched off the page says so and shows no stop notice" do

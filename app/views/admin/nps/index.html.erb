@@ -46,23 +46,23 @@
         <% end %>
       </div>
       <dl class="admin-stat grid">
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>NPS</dt>
           <dd class="admin-nps__score"><%= percent.call(@overall.nps) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Answers</dt>
           <dd><%= number_with_delimiter(@overall.responses) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Promoters (9-10)</dt>
           <dd><%= number_with_delimiter(@overall.promoters) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Passives (7-8)</dt>
           <dd><%= number_with_delimiter(@overall.passives) %></dd>
         </div>
-        <div class="card admin-stat__item" data-size="sm">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Detractors (0-6)</dt>
           <dd><%= number_with_delimiter(@overall.detractors) %></dd>
         </div>
@@ -116,7 +116,7 @@
       <% else %>
         <ul class="admin-nps__comments">
           <% @answers.each do |entry| %>
-            <li class="card admin-nps__comment" data-variant="box cream wide">
+            <li class="card admin-nps__comment" data-variant="box cream wide ink">
               <%= render "answer", answer: entry %>
               <div class="admin-nps__meta">
                 <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>

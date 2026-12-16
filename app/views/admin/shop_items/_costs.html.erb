@@ -12,15 +12,15 @@
 
   <% if blend %>
     <dl class="admin-stat grid admin-shop-facts" aria-label="What the costs mean">
-      <div class="card admin-stat__item" data-size="sm">
+      <div class="card" data-variant="admin-stat" data-size="sm">
         <dt>Blended cost</dt>
         <dd><%= number_to_currency(blend.cents / 100.0) %></dd>
       </div>
-      <div class="card admin-stat__item" data-size="sm">
+      <div class="card" data-variant="admin-stat" data-size="sm">
         <dt>An hour is worth, now</dt>
         <dd><%= per_hour ? number_to_currency(per_hour / 100.0) : "–" %></dd>
       </div>
-      <div class="card admin-stat__item" data-size="sm">
+      <div class="card" data-variant="admin-stat" data-size="sm">
         <dt>Suggested price</dt>
         <dd><%= pluralize(suggested, "coin") %></dd>
       </div>

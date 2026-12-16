@@ -22,11 +22,8 @@
 /* The staff tint on cards and tables (admin orange, dev ground) is the "admin" and "dev" grounds of the card and table themes:
    app/assets/tailwind/theme/card.css and theme/table.css. */
 
-/* Stat tiles (shop item, survey pages). */
+/* Stat tiles (shop item, survey pages): this places the grid; the tile is the card variant "admin-stat" (theme/card.css). */
 .admin-stat { --grid-min: 12rem; }
-.admin-stat__item { display: grid; gap: var(--space-1); margin: 0; }
-.admin-stat dt { font-size: var(--text-sm); font-weight: 700; }
-.admin-stat dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
 .admin-grid { --grid-min: min(100%, 20rem); align-items: start; }
 .admin-grid > * { min-width: 0; }
 
@@ -445,19 +442,11 @@
 .review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }
 
 /* The README inline in the review checklist: an accordion (data-variant="plain readme", theme/accordion-admin.css) holding a scrollable body, so a long README never pushes the checks away. */
-.readme-inline { --readme-edge: #d9d2c3; --readme-code: #f6f3ec; min-width: 0; margin-top: var(--space-2); } /* the box's two own colors, read by the accordion variant */
+.readme-inline { min-width: 0; margin-top: var(--space-2); } /* the box's edge and code ground are tokens, read by the accordion variant (theme/accordion-admin.css) */
 .readme-inline__body { max-height: 24rem; overflow: auto; padding: var(--space-2) var(--space-3) var(--space-3); overflow-wrap: anywhere; line-height: 1.5; }
 .readme-inline__body img { max-width: 100%; height: auto; }
 .readme-inline__body pre { overflow: auto; padding: var(--space-2); border-radius: 6px; }
 .readme-inline__body table { border-collapse: collapse; display: block; overflow: auto; }
-.readme-inline__body th, .readme-inline__body td { border: 1px solid var(--readme-edge); padding: 0.25rem 0.5rem; }
+.readme-inline__body th, .readme-inline__body td { border: 1px solid var(--color-readme-edge); padding: 0.25rem 0.5rem; }
 .readme-inline__body h1, .readme-inline__body h2, .readme-inline__body h3 { font-size: 1.1em; margin: 0.8em 0 0.3em; }
 .readme-inline__body h1:first-child { margin-top: 0; }
-
-/* bcp2/admin-b: the review verdict palette. The button variants "send", "send-caret" and "outcome" (theme/button.css) read these; the colors are the page's. */
-.review-split { --send: #15803d; --send-dark: #0f5c2b; }
-.review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
-.review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
-.btn[data-variant="outcome"] { --o-ink: #0f5c2b; --o-tint: #e3f4e8; --o-mid: #c4e8cd; --o-off-bg: #ececec; --o-off-fg: #6b6b6b; }
-.btn[data-variant="outcome"][data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; --o-mid: #f9d3a3; }
-.btn[data-variant="outcome"][data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; --o-mid: #f9c2cd; }

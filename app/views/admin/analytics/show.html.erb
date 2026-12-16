@@ -29,7 +29,7 @@
       <h2 id="<%= table.key %>-title"><%= table.title %></h2>
       <p class="admin-metrics__definition"><%= table.description %></p>
       <% if table.note %>
-        <p class="alert"><%= table.note %></p>
+        <p class="empty" data-variant="line"><%= table.note %></p>
       <% end %>
       <% if table.rows.empty? %>
         <p class="admin-metrics__definition">Nothing to show yet.</p>
@@ -47,7 +47,7 @@
             <tbody>
               <% table.rows.each do |row| %>
                 <% if row[:divider] %>
-                  <tr class="admin-metrics__divider"><th scope="rowgroup" colspan="<%= table.columns.size %>"><span class="admin-metrics__divider-text"><%= row[:step] %></span></th></tr>
+                  <tr data-variant="divider"><th scope="rowgroup" colspan="<%= table.columns.size %>"><span class="admin-metrics__divider-text"><%= row[:step] %></span></th></tr>
                   <% next %>
                 <% end %>
                 <tr>

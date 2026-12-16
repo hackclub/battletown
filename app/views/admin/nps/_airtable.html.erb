@@ -27,31 +27,31 @@
   <% end %>
 
   <dl class="admin-stat grid">
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Waiting</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Sent</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:sent)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Updates waiting</dt>
       <dd><%= number_with_delimiter(sync.updates_waiting) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Refused by Airtable</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Needs a person to look</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Oldest answer waiting</dt>
       <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
     </div>
-    <div class="card admin-stat__item" data-size="sm">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Last push that worked</dt>
       <dd><%= sync.last_sent_at ? tag.time(sync.last_sent_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_sent_at.utc.iso8601) : "Never" %></dd>
     </div>

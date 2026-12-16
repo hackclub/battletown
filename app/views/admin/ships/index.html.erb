@@ -32,12 +32,12 @@
         <% filters = [ [ "submitted", "Waiting", @counts.fetch("submitted", 0) ] ] + (Admin::ShipsController::FILTERS - [ "submitted" ]).map { |status| [ status, status.humanize, @counts.fetch(status, 0) ] } + [ [ nil, "All", @counts.values.sum ] ] %>
         <% filters.each do |status, label, count| %>
           <% param = status.nil? ? Admin::ShipsController::ALL : (status == "submitted" ? nil : status) %>
-          <%= link_to "#{label} (#{count})", admin_ships_path(status: param, tutorial: (@tutorial ? "1" : nil)), class: class_names("btn admin-filter", "admin-filter--current": @status == status), "data-variant": ((@status == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@status == status ? "page" : nil) %>
+          <%= link_to "#{label} (#{count})", admin_ships_path(status: param, tutorial: (@tutorial ? "1" : nil)), class: "btn", "data-variant": ((@status == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@status == status ? "page" : nil) %>
         <% end %>
       </nav>
       <nav class="admin-filters" aria-label="Filter by tutorial">
-        <%= link_to "Any ship", admin_ships_path(status: status_param), class: class_names("btn admin-filter", "admin-filter--current": !@tutorial), "data-variant": ((!@tutorial) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@tutorial ? nil : "page") %>
-        <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: status_param, tutorial: "1"), class: class_names("btn admin-filter", "admin-filter--current": @tutorial), "data-variant": ((@tutorial) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@tutorial ? "page" : nil) %>
+        <%= link_to "Any ship", admin_ships_path(status: status_param), class: "btn", "data-variant": ((!@tutorial) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@tutorial ? nil : "page") %>
+        <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: status_param, tutorial: "1"), class: "btn", "data-variant": ((@tutorial) ? "primary" : "cream"), "data-size": "sm", "aria-current": (@tutorial ? "page" : nil) %>
       </nav>
     </div>
 
