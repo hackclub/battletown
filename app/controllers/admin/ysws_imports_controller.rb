@@ -5,13 +5,15 @@ module Admin
   # Airtable, or the last error; "Sync now" queues a sync in the background (YswsImport::Sync). Read-only against Airtable.
   class YswsImportsController < BaseController
     before_action :set_program
+    before_action :require_participant_program, only: :participants
 
-    helper_method :program, :admin_imports_path, :sync_admin_imports_path
+    helper_method :program, :admin_imports_path, :sync_admin_imports_path, :participants_admin_imports_path, :participants?
 
     def show
       @status = lookup_status
       @sync_status = sync_status
       @query = params[:q].to_s.strip.downcase.presence
+      load_participants_panel if participants?
       return unless @query
 
       @ships = lookup { YswsImport.source.ships_for(@query, program: program) }
@@ -21,6 +23,24 @@ module Admin
     def sync
       YswsSyncJob.perform_later(program.key)
       redirect_to admin_imports_path, notice: "Sync started. It runs in the background; reload in a minute to see the result.", status: :see_other
+    end
+
+    # Terra only. Loads the pasted list ("Add to list" never removes; "Replace list" makes the list exactly the paste). The audit row holds counts only, never an
+    # email. People on the list who are already past the milestone are paid by a scan queued right away (and by the cron run after it).
+    def participants
+      mode = params[:mode] == "replace" ? :replace : :add
+      result = YswsParticipant.transaction do
+        YswsImport::ParticipantList.load(program.key, params[:list_emails], mode: mode).tap do |loaded|
+          next if loaded.error
+
+          AdminAudit.record!(actor: current_user, action: "ysws_participants_loaded", subject: current_user,
+                             metadata: { program: program.key, mode: mode.to_s, added: loaded.added, existing: loaded.existing, skipped: loaded.skipped, removed: loaded.removed })
+        end
+      end
+      return redirect_to(admin_imports_path, alert: result.error, status: :see_other) if result.error
+
+      YswsMilestoneScanJob.perform_later
+      redirect_to admin_imports_path, notice: participants_notice(result, mode), status: :see_other
     end
 
     def create
@@ -44,6 +64,29 @@ module Admin
     def set_program = @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
 
     def program = @program
+
+    def participants? = YswsImport::PARTICIPANT_PROGRAMS.include?(program.key)
+
+    def require_participant_program
+      raise ActionController::RoutingError, "Not Found" unless participants?
+    end
+
+    def participants_admin_imports_path = public_send("participants_admin_#{program.key}_imports_path")
+
+    # The count on the list, whether one email is on it (never the list itself), and how many milestone bonuses are paid.
+    def load_participants_panel
+      @participants_count = YswsImport::ParticipantList.count(program.key)
+      @milestone_paid = YswsImport::Milestone.paid_count
+      @bonus_on = Features.enabled?(:terra_bonus)
+      @check = params[:check_email].to_s.strip.downcase.presence
+      @listed = YswsParticipant.listed?(program.key, @check) if @check
+    end
+
+    def participants_notice(result, mode)
+      parts = [ "Added #{result.added}", "already there #{result.existing}", "skipped #{result.skipped} invalid" ]
+      parts << "removed #{result.removed}" if mode == :replace
+      "#{parts.join(', ')}."
+    end
 
     # This program's own page and its sync button's path (/admin/crescent, /admin/terra).
     def admin_imports_path(*args, **options) = public_send("admin_#{program.key}_imports_path", *args, **options)
