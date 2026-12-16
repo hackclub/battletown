@@ -157,9 +157,19 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/--primary-foreground:\s*var\(--color-primary-contrast\)/, css, "cream text on pink; the owner wants white")
     assert_no_match(/gradient\(/, css)
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
-    css.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
-      # var(--shadow-sm) and var(--shadow-md) are the site's own card shadow tokens (soft, navy-tinted), kept for pixel parity (md: the card variant plate)
-      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--shadow-md)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+    # One named exception, logged as an open pick in changes/settings-misc.md: the card variant "plate" (the feedback page sheet over a painted
+    # scene) keeps the site's soft --shadow-md for pixel parity. No other rule may use it.
+    plate_shadow = "box-shadow: var(--shadow-md)"
+    css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
+      next unless body.include?(plate_shadow)
+      assert_includes selector, 'data-variant="plate"', "only the card variant plate may keep the soft --shadow-md: #{selector.strip}"
+    end
+    css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
+      body = body.sub(plate_shadow, "") if selector.include?('.card[data-variant="plate"]')
+      body.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
+        # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
+        assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*rem) (?:0?\.?\d+rem) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+      end
     end
     assert_match(/option-row:has\(> input:checked\)[^}]*background: var\(--color-blue\)[^}]*color: var\(--color-surface\)/, css, "a picked option is solid blue with white text")
   end
