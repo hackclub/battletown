@@ -5,7 +5,7 @@
  * on the button (a page rule is unlayered or in `components`, which both rank above this layer).
  *
  * Markup contract (see docs/basecoat-port.md, "How to use button"):
- *   <button class="btn" data-variant="primary|cream|ghost|destructive|secondary|blue|outline|link" data-size="sm|lg" data-width="block">
+ *   <button class="btn" data-variant="primary|cream|ghost|destructive|text|tint|secondary|blue|outline|link" data-size="sm|lg" data-width="block">
  *   no data-variant = primary (pink). The legacy modifiers map one to one: btn--primary > primary, bare .btn > cream, btn--ghost > ghost,
  *   btn--danger > destructive, btn--sm / btn--lg > data-size, btn--block > data-width="block".
  *
@@ -87,6 +87,32 @@
     border-radius: 50%;
   }
   .basecoat .btn[data-variant="tint"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+
+  /* bcp2/settings-misc: text, a button that reads as an underlined bold link: no fill, no edge, no label font (the body font, the page's size). The survey's
+     "Change" next to the picked score. data-size="sm" is the survey bubble's "Not now": a 36px strip, small words, navy. Hover turns the words the link
+     hover color, with no tint; disabled keeps the 55% opacity. */
+  .basecoat .btn[data-variant="text"] {
+    --btn-bg: transparent;
+    --btn-border: transparent;
+    --btn-edge: transparent;
+    --btn-fg: var(--color-link);
+    --btn-pt: 0;
+    --btn-px: var(--space-2);
+    --btn-pb: 0;
+    min-width: 0;
+    border-width: 0;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .basecoat .btn[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="text"]:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="text"][data-size="sm"] { --btn-min-h: 2.25rem; --btn-pt: 0; --btn-px: var(--space-2); --btn-pb: 0; --btn-fg: var(--color-ink-blue); font-size: var(--text-sm); }
+  .basecoat .btn[data-variant="text"][data-size="sm"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); }
 
   /* bcp2/shop: the prize-card ground. A button inside a .shop-item (the item pop-up, the confirm page, the admin preview and the dashboard's prize
      pieces) keeps its edge in the pink, and a button that cannot be pressed yet stays readable on the blue (a cream tint, full opacity) instead of washed out. */

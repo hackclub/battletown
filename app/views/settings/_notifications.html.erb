@@ -18,7 +18,7 @@
         <% label = @config.label(kind) %>
         <li class="notification-settings__item">
           <%= hidden_field_tag "preferences[#{kind}]", "0", id: nil %>
-          <%= check_box_tag "preferences[#{kind}]", "1", enabled, id: "preferences_#{kind}", class: "input notification-settings__box settings-switch", role: "switch", aria: { describedby: "preferences_#{kind}_hint" } %>
+          <%= check_box_tag "preferences[#{kind}]", "1", enabled, id: "preferences_#{kind}", class: "input notification-settings__box", role: "switch", aria: { describedby: "preferences_#{kind}_hint" } %>
           <label class="label notification-settings__label" for="preferences_<%= kind %>">
             <span class="notification-settings__title"><%= label["title"] %></span>
             <span class="notification-settings__hint" id="preferences_<%= kind %>_hint"><%= label["hint"] %></span>
@@ -31,7 +31,7 @@
       <% end %>
       <li class="notification-settings__item">
         <%= hidden_field_tag "dms_enabled", "0", id: nil %>
-        <%= check_box_tag "dms_enabled", "1", !current_user.dms_muted?, id: "dms_enabled", class: "input notification-settings__box settings-switch", role: "switch", aria: { describedby: "dms_enabled_hint" } %>
+        <%= check_box_tag "dms_enabled", "1", !current_user.dms_muted?, id: "dms_enabled", class: "input notification-settings__box", role: "switch", aria: { describedby: "dms_enabled_hint" } %>
         <label class="label notification-settings__label" for="dms_enabled">
           <span class="notification-settings__title">Battletown DMs</span>
           <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize.</span>
@@ -39,7 +39,7 @@
       </li>
       <li class="notification-settings__item">
         <%= hidden_field_tag "dms_critical_only", "0", id: nil %>
-        <%= check_box_tag "dms_critical_only", "1", current_user.dms_critical_only?, id: "dms_critical_only", class: "input notification-settings__box settings-switch", role: "switch", aria: { describedby: "dms_critical_only_hint" } %>
+        <%= check_box_tag "dms_critical_only", "1", current_user.dms_critical_only?, id: "dms_critical_only", class: "input notification-settings__box", role: "switch", aria: { describedby: "dms_critical_only_hint" } %>
         <label class="label notification-settings__label" for="dms_critical_only">
           <span class="notification-settings__title">Only coin and streak alerts</span>
           <span class="notification-settings__hint" id="dms_critical_only_hint">Skip the nudges and cheers. You still hear when coins or your streak are about to be lost.</span>
@@ -56,7 +56,7 @@
       <ul class="notification-settings__list">
         <li class="notification-settings__item">
           <%= hidden_field_tag "email_enabled", "0", id: nil %>
-          <%= check_box_tag "email_enabled", "1", @email_on, id: "email_enabled", class: "input notification-settings__box settings-switch", role: "switch", aria: { describedby: "email_enabled_hint" } %>
+          <%= check_box_tag "email_enabled", "1", @email_on, id: "email_enabled", class: "input notification-settings__box", role: "switch", aria: { describedby: "email_enabled_hint" } %>
           <label class="label notification-settings__label" for="email_enabled">
             <span class="notification-settings__title">Send me email from Battletown</span>
             <span class="notification-settings__hint" id="email_enabled_hint">We write to the address on your Hack Club account. Untick this to stop all email, whatever is ticked below.</span>
@@ -66,7 +66,7 @@
           <% label = @email_config.label(kind) %>
           <li class="notification-settings__item">
             <%= hidden_field_tag "email_preferences[#{kind}]", "0", id: nil %>
-            <%= check_box_tag "email_preferences[#{kind}]", "1", enabled, id: "email_preferences_#{kind}", class: "input notification-settings__box settings-switch", role: "switch", aria: { describedby: "email_preferences_#{kind}_hint" } %>
+            <%= check_box_tag "email_preferences[#{kind}]", "1", enabled, id: "email_preferences_#{kind}", class: "input notification-settings__box", role: "switch", aria: { describedby: "email_preferences_#{kind}_hint" } %>
             <label class="label notification-settings__label" for="email_preferences_<%= kind %>">
               <span class="notification-settings__title"><%= label["title"] %></span>
               <span class="notification-settings__hint" id="email_preferences_<%= kind %>_hint"><%= label["hint"] %></span>

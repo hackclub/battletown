@@ -4,7 +4,7 @@
  * --alert-edge: a page can still set them) and same values. The page-top .flash band is not an alert (it is the toast package's) and
  * keeps its own rules in components.css.
  *
- * Markup contract: <p class="alert" data-variant="success|warning|destructive" role="note"><span data-title>Title</span> Words</p>
+ * Markup contract: <p class="alert" data-variant="success|warning|destructive|destructive-outline" role="note"><span data-title>Title</span> Words</p>
  *   no data-variant = the info look (cream, blue edge). Legacy: alert--success > success, alert--warning > warning, alert--danger >
  *   destructive (Basecoat's name), alert__title > the data-title attribute (Basecoat's title slot). The one error box
  *   (views/shared/_error_summary) is an alert with data-variant="destructive" and the .error-summary class.
@@ -44,6 +44,9 @@
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="success"] { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
+
+  /* bcp2/settings-misc: "destructive-outline", the red message with a 2px line all round instead of the heavy bottom edge (the survey sheet's "write something first" line). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive-outline"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); border: 2px solid var(--alert-edge); }
 
   /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
   :where(.basecoat:not(.basecoat-ground)) .error-summary { margin-bottom: var(--space-6); }

@@ -18,7 +18,8 @@
 .notification-settings__item:has(:checked) { border-color: var(--color-primary); background: var(--color-surface); }
 .notification-settings__item:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .notification-settings__item:has(:focus-visible) :focus-visible { outline: none; }
-.notification-settings__box { position: relative; z-index: 1; margin-top: 0.1rem; }
+/* A row puts its switch (the .input[role=switch] part) after the text, though it is first in the markup (its label is next to it for assistive tech), above the row's tap overlay. */
+.notification-settings__box { order: 2; z-index: 1; margin-inline-start: auto; }
 .notification-settings__label { display: grid; gap: var(--space-1); flex: 1; min-width: 0; font-weight: 500; cursor: pointer; }
 .notification-settings__label::after { content: ""; position: absolute; inset: 0; }
 .notification-settings__title { font-weight: 700; overflow-wrap: anywhere; }

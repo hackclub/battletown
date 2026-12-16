@@ -67,7 +67,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | bare `.modal` (project modal) | `dialog` (no variant) | |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
 | bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
-| bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |
+| bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by the fields theme (below, `input.input[role="switch"]`). |
 | bare `<label>` (bold by default) | `class="label"` (also `label visually-hidden`, `label option`) | bold. Every `<label>` carries it; the Basecoat label look is reset on site pages. |
 | `.field`, `.field__hint`, `.field__error`, `.field--invalid` | `.field` is the Basecoat field; the three others stay site classes (components.css) | the hint and error are paragraphs and must beat the base layer's paragraph margin. |
 | `.option`, `.toggle-group`, `.toggle` | unchanged, in components.css | hand-built, Basecoat has no option row or pill toggle (open pick). |
@@ -163,6 +163,22 @@ Named variants added (their look lives in the theme or components.css, never in 
 
 Custom parts that stay (no Basecoat part fits): the Armoury shelf tile and price tag plate (`.shelf*`, `.item-tag*`, painted game art with clip-paths); the sale banner (painted sign); the item pop-up stage, glow and photo (`.item-sheet*`) and the sticker art (`.sticker-art*`); the hold-to-redeem slab (`.redeem*`, a charge-up mechanic with shake and burst); the merch day dots (`.merch-day*`, a 7-state glyph display); Plinko (canvas) and its leaderboard list (`.plinko__list`, a counter-numbered list with a highlighted row); the verify line pill (`.verify-line`, a cream pill with a hard shadow and an info mark that holds a link: no badge variant has its shape); the prize price pill (`.shop-item__price`, shared with dashboard pieces); the order and merch definition-list rows (`.shop-sums`, `.shop-timeline`); the address preview (`.address-preview`, a dashed-outline "this is where it will go" box: a card has a solid cream edge and a shadow, an alert has a status mark, neither is a dashed preview, and the look is used in one place); plain tiles that are placement only, not parts: `.shop-order__art` and `.merch-item__emoji` (a round tinted emoji holder, 3.5rem and 3rem; an avatar part would add an image contract these emoji do not have), `.shop-item__art` (a white rounded photo ground), `.shop-lock` (a width-limited grid for the locked-shop message); the "Check again" and "Try again" plain links (`.address-step__again`, bare `link_to`) stay as links until the owner picks one of four button looks (open pick in changes/shop.md).
 Cancel order keeps the native `confirm()` (owner ruling pending).
+
+## Settings, profile, feedback, NPS, static pages (bcp2/settings-misc)
+
+Named variants added (each replaces page rules that restyled a shared kind; the page keeps placement only):
+
+| Part | Markup | Copy-paste |
+| --- | --- | --- |
+| switch | `input.input[type=checkbox][role=switch]` (fields theme; was `.settings-switch`) | `<input type="checkbox" class="input" role="switch" name="x">` |
+| badge size `lg` | the "Saved" status line (was `.settings-saved`) | `<p class="badge" data-variant="success" data-size="lg" role="status">Saved</p>` |
+| button `text` (and `text`+`sm`) | underlined bold link-style button (was `.nps-bubble__skip`, `.nps-sheet__change`) | `<button type="button" class="btn" data-variant="text">Change</button>` |
+| alert `destructive-outline` | red 2px outlined inline error (was `.nps-sheet__error`) | `<p class="alert" data-variant="destructive-outline" role="alert">Say something first.</p>` |
+| card `stat` | small outlined number tile (was `.profile__stat` look) | `<div class="card" data-variant="stat"><dl>...</dl></div>` |
+| textarea `compact` | 5rem minimum height (was `.nps-sheet .textarea`) | `<textarea class="textarea" data-variant="compact"></textarea>` |
+| ghost button in an Orpheus sheet | raised ground, in `theme/dialog.css` (was `.nps-sheet .btn:not([data-variant=primary])`) | automatic inside `dialog[data-variant~="orpheus"]` |
+
+Custom parts that stay (no Basecoat part fits): Orpheus mascot, speech bubble, confetti canvas and the sheet head art (painted game art); the NPS score boxes (`.nps-scale__box`, raised press physics) and chips (`.nps-chip`, a label plus a number disc); the notification setting rows (`.notification-settings__item`, a whole-row tap overlay and a different box model from the shop choice rows: open pick); the feedback score boxes (`.feedback__choice`, no Basecoat radio-card or segmented control); the profile ship list and empty lines (`.profile__ships`, `.profile__empty`, placement of plain lines, not an empty state); the avatar (`.avatar` kind is held back, used across many areas); flame, prize and sticker art.
 
 ## Rebuild / upgrade
 

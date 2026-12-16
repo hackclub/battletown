@@ -15,19 +15,19 @@
   <section class="profile__section stack" aria-labelledby="profile-stats-heading">
     <h2 id="profile-stats-heading">Boss damage</h2>
     <dl class="profile__stats">
-      <div class="profile__stat">
+      <div class="card profile__stat" data-variant="stat">
         <dt>Damage to <%= @profile.boss_name || "the boss" %></dt>
         <dd><%= number_with_delimiter(@profile.boss_damage_hp) %> HP</dd>
       </div>
-      <div class="profile__stat">
+      <div class="card profile__stat" data-variant="stat">
         <dt>Hours shipped, all time</dt>
         <dd><%= ship_hours(@profile.all_time_damage_seconds) %></dd>
       </div>
-      <div class="profile__stat">
+      <div class="card profile__stat" data-variant="stat">
         <dt>Bosses slain</dt>
         <dd><%= @profile.bosses_slain %></dd>
       </div>
-      <div class="profile__stat">
+      <div class="card profile__stat" data-variant="stat">
         <dt>15-minute streak</dt>
         <dd><%= pluralize(@profile.streak_days, "day") %></dd>
       </div>

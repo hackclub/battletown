@@ -4,7 +4,7 @@
  * page that restyles a card still does it with its own rule (a page rule is unlayered or later in `components`).
  *
  * Markup contract (docs/basecoat-port.md, "Cards, badges, alerts, tables, progress, empty states"):
- *   <div class="card" data-variant="cream|sky|flat|cream-flat|chunky" data-size="sm">
+ *   <div class="card" data-variant="cream|sky|flat|cream-flat|chunky|stat" data-size="sm">
  *     <h3 class="card-title">Title</h3> ...free content...
  *   </div>
  *   no data-variant = the white card with the 6px cream bottom edge. data-size="sm" = the tight padding (1rem).
@@ -53,6 +53,9 @@
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
+  /* bcp2/settings-misc: "stat", a small figure tile (the profile page's four numbers): the surface fill, a 2px line all round, the medium radius, no edge and no shadow.
+     Its term and figure typography stay with the page (a dl). */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="stat"] { padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
   :where(.basecoat:not(.basecoat-ground)) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
 
