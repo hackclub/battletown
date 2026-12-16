@@ -44,7 +44,7 @@ class ProjectFieldsController < ApplicationController
     @window = Ships::Window.call(@project)
     respond_to do |format|
       format.turbo_stream { render :update }
-      format.html { redirect_to edit_project_path(@project, params[:from] == "dashboard" ? { from: "dashboard" } : {}), notice: "Saved #{@project.display_name}.", status: :see_other }
+      format.html { redirect_to edit_project_path(@project), notice: "Saved #{@project.display_name}.", status: :see_other }
     end
   end
 
@@ -52,7 +52,7 @@ class ProjectFieldsController < ApplicationController
     if turbo_frame_request?
       render :show
     else
-      redirect_to edit_project_path(@project, params[:from] == "dashboard" ? { from: "dashboard" } : {}), status: :see_other
+      redirect_to edit_project_path(@project), status: :see_other
     end
   end
 

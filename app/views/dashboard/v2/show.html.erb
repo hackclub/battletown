@@ -38,7 +38,7 @@
 <%# Staff only: the "simulated time on your account" chip (StaffSimulation), so a screenshot is never mistaken for real data. -%>
 <% simulated = current_user.admin? && !turbo_frame_request? ? StaffSimulation.net_seconds(current_user) : 0 %>
 <%= render "admin/simulated_times/chip", seconds: simulated if simulated.positive? %>
-<%# The "Add a project" / "Link a Hackatime project" pop-up, once, for the links that open it; never in a frame response. -%>
-<%= render "projects/modal" unless turbo_frame_request? %>
+<%# The "Add a project" / "Link Hackatime projects" pop-up, once, for the links that open it (and /dashboard?hackatime=1); never in a frame response. -%>
+<%= render "projects/modal", src: hackatime_modal_src(@dashboard.project) unless turbo_frame_request? %>
 <%# Said once after the active project changed by itself (Projects::AutoSwitch), never from a Turbo Frame response. -%>
-<%= render "projects/auto_switch_toast", return_to: "dashboard" %>
+<%= render "projects/auto_switch_toast" %>

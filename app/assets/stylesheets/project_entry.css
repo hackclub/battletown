@@ -1,5 +1,5 @@
-/* The way from the dashboard to the projects page: a menu on the band's project name (dashboard/project_entries/_menu), made of the account menu's component
-   (account_menu.css) with the modifier below for opening upward, and the quiet "All projects" link when there is no active project. Unlayered, tokens only. */
+/* The project menu on the band's project name (dashboard/project_entries/_menu), made of the account menu's component
+   (account_menu.css) with the modifier below for opening upward. Unlayered, tokens only. */
 
 /* ---- The account menu, opening upward from the band ---- */
 .account-menu--up .account-menu__panel {
@@ -10,7 +10,7 @@
   flex-direction: column;
   overflow: hidden;
 }
-/* Only the projects scroll; the heading, "Edit this project" and "All projects" stay in view whatever the room. */
+/* Only the projects scroll; the heading and the three actions under the list (Link Hackatime projects, Add a project, Edit this project) stay in view whatever the room. */
 .account-menu--up .account-menu__items { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
 .project-switch[data-direction="down"] .account-menu__panel { top: var(--panel-top, 100%); bottom: auto; } /* no room above the name: the panel opens below it (project_switch_controller.js) */
 .stage:has(.project-switch[open]) { z-index: 55; } /* the stage is its own stacking context: while the menu is open it stands above the staff bar and the dev chips that come later in the page */
@@ -51,13 +51,8 @@
 
 .stage__edit [data-icon-box] { display: grid; place-items: center; flex: none; }
 
-/* ---- "All projects" under the card when there is no active project: quiet, centered under it (the card is centered on both bands) ---- */
-.project-none { display: flex; justify-content: center; margin-block-start: var(--space-1); }
-.project-all { flex: none; margin: 0; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); transition: background-color 120ms ease; }
-.project-none .project-all:hover:not(:disabled, [aria-disabled="true"]) { background: rgb(255 255 255 / 0.2); text-decoration: none; }
-.project-all__count { font: 700 var(--text-sm) / 1 var(--font-body); }
 
 @media (prefers-reduced-motion: reduce) {
   .account-menu--up[open] .account-menu__panel { animation: none; }
-  .project-switch__chevron, .project-switch__item, .project-switch__button, .project-all { transition: none; }
+  .project-switch__chevron, .project-switch__item, .project-switch__button { transition: none; }
 }

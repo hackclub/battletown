@@ -48,7 +48,7 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
 
     find("summary.stage__edit", text: "Space Farm").click
     click_link "Edit this project"
-    assert_current_path edit_project_path(@project, from: "dashboard")
+    assert_current_path edit_project_path(@project)
     find("#field_hackatime a.edit-row__button").click
     assert_field "alpha", checked: true
     check "beta"

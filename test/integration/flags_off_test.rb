@@ -167,7 +167,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = admin.hca_uid
 
     sign_in_as @teen
-    teen_pages = [ dashboard_path, projects_path, ship_path(@ship), shop_path, settings_path, new_project_ship_path(@second) ]
+    teen_pages = [ dashboard_path, edit_project_path(@second), ship_path(@ship), shop_path, settings_path, new_project_ship_path(@second) ]
     forbidden = /Plinko|Weekly quest|Your team|Invite your team|Welcome back|merch track|Merch|screenshot|Screenshot|survey|NPS|YSWS eligible/
     teen_pages.each do |path|
       statements = sql_of { get path }
@@ -187,11 +187,11 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Projects, Armoury, Settings and Sign out" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
     get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
-    assert_equal %w[Dashboard Projects Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
+    assert_equal %w[Dashboard Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 

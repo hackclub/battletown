@@ -1,11 +1,26 @@
-<% content_for :title, "Link Hackatime" %>
+<% content_for :title, "Link Hackatime projects" %>
+<%# The one "Link Hackatime projects" pop-up (the shared dialog, projects/_modal; as a page only without JavaScript or after a failed save). From the top: the heading, the
+    "is this yours?" questions that are waiting (never applied without a tap), the project select (two or more projects: it loads this pop-up again for the one chosen,
+    change_submit_controller.js), then the picker and Save. -%>
+<% choices = link_project_choices(@project) %>
 <div class="container projects projects--narrow stack">
   <%= project_modal_frame do %>
   <div class="stack">
   <header class="page-header modal__header">
-    <%= project_modal_heading(@linked.present? ? "Change your Hackatime projects" : "Link your Hackatime project") %>
+    <%= project_modal_heading("Link Hackatime projects") %>
     <p class="lead">Pick the project you code in. Time you log on it counts toward your ship.<%= " Your project takes its name from it." if @project.name.blank? %></p>
   </header>
+
+  <%= render "projects/suggestions", suggestions: @suggestions, lead: false %>
+
+  <% if choices.size > 1 %>
+    <%# Its own GET form, outside the one that saves: choosing another project asks for this pop-up again, for that project. -%>
+    <%= form_with url: link_projects_path, method: :get, id: "link-project-form", class: "field link-project", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
+      <%= label_tag "link-project-select", "Project" %>
+      <%= select_tag :project, options_for_select(choices, @project.id), id: "link-project-select", class: "select" %>
+      <noscript><button type="submit" class="btn btn--sm">Show this project</button></noscript>
+    <% end %>
+  <% end %>
 
   <div class="<%= turbo_frame_request? ? "" : "card" %>">
     <%= form_with url: (@project.persisted? ? link_project_path(@project) : link_projects_path), method: :patch, class: "projects-form stack" do %>

@@ -6,7 +6,8 @@ module Notifications
 
     def base = ENV.fetch("APP_URL", "http://localhost:3000").to_s.strip.chomp("/")
 
-    def projects = absolute(routes.projects_path)
+    # The "Link Hackatime projects" pop-up on the dashboard (GET /projects/link sends signed-in players there with the pop-up open, and signed-out ones through sign-in first).
+    def projects = absolute(routes.link_projects_path)
 
     def dashboard = absolute(routes.dashboard_path)
 

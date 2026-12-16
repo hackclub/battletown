@@ -54,7 +54,7 @@
     <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
                                       note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
   <% when :rejected %>
-    <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
+    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_path, frame: "new_project",
                                       note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>
   <% when :ship %>
     <%# The Ship button, here whether or not the ship pop-up was put away ("Not now" parks it here, ship_prompt_controller.js gives this button focus). -%>
@@ -65,8 +65,6 @@
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
     <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
   <% end %>
-  <%# No active project: the plain "All projects" link under the card. -%>
-  <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
   <%= render "dashboard/deflation_note", d: d if project %>

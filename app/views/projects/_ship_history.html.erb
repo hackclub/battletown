@@ -1,6 +1,6 @@
 <%# locals: (project:, ships:, bare: false) -%>
 <%# A project's ship history: the latest ship, what a reviewer asked for, the rejected note, and the list of its ships. `ships` are the project's ships
-    newest first, already loaded (ProjectsController#ship_history, or Projects::Overview::Row#ships): no query is made here. -%>
+    newest first, already loaded (ProjectsController#ship_history): no query is made here. -%>
 <% rejected_ship = project_rejected_ship(ships) %>
 <% fix_ship = project_fix_ship(ships) unless rejected_ship %>
 <div class="project__ships">

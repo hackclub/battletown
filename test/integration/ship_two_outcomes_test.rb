@@ -112,9 +112,6 @@ class ShipTwoOutcomesTest < ActionDispatch::IntegrationTest
     post project_ships_path(@project), params: { project: { repo_url: REPO }, ship: { description: "Again" }, ship_action: "submit" }
     assert_equal 1, @project.ships.where.not(status: "draft").count
 
-    get projects_path
-    assert_select ".ov-row", text: /Rejected/
-    assert_select "a[href=?]", new_project_ship_path(@project), count: 0
     get edit_project_path(@project)
     assert_select ".project__ships-closed", text: /Rejected/
     assert_select "a[href=?]", new_project_ship_path(@project), count: 0

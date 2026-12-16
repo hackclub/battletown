@@ -38,7 +38,7 @@
   <% elsif status.state == :needs_recheck %>
     <div class="merch-note"><%= render "shared/signup_button", label: "Sign in again", css: "btn btn--sm", return_to: request.path %></div>
   <% elsif status.state == :needs_ship %>
-    <p class="merch-note"><%= link_to "Ship a project", (from == "dashboard" ? projects_path : dashboard_path) %> and get it approved to unlock this.</p>
+    <p class="merch-note"><%= link_to "Ship a project", dashboard_path %> and get it approved to unlock this.</p>
   <% end %>
 
   <% if status.can_claim? %>

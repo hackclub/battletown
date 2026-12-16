@@ -87,13 +87,13 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       assert_select "input[required]", 0
       assert_select "a.btn[href=?]", link_projects_path(retried: 1), text: "Try again" if state == :unavailable
       assert_select "a.btn[href=?][data-turbo-frame=_top]", dashboard_path if state == :not_connected
-      get link_projects_path
+      get link_projects_path, headers: FRAME
       assert_dropdown_off(state)
     end
 
     test "link page: #{state} shows the dropdown switched off with a clear message, and the button waits" do
       hackatime_is(state)
-      get link_project_path(@project)
+      get link_project_path(@project), headers: FRAME
       assert_response :success
       assert_dropdown_off(state)
       assert_select ".projects-actions button[type=submit]", 0, "no faded, unexplained Link it: the reason and its button are in the form"
@@ -167,18 +167,18 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
 
   test "the fix for each reason is a button on its own line, not a link inside the sentence" do
     fake = hackatime_is(:unavailable)
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_select "#hackatime-projects-hint .multi__action > a.btn", text: "Try again"
     # Hackatime now turns the token away: the picture is "not connected". (This used to stop the fake, which sent the request to the real
     # Hackatime host and passed or failed with whatever that answered: on GitHub's runners it no longer answers with a rejection.)
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 403, {} ] }
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_select "#hackatime-projects-hint .multi__action > a.btn", text: "Connect Hackatime on your dashboard"
   end
 
   test "the empty box and its hint do not say the same thing twice" do
     hackatime_is(:empty)
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_select "summary.multi__summary", "Nothing to choose yet"
     assert_select "#hackatime-projects-hint", /\ANo Hackatime projects to pick yet\./
   end
@@ -186,7 +186,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "not connected: the button leads to the dashboard, where Hackatime is connected, and Settings is never named" do
     hackatime_is(:not_connected)
     [ link_projects_path, link_project_path(@project) ].each do |path|
-      get path
+      get path, headers: FRAME
       assert_select "#hackatime-projects-hint a.btn[href=?][data-turbo-frame=_top]", dashboard_path, text: "Connect Hackatime on your dashboard"
       assert_no_match(/Settings/, css_select("#hackatime-projects-hint").text)
     end
@@ -214,13 +214,13 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "connected, but every Hackatime project is already linked elsewhere: the same switched-off empty state" do
     make_project(@user, name: "Other", hackatime: "alpha")
     hackatime_is(:ready, names: [ "alpha" ])
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_dropdown_off(:empty)
   end
 
   test "a connection that needs reconnecting counts as not connected" do
     connect_hackatime(@user, needs_reconnect: true)
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_dropdown_off(:not_connected)
   end
 
@@ -237,7 +237,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   NOTE_PAGES.each do |label, path|
     test "#{label}: no note for a player with one project and no other links" do
       hackatime_is(:ready, names: [ "alpha", "beta" ])
-      get instance_exec(&path)
+      get instance_exec(&path), headers: (label.start_with?("link page") ? FRAME : {})
       assert_response :success
       assert_dropdown_on
       assert_select "#hackatime-rules-hint li", text: NOTE, count: 0
@@ -246,7 +246,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     test "#{label}: the note shows when another project holds a Hackatime project the list left out" do
       make_project(@user, name: "Other", hackatime: "alpha")
       hackatime_is(:ready, names: [ "alpha", "beta" ])
-      get instance_exec(&path)
+      get instance_exec(&path), headers: (label.start_with?("link page") ? FRAME : {})
       assert_response :success
       assert_dropdown_on
       assert_select "#hackatime-rules-hint li", text: NOTE, count: 1
@@ -255,7 +255,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     test "#{label}: no note when the other project's link is not something Hackatime lists" do
       make_project(@user, name: "Other", hackatime: "gone")
       hackatime_is(:ready, names: [ "alpha", "beta" ])
-      get instance_exec(&path)
+      get instance_exec(&path), headers: (label.start_with?("link page") ? FRAME : {})
       assert_response :success
       assert_select "#hackatime-rules-hint li", text: NOTE, count: 0
     end

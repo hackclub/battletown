@@ -28,6 +28,8 @@ class ProjectsTest < ActionDispatch::IntegrationTest
   test "signed-out visitors are sent home from every projects route" do
     get projects_path
     assert_redirected_to root_path
+    get new_project_path
+    assert_redirected_to root_path
     get link_projects_path
     assert_redirected_to root_path
     patch activate_project_path(@mine)
@@ -42,14 +44,19 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal 1, users(:new_user).projects.count
   end
 
-  test "the dashboard has a way into the Projects page (the entry version's link), a player page does not, and the page itself is reachable by its address" do
+  test "there is no projects page: the address goes to the dashboard (a temporary redirect, keeping a message), and no link or menu names it" do
     sign_in_as @user
     get dashboard_path
-    assert_select "a[href='#{projects_path}']", minimum: 1
+    assert_select "a[href='#{projects_path}']", 0
+    assert_select "a", text: /All projects|\AProjects\z/, count: 0
     get player_path(@user.public_slug)
-    assert_select "main a[href='#{projects_path}']", 0
+    assert_select "a[href='#{projects_path}']", 0
     get projects_path
-    assert_response :success
+    assert_response :found
+    assert_redirected_to dashboard_path
+    patch activate_project_path(@mine)
+    follow_redirect!
+    assert_select ".flash", /Space Farm is now your active project/
   end
 
   test "/projects/:id has no page of its own and the catch-all does not swallow it" do
@@ -95,13 +102,16 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert @theirs_suggestion.reload.pending?
   end
 
-  test "the list never shows another user's projects or suggestions" do
+  test "the project menu and the Hackatime pop-up never show another user's projects or suggestions" do
     sign_in_as @user
-    get projects_path
+    get dashboard_path
     assert_response :success
-    assert_select ".ov-name", "Space Farm"
+    assert_select ".project-switch__item", text: /Space Farm/
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "PRIVATE-IDEA-XYZ"
+    assert_not_includes response.body, "their-other"
+    get link_project_path(@mine), headers: { "Turbo-Frame" => "new_project" }
+    assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "their-other"
   end
 
@@ -134,10 +144,10 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     other = Project.create!(user: @user, name: "Website")
     sign_in_as @user
     patch activate_project_path(other)
-    assert_redirected_to projects_path
+    assert_redirected_to dashboard_path
     assert_equal [ other.id ], @user.projects.where(active: true).pluck(:id)
-    get projects_path
-    assert_select "input[type=radio][checked][value=?]", other.id.to_s
+    get dashboard_path
+    assert_select ".project-switch__item--current", text: /Website/
   end
 
   test "deleting removes the project with its links and suggestions" do
@@ -145,7 +155,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     @mine.link_suggestions.create!(hackatime_project: "other")
     sign_in_as @user
     delete project_path(@mine)
-    assert_redirected_to projects_path
+    assert_redirected_to dashboard_path
     assert_not Project.exists?(@mine.id)
     assert_equal 0, HackatimeLink.where(project_id: @mine.id).count
     assert_equal 0, LinkSuggestion.where(project_id: @mine.id).count
@@ -200,12 +210,12 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     yes = @mine.link_suggestions.create!(hackatime_project: "space-farm-dev")
     no = @mine.link_suggestions.create!(hackatime_project: "space-farm-old")
     sign_in_as @user
-    get projects_path
+    get link_project_path(@mine), headers: { "Turbo-Frame" => "new_project" }
     assert_select ".suggestion", 2
     assert_select ".suggestion__text", /space-farm-dev/
 
-    patch accept_project_link_suggestion_path(@mine, yes)
-    assert_redirected_to projects_path
+    patch accept_project_link_suggestion_path(@mine, yes), headers: { "Turbo-Frame" => "new_project" }
+    assert_redirected_to dashboard_path
     assert_equal "confirmed", @mine.hackatime_links.find_by!(hackatime_project: "space-farm-dev").link_method
     patch decline_project_link_suggestion_path(@mine, no)
     assert no.reload.declined?
@@ -215,7 +225,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".flash--notice", /already answered/
     assert_equal 1, @mine.hackatime_links.count
-    get projects_path
+    get link_project_path(@mine), headers: { "Turbo-Frame" => "new_project" }
     assert_select ".suggestion", 0
   end
 

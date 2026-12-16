@@ -5,21 +5,29 @@ class LinkSuggestionsController < ApplicationController
 
   def accept
     link = Projects::LinkSuggestions.accept!(@suggestion)
-    redirect_back_or_to projects_path, notice: "Linked #{link.hackatime_project} to #{@project.name}.", status: :see_other
+    answered(notice: "Linked #{link.hackatime_project} to #{@project.name}.")
   rescue Projects::LinkSuggestions::NotPending
-    redirect_back_or_to projects_path, notice: "You already answered that one.", status: :see_other
+    answered(notice: "You already answered that one.")
   rescue ActiveRecord::RecordInvalid
-    redirect_back_or_to projects_path, alert: "#{@suggestion.hackatime_project} is already linked to one of your projects.", status: :see_other
+    answered(alert: "#{@suggestion.hackatime_project} is already linked to one of your projects.")
   end
 
   def decline
     Projects::LinkSuggestions.decline!(@suggestion)
-    redirect_back_or_to projects_path, notice: "Okay, we won't ask about #{@suggestion.hackatime_project} again.", status: :see_other
+    answered(notice: "Okay, we won't ask about #{@suggestion.hackatime_project} again.")
   rescue Projects::LinkSuggestions::NotPending
-    redirect_back_or_to projects_path, notice: "You already answered that one.", status: :see_other
+    answered(notice: "You already answered that one.")
   end
 
   private
+
+  # Answered inside the Hackatime pop-up (a Turbo Frame request): the dashboard itself, with the message as a toast (an address that opens the pop-up would hide it).
+  # Anywhere else (the project's edit page) it goes back to the page it was asked on.
+  def answered(**message)
+    return redirect_to(dashboard_path, **message, status: :see_other) if turbo_frame_request?
+
+    redirect_back_or_to dashboard_path, **message, status: :see_other
+  end
 
   def set_suggestion
     @project = current_user.projects.find(params[:project_id])

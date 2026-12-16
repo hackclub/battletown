@@ -149,7 +149,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         dashboard
         assert_select "[data-testid=boost-merch] .merch-status--needs_ship", 1
         assert_select "[data-testid=boost-merch] .merch-message", /Ship a project and get it approved/
-        assert_select "[data-testid=boost-merch] a[href='#{projects_path}']", "Ship a project"
+        assert_select "[data-testid=boost-merch] a[href='#{dashboard_path}']", "Ship a project"
         assert_select "[data-testid=boost-merch] form[action*='/merch/weeks/']", 0
       end
     end

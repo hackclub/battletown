@@ -30,20 +30,15 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "projects pages" do
-    [ projects_path, link_projects_path, edit_project_path(@project) ].each do |path|
+  test "project pages" do
+    [ new_project_path, edit_project_path(@project) ].each do |path|
       get path
       assert_page_structure
     end
-    get projects_path
-    assert_select ".ov-row .badge--active", text: "Active"
-  end
-
-  test "an empty projects list explains what a project is" do
-    @project.destroy
-    get projects_path
-    assert_page_structure
-    assert_select ".empty .empty__text", /Add a project to get started/
+    get link_project_path(@project), headers: { "Turbo-Frame" => "new_project" }
+    assert_response :success
+    assert_select "[style]", 0
+    assert_select "script:not([src]):not([nonce])", 0
   end
 
   test "ships pages show status in words and the requirements checklist" do
@@ -52,9 +47,6 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_select "progress", 0, "no progress bar on the ship form"
     assert_select "button[name=ship_action][value=submit]", /Submit 3 hours for review/
     ship = submit_ship(@project)
-    get projects_path
-    assert_page_structure
-    assert_select ".ov-fact", text: "Waiting for review"
     get edit_project_path(@project)
     assert_page_structure
     assert_select ".project__ships .badge", text: "Waiting for review"

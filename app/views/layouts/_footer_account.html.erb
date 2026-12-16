@@ -7,7 +7,6 @@
   <% links = [] %>
   <% if current_user.onboarded? %>
     <% links << nav_link("Dashboard", dashboard_path) %>
-    <% links << nav_link("Projects", projects_path) %> <%# every version of the entry slot: the footer is the way to /projects from the pages that have no gear menu %>
     <%# "Your orders" is the pop-up on the dashboard (orders/_dialog). An order's own page sits under /shop/orders: there "Your orders" is the
         current section, not the Armoury. %>
     <% links << nav_link("Armoury", shop_path, section: (nav_current?("/shop/orders") ? [] : shop_path)) %>

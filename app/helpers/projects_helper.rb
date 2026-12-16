@@ -107,26 +107,16 @@ module ProjectsHelper
 
   # What the "Shipping" sentence says and where its one link goes. kind is one of :fix_ship, :continue_draft, :needs_hackatime, :ship, :view_ship, :no_time.
   ShippingLine = Data.define(:kind, :text, :link_label, :path)
-  # The one next step of a project, as the projects page's rows name it (Projects::Overview): kind, label, and a path (field: the edit page's own row or tab for it).
+  # The one next step of a project on its edit page: kind, label, and a path (field: the edit page's own row or tab for it).
   EditStep = Data.define(:kind, :label, :path, :field)
 
   EDIT_FIELD_LABELS = { "name" => "Name", "hackatime" => "Hackatime projects", "repo_url" => "Git link", "demo_url" => "Playable link", "about" => "About" }.freeze
-
-  # Where Cancel and a finished save go: the dashboard when the player came from it, else the projects page.
-  def project_edit_back_path = params[:from] == "dashboard" ? dashboard_path : projects_path
-
-  def project_edit_back_label = params[:from] == "dashboard" ? "Back to the dashboard" : "Back to your projects"
-
-  # The parameter that carries "came from the dashboard" through links and forms of the edit page.
-  def project_edit_from = params[:from] == "dashboard" ? { from: "dashboard" } : {}
-
-  def project_edit_return_to = params[:from] == "dashboard" ? "dashboard" : "projects"
 
   # The error sentence of one field ("Git link should be a link to your repository ..."), or nil.
   def project_field_error(project, attribute) = project_error_entries(project).find { |_, field| field == attribute }&.first
 
   # The one sentence about shipping under the form (or nil when there is nothing to say): a ship to fix, a draft to continue, a missing
-  # Hackatime project, coded time not in a ship yet, a ship waiting, or no time yet. Same order as the projects page's next step.
+  # Hackatime project, coded time not in a ship yet, a ship waiting, or no time yet.
   def project_shipping_line(project, ships:, open_ships:, window:)
     return if Project.decision_ship(ships, "rejected")
 

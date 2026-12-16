@@ -116,8 +116,6 @@ class BossDoubleHitPagesTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result", text: /can't be shipped again/, count: 0
     assert_select "a", text: /Fix and ship again/, count: 1
 
-    get projects_path
-    assert_select "a", text: /Fix and ship again/, count: 1
     get edit_project_path(@ship.project)
     assert_select ".project__ships-todos", text: /The demo does not open/
     assert_select "a", text: /Fix and ship again/, minimum: 1

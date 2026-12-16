@@ -369,7 +369,7 @@ export default class extends Controller {
     this.empty()
   }
 
-  // A saved project redirects to the dashboard (or the projects page), which has no such frame: Turbo reports the frame as missing.
+  // A saved project redirects to the dashboard, which has no such frame: Turbo reports the frame as missing.
   // That is the success signal, so go there for real. A fresh visit (not the frame's copy of the page), so it has the normal layout.
   visit(event) {
     if (!this.frame || !this.frame.contains(event.target)) return

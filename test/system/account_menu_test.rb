@@ -20,7 +20,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  # The dashboard's gear: its way to the projects page is the project name in the band, so "Projects" is not in the menu.
+  # The dashboard's gear: there is no Projects page, so "Projects" is not in the menu.
   ITEMS = [ "Settings", "Sign out" ].freeze
 
   def button = find("summary[aria-label='Settings and account menu']")

@@ -37,12 +37,13 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
 
   def mine = Project.where(user_id: @user.id)
 
-  test "there is no Add a project button on the dashboard or the projects page, and posting nothing makes no project by itself" do
+  test "the project menu holds Link Hackatime projects and Add a project, each into the pop-up's frame, and posting nothing makes no project by itself" do
+    project = make_project(@user, name: "Space Farm", hackatime: nil)
     get dashboard_path
-    assert_no_match(/Add a project/, response.body)
-    get projects_path
-    assert_select "a, button", { text: /Add a project/, count: 0 }, "the projects page's one way in is the New project button"
-    assert_select "a[href=?]", new_project_path, text: /New project/
+    assert_select ".project-switch__panel a[href=?][data-turbo-frame=new_project]", new_project_path, text: "Add a project"
+    assert_select ".project-switch__panel a[href=?][data-turbo-frame=new_project]", link_project_path(project), text: "Link Hackatime projects"
+    assert_select ".project-switch__panel a[href=?]", edit_project_path(project), text: "Edit this project"
+    assert_select "dialog.modal turbo-frame#new_project", 1
     assert_no_difference -> { @user.projects.count } do
       post projects_path
     end
@@ -67,7 +68,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
   test "with no project, the link page shows the picker only, and linking makes the project named from Hackatime" do
     serve_projects([ "space-farm" ])
     get link_projects_path, headers: FRAME
-    assert_select "turbo-frame#new_project h2#modal-title", "Link your Hackatime project"
+    assert_select "turbo-frame#new_project h2#modal-title", "Link Hackatime projects"
     assert_select "form[action=?]", link_projects_path
     assert_select "input[name='project[name]']", 0
     assert_select "input#hackatime_project", 0, "no typed-name field"
@@ -103,24 +104,22 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     project = make_project(@user, name: "", hackatime: nil)
     serve_projects([ "space-farm" ])
     get link_project_path(project), headers: FRAME
-    assert_select "turbo-frame#new_project h2#modal-title", "Link your Hackatime project"
+    assert_select "turbo-frame#new_project h2#modal-title", "Link Hackatime projects"
     assert_select "form[action=?]", link_project_path(project)
     assert_select "input[name='project[name]']", 0
     assert_select "[data-controller=onboarding-editor]", 0
-    get link_project_path(project)
-    assert_select "h1#modal-title", "Link your Hackatime project"
   end
 
   test "with nothing to pick the page says to code first and offers no typed field" do
     serve_projects([])
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_select "input#hackatime_project", 0
     assert_select "summary[aria-disabled=true]", "Nothing to choose yet"
     assert_select "#hackatime-projects-hint", /No Hackatime projects to pick yet/
   end
 
   test "with Hackatime not connected the page links to the dashboard" do
-    get link_projects_path
+    get link_projects_path, headers: FRAME
     assert_select "#hackatime-projects-hint a[href=?]", dashboard_path
   end
 

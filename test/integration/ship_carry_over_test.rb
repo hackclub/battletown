@@ -137,11 +137,9 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "Not your own work")
 
     get dashboard_path
-    assert_select ".stage a.stage__cta[href=?]", link_projects_path, text: /Start your next project/
+    assert_select ".stage a.stage__cta[href=?][data-turbo-frame=new_project]", new_project_path, text: /Start your next project/
     assert_select ".stage a[href=?]", ship_path(ship), text: /See the rejected ship/
 
-    get projects_path
-    assert_select ".ov-row", text: /Rejected/
     get edit_project_path(@project)
     assert_select ".project__ships-latest a[href=?]", ship_path(ship)
     assert_select ".project__ships-closed", text: /can't be shipped again/

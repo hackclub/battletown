@@ -2,11 +2,14 @@ require "test_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/hackatime_helper"
 
-# The short "link your Hackatime project" page the dashboard sends people to: only the Hackatime projects, picked from a list,
-# saved together or not at all. The project takes its name from the first one linked when it has none. More in project_modal_test.rb.
+# The one "Link Hackatime projects" pop-up of the dashboard (the page's Turbo Frame): only the Hackatime projects, picked from a list,
+# saved together or not at all. The project takes its name from the first one linked when it has none. A select chooses the project when there are
+# two or more; /dashboard?hackatime=1 opens it. More in project_modal_test.rb.
 class ProjectLinkTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
   include HackatimeHelper
+
+  FRAME = { "Turbo-Frame" => "new_project" }.freeze
 
   setup do
     OmniAuth.config.test_mode = true
@@ -32,14 +35,14 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "signed-out visitors are sent home" do
     delete logout_path
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_redirected_to root_path
   end
 
   test "the page is the picker only: no name field, no typed field, no editor setup" do
     serve_projects([ "space-farm" ])
-    get link_project_path(@project)
-    assert_select "h1", "Link your Hackatime project"
+    get link_project_path(@project), headers: FRAME
+    assert_select "h2.modal__title", "Link Hackatime projects"
     assert_select "form[action=?]", link_project_path(@project)
     assert_select "input[name='project[name]']", 0
     assert_select "input#hackatime_project", 0
@@ -57,7 +60,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
   test "with Hackatime connected the projects they have coded on are a searchable list of checkboxes, minus ones already linked" do
     make_project(@user, name: "Other", hackatime: "already-linked")
     fake = serve_projects([ "space-farm", "Zebra Game", "already-linked", "bad<name>", "alpha" ])
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_response :success
     assert_select "[data-controller='multi-select']", 1
     assert_select "details.multi__box[open] summary.multi__summary[aria-labelledby='hackatime-projects-label']", "Choose projects"
@@ -84,7 +87,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
   test "changing the link opens the picker with the project's current Hackatime links ticked" do
     @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
     serve_projects([ "space-farm", "space-farm-api", "other" ])
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_response :success
     assert_select "input[name='hackatime_link[hackatime_projects][]'][checked]", 1
     assert_select "input[name='hackatime_link[hackatime_projects][]'][value='space-farm'][checked]", 1
@@ -123,7 +126,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "when Hackatime cannot be asked the dropdown is switched off, says why and offers Try again; the button waits" do
     serve_projects([], status: 500)
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_response :success
     assert_select "[data-controller='multi-select'][data-multi-select-disabled-value=true] summary[aria-disabled=true]", "Couldn't load your Hackatime projects"
     assert_select "#hackatime-projects-hint a[href=?]", link_project_path(@project, retried: 1), text: "Try again"
@@ -134,14 +137,14 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "with nothing coded yet the dropdown is switched off and says to start building first" do
     serve_projects([])
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_select "summary[aria-disabled=true]", "Nothing to choose yet"
     assert_select "#hackatime-projects-hint", "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back."
     assert_select ".projects-actions button[type=submit]", 0
   end
 
   test "not connected: the dropdown is switched off with a link to the dashboard" do
-    get link_project_path(@project)
+    get link_project_path(@project), headers: FRAME
     assert_select "summary[aria-disabled=true]", "Connect Hackatime to choose projects"
     assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", dashboard_path, text: "Connect Hackatime on your dashboard"
     assert_select ".projects-actions button[type=submit]", 0, "no faded Link it with no reason"

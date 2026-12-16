@@ -25,12 +25,10 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
     open_edit
     assert_select "h1", 1
     assert_select "h1", "Space Farm"
-    assert_select "a[href=?]", projects_path, "Back to your projects"
+    assert_select "a[href=?]", dashboard_path, "Back to the dashboard"
     assert_select ".badge--active", 0
     assert_select "form.edit-head__activate button", "Make active"
     assert_select ".eyebrow", 0
-    open_edit(from: "dashboard")
-    assert_select "a[href=?]", dashboard_path, "Back to the dashboard"
   end
 
   test "the active project says Active" do
@@ -56,7 +54,7 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
     assert_no_match(/Archive it instead/, response.body)
     assert_select "button", text: "Delete project", count: 0
     delete project_path(@project)
-    assert_redirected_to projects_path
+    assert_redirected_to dashboard_path
     assert_equal "Space Farm has a ship waiting or approved, so it can't be deleted.", flash[:alert]
     assert Project.exists?(@project.id)
   end

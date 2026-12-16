@@ -41,7 +41,7 @@ class NpsStagesPagesTest < ActionDispatch::IntegrationTest
     assert_not first_page
     get dashboard_path
     assert orpheus?
-    get projects_path
+    get settings_path
     assert orpheus?
   end
 
@@ -65,7 +65,7 @@ class NpsStagesPagesTest < ActionDispatch::IntegrationTest
     get dashboard_path, headers: headers
     assert_not orpheus?
     assert_empty AnalyticsVisit.where(user_id: @user.id), "no visit is kept for a Do Not Track request"
-    get projects_path, headers: headers
+    get settings_path, headers: headers
     assert orpheus?, "so the first-page rule cannot lean on one"
   end
 

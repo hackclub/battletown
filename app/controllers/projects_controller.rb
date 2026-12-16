@@ -1,15 +1,17 @@
 class ProjectsController < ApplicationController
   include ProjectDetailsParams
 
+  before_action :require_sign_in_to_link, only: :link
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
   before_action :set_project, only: %i[edit destroy activate]
   before_action :set_project_to_link, only: %i[link save_link]
 
+  # There is no projects page any more: the dashboard's project menu switches, adds and links, the edit page holds one project. An old bookmark or a
+  # redirect that still names /projects lands on the dashboard, and a message set for it is kept (flash.keep) so it still shows there.
   def index
-    Hackatime::SyncNow.later(current_user) # fresh hours for the next look, in the background (the ship form syncs on the spot)
-    @overview = Projects::Overview.for(current_user)
-    @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
+    flash.keep
+    redirect_to dashboard_path
   end
 
   # A new project: a name, the Hackatime projects to count time from, or both. The page, and the same form inside the modal frame.
@@ -29,7 +31,7 @@ class ProjectsController < ApplicationController
       project = made.project.reload
       track_event(:project_created, source: "new_project", project_kind: project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
       notice = project.active? ? "Added #{project.display_name}." : "Added #{project.display_name}. It becomes your active project when you start coding on it."
-      redirect_to projects_path, notice: notice, status: :see_other
+      redirect_to dashboard_path, notice: notice, status: :see_other
     else
       render_new_failure(made.project, nil, names: names)
     end
@@ -43,10 +45,14 @@ class ProjectsController < ApplicationController
     @open_ships = @project.ships.open_now.order(:id).to_a
   end
 
-  # The short way to link Hackatime, from the dashboard: only the Hackatime projects, chosen from a searchable list of the ones they
-  # have coded on. It opens in a modal. With a project id it links to that project; without one (/projects/link) linking makes the
-  # project, and the project takes its name from the Hackatime project.
+  # The one "Link Hackatime projects" pop-up, on the dashboard: only the Hackatime projects, chosen from a searchable list of the ones they
+  # have coded on. With a project id (or ?project=) it links to that project; without one linking makes the project, and the project takes its
+  # name from the Hackatime project. The pop-up is this page's Turbo Frame; anything else (an address typed or followed, a link from the docs,
+  # a message) goes to the dashboard, which opens the pop-up by itself (/dashboard?hackatime=1, DashboardController).
   def link
+    return redirect_to(dashboard_path(hackatime: 1, project: @project.persisted? ? @project.id : nil)) unless turbo_frame_request?
+
+    load_link_suggestions
     @project.name = project_fields[:name].to_s.first(Project::NAME_RANGE.max) if project_fields[:name].present? # the name typed before "Try again"
     load_picker(@project)
     @chosen = @linked if @project.persisted? # Change from the dashboard: the project's current links start ticked
@@ -78,6 +84,7 @@ class ProjectsController < ApplicationController
     else
       @error = result.error
       @chosen = names.map { |name| name.to_s.strip }
+      load_link_suggestions
       load_picker(@project)
       render :link, status: :unprocessable_content
     end
@@ -85,18 +92,18 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless @project.deletable?
-      return redirect_to(projects_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted.", status: :see_other)
+      return redirect_to(dashboard_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted.", status: :see_other)
     end
 
     @project.discard!
-    redirect_to projects_path, notice: "#{@project.display_name} deleted.", status: :see_other
+    redirect_to dashboard_path, notice: "#{@project.display_name} deleted.", status: :see_other
   end
 
-  # Their own choice: it holds against the automatic switch (Projects::AutoSwitch). `return_to` is "dashboard" or "projects" (the default).
+  # Their own choice: it holds against the automatic switch (Projects::AutoSwitch).
   def activate
     @project.make_active!
     current_user.record_active_choice!
-    redirect_to (params[:return_to] == "dashboard" ? dashboard_path : projects_path), notice: "#{@project.display_name} is now your active project.", status: :see_other
+    redirect_to dashboard_path, notice: "#{@project.display_name} is now your active project.", status: :see_other
   end
 
   private
@@ -130,12 +137,27 @@ class ProjectsController < ApplicationController
     ships.group_by(&:project_id)
   end
 
+  # The "is this yours?" questions that are waiting, shown at the top of the Hackatime pop-up.
+  def load_link_suggestions
+    @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
+  end
+
   def set_project
     @project = current_user.projects.find(params[:id])
   end
 
-  # The link page: the project in the address, or (at /projects/link) a new one that linking will save.
+  # The link page: the project in the address (or chosen in the pop-up's select, ?project=), or (at /projects/link) a new one that linking will save.
   def set_project_to_link
-    @project = params[:id] ? current_user.projects.find(params[:id]) : Project.new(user: current_user, kind: "undecided")
+    id = params[:id] || params[:project].presence
+    @project = id ? current_user.projects.find(id) : Project.new(user: current_user, kind: "undecided")
+  end
+
+  # A signed-out visitor who followed a link to the pop-up (the docs, a message) goes through sign-in and comes back here, which then lands on the dashboard
+  # with the pop-up open (the same way the feedback page does it: the Sign in button on the alert carries the path, see SignInReturn).
+  def require_sign_in_to_link
+    return if signed_in?
+
+    flash[SignInReturn::FLASH] = link_projects_path
+    redirect_to root_path, alert: "Sign up with Hack Club to continue."
   end
 end

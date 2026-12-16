@@ -89,4 +89,36 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     fill_in "Filter your Hackatime projects", with: "proj-30" # a row from the first five
     assert_rows 1
   end
+
+  # The pop-up from the project menu (the one place to link Hackatime projects): one tap on the menu item opens it, and with two projects a select
+  # at its top switches which one is being linked, in the same dialog.
+  test "the project menu opens the Link Hackatime projects pop-up, and its select switches the project in place" do
+    @user.projects.destroy_all
+    first = Project.create!(user: @user, name: "Space Farm", kind: "game")
+    second = Project.create!(user: @user, name: "Pixel Dungeon", kind: "game")
+    first.make_active!
+    visit dashboard_path
+    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
+    find("summary.stage__edit", text: "Space Farm").click
+    click_link "Link Hackatime projects"
+    within "dialog.modal[open]" do
+      assert_selector "h2", text: "Link Hackatime projects"
+      assert_selector "#link-project-select option[selected]", text: "Space Farm", visible: :all
+      select "Pixel Dungeon", from: "link-project-select"
+      assert_selector "form[action='#{link_project_path(second)}']"
+    end
+    send_keys :escape
+    assert_no_selector "dialog.modal[open]"
+  end
+
+  test "?hackatime=1 opens the pop-up on load, and /projects/link lands there" do
+    @user.projects.destroy_all
+    Project.create!(user: @user, name: "Space Farm", kind: "game").make_active!
+    visit dashboard_path(hackatime: 1)
+    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
+    assert_selector "dialog.modal[open] h2", text: "Link Hackatime projects"
+    assert_no_selector "#link-project-select"
+    visit link_projects_path
+    assert_current_path dashboard_path(hackatime: 1)
+  end
 end

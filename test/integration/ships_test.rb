@@ -134,15 +134,15 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to onboarding_path
   end
 
-  # There is no ships list any more: the old address sends people to the projects page, where each project shows its ships.
-  test "the removed ships list sends people to the projects page and is not swallowed by the referral catch-all" do
+  # There is no ships list any more: the old address sends people to the dashboard; each project's ships are on its edit page.
+  test "the removed ships list sends people to the dashboard and is not swallowed by the referral catch-all" do
     sign_in_as @user
     get "/ships"
     assert_response :found
-    assert_redirected_to "/projects"
+    assert_redirected_to "/dashboard"
     follow_redirect!
     assert_response :success
-    assert_select "h1", "Your projects"
+    assert_select "h1", "Dashboard"
     get "/ships.json"
     assert_response :not_found
     assert_raises(NameError) { ships_path }
@@ -174,7 +174,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".project__ships-latest", 1
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "/ships/#{theirs.id}\""
-    get projects_path
+    get dashboard_path
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, "/ships/#{theirs.id}\""
     get edit_project_path(@theirs)
@@ -183,11 +183,11 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
   # --- the form ---
 
-  test "a project row has a Ship action" do
+  test "a project's edit page has a Ship action" do
     three_hours
     @project.update!(repo_url: REPO)
     sign_in_as @user
-    get projects_path
+    get edit_project_path(@project)
     assert_select "a[href=?]", new_project_ship_path(@project), text: "Ship"
   end
 
@@ -195,7 +195,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     three_hours
     ship = submit_ship(@project)
     sign_in_as @user
-    [ dashboard_path, projects_path, shop_path, ship_path(ship) ].each do |path|
+    [ dashboard_path, edit_project_path(@project), shop_path, ship_path(ship) ].each do |path|
       get path
       assert_response :success
       assert_select "nav[aria-label='Your account'] a", { text: "Ships", count: 0 }, path
@@ -450,7 +450,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     ship = submit_ship(@project)
     sign_in_as @user
     patch withdraw_ship_path(ship)
-    assert_redirected_to projects_path
+    assert_redirected_to dashboard_path
     assert_equal "withdrawn", ship.reload.status
     get new_project_ship_path(@project)
     assert_select ".ship-line", text: /3 hours/
@@ -464,9 +464,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     Ships::RequestChanges.call(ship: ship, reviewer: @other_user, todos: [ "The demo link does not open: please check it" ])
     sign_in_as @user
 
-    get projects_path
-    assert_select ".ov-fact", "Changes needed"
-    assert_select "a[href=?]", new_project_ship_path(@project, from: ship.id), text: /Fix and ship again/
     get edit_project_path(@project)
     assert_select ".project__ships-latest .badge", "Changes needed"
     card = edit_card
@@ -531,10 +528,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     theirs = submit_ship(@theirs, description: "PRIVATE-DESCRIPTION-XYZ")
     empty = make_project(@user, name: "Fresh Idea", hackatime: "fresh-idea")
     sign_in_as @user
-    get projects_path
-    assert_response :success
-    assert_not_includes response.body, ship_path(theirs)
-
     get edit_project_path(@project)
     assert_response :success
 
@@ -553,7 +546,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
     get edit_project_path(empty)
     assert_select ".project__ships", 0, "a project with no ships has no ship history on its page"
-    get projects_path
+    get dashboard_path
 
     assert_not_includes response.body, "Secret Plans"
     assert_not_includes response.body, ship_path(theirs)
@@ -582,23 +575,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select edit_card, "a[href=?]", ship_path(again)
   end
 
-  test "an unverified user with an approved ship sees the unlock note on the projects page, a verified one or one with no approval does not" do
-    three_hours
-    ship = submit_ship(@project)
-    sign_in_as @user
-    get projects_path
-    assert_select ".ship-note", 0
-
-    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
-    get projects_path
-    assert_select ".verify-line", text: /Coins locked until you verify your identity/
-    assert_select ".verify-line form[action='/auth/hack_club'] input[name=return_to][value='#{projects_path}']", 1
-
-    @user.update_columns(verification_status: "verified")
-    get projects_path
-    assert_select ".ship-note", 0
-  end
-
   test "a project with one ship says so without a more-ships note, and a withdrawn ship keeps its history" do
     three_hours
     ship = submit_ship(@project)
@@ -615,19 +591,18 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".project__ships-latest a[href=?]", ship_path(ship)
   end
 
-  test "the projects page runs the same number of queries however many ships and projects there are" do
+  test "a project's edit page runs the same number of queries however many ships and other projects there are" do
     three_hours
     submit_ship(@project)
     sign_in_as @user
-    get projects_path # warm up (session, caches)
-    one = count_queries { get projects_path }
+    get edit_project_path(@project) # warm up (session, caches)
+    one = count_queries { get edit_project_path(@project) }
     assert_response :success
 
     ships_on_two_more_projects
-    more = count_queries { get projects_path }
+    more = count_queries { get edit_project_path(@project) }
     assert_response :success
-    assert_select "li.ov-row, section.ov-active", 3
-    assert_equal one + 6, more, "each extra project costs the same three window queries, and its ships cost none"
+    assert_equal one, more, "other projects and their ships cost the edit page nothing"
   end
 
   # A second and third project with several finished ships each, on top of the first one's waiting ship.
@@ -665,12 +640,12 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".verify-line", 0
   end
 
-  test "a project with a waiting ship cannot be deleted from the projects page" do
+  test "a project with a waiting ship cannot be deleted from its page" do
     three_hours
     submit_ship(@project)
     sign_in_as @user
     delete project_path(@project)
-    assert_redirected_to projects_path
+    assert_redirected_to dashboard_path
     assert Project.exists?(@project.id)
     follow_redirect!
     assert_select ".flash--alert", text: /has a ship waiting or approved, so it can't be deleted\./
@@ -680,7 +655,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     three_hours
     ship = submit_ship(@project)
     sign_in_as @user
-    [ projects_path, ship_path(ship) ].each do |path|
+    [ dashboard_path, edit_project_path(@project), ship_path(ship) ].each do |path|
       get path
       assert_no_match(/\sstyle="/, response.body)
       assert_select "script:not([src]):not([nonce])", 0

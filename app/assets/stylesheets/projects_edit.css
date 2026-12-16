@@ -63,3 +63,17 @@ details[open] > .edit-summary .edit-summary__chevron { rotate: 180deg; }
 
 /* While a row is open for editing its Save is the one pink button: the header's next step steps back to the ordinary pale blue secondary. */
 .edit:has(.edit-row__panel) .edit-head__step { --btn-bg: var(--color-cool-ground); --btn-color: var(--color-text); color: var(--color-text); }
+
+/* A button on the white card is the pale blue one (the flat secondary). */
+.edit .btn:not(.btn--primary, .btn--ghost, .btn--danger) { --btn-bg: var(--color-cool-ground); }
+
+/* A project's picture (projects/_picture): the screenshot the player already submitted, in the ship screenshot's own thumbnail look (.ship-images__thumb: 2px border,
+   small radius, top-aligned crop so a tall phone screenshot keeps its top). Drawn only for a project that has one; a project without draws nothing and takes no room. */
+.project-pic { display: block; flex: none; inline-size: var(--pic-w, 4rem); line-height: 0; }
+.project-pic--sm { --pic-w: 4rem; }
+.project-pic--md { --pic-w: 5rem; }
+.project-pic--lg { --pic-w: 8rem; }
+.project-pic .ship-images__thumb { inline-size: 100%; max-inline-size: none; block-size: auto; }
+.edit-head > .project-pic { align-self: center; }
+/* The head's picture, a little smaller on a phone so the name and its state badge keep their line. */
+@media (max-width: 30rem) { .edit-head > .project-pic { --pic-w: 3.5rem; } }

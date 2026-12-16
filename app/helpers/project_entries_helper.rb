@@ -1,9 +1,24 @@
-# The way from the dashboard to the projects page (dashboard/project_entries). Read-only data, each one cheap query (two for the menu).
+# The project menu on the dashboard (dashboard/project_entries) and the project select in the Hackatime pop-up (projects/link). Read-only data, two cheap queries.
 module ProjectEntriesHelper
-  # The name menu shows this many projects; past it the "All projects" link at the end of the menu is the way to the rest.
-  ENTRY_MENU_LIMIT = 6
-
   EntryProject = Data.define(:id, :name, :active)
+
+  # The project select in the Hackatime pop-up: [[name, id], ...] with the active project first, then the oldest first (the order does not change with the choice). Empty with
+  # no project yet (linking makes one). The project in hand is always in it, even a closed one the menu leaves out.
+  def link_project_choices(project)
+    return [] unless project.persisted?
+
+    list = entry_project_list(current_user.active_project&.id)
+    list += [ EntryProject.new(id: project.id, name: project.display_name, active: false) ] if list.none? { |entry| entry.id == project.id }
+    list.map { |entry| [ entry.name, entry.id ] }
+  end
+
+  # Where the shared pop-up loads its Hackatime page when the address asks for it (/dashboard?hackatime=1): the project chosen in the address (?project=, one of
+  # theirs), else the active one; with no project at all, the page where linking makes the project.
+  def hackatime_modal_src(active)
+    chosen = params[:project].presence && current_user.projects.find_by(id: params[:project])
+    project = chosen || active
+    project ? link_project_path(project.id) : link_projects_path
+  end
 
   # The player's live projects for the switcher menu: the active one first, then the oldest first. A project a rejection closed is left out (it cannot
   # take new ships, so switching to it is a dead end), unless it is the active one, which the band is showing anyway. Names only: two queries, and none
@@ -17,7 +32,4 @@ module ProjectEntriesHelper
             .reject { |project| project.id != active_id && Project.decision_ship(decided.fetch(project.id, []), "rejected") }
             .map { |project| EntryProject.new(id: project.id, name: project.display_name, active: project.id == active_id) }
   end
-
-  # The count of the player's projects (one query): the "All projects" link shows it from two.
-  def entry_live_project_count = current_user.projects.count
 end

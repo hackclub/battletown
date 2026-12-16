@@ -471,7 +471,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     project = coding(600)
     v2_dashboard
     assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
-    assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
+    assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id), text: "Edit this project"
   end
 
   # --- the one spot for a button ---
@@ -538,7 +538,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "Not a real project.")
     connect_hackatime(@user)
     v2_dashboard
-    assert_select ".stage__next[data-step='rejected'] a.stage__cta[href='#{link_projects_path}'] .next-step__label"
+    assert_select ".stage__next[data-step='rejected'] a.stage__cta[href='#{new_project_path}'][data-turbo-frame=new_project] .next-step__label"
     assert_select ".stage__next .next-step__note a[href='#{ship_path(ship)}']", text: "See the rejected ship"
     assert_select ".ship-bar", 0
   end

@@ -4,7 +4,7 @@ module Notifications
   # Actions, by action_id "notif:<kind>:<action>":
   #   notif:crew_join_request:accept | decline   answer a team join request, through Teams::Invites.decide! (what the dashboard's pop-up uses).
   #                                              Allowed for exactly the people the page allows: any member of the team (decide! checks it).
-  #   notif:link_question:accept | decline       "Is this Hackatime project yours?", through Projects::LinkSuggestions (what the projects page uses).
+  #   notif:link_question:accept | decline       "Is this Hackatime project yours?", through Projects::LinkSuggestions (what the Link Hackatime projects pop-up uses).
   #                                              Only the person it was sent to may press it (SlackInteractions.require_clicker!).
   # After a press the message becomes one line (chat.update) with the buttons gone, except a "See your team" link after an accept. An answer that no longer
   # applies (already answered, too old, team full, the thing is gone) gets a short friendly line and no error. Pressing twice acts once.

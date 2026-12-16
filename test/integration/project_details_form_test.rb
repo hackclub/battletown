@@ -191,7 +191,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input#project_name[aria-invalid=true][aria-describedby=project_name_error]"
   end
 
-  test "the type is saved and shown: the Projects page no longer prints it, so the edit page's About row does" do
+  test "the type is saved and shown: there is no Projects page, so the edit page's About row does" do
     get project_field_path(@project, "about"), headers: { "Turbo-Frame" => "field_about" }
     assert_select "#field_about", /Game/
   end

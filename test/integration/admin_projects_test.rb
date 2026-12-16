@@ -620,7 +620,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     delete logout_path
     sign_in_as @teen
     code(@teen, D[9], HOUR)
-    [ "/projects", "/projects/#{@project.id}/edit", "/dashboard" ].each do |path|
+    [ "/projects/#{@project.id}/edit", "/dashboard" ].each do |path|
       get path
       assert_response :success, path
       %w[SECRETREASON Flagged flagged Inappropriate].each { |word| assert_not_includes response.body, word, "#{path} shows #{word}" }

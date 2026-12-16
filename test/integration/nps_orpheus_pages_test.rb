@@ -23,9 +23,9 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   # --- where it shows ---
 
-  test "it shows on the dashboard, projects and settings once a prompt is due" do
+  test "it shows on the dashboard and settings once a prompt is due" do
     sign_in_as @user
-    [ dashboard_path, projects_path, settings_path ].each do |path|
+    [ dashboard_path, settings_path ].each do |path|
       get path
       assert_response :success, path
       assert_select ".nps-ask[data-controller=nps-orpheus]", 1, "#{path} should carry exactly one Orpheus"
@@ -42,7 +42,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get dashboard_path
     assert_select ".nps-ask.nps-ask--lifted[data-nps-orpheus-avoid-value='.stage__next']"
-    get projects_path
+    get settings_path
     assert_select ".nps-ask:not(.nps-ask--lifted)"
   end
 
@@ -227,7 +227,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   test "Orpheus adds no duplicate ids to the page, and every id its labels and descriptions point at exists" do
     sign_in_as @user
-    [ dashboard_path, projects_path, settings_path ].each do |path|
+    [ dashboard_path, settings_path ].each do |path|
       get path
       ids = css_select("[id]").pluck("id")
       assert_empty ids.tally.select { |_, count| count > 1 }.keys, "#{path} repeats an id"

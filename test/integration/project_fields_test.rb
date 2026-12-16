@@ -49,8 +49,8 @@ class ProjectFieldsTest < ActionDispatch::IntegrationTest
   end
 
   test "without JavaScript a save goes back to the edit page with the notice" do
-    patch project_field_path(@project, "name"), params: { project: { name: "Moon Farm" }, from: "dashboard" }
-    assert_redirected_to edit_project_path(@project, from: "dashboard")
+    patch project_field_path(@project, "name"), params: { project: { name: "Moon Farm" } }
+    assert_redirected_to edit_project_path(@project)
     assert_equal "Saved Moon Farm.", flash[:notice]
     assert_equal "Moon Farm", @project.reload.name
   end

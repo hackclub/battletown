@@ -2,7 +2,7 @@
     place, for its field with Save and Cancel (ProjectFieldsController). No page-level Save: the page's one primary button is the project's next step. -%>
 <% content_for :title, "Edit #{project_saved_name(@project)}" %>
 <div class="container container--narrow projects projects--narrow stack edit">
-  <p class="projects-back"><%= link_to project_edit_back_label, project_edit_back_path %></p>
+  <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
   <div id="edit-status" class="visually-hidden" role="status" aria-live="polite"></div>
   <%= render "projects/edits/head", project: @project, ships: @ships, open_ships: @open_ships, window: @window %>
 

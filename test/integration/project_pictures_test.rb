@@ -28,10 +28,9 @@ class ProjectPicturesTest < ActionDispatch::IntegrationTest
   teardown { Flipper.disable(:ship_screenshots) }
 
   def pictures = css_select(".project-pic img")
-  def picture_row_names = css_select(".ov-row").select { |row| row.css(".project-pic").any? }.map { |row| row.css(".ov-name").first.text.squish }
 
-  test "the projects page shows the screenshot on the project that has one and nothing on the others" do
-    get projects_path
+  test "the edit page shows the screenshot of a project that has one, as a decorative thumbnail, and nothing on one that has none" do
+    get edit_project_path(@with)
     assert_response :success
     assert_equal 1, pictures.size
     img = pictures.first
@@ -40,27 +39,18 @@ class ProjectPicturesTest < ActionDispatch::IntegrationTest
     assert_equal %w[lazy async], [ img["loading"], img["decoding"] ]
     assert_predicate img["width"], :present?
     assert_predicate img["height"], :present?
-    assert_select ".ov-list--pics", minimum: 1
-    assert_equal [ "Space Farm" ], picture_row_names
+    assert_empty css_select("a .project-pic"), "the picture is not a link of its own"
+    get edit_project_path(@without)
+    assert_select ".project-pic", 0
   end
 
-  test "the picture is a click shortcut to the project, not a second link: aria-hidden, out of the tab order, and never inside the radio's label" do
-    get projects_path
-    link = css_select("a.project-pic").first
-    assert link, "the picture is a link"
-    assert_equal edit_project_path(@with), link["href"]
-    assert_equal "true", link["aria-hidden"]
-    assert_equal "-1", link["tabindex"]
-    assert_empty css_select("label a.project-pic, label .project-pic"), "a tap on the picture must never reach the radio"
-    assert_empty css_select("label.ov-pick img")
-  end
-
-  test "with no pictures at all the pages carry none of it: no tile, no reserved column" do
+  test "with no pictures at all the pages carry none of it: no tile" do
     ShipImage.delete_all
-    get projects_path
+    get edit_project_path(@with)
     assert_response :success
     assert_select ".project-pic", 0
-    assert_select ".ov-list--pics", 0
+    get dashboard_path
+    assert_select ".project-pic", 0
   end
 
   test "the edit page shows the picture beside the name, or nothing when there is none" do
@@ -104,7 +94,7 @@ class ProjectPicturesTest < ActionDispatch::IntegrationTest
     imported = ImportedShip.create!(user: @user, ysws: "crescent", record_id: "recPicRoute", title: "From Crescent", description: "words", project: @third, screenshot: webp_bytes)
     get crescent_screenshot_path(imported.id)
     assert_response :success
-    get projects_path
+    get edit_project_path(@third)
     assert_select "img[src='#{crescent_screenshot_path(imported.id)}']", 1
     delete logout_path
     other = users(:new_user)

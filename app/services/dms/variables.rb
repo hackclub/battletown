@@ -18,7 +18,7 @@ module Dms
       Definition.new(name: "uncommitted_hours", description: "hours coded since the last commit", sample: "1.5"),
       Definition.new(name: "hours_unshipped", description: "hours coded since the last ship", sample: "5"),
       Definition.new(name: "dashboard_url", description: "the dashboard (a whole address, for a button link)", sample: nil, from_player: ->(_user) { Notifications::Links.dashboard }),
-      Definition.new(name: "projects_url", description: "the projects page (a whole address, for a button link)", sample: nil, from_player: ->(_user) { Notifications::Links.projects }),
+      Definition.new(name: "projects_url", description: "the Link Hackatime projects pop-up on the dashboard (a whole address, for a button link)", sample: nil, from_player: ->(_user) { Notifications::Links.projects }),
       Definition.new(name: "ship_url", description: "the ship form of the player's project (a whole address, for a button link)", sample: nil,
                      from_player: ->(user) { (project = user.projects.order(updated_at: :desc).first) ? Notifications::Links.ship_form(project.id) : nil })
     ].freeze

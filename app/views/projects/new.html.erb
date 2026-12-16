@@ -2,7 +2,7 @@
 <% name_or_project_message = "Give it a name or pick a Hackatime project." %>
 <%# A short form: a name, the Hackatime projects to count time from, or both. A full page, and the same form inside the modal frame (as projects/link). -%>
 <div class="container container--narrow projects projects--narrow stack">
-  <% unless turbo_frame_request? %><p class="projects-back"><%= link_to "Back to your projects", projects_path %></p><% end %>
+  <% unless turbo_frame_request? %><p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p><% end %>
   <%= project_modal_frame do %>
   <div class="stack">
     <header class="<%= class_names("page-header", "modal__header": turbo_frame_request?) %>">
@@ -28,7 +28,7 @@
 
         <div class="projects-actions">
           <%= button_tag "Add project", type: "submit", class: "btn btn--primary btn--lg" %>
-          <%= link_to "Cancel", projects_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+          <%= link_to "Cancel", dashboard_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
         </div>
       <% end %>
     </div>

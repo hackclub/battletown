@@ -63,13 +63,12 @@
       <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog" %>
     <% end %>
   <% when :fix %>
-    <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and Projects pages use. -%>
+    <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and project edit pages use. -%>
     <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
                                       note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
   <% when :rejected %>
-    <%# The project's ship was rejected: the project can't be shipped again, so the one next thing is a new project (the same link page the dashboard uses
-        for a first project). The rejected ship stays one tap away: under the button, and on the project's card. -%>
-    <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
+    <%# The project's ship was rejected: the project can't be shipped again, so the one next thing is a new project (the "Add a project" pop-up). The rejected ship stays one tap away: under the button, and on the project's card. -%>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_path, frame: "new_project",
                                       note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>
   <% when :ship, :continue, :view %>
     <% path = case stage.cta
@@ -79,8 +78,6 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
-  <%# No active project: the plain "All projects" link under the card. -%>
-  <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
   <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>

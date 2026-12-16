@@ -54,7 +54,6 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  patch "projects/active", to: "active_projects#update", as: :active_projects # the "Active project" radio group on the projects page; before the :id routes so "active" is not read as an id
   resources :projects, except: %i[show update] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
@@ -119,7 +118,7 @@ Rails.application.routes.draw do
   end
 
   # Ships (signed in and onboarded only): a user sees and changes only their own; others' ids are a 404. There is no list page:
-  # each project's ship history is on the projects page, and /ships (old bookmarks) sends people there through the controller,
+  # each project's ship history is on its edit page, and /ships (old bookmarks) sends people to the dashboard through the controller,
   # so the login and onboarding rules apply first. A 302, so a browser does not remember it if the page ever comes back;
   # unnamed, so no `ships_path` helper exists.
   get "ships", to: "ships#moved", as: nil, format: false

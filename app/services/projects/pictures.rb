@@ -18,7 +18,7 @@ module Projects
 
     module_function
 
-    # `ships_by_project` may be given, { project_id => [ships newest first] }, when the caller already loaded them (Projects::Overview): then they cost nothing.
+    # `ships_by_project` may be given, { project_id => [ships newest first] }, when the caller already loaded them: then they cost nothing.
     def for(projects, ships_by_project: nil)
       projects = Array(projects)
       return {} if projects.empty?
