@@ -319,12 +319,12 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
   test "a ship nobody can make says the boss took no damage" do
     sign_in_as @user
     dev_post("/dev/simulator/create_players", { count: 1 })
-    Project::MAX_PER_USER.times { dev_post("/dev/simulator/ship", { mode: "all", hours_min: 1, hours_max: 1 }) }
+    refuse = ->(**) { raise ::Ships::Submit::Refused }
 
-    dev_post("/dev/simulator/ship", { mode: "all", hours_min: 1, hours_max: 1 })
+    stub_method(::Ships::Submit, :call, refuse) { dev_post("/dev/simulator/ship", { mode: "all", hours_min: 1, hours_max: 1 }) }
 
     assert_response :success
-    assert_match(/Nobody shipped \(skipped 1 no project\)\. The boss took no damage\./, json["message"])
+    assert_match(/Nobody shipped \(skipped 1 refused\)\. The boss took no damage\./, json["message"])
     assert_equal 0, json.dig("status", "last", "shipped")
   end
 

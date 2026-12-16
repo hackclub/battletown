@@ -130,7 +130,6 @@ module Admin
       parts = [ "#{result.created} #{'ship'.pluralize(result.created)} attached" ]
       parts << "#{result.existing} already theirs" if result.existing.positive?
       parts << "#{result.taken} held by another account" if result.taken.positive?
-      parts << "#{result.left_out} left out (the limit is #{Project::MAX_PER_USER} projects)" if result.left_out.positive?
       note = target.onboarded? ? " They have finished onboarding, so these are added as inactive projects they can switch to." : ""
       "#{parts.to_sentence}.#{note}"
     end

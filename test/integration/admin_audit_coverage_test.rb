@@ -75,7 +75,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   # An approved ship the Unified YSWS push could not be sure about (the outbox only: nothing is sent anywhere).
-  # One such row for the whole test (a person has at most ten projects), put back to waiting for a person each time it is asked for.
+  # One such row for the whole test (one is enough), put back to waiting for a person each time it is asked for.
   def a_doubtful_unified_push(code: "ambiguous_no_lookup")
     unless @doubtful_push
       ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
@@ -232,7 +232,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   def reorder_screenshots
-    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures") # a teen may only have 10 projects
+    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures")
     ShipImage.where(ship_id: ship.id).delete_all
     [ [ 1, "a" ], [ 2, "b" ] ].each { |position, char| ShipImage.create!(ship: ship, user: @teen, position: position, content: "RIFFxxxxWEBP", byte_size: 12, width: 1, height: 1, sha256: char * 64) }
     patch "/admin/ships/#{ship.id}/images/order", params: { order: [ 2, 1 ] }
