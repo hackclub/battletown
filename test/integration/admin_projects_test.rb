@@ -206,15 +206,15 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
 
     get "/admin/projects"
-    assert_select ".admin-filter", text: "All (3)"
-    assert_select ".admin-filter", text: "Not marked (1)"
-    assert_select ".admin-filter", text: "Flagged (1)"
-    assert_select ".admin-filter", text: "Reviewed OK (1)"
+    assert_select ".admin-filters a", text: "All (3)"
+    assert_select ".admin-filters a", text: "Not marked (1)"
+    assert_select ".admin-filters a", text: "Flagged (1)"
+    assert_select ".admin-filters a", text: "Reviewed OK (1)"
 
     { "flagged" => [ "Flagged one" ], "ok" => [ "Okay one" ], "unreviewed" => [ "Cow Game" ] }.each do |value, names|
       get "/admin/projects", params: { review: value }
       assert_equal names, queue_names, value
-      assert_select ".admin-filter--current"
+      assert_select ".admin-filters a[aria-current=page]"
     end
     get "/admin/projects", params: { review: "bogus" }
     assert_select "tbody tr", 3

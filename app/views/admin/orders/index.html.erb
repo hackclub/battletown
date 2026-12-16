@@ -12,11 +12,11 @@
 
     <nav class="admin-filters" aria-label="Filter by status">
       <%= link_to "All (#{@counts.values.sum})", admin_orders_path(kind: filters[:kind], q: filters[:q]),
-                  class: class_names("btn admin-filter", "admin-filter--current": filters[:status].nil?), "data-variant": ((filters[:status].nil?) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status].nil? ? "page" : nil) %>
+                  class: "btn", "data-variant": ((filters[:status].nil?) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status].nil? ? "page" : nil) %>
       <% Admin::OrdersController::TABS.each do |status| %>
         <% label = OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status) %>
         <%= link_to "#{label} (#{@counts.fetch(status, 0)})", admin_orders_path(status: status, kind: filters[:kind], q: filters[:q]),
-                    class: class_names("btn admin-filter", "admin-filter--current": filters[:status] == status), "data-variant": ((filters[:status] == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status] == status ? "page" : nil) %>
+                    class: "btn", "data-variant": ((filters[:status] == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status] == status ? "page" : nil) %>
       <% end %>
     </nav>
 

@@ -109,7 +109,7 @@
   .table[data-variant~="cards"] caption { display: block; inline-size: 100%; }
   /* A name with no spaces (up to 60 letters) breaks anywhere instead of running off the card: the row heading's own rule above breaks only at
      a space, and a grid or flex item never gets narrower than its longest word unless it is told it may. */
-  .table[data-variant~="cards"] tr > * { min-width: 0; }
-  .table[data-variant~="cards"] tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
+  .table:where([data-variant~="cards"]) tr > * { min-width: 0; } /* :where keeps the old .admin-table--cards specificity, so a page rule with a min-width (messages, bosses) still wins as before */
+  .table:where([data-variant~="cards"]) tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
 }
 .admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }

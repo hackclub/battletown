@@ -67,7 +67,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | bare `.modal` (project modal) | `dialog` (no variant) | |
 | `admin-table--cards` (phone: one card per row) | `table` + `data-variant="zebra cards"` (tokens combine; the old class `admin-table--cards` is gone) | bcp2/admin: `theme/table.css`, with the admin cell helpers (`.admin-table*`). |
 | `.admin-pager__off` (disabled pager end) | `btn` `data-variant="off"` + `aria-disabled="true"` | bcp2/admin: `theme/button.css`. |
-| `.admin-boss-tabs`, analytics report links, NPS view row | one `.admin-filters` row of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
+| boss tabs, analytics report links, NPS view row | one `nav.admin-filters` row (no `admin-filter` hook classes any more) of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
 | bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
 | bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |

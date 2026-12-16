@@ -11,13 +11,13 @@
     <nav class="admin-filters" aria-label="Filter by review state">
       <% states = [ [ nil, "All", @review_counts.values.sum ], [ "unreviewed", "Not marked", @review_counts.fetch("unreviewed", 0) ], [ "flagged", "Flagged", @review_counts.fetch("flagged", 0) ], [ "ok", "Reviewed OK", @review_counts.fetch("ok", 0) ] ] %>
       <% states.each do |review, label, count| %>
-        <%= link_to "#{label} (#{count})", admin_projects_filter_path(filters, review: review, page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:review] == review), "data-variant": ((filters[:review] == review) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:review] == review ? "page" : nil) %>
+        <%= link_to "#{label} (#{count})", admin_projects_filter_path(filters, review: review, page: nil), class: "btn", "data-variant": ((filters[:review] == review) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:review] == review ? "page" : nil) %>
       <% end %>
     </nav>
     <%# The projects with a ship in the review queue: the same number as the queue's waiting count (one open ship per project). -%>
     <nav class="admin-filters" aria-label="Filter by ship waiting for review">
-      <%= link_to "Any project", admin_projects_filter_path(filters, waiting: nil, page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:waiting] != "yes"), "data-variant": ((filters[:waiting] != "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? nil : "page") %>
-      <%= link_to "Ship waiting for review (#{@waiting_count})", admin_projects_filter_path(filters, waiting: "yes", page: nil), class: class_names("btn admin-filter", "admin-filter--current": filters[:waiting] == "yes"), "data-variant": ((filters[:waiting] == "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? "page" : nil) %>
+      <%= link_to "Any project", admin_projects_filter_path(filters, waiting: nil, page: nil), class: "btn", "data-variant": ((filters[:waiting] != "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? nil : "page") %>
+      <%= link_to "Ship waiting for review (#{@waiting_count})", admin_projects_filter_path(filters, waiting: "yes", page: nil), class: "btn", "data-variant": ((filters[:waiting] == "yes") ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:waiting] == "yes" ? "page" : nil) %>
     </nav>
 
     <%= form_with url: admin_projects_path, method: :get, class: "admin-form admin-form--inline", id: "project-filters" do |form| %>

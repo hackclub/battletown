@@ -14,12 +14,13 @@ class BossCosmeticsCssTest < ActiveSupport::TestCase
     cards = '.table[data-variant~="cards"]'
     assert_match(/display:\s*block/, rule(admin, "#{cards} caption"), "a table-caption inside a block table shrinks to about 100px")
     assert_match(/inline-size:\s*100%/, rule(admin, "#{cards} caption"))
-    heading = rule(admin, "#{cards} tbody th[scope=row]")
+    where = '.table:where([data-variant~="cards"])' # :where keeps the old .admin-table--cards weight, so page rules with a min-width still win
+    heading = rule(admin, "#{where} tbody th[scope=row]")
     assert_match(/overflow-wrap:\s*anywhere/, heading)
     assert_match(/min-width:\s*0/, heading)
-    assert_match(/min-width:\s*0/, rule(admin, "#{cards} tr > *"))
+    assert_match(/min-width:\s*0/, rule(admin, "#{where} tr > *"))
     # The phone rule it must beat (break-word, min-width 8rem) comes first in the file: equal weight, so the later rule wins.
-    assert_operator admin.index(".admin-table tbody th[scope=row]"), :<, admin.index("#{cards} tbody th[scope=row]")
+    assert_operator admin.index(".admin-table tbody th[scope=row]"), :<, admin.index("#{where} tbody th[scope=row]")
   end
 
   test "the profile's 'Damage to <boss name>' label breaks anywhere and may shrink, so a 60-letter name cannot widen the page" do

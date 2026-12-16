@@ -84,7 +84,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     BossName.create!(name: "Gary")
     as_admin
     get "/admin/bosses"
-    assert_select "nav.admin-boss-tabs[aria-label='Boss chain pages']" do
+    assert_select "nav.admin-filters[aria-label='Boss chain pages']" do
       assert_select "a[aria-current=page]", text: "Chain"
       assert_select "a[href='/admin/bosses/images']", text: "Pictures (2)"
       assert_select "a[href='/admin/bosses/names']", text: "Names (1)"
