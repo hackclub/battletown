@@ -68,7 +68,7 @@
     --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-text);
     height: auto; min-width: 0; padding: 0 var(--space-2); border: 0; border-radius: 0; box-shadow: none;
     font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; line-height: inherit; letter-spacing: inherit;
-    flex-shrink: 1; gap: normal; justify-content: normal; white-space: normal; -webkit-user-select: auto; user-select: auto; transition-timing-function: ease;
+    flex-shrink: 1; gap: normal; justify-content: normal; white-space: normal; -webkit-user-select: auto; user-select: auto; transition: all 0s; /* the plain text never faded (0s on every property, as before) */
     -webkit-tap-highlight-color: rgb(0 0 0 / 0.18); /* the browser's own flash on a touch, as the plain text button always had */
   }
   .basecoat .btn[data-variant="strip"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-fg: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -126,8 +126,14 @@
   .onboarding-page .btn svg { pointer-events: none; flex-shrink: 0; }
   /* The press nudge the funnel's buttons have always had (the old frozen sheet carried it). Open pick for the owner: the rest of the site is flat. */
   .onboarding-page .btn:not([data-variant="strip"]):active { translate: 0 1px; }
-  /* Fades on the ground keep Basecoat's curve. */
-  .onboarding-page :is(.btn, .badge) { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  /* A badge on the ground keeps the 0.15s fade on Basecoat's curve it always had; buttons keep the 120ms `ease` fade of the rule above. */
+  @media (prefers-reduced-motion: no-preference) {
+    .onboarding-page .badge { transition-duration: 150ms; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  }
+  /* (Under reduced motion every fade is 0s; the curve there stays Basecoat's, as it was.) */
+  @media (prefers-reduced-motion: reduce) {
+    .onboarding-page :is(.btn, .badge) { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  }
   /* A button in a dialog does not fade (theme/dialog.css says so; this theme's layer ranks above it, so the ground restates it). */
   .onboarding-page .dialog > * > .btn { transition: none; }
   .onboarding-page :where(.btn)[data-variant="primary"][data-size="lg"] {

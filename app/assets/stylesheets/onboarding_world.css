@@ -4,18 +4,6 @@
  * hoped for (WCAG 2.2 AA): cream #fffef5 on navy #10285a is 14:1, yellow #ffd000 on royal #1456bd is 4.8:1 (large text
  * only), cream on royal 6.7:1, #a9dcff on the podium blue #1f3f93 6.9:1. Everything is under the CSP (no inline styles).
  */
-.onboarding-page {
-  --ob-sky: #9dc4fd;
-  --ob-royal: #1456bd;
-  --ob-plate: #1f3f93;
-  --ob-plate-edge: #03045e;
-  --ob-navy: #10285a;
-  --ob-yellow: #ffd000;
-  --ob-primary: #ff4797;
-  --ob-primary-edge: #ff2d84;
-  --ob-cream: #fffef5;
-}
-
 /* ---- The ground: one flat color behind every step, the sky the rest of the site sits on (--color-page); no painting, no panels ---- */
 html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color-page); }
 
@@ -157,32 +145,6 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .transition__hint { color: var(--color-text-muted); }
 .transition--proof .transition__badge { background: var(--color-bg); box-shadow: none; }
 
-/* ---- One card craft for every choice card (prize, project kind, editor, age, pace) and the reveal and arrival panels ----
-   One radius, one padding and one edge per size, all from tokens. A rounded box inside a rounded box takes the outer radius
-   minus the gap between their edges (never under 4px), so the corners run parallel. The gap from the card's edge to the
-   picture tile is the padding on the left, the top and the bottom (the bottom adds the raised edge, which is not face). ---- */
-.onboarding-page {
-  --card-r: var(--radius-md);
-  --card-pad: var(--space-2);
-  --card-edge: 0.3rem;
-  --card-badge: 1.5rem;
-}
-@media (min-width: 40rem) { .onboarding-page { --card-r: var(--radius-lg); --card-pad: var(--space-3); } }
-
-/* one hierarchy: the name is the strong line; the hours and the description share one quiet style; all three share the left edge */
-
-/* the pick badge sits wholly inside the card, inset by the card's padding; its check is an inline SVG, centered in the circle */
-
-@media (max-width: 39.99rem) {
-  .onboarding-page { --card-badge: 1.25rem; }
-
-  
-
-  
-
-  
-}
-
 /* ---- Light theme from the logo: cool white ground, white and pale-blue cards with their own darker edge, the logo blue for everything
    that is picked or primary, the star yellow only as the small check. Scoped here by remapping the tokens the parts already use. ---- */
 .onboarding-page {
@@ -195,34 +157,8 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
   --color-link-on-light: var(--color-blue-edge);
   --color-link-hover-on-light: var(--color-ink-blue);
   --color-sky-soft: var(--color-cool-tint-edge);
-  --ob-primary: var(--color-blue);
-  --ob-primary-edge: var(--color-blue-edge);
-  --ob-cream: var(--color-surface);
 }
 html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color-cool-ground); }
-/* the small kind cards keep the badge's corner clear: room above and below the name, evenly */
-
-/* ---- Primary and secondary, the one system for every onboarding control ----
-   PRIMARY: the logo's deep blue face, white text, its own darker blue edge (white on it 4.78:1, on the edge 6.1:1). At rest, not only when picked.
-   SECONDARY: the pale tint face, navy text (12:1), the tint's darker shade as the edge. Hover and focus move the fill one small step and
-   never touch the text color (the face lift is the shared press rule, not set here). Only a pick turns a secondary card primary. ---- */
-.onboarding-page {
-  --pri-face: var(--color-blue);
-  --pri-edge: var(--color-blue-edge);
-  --pri-ink: var(--color-surface);
-  --pri-face-step: color-mix(in srgb, var(--color-blue) 90%, var(--color-ink-blue));
-  --sec-face: var(--color-cool-tint);
-  --sec-edge: var(--color-cool-tint-edge);
-  --sec-ink: var(--color-ink-blue);
-  --sec-ring: var(--color-blue); /* hover and focus on a secondary card: the face stays white and gets a thin inner ring of the logo blue */
-}
-/* the age step: the expected answer is primary at rest, the other secondary */
-/* the pickers: every card rests secondary, the picked one is primary */
-
-@media (prefers-reduced-motion: no-preference) {
- /* never box-shadow: it is the base of the slab and must not animate */
-}
-
 /* ---- The docked prize: just the product picture, on the page ground (no tile, no edge, no shadow), top left, on every step after the pick.
    Equal inset from the top and the left; on a phone it sits left of the logo. The picture keeps its own proportions. ---- */
 .onboarding-dock {
@@ -237,8 +173,6 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 }
 .onboarding-dock__image { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 39.99rem) { .onboarding-dock { top: calc(var(--space-1) + 0.125rem); left: var(--space-2); width: 5rem; height: 5rem; } }
-/* the picture tile is a step down from the white card, so it reads as a tile inside it (and white product shots do not vanish) */
-
 /* ---- Motion: a step change is ONE move. The step that is leaving stays on screen as a copy (the ghost, made by onboarding_step_controller.js)
    and fades up and away while the new step fades in from below: the same 200ms and the same easing, 6px of travel, going forward; mirrored going back.
    Only opacity and translate move, so it is cheap in every browser. The strip and the docked prize are not part of it: Turbo keeps them in place
@@ -265,9 +199,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
    One raised slab is allowed in the onboarding: the hold-to-sign button (.slab-btn). Everything else is a flat fill:
    no darker bottom edge, no rise, no sink. Hover is a one-step fill change plus a thick inner ring, with no transition at all.
    ====================================================================================================================================== */
-.onboarding-page { --card-edge: 0px; }
-
-/* -- hard shadows only: zero blur, a solid darker blue, a clear offset -- */
 /* The logo's white sticker edge against the pale ground: a thin hard edge on every side (zero blur), the lightest logo-family blue that is 3:1 against the white. */
 .onboarding-top__logo img, .transition__logo {
   --edge: 1.5px;
@@ -327,7 +258,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .onboarding__panel .onboarding__header { text-align: center; }
 .pledge__fine { text-wrap: balance; }
 
-/* ---- Onboarding additions on top of the component library's option rows and picture cards (theme: app/assets/tailwind/battletown_theme.css).
+/* ---- Onboarding additions on top of the component library's option rows and picture cards (theme: app/assets/tailwind/theme/option-rows.css).
    The library draws the rows, the cards, the picked blue, the hover tint and the focus ring; what is here is only what the funnel adds. ---- */
 .onboarding-page .option-list { gap: var(--row-gap, var(--space-2)); }
 .onboarding-page .option-row .option-row__note { flex: 0 1 auto; text-align: right; }
@@ -335,7 +266,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .onboarding-page .option-row { flex-wrap: wrap; justify-content: flex-start; row-gap: 0; }
   .onboarding-page .option-row .option-row__note { flex-basis: 100%; text-align: left; }
 }
-/* a pick holds for a beat before the form is sent: nothing else to style, the input's checked state is the whole look */
 
 /* Prize step: the picture is the subject, the words are its caption. Six cards (3 x 2 wide, 2 x 3 on a phone), picture on top, no container
    behind the picture; the rest sit behind "See all prizes" in the same card style. */
@@ -578,9 +508,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 @keyframes hop-in { from { opacity: 0; } to { opacity: 1; } }
 .hop .is-sending .hop__button { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .hop .onboarding__panel { animation: none; } }
-
-/* Pills on the cool ground (days, "How did you find Battletown?"): the same hard edge as every other raised card here, a clearly darker
-   shade under the face, not the pale cream edge they carry on cream pages (Armand, 2026-12-01: "shadows are supposed to be darker"). */
 
 /* The onboarding team step after "Start a team": the team pop-up's picture and invite link (crew_invites/_head, _share), on the page instead of in a dialog.
    The page heading already says "Invite your team", so the pop-up's own title is hidden; the picture gets the pop-up's rounded corners. */
