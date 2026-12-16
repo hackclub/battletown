@@ -207,7 +207,9 @@
 /* The inset is the checklist cards' own: their 1px border plus var(--space-4) of padding, so the note's text starts where the cards' text starts and its
    Undo button ends where theirs ends (the bottom edge already has its 1px border). The inner radius is the answered checks' Change button (0.75rem); the
    note's own = that plus the inset, so the field and the buttons are concentric with the note's corners. */
-.review-final__cutoff { --cut-inner: 0.75rem; --cut-gap: var(--space-2); --cut-pad: calc(var(--space-4) + 1px); --cut-r: calc(var(--cut-inner) + var(--cut-pad)); padding: var(--cut-pad) var(--cut-pad) var(--space-4); border-radius: var(--cut-r); display: grid; gap: var(--cut-gap); }
+.review-final__cutoff { --cut-inner: 0.75rem; --cut-gap: var(--space-2); --cut-pad: var(--space-4); --cut-r: calc(var(--cut-inner) + var(--cut-pad)); padding: var(--cut-pad) var(--cut-pad) var(--space-4); border-radius: var(--cut-r); display: grid; gap: var(--cut-gap); }
+/* Outside the checklist (a returned or decided ship) the note sits under the round back button (3.5rem, absolute at the top left) then the page's own section gap (--space-6) follows. */
+.review-cutoff-slot { padding-top: calc(3.5rem + var(--space-6)); } /* margins on the page's direct children are set by .admin-page, so the clearance is padding; the section gap after it is the page's own */
 .review-final__cutoff-line { display: flex; align-items: center; gap: var(--cut-gap); }
 .review-final__cutoff-line p { flex: 1 1 auto; min-width: 0; margin: 0; }
 .review-final__cutoff-line .btn, .review-final__return { flex: none; }
