@@ -97,7 +97,7 @@
 .address-step__card { display: grid; gap: var(--space-3); }
 .address-step__card p { margin: 0; }
 .address-step form { margin: 0; }
-.address-step select { max-width: 100%; }
+.address-step .select { max-width: 100%; }
 /* "Check again" under the dropdown: a plain link flush with the select (the empty state, with nothing to line up with, has a button), kept tall enough to hit. */
 .address-step__again { display: inline-block; padding-block: var(--space-1); }
 .address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }

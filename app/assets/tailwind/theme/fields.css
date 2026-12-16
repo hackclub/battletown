@@ -75,6 +75,24 @@
 
   /* Field group: label, hint, control, error. Wire the hint and the error with aria-describedby. */
   :where(.basecoat:not(.basecoat-ground)) .field { display: grid; gap: var(--space-2); min-width: 0; }
+  /* Named variants. "recessed": the landing email field, borderless on a lavender row (its size and its inset edge stay with the landing page).
+     "inline": a field that reads as plain text until hovered or focused (the admin ship snapshot); its page rules draw the border and padding. */
+  :where(.basecoat:not(.basecoat-ground)) .input[data-variant="recessed"] {
+    min-height: 0;
+    border: 0;
+    border-radius: var(--bar-r, var(--radius-md));
+    background: var(--lc-row, var(--color-surface-raised));
+    color: var(--lc-ink, var(--color-text));
+  }
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"] {
+    min-height: 0;
+    border-radius: var(--radius-sm, 0.25rem);
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    line-height: inherit;
+  }
+  :where(.basecoat:not(.basecoat-ground)) :is(.input, .textarea)[data-variant="inline"][aria-invalid="true"] { box-shadow: none; }
   /* ---------------------------------------------------------------- 2. The showcase (/dev/basecoat) */
   /* Fields: white, the 2px field border. No inset edge, no shadow. */
   .basecoat-ground :is(.input, .textarea, select.select),

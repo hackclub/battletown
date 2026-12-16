@@ -74,14 +74,26 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "a kind that is on has no root class or attribute that the site's own stylesheets and templates use" do
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
-    # fields has no single root: the site's own .input, .field and .label are what the kind ports its controls onto, so its own part (.input-group) stands for it
-    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "fields" => "input-group" }
-    BasecoatHelper.kinds_on.each do |kind|
+    roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover" }
+    # fields has no single root class: the site's own .input, .field and .label are what the kind ports its controls onto, so the guard
+    # skips it here and "the fields kind replaces the bare-element form defaults" below asserts the real fact for it
+    (BasecoatHelper.kinds_on - [ "fields" ]).each do |kind|
       root = roots.fetch(kind, kind)
       # `this.popover` in a controller is a JS property, not a class
       text = site_text.gsub("this.popover", "")
       assert_no_match(/(?<![A-Za-z0-9_-])#{Regexp.escape(root)}(?![A-Za-z0-9_-])/, text, "kind #{kind} is on but the site already uses #{root}: switch it on only with docs/basecoat-port.md")
     end
+  end
+
+  test "the fields kind replaces the bare-element form defaults: components.css styles no bare input, textarea, select or label, and every form control in the views carries its class" do
+    next unless BasecoatHelper.kinds_on.include?("fields")
+    components = Rails.root.join("app/assets/stylesheets/components.css").read.gsub(%r{/\*.*?\*/}m, "")
+    assert_not components.match?(/^\s*(?:input|textarea|select|label)\b[^;{}]*\{|:where\(\s*(?:input|textarea|select|label)\b/), "components.css styles a bare form element; give the control its Basecoat class and style the class"
+    bare = Dir[Rails.root.join("app/views/**/*.erb")].flat_map do |file|
+      next [] if file.include?("dev/basecoat") || file.include?("/onboardings/")
+      File.read(file).scan(/<(?:input|textarea|select)\b[^>]*>/m).reject { |tag| tag.match?(/type="(?:hidden|file|range|submit|button)"|class="[^"]*\b(?:input|textarea|select)\b|<%=/) }.map { |tag| "#{file.delete_prefix(Rails.root.to_s)}: #{tag[0, 60]}" }
+    end
+    assert_empty bare, "form controls without their Basecoat class"
   end
 
   test "no utility class built into the site build is a class the site's stylesheets define" do
