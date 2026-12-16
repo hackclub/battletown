@@ -12,10 +12,11 @@
 <p>Your approved hours turn into coins when the boss is defeated. Help defeat a boss and you earn its badge.</p>
 
 <h2 id="sale">How the sale works</h2>
-<p>The <%= link_to "Armoury", shop_path %> is Battletown's shop.</p>
 <% if (sale_end = docs_sale_end) %>
-  <p>Until <%= sale_end %>, every prize in it is discounted. The Armoury stays open after that, but prizes will no longer be discounted.</p>
+  <p>Until <%= sale_end %>, every prize in the <%= link_to "Armoury", shop_path %> is discounted. The Armoury stays open after that, but prizes will no longer be discounted.</p>
   <%= docs_shot "armoury-sale" %>
+<% else %>
+  <p>No sale is running right now. Prizes in the <%= link_to "Armoury", shop_path %> are at their usual prices.</p>
 <% end %>
 
 <h2 id="ordering">Ordering</h2>
