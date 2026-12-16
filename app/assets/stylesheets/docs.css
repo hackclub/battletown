@@ -94,12 +94,13 @@
    narrower than the column is centered on the frame's tint. */
 .docs__figure { margin: var(--space-6) 0 var(--space-8); display: grid; justify-items: center; padding: var(--space-3); border-radius: calc(var(--radius-md) + var(--space-3)); background: var(--color-bg); }
 .docs__shot { display: block; max-width: 100%; height: auto; border-radius: var(--radius-md); border: 2px solid var(--color-cream-edge); background: var(--color-bg); }
-/* A recording carries its own small round pause button in its top corner (two bars; the play triangle once paused). */
-.docs__video { position: relative; display: grid; max-width: 100%; }
+/* A recording has a small round pause button under its right corner (two bars; the play triangle once paused). It sits under
+   the picture, not on it, so it never covers a label in a short recording. */
+.docs__video { display: grid; max-width: 100%; }
 /* A recording is watched whole, so one taller than it is wide is kept narrow enough to fit the window's height. */
 .docs__video--tall { max-width: min(100%, calc(min(80vh, 46rem) * 0.75)); }
 .docs__video-toggle {
-  position: absolute; inset-inline-end: var(--space-1); top: var(--space-1); display: grid; place-items: center; width: var(--tap-size); height: var(--tap-size);
+  justify-self: end; margin-block: var(--space-1) calc(var(--space-2) * -1); display: grid; place-items: center; width: var(--tap-size); height: var(--tap-size);
   padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-surface); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .docs__video-toggle::before { content: ""; grid-area: 1 / 1; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, var(--color-navy) 82%, transparent); transition: background-color 120ms ease; }

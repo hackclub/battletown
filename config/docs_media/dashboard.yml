@@ -1,8 +1,8 @@
 bar-fills:
   kind: video
   width: 760
-  height: 251
-  alt: "Screen recording: the progress bar fills from 8 minutes coded to the Ship mark at 4 hours 30 minutes. The Streak mark turns gold at 15 minutes, each Commit mark turns pink (due) once its hour has passed with no commit and gold once a commit is found, a yellow Ship within note appears under the bar after about 4 hours, and the fill ends at the Ship mark."
+  height: 160
+  alt: "Screen recording: the progress bar fills smoothly from 8 minutes coded to the Ship mark at 4 hours 30 minutes. The Streak mark turns gold at 15 minutes, and each Commit mark turns pink (due) once its hour has passed with no commit and gold once a commit is found."
 commit-popup:
   kind: shot
   width: 1120
