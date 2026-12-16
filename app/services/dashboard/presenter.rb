@@ -580,12 +580,19 @@ module Dashboard
       end
     end
 
+    # "4 hours approved, 42 coins earned." and, while coins wait for the boss (Coins::Hold), "They arrive when Gary is defeated." after it.
+    def approved_summary(ship)
+      earned = ship.coin_breakdown(with_held: true)[:total]
+      line = "#{hours_text(ship.approved_seconds)} approved, #{coins_text(earned)} earned."
+      ship.held_coins.positive? ? "#{line} #{::Coins::Hold.arrival_clause(ship.held_coins, [ ship.held_boss.name ])}." : line
+    end
+
     def ship_summary(ship)
       label = ShipsHelper::STATUS_LABELS.fetch(ship.status)
       message = case ship.status
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
       when "submitted" then (wait = Ships::TypicalWait.text) && "Your ship is waiting for review (#{wait}). Keep coding: you can ship again any time." || "Your ship is waiting for review. Keep coding: you can ship again any time."
-      when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
+      when "approved" then approved_summary(ship)
       when "changes_needed" then "This ship needs changes before it can be approved."
       when "rejected" then "This ship was rejected, so this project can't be shipped again."
       else "You withdrew this ship. The time you coded is free for your next one."

@@ -27,6 +27,7 @@ class CoinHoldScreensTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    ENV.delete("ADMIN_HCA_UIDS")
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
@@ -48,7 +49,7 @@ class CoinHoldScreensTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get ship_path(@ship)
     assert_response :success
-    assert_includes response.body, "31 coins arrive when Gary is defeated"
+    assert_includes response.body, "They arrive when Gary is defeated."
 
     @boss.update_columns(ended_at: Time.utc(2026, 11, 20), defeated_at: Time.utc(2026, 11, 20))
     Coins::Hold.release_boss(@boss.reload)
@@ -60,9 +61,10 @@ class CoinHoldScreensTest < ActionDispatch::IntegrationTest
   test "the dashboard and the Armoury show the held coins apart from the balance" do
     sign_in_as @user
     get dashboard_path
-    assert_select "[data-testid=held-coins]", text: /31 coins arrive when Gary is defeated/
+    assert_select "[data-testid=held-coins][aria-label='31 coins arrive when Gary is defeated'][title='31 coins arrive when Gary is defeated']", text: /\A\+31\s+when the boss is defeated\z/
+    assert_select "[data-testid=held-coins].badge.badge--muted"
     get shop_path
-    assert_select "[data-testid=held-coins]", text: /31 coins arrive when Gary is defeated/
+    assert_select "[data-testid=held-coins]", text: /\+31\s+when the boss is defeated/
   end
 
   test "flag off and nothing held: no held line anywhere" do
@@ -99,5 +101,50 @@ class CoinHoldScreensTest < ActionDispatch::IntegrationTest
     assert_equal "Ship what you've built and, once it's approved and its boss is defeated, it turns into coins.", Dms::Progress.line(@user)
     Flipper.disable(:coin_hold)
     assert_equal "Ship what you've built and, once it's approved, it turns into coins.", Dms::Progress.line(@user)
+  end
+
+  test "held coins show whenever they exist, with the flag off too" do
+    Flipper.disable(:coin_hold)
+    sign_in_as @user
+    get dashboard_path
+    assert_select "[data-testid=held-coins]", text: /\+31/
+    assert_equal 31, Coins::Hold.summary(@user).total
+  end
+
+  test "the dashboard's ship line counts the held coins and says when they arrive" do
+    line = Dashboard::Presenter.new(user: @user.reload, now: Time.utc(2026, 11, 12, 12)).project.ship.message
+    assert_equal "3 hours approved, 31 coins earned. They arrive when Gary is defeated.", line
+    @boss.update_columns(ended_at: Time.utc(2026, 11, 20), defeated_at: Time.utc(2026, 11, 20))
+    Coins::Hold.release_boss(@boss.reload)
+    assert_equal "3 hours approved, 31 coins earned.", Dashboard::Presenter.new(user: @user.reload, now: Time.utc(2026, 11, 12, 12)).project.ship.message
+  end
+
+  test "the admin ship page says what was earned and that it waits for the boss" do
+    admin = users(:new_user)
+    admin.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
+    ENV["ADMIN_HCA_UIDS"] = admin.hca_uid
+    sign_in_as admin
+    get admin_ship_path(@ship)
+    assert_response :success
+    assert_match(/Earned 30 base \+ 1 streak bonus = 31 coins \(all of them wait for Gary to be defeated\)/, response.body.squish)
+    assert_no_match(/Credited 0 base/, response.body)
+  end
+
+  test "the approval email says the coins arrive when the boss is defeated, in html and text" do
+    Flipper.enable(:email)
+    values = Notifications::Email::Content.build(approval_row, @user)
+    mail = NotificationMailer.with(user: @user, values: values).ship_approved
+    assert_match(/you earn 31 coins when Gary is defeated/, mail.text_part.body.to_s)
+    assert_match(%r{you earn <strong>31 coins</strong> when Gary is defeated}, mail.html_part.body.to_s)
+    assert_no_match(/you earned/, mail.text_part.body.to_s)
+  end
+
+  test "the progress line and the prize plan count the held coins as coming" do
+    @user.update_columns(prize_key: "custom_sticker")
+    assert_equal "Your 31 coins arrive when the boss is defeated, toward your *#{Prize.find('custom_sticker').name}*.", Dms::Progress.line(@user)
+    presenter = Dashboard::Presenter.new(user: @user.reload, now: Time.utc(2026, 11, 12, 12))
+    assert_equal 31, presenter.held.total
+    status = presenter.prize_pace
+    assert_equal "Your coins arrive when the boss is defeated.", status.to_go
   end
 end

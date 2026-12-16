@@ -1,5 +1,6 @@
 <%# locals: (summary:) -%>
-<%# Coins that wait for the boss (flag `coin_hold`, Coins::Hold): a pink badge, the site's existing one (badge--primary), with the one sentence every screen and message uses ("31 coins arrive when Gary is defeated"). Nothing when nothing waits. -%>
+<%# Coins that wait for the boss (Coins::Hold): the site's quiet badge (badge--muted, a full pill like the others) on one line, "+30 when the boss is defeated". It is not a control. The
+    full sentence with the boss's name is its label and its tooltip. Under a coin plate it is positioned out of the flow (components.css), so nothing moves. Nothing when nothing waits. -%>
 <% if summary&.any? %>
-  <p class="badge badge--primary held-coins" data-testid="held-coins"><%= summary.text %></p>
+  <span class="badge badge--muted held-coins" data-testid="held-coins" title="<%= summary.text %>" aria-label="<%= summary.text %>" role="note">+<%= summary.total %><span class="held-coins__rest"> when the boss is defeated</span></span>
 <% end %>

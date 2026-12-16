@@ -380,8 +380,18 @@
     line-height: 1.6;
     white-space: nowrap;
   }
-  /* Coins waiting for the boss (shared/_held_coins): the pink badge as a short wrapping note under a coin total, not a one-line pill. */
-  .held-coins { margin: var(--space-2) 0 0; max-inline-size: 14rem; padding-block: var(--space-1); border-radius: var(--radius-md); font-size: var(--text-xs); line-height: 1.3; white-space: normal; text-wrap: balance; }
+  /* Coins waiting for the boss (shared/_held_coins): the quiet badge (badge--muted) on one line. Under a coin plate (.stage__coins) it hangs out of the flow, so
+     the strip and everything else on the page sit exactly where they do without it. */
+  .held-coins { margin: 0; }
+  .stage__coins .held-coins { --badge-fg: var(--color-muted-on-light); /* the stage's own muted text is cream (on the map); this badge is white, like the day cells */ position: absolute; inset-block-start: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 3; }
+  /* Where something sits right under the plate (the week strip on the dashboard under 64rem, the page title in the Armoury) there is no room below it: the badge shrinks to "+30"
+     and stands beside the plate, in the free space before the streak button or the gear. Its label and tooltip keep the whole sentence. */
+  .shop-hud__coins .held-coins { inset-block-start: 50%; inset-inline-start: calc(100% + var(--space-2)); translate: 0 -50%; }
+  .shop-hud__coins .held-coins__rest { display: none; }
+  @media (max-width: 63.99rem) {
+    .stage__coins .held-coins { inset-block-start: 50%; inset-inline-start: calc(100% + var(--space-2)); translate: 0 -50%; }
+    .stage__coins .held-coins__rest { display: none; }
+  }
   .badge--primary, .badge--active { --badge-bg: var(--color-primary); --badge-fg: var(--color-primary-contrast); }
   .badge--info { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-bg); }
   .badge--success { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); --badge-border: var(--color-success); }

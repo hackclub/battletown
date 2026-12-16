@@ -801,7 +801,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
 
   # --- the query budget (the old page's QUERY_BOUND holds with the flag on) ---
 
-  QUERY_BOUND = 35 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
+  QUERY_BOUND = 36 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
 
   def count_queries
     count = 0

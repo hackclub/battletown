@@ -321,7 +321,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_equal "0m", cell(TODAY - 1).at_css(".cal-cell__value").text
   end
 
-  QUERY_BOUND = 35 # dashboard_test.rb's and dashboard_v2_test.rb's: the page, the panel in it, runs no more
+  QUERY_BOUND = 36 # dashboard_test.rb's and dashboard_v2_test.rb's: the page, the panel in it, runs no more
 
   def count_queries
     count = 0

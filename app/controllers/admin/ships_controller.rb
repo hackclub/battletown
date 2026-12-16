@@ -345,7 +345,7 @@ module Admin
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
       @attached_quests = @review.attached_quests
       @already_counted = @review.already_counted
-      @breakdown = @ship.coin_breakdown if @ship.status_approved?
+      @breakdown = @ship.coin_breakdown(with_held: true) if @ship.status_approved? # coins waiting for the boss are part of what the ship earned (admin/ships/_context says which wait)
       load_queue_place if @ship.status_submitted?
     end
 

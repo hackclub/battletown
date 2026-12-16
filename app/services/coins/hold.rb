@@ -4,10 +4,11 @@ module Coins
   # kind, amount, reference, note, creator and idempotency key. When that boss ends (defeated, or ended some other way) every hold tied to it is released:
   # the real ledger row is written, so everything downstream (balance, shop, history) sees exactly what an instant credit would have written.
   #
-  # DECIDING (`holding?`). The ship must have a boss, the boss must be live, and the flag must be on for the player. The boss is read under the chain lock
-  # (Bosses::Chain), which the approval's transaction then keeps until it commits: a defeat cannot commit between the read and the hold, so a hold is
-  # always written either before the defeat (and its release finds it) or not at all (the boss had ended, so the coins are credited at once). Lock order
-  # stays user, ship, chain, as in Ships::Withdraw. A ship with no boss, or one whose boss has ended, is credited at once, exactly as before.
+  # DECIDING (`holding?`). The ship must have a boss, the boss must be live, and the flag must be on for the player. The boss row is read FOR SHARE and the
+  # share lock is kept until the approval commits; a defeat's UPDATE of that row waits for it. So a hold is always written either before the defeat (and its
+  # release finds it) or not at all (the boss had ended, so the coins are credited at once). Lock order: user, ship, boss row (last); the defeat holds the
+  # chain lock and then the boss row and never waits for a user, ship or hold row, so there is no cycle. A ship with no boss, or one whose boss has ended, is
+  # credited at once, exactly as before.
   #
   # RELEASING. One transaction per player under the same user lock the approval takes, rows picked FOR UPDATE, written through Coins::Ledger with the
   # hold's own key, so a second or a concurrent release finds the row and writes nothing. It never looks at the flag: turning the flag off must not
@@ -16,12 +17,24 @@ module Coins
   module Hold
     module_function
 
-    # Whether this ship's coins are held right now. Needs an open transaction (it takes the chain lock).
+    # Whether this ship's coins are held right now: the ship has a boss, the flag is on for the player, and the boss has not ended. Needs an open transaction.
+    # The boss row is read with FOR SHARE and the share lock stays until the approval commits. A defeat records itself with an UPDATE of that same row, which
+    # has to wait for every share lock, so the hold is written either before the defeat (and its release finds it) or after it (the read sees the ended boss
+    # and the coins are credited at once): never a hold behind an ended boss. A defeat that already updated the row but not yet committed makes this read wait
+    # for it and return the new version. The chain lock is not taken, so approvals never queue behind submits and defeats.
     def holding?(ship)
       return false unless ship.boss_id && Features.enabled?(:coin_hold, ship.user)
 
-      Bosses::Chain.lock!
-      Boss.live.exists?(id: ship.boss_id)
+      connection = Boss.connection
+      raise "Coins::Hold.holding? needs an open transaction" unless connection.transaction_open?
+
+      previous = connection.select_value("SHOW lock_timeout")
+      connection.execute("SET LOCAL lock_timeout = #{connection.quote(Bosses::Chain.lock_timeout)}")
+      row = Boss.uncached { Boss.where(id: ship.boss_id).lock("FOR SHARE").pluck(:id, :ended_at).first }
+      connection.execute("SET LOCAL lock_timeout = #{connection.quote(previous)}")
+      row.present? && row.last.nil?
+    rescue ActiveRecord::LockWaitTimeout
+      raise Bosses::Chain::Busy, "the boss is busy"
     end
 
     # What every ship-tied credit calls instead of Coins::Ledger.credit: the ledger row (a CoinTransaction), or a CoinHold when the coins wait for the boss.
@@ -81,10 +94,10 @@ module Coins
       end
     end
 
-    # What a player has waiting: { total:, bosses: [[boss, coins], ...] } with the oldest boss first. Empty when nothing waits.
+    # What a player has waiting: { total:, bosses: [[boss name, coins], ...] } with the oldest boss first. Empty when nothing waits.
     Summary = Data.define(:total, :bosses) do
       def any? = total.positive?
-      def boss_names = bosses.map { |boss, _| boss.name }
+      def boss_names = bosses.map(&:first)
 
       # "31 coins arrive when Gary is defeated": the one sentence every screen and message uses for what waits.
       def text = Hold.arrival_text(total, boss_names)
@@ -92,15 +105,13 @@ module Coins
 
     NONE = Summary.new(total: 0, bosses: [].freeze)
 
-    # What waits for the boss, for the screens. Empty with the flag off (an emergency stop: the screens go back to what they were, nothing is lost, and releasing still
-    # runs), and it costs no query then.
+    # What waits for the boss, for the screens: one indexed query (waiting holds of the player, joined to their bosses), whatever the flag says. The flag decides
+    # whether NEW approvals hold and what the forward-looking lines say; coins already held are owed to the player and always show.
     def summary(user)
-      return NONE unless enabled?(user)
-
-      rows = CoinHold.waiting.where(user_id: user.id).includes(:boss).group_by(&:boss)
+      rows = CoinHold.waiting.where(user_id: user.id).joins(:boss).group("bosses.number", "bosses.name").order("bosses.number").sum(:amount)
       return NONE if rows.empty?
 
-      Summary.new(total: rows.values.flatten.sum(&:amount), bosses: rows.map { |boss, holds| [ boss, holds.sum(&:amount) ] }.sort_by { |boss, _| boss.number })
+      Summary.new(total: rows.values.sum, bosses: rows.map { |(_, name), coins| [ name, coins ] })
     end
 
     # "31 coins arrive when Gary is defeated", "1 coin arrives when Gary and Mo are defeated". The names are the bosses' own.
@@ -108,6 +119,12 @@ module Coins
       names = Array(boss_names).to_sentence
       verb = amount == 1 ? "arrives" : "arrive"
       "#{Dms::Words.count(amount, 'coin')} #{verb} when #{names.presence || 'the boss'} #{Array(boss_names).size > 1 ? 'are' : 'is'} defeated"
+    end
+
+    # "They arrive when Gary is defeated" ("It arrives when ..." for one coin): the second line where the amount is already said (the ship page, the ship summary).
+    def arrival_clause(amount, boss_names)
+      names = Array(boss_names).to_sentence.presence || "the boss"
+      "#{amount == 1 ? 'It arrives' : 'They arrive'} when #{names} #{Array(boss_names).size > 1 ? 'are' : 'is'} defeated"
     end
 
     # Whether new approvals hold their coins for this player (the flag): what the screens that look ahead (the ship form, the pop-up, the pace) say.

@@ -22,7 +22,7 @@
     </div>
     <% if ship.status_approved? %>
       <figcaption class="hours-graph__note">
-        Approved <%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %>. Credited <%= breakdown[:base] %> base + <%= breakdown[:bonus] %> streak bonus<%= " + #{breakdown[:quests]} quest bonus" if breakdown[:quests].positive? %> = <%= breakdown[:total] %> coins<%= " (#{ship.held_coins} of them wait for #{ship.held_boss.name} to be defeated)" if ship.held_coins.positive? %>.<%= " Payout note: #{ship.payout_note}" if ship.payout_note.present? %>
+        Approved <%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %>. <%= ship.held_coins.positive? ? "Earned" : "Credited" %> <%= breakdown[:base] %> base + <%= breakdown[:bonus] %> streak bonus<%= " + #{breakdown[:quests]} quest bonus" if breakdown[:quests].positive? %> = <%= breakdown[:total] %> coins<%= " (#{ship.held_coins >= breakdown[:total] ? 'all of them wait' : "#{ship.held_coins} of them wait"} for #{ship.held_boss.name} to be defeated)" if ship.held_coins.positive? %>.<%= " Payout note: #{ship.payout_note}" if ship.payout_note.present? %>
       </figcaption>
     <% elsif ship.sent_back? %>
       <figcaption class="hours-graph__note"><%= ship.status_rejected? ? "Rejected" : "Changes needed" %>: <%= ship.rejection_reason %></figcaption>

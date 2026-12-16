@@ -399,4 +399,57 @@ class Coins::HoldTest < ActiveSupport::TestCase
     assert_predicate summary, :any?
     assert_not_predicate Coins::Hold.summary(users(:new_user)), :any?
   end
+
+  test "a second Quests::Bonus call on a held ship writes no second hold, pays nothing more, and leaves the quest used up" do
+    Flipper.enable(:quests)
+    travel_to(QuestsHelper::NOW) do
+      @user = quest_user
+      project = make_project(@user)
+      code(@user, D[10], 5 * HOUR, hackatime: "space-farm")
+      ship = Ships::Submit.call(project: project, attributes: ship_attrs, submit: true)
+      quest = make_quest(difficulty: "medium")
+      row = ShipQuest.create!(ship: ship, quest: quest, user: @user)
+      Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, confirmed_quest_ids: [ quest.id ], now: QuestsHelper::NOW)
+      assert_equal 1, CoinHold.where(kind: "quest_reward").count
+
+      again = Quests::Bonus.call(ship: ship.reload, confirmed_quest_ids: [ quest.id ], now: QuestsHelper::NOW)
+
+      assert_empty again.paid
+      assert_equal 0, again.coins
+      assert_equal 1, CoinHold.where(kind: "quest_reward").count
+      assert_predicate row.reload, :confirmed?, "the quest stays used up, not shown as unpaid"
+    end
+  end
+
+  test "a Teams::PayPending retry while the boss is alive holds the team bonus once and the next scan finds the marker" do
+    team = Team.create!(invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
+    mate = build_user(created_on: D[1])
+    [ @user, mate ].each { |member| TeamMembership.create!(team: team, user: member, joined_at: Time.utc(2026, 10, 31, 9)) }
+    (1..3).each { |day| code(mate, D[day], HOUR) }
+    ship = four_hour_days_ship(@project, @user)
+    approve(ship) # the team flag is off: no bonus yet
+    Flipper.enable(:team)
+
+    first = Teams::PayPending.scan(now: APPROVED_AT + 1.hour)
+    second = Teams::PayPending.scan(now: APPROVED_AT + 2.hours)
+
+    assert_equal 1, first.paid
+    assert_equal 0, second.scanned, "the payout marker is there"
+    assert_equal 1, CoinHold.where(ship_id: ship.id, kind: "team_bonus").count
+    assert_equal 0, ledger.where(kind: "team_bonus").count
+  end
+
+  test "a release that cannot finish for one player leaves that player's hold waiting for a later run and never loops inside one" do
+    ship = three_hour_ship
+    approve(ship)
+    end_boss
+    Coins::Ledger.credit(user: @user, amount: 7, kind: "ship_approval", idempotency_key: "ship_approval:Ship:#{ship.id}", reference: ship, created_by: "ship_approval")
+    calls = 0
+    original = Coins::Hold.method(:release_user)
+    counter = ->(*args, **kwargs) { calls += 1; original.call(*args, **kwargs) }
+    stub_method(Coins::Hold, :release_user, counter) { assert_raises(Coins::Hold::PartialRelease) { Coins::Hold.release_boss(@boss) } }
+
+    assert_equal 1, calls, "one attempt for the player in this run"
+    assert_equal 2, CoinHold.waiting.count
+  end
 end

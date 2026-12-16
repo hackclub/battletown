@@ -266,7 +266,7 @@ class AdminSimulatedTimeTest < ActionDispatch::IntegrationTest
     player_count = counts.call
     ENV["ADMIN_HCA_UIDS"] = @staff.hca_uid
     staff_count = counts.call
-    assert_operator player_count, :<=, 30
+    assert_operator player_count, :<=, 31 # 30 and the held-coins query (Coins::Hold.summary)
     assert_operator staff_count - player_count, :<=, 1, "player #{player_count}, staff #{staff_count}"
     assert_not_includes response.body, "Simulated time on your account"
   end
