@@ -14,6 +14,7 @@ module YswsImport
   PROGRAMS = %w[crescent terra].freeze
   # The programs whose team sends a list of who really took part (YswsParticipant, loaded at /admin/<key>). Crescent has none, and gains nothing from this.
   PARTICIPANT_PROGRAMS = %w[terra].freeze
+  LOGO_SIZES = { "crescent" => [ 1024, 505 ], "terra" => [ 1024, 524 ] }.freeze # app/assets/images/ysws/<key>-logo.webp
 
   Program = Data.define(:key, :ysws_name, :bonus_coins) do
     def self.find(key)
@@ -35,6 +36,9 @@ module YswsImport
       name = "ysws/#{key}-logo#{'-small' if small}.webp"
       name if Rails.root.join("app/assets/images", name).exist?
     end
+
+    # The pixel size of the large logo file, for the img tag (each program's art has its own proportions).
+    def logo_size = LOGO_SIZES.fetch(key)
 
     # The landing's line before "Keep building here." Crescent is closing; Terra's wording does not claim that.
     def landing_tagline = key == "crescent" ? "Crescent is ending." : "Shipped to #{ysws_name}?"

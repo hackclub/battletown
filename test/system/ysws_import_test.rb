@@ -26,7 +26,7 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
   test "signing in from /crescent, picking a project, holding the pledge and getting the welcome coins" do
     visit "/crescent"
     assert_selector ".lc-hero__lockup-logo[alt='Crescent']"
-    assert_text "Crescent is ending. Keep building here."
+    assert_text "Crescent is ending. Keep building here.", normalize_ws: true # two lines on desktop
     click_button "Sign in with Hack Club"
 
     assert_current_path "/crescent/projects"
