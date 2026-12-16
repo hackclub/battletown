@@ -118,16 +118,16 @@ class Dms::Pacing::LivingFatigueTest < ActiveSupport::TestCase
     state = Dms::Pacing::State.new(@user, now: at(10))
     verdict = Dms::Pacing::Recheck.verdict(card, state)
     assert_not verdict.true_now
-    assert_includes verdict.note, "Committed"
+    assert_equal "Committed ✓", verdict.note
   end
 
-  test "a ship card is no longer true after the ship, and the result says whether the full rate was kept" do
+  test "a ship card is no longer true after the ship, and the result says only that the ship was sent" do
     coded(@user, from: at(5), minutes: 200)
     card = card!("ship_reminder_dm", at: at(9), subject: "ship:#{@project.id}:0:s1")
     shipped(@user, at(9, 30), 200 * 60)
     verdict = Dms::Pacing::Recheck.verdict(card, Dms::Pacing::State.new(@user, now: at(10)))
     assert_not verdict.true_now
-    assert_includes verdict.note, "full rate"
+    assert_equal "Ship sent ✓", verdict.note
   end
 
   test "a streak card is no longer true once the day counted, or on a later day" do
