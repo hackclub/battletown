@@ -563,6 +563,96 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_empty Ships::ReviewContext.new(second).checklist.select { |check| check.group == "Last time you asked for" }
   end
 
+  test "R13: a held ship cannot be approved, with or without a typed reason; Undo or Send it back first" do
+    run_check(approved: "2026-11-09")
+    assert_equal "empty_pending", ShipCutoffChange.live.sole.outcome
+    blocker = Ships::ApprovalBlockers.call(@ship).find { |item| item.key == "double_claim_held" }
+    assert blocker
+    assert_not blocker.overridable
+    sign_in_admin
+    patch approve_admin_ship_path(@ship), params: { approved_hours: "3", overrides: { double_claim_held: "I know", double_claim: "I know" } }
+    assert_equal "submitted", @ship.reload.status, "no typed reason lifts it"
+    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: @ship, reviewer: @admin, approved_seconds: 3 * HOUR, confirmed_quest_ids: [], overrides: { "double_claim_held" => "x" }) }
+    assert_equal "submitted", @ship.reload.status
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game")
+    assert_nil Ships::ApprovalBlockers.call(@ship).find { |item| item.key == "double_claim_held" }
+  end
+
+  test "R14: a ship a second record empties holds its ORIGINAL numbers, and Undo in either order ends with them" do
+    first = record(approved: "2026-11-07")
+    second = record(approved: "2026-11-09", id: second_record)
+    originals = [ 3 * HOUR, D[7], D[9] ]
+    @answer = [ first ]
+    Rails.cache.clear
+    Ships::DoubleClaimFloor.call(@ship.reload)
+    assert_equal [ 2 * HOUR, D[8] ], [ @ship.reload.coded_seconds, @ship.window_start_date ]
+    @answer = [ first, second ]
+    Rails.cache.clear
+    assert_equal :empty_pending, Ships::DoubleClaimFloor.call(@ship.reload).status
+    assert_equal originals, [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ], "held with its original numbers, not the partial ones"
+    change = ShipCutoffChange.live.sole
+    assert_equal [ "empty_pending", 3 * HOUR ], [ change.outcome, change.snapshot["coded_seconds"] ]
+
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: second_record)
+    assert_equal [ 2 * HOUR, D[8] ], [ @ship.reload.coded_seconds, @ship.window_start_date ], "R1 still cuts the first day"
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: RECORD)
+    assert_equal originals, [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ]
+    assert_equal({ "2026-11-07" => HOUR, "2026-11-08" => HOUR, "2026-11-09" => HOUR }, @ship.daily_seconds)
+    assert_equal 0, ShipCutoffChange.live.count
+  end
+
+  test "R14: the other order, R1 first then R2, ends with the original numbers too" do
+    first = record(approved: "2026-11-07")
+    second = record(approved: "2026-11-09", id: second_record)
+    @answer = [ first ]
+    Rails.cache.clear
+    Ships::DoubleClaimFloor.call(@ship.reload)
+    @answer = [ first, second ]
+    Rails.cache.clear
+    Ships::DoubleClaimFloor.call(@ship.reload)
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: RECORD)
+    assert_equal "empty_pending", ShipCutoffChange.live.sole.outcome, "R2 still takes everything"
+    assert_equal 3 * HOUR, @ship.reload.coded_seconds
+    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: second_record)
+    assert_equal [ 3 * HOUR, D[7], D[9] ], [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ]
+    assert_equal 0, ShipCutoffChange.live.count
+  end
+
+  test "R15: Undo is refused on an approved ship, its button is hidden, and a lift from a waiting ship leaves it as it is" do
+    run_check(approved: "2026-11-08")
+    sign_in_admin
+    patch approve_admin_ship_path(@ship)
+    assert_equal "approved", @ship.reload.status
+    paid = [ @ship.coded_seconds, @ship.approved_seconds ]
+    get admin_ship_path(@ship)
+    assert_select ".review-final__cutoff", minimum: 1
+    assert_select ".review-final__cutoff button", text: "Undo", count: 0
+    assert_select "form[action=?]", lift_cutoff_admin_ship_path(@ship), count: 0
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
+    follow_redirect!
+    assert_match(/only for a ship that is waiting/, response.body)
+    assert_equal 1, HackatimeNameFloor.standing.count
+
+    code(@user, D[10], HOUR, hackatime: "ToolTest")
+    waiting = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
+    Ships::DoubleClaimFloor.lift!(waiting, actor: @admin, reason: "Different game")
+    assert_equal paid, [ @ship.reload.coded_seconds, @ship.approved_seconds ], "the approved ship is as it was"
+    assert_equal "approved", @ship.status
+  end
+
+  test "R16: a record approved after today sets no cutoff and moves none" do
+    @answer = [ record(approved: (Date.current + 1).iso8601) ]
+    Rails.cache.clear
+    assert_equal :none, Ships::DoubleClaimFloor.call(@ship.reload).status
+    assert_equal 0, HackatimeNameFloor.count
+    run_check(approved: "2026-11-08")
+    run_check(approved: (Date.current + 3).iso8601)
+    assert_equal D[8], HackatimeNameFloor.sole.cutoff_date, "a future date never moves a cutoff"
+    assert_equal HOUR, @ship.reload.coded_seconds
+    run_check(approved: Date.current.iso8601)
+    assert_equal Date.current, HackatimeNameFloor.sole.cutoff_date, "today is allowed"
+  end
+
   # ---- Round 4 ----
 
   def second_record = "recSECONDREC0000000"

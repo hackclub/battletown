@@ -2,8 +2,8 @@ module Ships
   # Moves the time a ship counts when another program already counted it (behind the flag `double_claim_floor`; HackatimeNameFloor holds the dates).
   #
   #   Ships::DoubleClaimFloor.call(ship)                     # find, store and apply the cutoff for a waiting ship (the job after submit, the review page, the rake task)
-  #   Ships::DoubleClaimFloor.lift!(ship, actor:, reason:)   # staff say the match was wrong: the cutoff stops counting and every ship it changed is put back
-  #   Ships::DoubleClaimFloor.return_empty!(ship, actor:)    # (AUTO_RETURN_WHEN_EMPTY off, the default) a reviewer sends an emptied ship back with the standard to-do
+  #   Ships::DoubleClaimFloor.lift!(ship, actor:, reason:)   # staff say the match was wrong (Undo, on a WAITING ship): the cutoff stops counting and every waiting ship it changed is put back
+  #   Ships::DoubleClaimFloor.return_empty!(ship, reviewer:)  # (AUTO_RETURN_WHEN_EMPTY off, the default) a reviewer sends an emptied ship back with the standard to-do
   #
   # WHAT SETS A CUTOFF: a record of another program in the Unified YSWS DB (UnifiedYsws::DoubleClaim, read only, never raises) that is a POSSIBLE double claim,
   # was APPROVED (a record with no approval date has not counted any hours yet, so it removes nothing: `cutoff_date`) and is tied by the same code URL or the
@@ -24,8 +24,10 @@ module Ships
   # - nothing is left: AUTO_RETURN_WHEN_EMPTY (false today) true returns the ship for changes with the one standard to-do (config ships.double_claim_todo): hours_spent false so its
   #   window is free, boss_counted true only when its boss had fallen (as Ships::Reject.decide), the cutoff stays so the next ship counts only new time. False leaves
   #   it waiting: the reviewer sees the note and one button that returns it.
-  # Each ship a cutoff changed has a ShipCutoffChange with its numbers from before, so Undo restores every one of them. A ship that is not waiting only keeps the
-  # cutoff, which the next window read honors; an approved ship is never touched.
+  # Each WAITING ship a cutoff changed has a ShipCutoffChange with its numbers from before (the ORIGINAL ones, from before the first cut, even when a second record
+  # later empties it), so Undo restores every one of them. A ship that is not waiting (sent back, approved, rejected) only keeps the cutoff, which the next window
+  # read honors: Undo is refused on it and a lift started from another ship leaves it exactly as it is; an approved ship is never touched. A held ship (nothing left,
+  # waiting for the reviewer) cannot be approved: Ships::ApprovalBlockers stops it until the reviewer sends it back or Undoes the cutoff.
   module DoubleClaimFloor
     STRONG_TIES = %w[code_url playable_url].freeze
     # True: a ship with nothing left is returned by itself. False: it is held for the reviewer, who sees the note and a button (`return_empty!`).
@@ -59,7 +61,11 @@ module Ships
 
     # The date a record's cutoff counts from, or nil for no cutoff. One small method so the rule can be flipped: only an APPROVED record has counted hours.
     # `approved_at` is an Airtable date field ("2026-12-10", no time and no zone; see UnifiedYsws::Lookup#day), so there is no timestamp to shift by a day.
-    def cutoff_date(claim) = UnifiedYsws::Row.parse_date(claim.approved_at)
+    # A date after today (in the app's time zone) is a record not yet approved: it sets no cutoff and moves none.
+    def cutoff_date(claim)
+      date = UnifiedYsws::Row.parse_date(claim.approved_at)
+      date if date && date <= Date.current
+    end
 
     # The Claims that set a cutoff, as [claim, date].
     def cutoffs(ship, verdict)
@@ -201,6 +207,7 @@ module Ships
         Move.new(ship: ship, status: :unreproducible, before: before, after: before)
       when :empty
         fallen = boss_fallen?(ship)
+        restore(ship, base, now) if ship.coded_seconds != before || ship.daily_seconds_by_date != base_daily(base) # an earlier cut left partial numbers: the ship holds its ORIGINAL ones again, the snapshot Undo restores
         if AUTO_RETURN_WHEN_EMPTY
           give_back(ship, now, fallen: fallen)
           save_change(ship, "returned", base, before, 0, plan.change)
@@ -268,9 +275,8 @@ module Ships
 
     # Staff say the match was wrong. Marks the standing cutoff of ONE record on the ship's names lifted (`record_id`; nil lifts every record standing on them), with
     # the reason (audited by the caller), and puts back every WAITING ship that cutoff had changed: it goes back to its numbers from before (worked out again against
-    # any cutoff still standing). A ship that was sent back stays sent back (ArgumentError when Undo is asked on it; one already sent back by another of the person's
-    # lifts is left as it is). Nothing is broadcast here: the caller runs `announce` once the outer
-    # transaction has committed. Works with the flag off: the rows are read whatever it says.
+    # any cutoff still standing). Undo is only for a waiting ship (ArgumentError on a sent-back, approved or any other ship); another ship of the person that is not
+    # waiting, though the same record cut it, is left exactly as it is. Nothing is broadcast here: the caller runs `announce` once the outer transaction has committed. Works with the flag off: the rows are read whatever it says.
     def lift!(ship, actor:, reason:, record_id: nil, now: nil)
       reason = reason.to_s.squish
       raise ArgumentError, "Say why the cutoff is wrong." if reason.empty?
@@ -282,6 +288,7 @@ module Ships
         lock_user(ship)
         ship.lock!
         raise ArgumentError, "This ship was sent back, and it stays sent back." if returned?(ship)
+        raise ArgumentError, "Undo is only for a ship that is waiting for review." unless ship.status_submitted?
 
         now ||= Time.current
         rows = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects))
@@ -295,14 +302,14 @@ module Ships
     # Every live change of the person, against the cutoffs that stand now (read whatever the flag says):
     # - a waiting ship that was rewritten goes back to its numbers whatever else happens (a snapshot is never left behind), then is worked out again against any
     #   cutoff that still stands;
-    # - a ship sent back keeps its change and its note: it stays sent back;
+    # - a ship that is not waiting (sent back, approved, rejected) keeps its change and its note and is left exactly as it is;
     # - anything else keeps what it has and only has its change marked undone when no cutoff of its names stands any more.
     def restore_user(user_id, now)
       ShipCutoffChange.live.where(user_id: user_id).order(:ship_id).flat_map do |change|
         ship = Ship.find(change.ship_id)
         floors = HackatimeNameFloor.counts_from(user_id, Array(ship.hackatime_projects), force: true)
-        if change.outcome == "returned"
-          []
+        if change.outcome == "returned" || !ship.status_submitted?
+          [] # a ship that was sent back, approved or decided stays as it is
         elsif ship.status_submitted? && change.outcome == "recomputed"
           moves = [ write(Plan.new(ship, :restore, change.snapshot, nil, change), now) ]
           ship.reload
@@ -418,7 +425,7 @@ module Ships
       change = ShipCutoffChange.live.find_by(ship_id: ship.id)
       return [] unless change
 
-      scope = change.outcome == "returned" ? HackatimeNameFloor : HackatimeNameFloor.standing # a ship sent back keeps its note even if a lift of another ship ended the cutoff
+      scope = ship.status_submitted? ? HackatimeNameFloor.standing : HackatimeNameFloor # a ship that is not waiting keeps its note even if a lift started from another ship ended the cutoff
       rows = scope.where(user_id: ship.user_id, hackatime_project: Array(ship.hackatime_projects)).order(:id).group_by(&:source_record_id).values
       rows.map { |group| group.first }.map do |row|
         { record_id: row.source_record_id, outcome: change.outcome, program: row.program.presence || "another program", other_hours: row.other_hours, date: row.cutoff_date,

@@ -7,6 +7,8 @@ module Ships
   #                            the same person naming one of its Hackatime projects) and could include its time: approved on or after the window began
   #                            (UnifiedYsws::DoubleClaim). The same time may already be paid for. The reason typed here goes to Unified in the row's
   #                            duplicate justification (UnifiedYsws::Row).
+  #   double_claim_held        (not overridable) a double-claim cutoff left this ship nothing and a live change says it waits for the reviewer: they send it back or
+  #                            Undo the cutoff first (Ships::DoubleClaimFloor); approving would pay the hours the cutoff took out
   #   double_claim_unchecked   that search could not run (no token, Airtable down or slow): nothing is known, so a person says why to go ahead
   #
   # Not built because Battletown has no data for it yet: Hackatime's trust level (red cannot be approved at all). Add it here as a Blocker when its source exists.
@@ -19,12 +21,14 @@ module Ships
       end
     end
     REASON_MAX = 200
+    HELD_MESSAGE = "A cutoff left this ship none of its hours. Send it back or undo the cutoff before approving.".freeze
     UNCHECKED_MESSAGE = "The Unified YSWS DB could not be checked for an earlier claim on this work. Try again, or type a reason to approve anyway.".freeze
 
     module_function
 
     def call(ship)
       list = []
+      list << Blocker.new("double_claim_held", HELD_MESSAGE, false) if held_for_cutoff?(ship)
       list << Blocker.new("duplicate", "Another player's ship has the same code URL (#{duplicate_ids(ship).size} found), so this may be one project shipped twice.", true) if duplicate_ids(ship).any?
       list.concat(double_claim(ship))
     end
@@ -32,6 +36,11 @@ module Ships
     # What the audit row for typed reasons holds (action `ship_approval_overridden`): one reason_<key> per reason, plus the ship id. Written by the approve
     # request and by Admin::UnifiedController#send_with_reason, so both rows read the same.
     def audit_metadata(ship) = ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: ship.id)
+
+    # A live change says a cutoff took all of this waiting ship's hours and it is held for the reviewer. Read whatever the flag says (table-guarded).
+    def held_for_cutoff?(ship)
+      HackatimeNameFloor.table_ready? && ShipCutoffChange.live.where(ship_id: ship.id, outcome: "empty_pending").exists?
+    end
 
     # Only production holds the token, so only there is "no token" a fault worth stopping an approval for.
     def enforce_without_token? = Rails.env.production?
