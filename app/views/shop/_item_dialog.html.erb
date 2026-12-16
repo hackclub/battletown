@@ -26,7 +26,7 @@
         <% shown = aimed || prize %>
         <%= render "shared/prize_art", image: shown.cutout_image.presence || shown.image, emoji: prize.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji", image_options: { loading: "lazy" } %>
       <% end %>
-      <button type="button" class="btn shop-sheet__close" data-variant="ghost" aria-label="Close" data-action="modal#close">
+      <button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="Close" data-action="modal#close">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
@@ -65,8 +65,8 @@
           <% if hours_left_text || picker %><%= tag.span hours_left_text, class: "meter__text", id: hours_id, hidden: hours_left_text.nil?, data: { option_picker_target: ("hours" if picker) } %><% end %>
         <% end %>
         <label for="shop-item-<%= prize.key %>-progress" class="label visually-hidden">Coins toward <%= prize.name %></label>
-        <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress", max: price, value: [ total, price ].min,
-                         aria: { describedby: (hours_id if hours_left_text || picker) }, data: { option_picker_target: ("progress" if picker) } %>
+        <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress", data: { variant: "prize", option_picker_target: ("progress" if picker) }, max: price, value: [ total, price ].min,
+                         aria: { describedby: (hours_id if hours_left_text || picker) } %>
       <% end %>
       <div class="shop-sheet__actions">
         <%= render "shop/item_action", prize: prize, total: total, goal: goal, swap: swap, picker: picker %>

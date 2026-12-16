@@ -66,6 +66,6 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_page_structure
     assert_select "fieldset legend", 2, "the notifications group and the pace slider"
-    assert_select ".notification-settings__item label[for]", minimum: 1
+    assert_select ".option-setting label[for]", minimum: 1
   end
 end

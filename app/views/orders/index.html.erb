@@ -6,8 +6,8 @@
     afford). Only plain status words and dates, never an address or a tracking number. -%>
 <turbo-frame id="orders" class="orders-frame">
   <% if @notice %>
-    <p class="settings-saved orders-frame__result" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
-      <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    <p class="badge settings-saved orders-frame__result" data-variant="success" data-size="lg" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span><%= @notice %></span>
     </p>
   <% elsif @alert %>

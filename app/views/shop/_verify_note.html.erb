@@ -11,7 +11,7 @@
   <% else %>
     <%# Unverified: one line, the way to verify (see shared/_verified_refresh). A review in progress says so in the same one line. %>
     <% if current_user.verification_pending? %>
-      <p class="verify-line">Locked while Hack Club checks your identity</p>
+      <p class="badge verify-line" data-variant="verify">Locked while Hack Club checks your identity</p>
     <% else %>
       <%= render "shared/verified_refresh" %>
     <% end %>

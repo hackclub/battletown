@@ -3,7 +3,7 @@
   <header class="page-header">
     <p class="eyebrow">Battletown armoury</p>
     <h1><%= @order.display_name %></h1>
-    <p class="lead shop-lead">
+    <p class="lead">
       <span class="badge shop-status <%= order_status_class(@order) %>" data-variant="<%= order_status_badge(@order) %>"><%= order_status_text(@order) %></span>
       <%= order_status_explanation(@order) %>
     </p>

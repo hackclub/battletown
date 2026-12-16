@@ -157,13 +157,20 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/--primary-foreground:\s*var\(--color-primary-contrast\)/, css, "cream text on pink; the owner wants white")
     assert_no_match(/gradient\(/, css)
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
-    # The one soft exception besides --shadow-sm: the dashboard's Slack notice (alert variant "notice") keeps the site's soft --shadow-md for pixel parity
-    # (open pick: make it hard). It is allowed in that one block only, not anywhere else in the theme.
-    notice = css[/\.alert\[data-variant="notice"\] \{[^}]*\}/m].to_s
-    assert_equal 1, notice.scan("box-shadow: var(--shadow-md);").size, "the notice alert is the one place --shadow-md is allowed"
-    css.sub(notice, "").scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
-      # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
-      assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*r?em) (?:0?\.?\d+r?em) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+    # Two named exceptions keep the site's soft --shadow-md for pixel parity, both logged as open picks: the alert variant "notice" (the dashboard's Slack
+    # notice) and the card variant "plate" (the feedback page sheet over a painted scene). No other rule may use it.
+    soft_ok = ['.alert[data-variant="notice"]', '.card[data-variant="plate"]']
+    soft = "box-shadow: var(--shadow-md)"
+    css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
+      next unless body.include?(soft)
+      assert soft_ok.any? { |ok| selector.include?(ok) }, "only the notice alert and the plate card may keep the soft --shadow-md: #{selector.strip}"
+    end
+    css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
+      body = body.sub(soft, "") if soft_ok.any? { |ok| selector.include?(ok) }
+      body.scan(/box-shadow:\s*([^;]+);/).flatten.each do |shadow|
+        # var(--shadow-sm) is the site's own card shadow token (soft, navy-tinted), kept by the surfaces package for pixel parity
+        assert(shadow.start_with?("inset", "none", "var(--shadow-sm)", "var(--progress-shadow, inset") || shadow.match?(/\A(?:0|0?\.?\d*r?em) (?:0?\.?\d+r?em) 0 /) || shadow.match?(/\A0\.25rem 0\.25rem 0 /), "soft or odd shadow: #{shadow}")
+      end
     end
     assert_match(/option-row:has\(> input:checked\)[^}]*background: var\(--color-blue\)[^}]*color: var\(--color-surface\)/, css, "a picked option is solid blue with white text")
   end

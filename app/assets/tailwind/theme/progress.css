@@ -6,7 +6,7 @@
  *
  * Markup contract: <progress class="progress" max="15" value="10" data-variant="admin" aria-labelledby="label-id">10 of 15</progress>
  *   no data-variant = the site's one bar (pink fill on the cream-grey track, 1.5rem, 3px rim, inset shadow). data-variant="admin" =
- *   the admin orange bar with a thin ink rim. A page (or the .meter wrapper) sets the look through the same variables as before, inherited by the bar: --progress-fill, --progress-track,
+ *   the admin orange bar with a thin ink rim. data-variant="prize" = the Armoury pop-up price bar (darker track; green fill inside .shop-sheet__price--done). A page (or the .meter wrapper) sets the look through the same variables as before, inherited by the bar: --progress-fill, --progress-track,
  *   --progress-edge (the rim color), --progress-rim, --progress-height, --progress-radius, --progress-shadow.
  *
  * NOT here: the game bars (the daily goal, the boss's health, the ship bar, the free-sticker bar, the landing boss). They are custom, are
@@ -83,4 +83,9 @@
   @media (prefers-reduced-motion: no-preference) {
     :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"]::-webkit-progress-value { transition: inline-size 500ms ease; }
   }
+
+  /* Prize (the Armoury pop-up's price bar, bcp2/shop): the track is the cream's darker shade so the empty bar reads on the white card; the
+     fill turns success green once the buyer can afford it. "Done" is a state class on the .meter wrapper (the option picker toggles it). */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="prize"] { --progress-track: var(--color-border); }
+  :where(.basecoat:not(.basecoat-ground)) .shop-sheet__price--done progress.progress[data-variant="prize"] { --progress-fill: var(--color-success); }
 }

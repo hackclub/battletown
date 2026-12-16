@@ -73,7 +73,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | boss tabs, analytics report links, NPS view row | one `nav.admin-filters` row (no `admin-filter` hook classes any more) of `btn` pills, `data-variant="cream"`, current `primary` + `aria-current` | bcp2/admin: links to other URLs are navigation, not scripted tabs. |
 | `.review-tabs` | `.tabs` + tablist `data-variant="pill"` | |
 | bare `<input>`, `<textarea>`, `<select>` (the old element defaults) | `class="input"`, `class="textarea"`, `class="select"` (a `<select>` is `select.select`) | the site look (white, 2px field border, 44px, cream inner edge) is the default of `theme/fields.css`. Two named variants exist: `data-variant="recessed"` (the landing email field) and `data-variant="inline"` (a field that reads as plain text until hovered or focused). A file, color or range input has no part and stays bare. |
-| bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by its page rules (settings.css). |
+| bare `<input type=checkbox/radio>` | `class="input"` (also on a `role="switch"` input) | the browser's own 24px control with the pink accent. A switch is drawn by the fields theme (below, `input.input[role="switch"]`). |
 | bare `<label>` (bold by default) | `class="label"` (also `label visually-hidden`, `label option`) | bold. Every `<label>` carries it; the Basecoat label look is reset on site pages. |
 | `.field`, `.field__hint`, `.field__error`, `.field--invalid` | `.field` is the Basecoat field; the three others stay site classes (components.css) | the hint and error are paragraphs and must beat the base layer's paragraph margin. |
 | `.option`, `.toggle-group`, `.toggle` | unchanged, in components.css | hand-built, Basecoat has no option row or pill toggle (open pick). |
@@ -115,6 +115,7 @@ confirm, Turbo frame, focus return) stays in `modal_controller.js`: `showModal()
     <%# survey sheet %>      <dialog class="dialog" data-variant="orpheus" ...>
 
 The close button is the round close button, the button part's named variant `data-variant="close"` (`shared/_dialog_close`; its look is in `theme/button.css`, with the site focus ring). Its position (corner, flex item in a sheet band, inside the team picture) is the placement stylesheet `app/assets/stylesheets/dialog.css`; over the team picture the focus ring is drawn inside the button (`outline-offset: -3px`, a documented placement rule there). Pop-ups outside the dashboard package still carry `data-variant="ghost"` plus the hook class `.shop-sheet__close`; the theme gives that class the same look until they switch to `close`.
+The close button is `.btn.shop-sheet__close[data-variant=close]` (the round ghost button; its look is the button theme, only its placement is in the stylesheet) (`app/assets/stylesheets/dialog.css`).
 The pop-up's own frame rules in `theme/dialog.css` are unlayered and wrapped in `:where()` (zero weight): they beat the site's layered rules (`.stack > *`) like the old unlayered `.modal` did, and any unlayered site rule still beats them. Variants `settings`, `orders`, `staff`, `goal`, `boosts`, `quests`, `crew`, `ship`, `item` replace the old `.modal--*` classes in CSS; the classes stay on the elements only as hooks for JS, tests and the screenshot manifest.
 
 ## How to use tabs
@@ -203,6 +204,46 @@ Note: a rule in a theme partial sits in a cascade layer, so an unlayered page ru
 - Count in the call to action `.cta__count`: a blue number pill inside the slab button's label (its own inset shadow, sized in em with the button's text); it is part of the custom slab CTA, not a status badge.
 - Content type inside the landing cards (`.lc-step__title`, `.lc-step__body`, `.lc-step__n`, and in the preview-only example card `.lcl-proj__shot`, `figcaption`, `b`, `span`): the fonts, sizes and colors of the copy and the picture rounding stay in the landing stylesheet. The card chrome (fill, radius, edge, padding) lives in the `landing`, `landing-step` and `landing-media` variants.
 - Footer links, `.lc-hero__more` (preview only), `.lcl-label` and `.lcl-sale` (preview only): plain links and decoration, no button look is drawn.
+## Shop, orders, merch, plinko (bcp2/shop)
+
+Named variants added (their look lives in the theme or components.css, never in shop.css):
+
+- Button `data-variant="tint"`: the round, icon-only back arrow (Armoury, sticker claim page); the same tint as the gear in account_menu.css.
+  `<%= link_to path, class: "btn shop-hud__back", data: { variant: "tint" } do %><svg ...></svg><% end %>` (`.shop-hud__back` only stops it shrinking in the row).
+- Button ground "prize card" (`theme/button.css`): any `.btn` inside `.shop-item` keeps a pink edge when primary and stays readable (cream tint, full opacity) when disabled.
+- Badge status marks (`theme/badge.css`): `.badge.shop-status.shop-status--<status>` adds the mark in front of the word and the dashed/dotted border. The class names are the named variant and stay as test hooks; admin lists use them too.
+- Option row `data-variant="choice"` (components.css): the bordered radio row of an item's or order's choices; picked = pink edge + surface fill.
+  `<label class="label option shop-options__choice" data-variant="choice" for="id"><input type="radio" class="input" id="id" name="g"><span>Large, +5 coins</span></label>` (picked = the radio is checked; no JS class).
+- - Badge `data-variant="verify"` (`theme/badge.css`): the one-line "Coins locked until you verify your identity" pill (was `.verify-line`, `.verify-line__link`, `.verify-line__info`). A div or p, so it can hold the link and the hidden "Check again" form; the link is a direct child `<a>`, the round (i) is `[data-mark]`. `.verify-line` stays on it as a test hook only.
+  `<p class="badge verify-line" data-variant="verify">Locked while Hack Club checks your identity</p>` and `<div class="badge verify-line" data-variant="verify"><a href="...">Coins locked until you verify <span data-mark aria-hidden="true">i</span></a></div>`
+- Alert `data-variant="inherit"` (`theme/alert.css`): the info look, text in the surrounding color instead of the blue ink (was a `.profile__note` page rule). `<p class="alert" data-variant="inherit" role="note">...</p>`
+Button ground "prize card" use: nothing to add to the button. Put a normal `.btn` (default, `data-variant="primary"` etc.) inside a `.shop-item` card (`<div class="card shop-item" data-variant="chunky">`) and the ground gives the pink edge and the readable disabled look.
+- Progress `data-variant="prize"` (`theme/progress.css`): the Armoury pop-up price bar. `<progress class="progress" data-variant="prize" max="30" value="12">12 of 30</progress>`; inside a `.shop-sheet__price--done` wrapper the fill turns green (the option picker toggles that class).
+
+Custom parts that stay (no Basecoat part fits): the Armoury shelf tile and price tag plate (`.shelf*`, `.item-tag*`, painted game art with clip-paths); the sale banner (painted sign); the item pop-up stage, glow and photo (`.item-sheet*`) and the sticker art (`.sticker-art*`); the hold-to-redeem slab (`.redeem*`, a charge-up mechanic with shake and burst); the merch day dots (`.merch-day*`, a 7-state glyph display); Plinko (canvas) and its leaderboard list (`.plinko__list`, a counter-numbered list with a highlighted row); the prize price pill (`.shop-item__price`, shared with dashboard pieces); the order and merch definition-list rows (`.shop-sums`, `.shop-timeline`); the address preview (`.address-preview`, a dashed-outline "this is where it will go" box: a card has a solid cream edge and a shadow, an alert has a status mark, neither is a dashed preview, and the look is used in one place); plain tiles that are placement only, not parts: `.shop-order__art` and `.merch-item__emoji` (a round tinted emoji holder, 3.5rem and 3rem; an avatar part would add an image contract these emoji do not have), `.shop-item__art` (a white rounded photo ground), `.shop-lock` (a width-limited grid for the locked-shop message); the "Check again" and "Try again" plain links (`.address-step__again`, bare `link_to`) stay as links until the owner picks one of four button looks (open pick in changes/shop.md).
+Cancel order keeps the native `confirm()` (owner ruling pending).
+
+## Settings, profile, feedback, NPS, static pages (bcp2/settings-misc)
+
+Named variants added (each replaces page rules that restyled a shared kind; the page keeps placement only):
+
+| Part | Markup | Copy-paste |
+| --- | --- | --- |
+| switch | `input.input[type=checkbox][role=switch]` (fields theme; was `.settings-switch`) | `<input type="checkbox" class="input" role="switch" name="x">` |
+| badge size `lg` | the "Saved" status line (was `.settings-saved`) | `<p class="badge" data-variant="success" data-size="lg" role="status">Saved</p>` |
+| button `text` (and `text`+`sm`) | underlined bold link-style button (was `.nps-bubble__skip` and the survey sheet's Change button) | `<button type="button" class="btn" data-variant="text">Change</button>` |
+| alert `destructive-outline` | red 2px outlined inline error (was `.nps-sheet__error`) | `<p class="alert" data-variant="destructive-outline" role="alert">Say something first.</p>` |
+| card `stat` | small outlined number tile (was `.profile__stat` look) | `<div class="card" data-variant="stat"><dl>...</dl></div>` |
+| textarea `compact` | 5rem minimum height (was `.nps-sheet .textarea`) | `<textarea class="textarea" data-variant="compact"></textarea>` |
+| button `close` | the one close button of every pop-up: the round ghost button on a cream face (was the `.shop-sheet__close` look rule in dialog.css; placement stays there) | `<button type="button" class="btn shop-sheet__close" data-variant="close" aria-label="Close"><%= close_icon %></button>` |
+| badge `score` + `disc` | the survey's "Your score" chip: a cream pill with a hard edge, and a round blue number disc inside it (was `.nps-chip`, `.nps-chip__num`) | `<p class="badge" data-variant="score">Your score <strong class="badge" data-variant="disc">8</strong></p>` |
+| card `panel` / `panel-white` | the large sheet for a page section or form, cream or white (was `.panel`, `.panel--white`); `.card-narrow` only places it in a 42rem column | `<article class="card card-narrow" data-variant="panel-white">` |
+| card `plate` | translucent cream sheet over a painted scene (was `.feedback` look); the page keeps max width and margin | `<div class="container card feedback" data-variant="plate">` |
+| option `option-setting` | one setting of the Settings page, a bordered row, ticked = tinted (was `.notification-settings__item`; theme/option-rows.css) | `<li class="option-setting"> switch + label </li>` |
+| option `option-score` | one number of the feedback page's 1 to 10 question, a radio in a bordered box, picked = blue (was `.feedback__choice`; theme/option-rows.css) | `<label class="label option-score"><input class="input" type="radio"><span class="option-score__number">7</span></label>` |
+| sheet title band | the blue paper-cut band with the royal edge on `.settings-sheet__head` and `.nps-sheet__head`, one rule in dialog.css (was written in settings.css and nps.css; not in the theme, whose house rule is no gradients); the pages keep only its layout | automatic |
+
+Custom parts that stay (no Basecoat part fits): Orpheus mascot, speech bubble, confetti canvas and the sheet head art (painted game art); the NPS score boxes (`.nps-scale__box`, raised press physics); the option parts `option-setting` and `option-score` (Battletown's own, in theme/option-rows.css next to the onboarding option rows and picture cards: Basecoat has no option row or radio card; they differ from the shop choice rows in radius and padding, an open pick); the profile ship list and empty lines (`.profile__ships`, `.profile__empty`, placement of plain lines, not an empty state); the avatar (`.avatar`: a generated initial or Slack picture in a 12-color palette, 2.5rem and 5rem, used by the dashboard's stage fighters and the team picture too; Basecoat's avatar is an image or fallback span at 24, 32 and 40px with its own group and badge slots, so neither its sizes nor its markup fit, and the kind stays held back); the Orpheus skip button placement (`.nps-bubble__skip`, a button inside the painted bubble) and the sheet titles (`.settings-sheet__title`, `.nps-sheet__title`, heading type for the title band, which is itself a dialog.css look rule on the blue gradient); flame, prize and sticker art.
 
 ## Rebuild / upgrade
 

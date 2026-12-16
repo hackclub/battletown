@@ -110,6 +110,12 @@
     cursor: pointer;
   }
   .option > .input { margin-top: 0.1rem; }
+  /* bcp2/shop: the "choice" variant, a bordered row for a group of a few options (the Armoury's and an order's colors and sizes): at least 44px tall and
+     the full width of the card; the picked row takes the pink edge and the surface fill; keyboard focus rings the whole row. Open pick: the picked
+     look differs from the onboarding option rows (solid blue, white words); not unified without a ruling. */
+  .option[data-variant="choice"] { align-items: center; padding-inline: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+  .option[data-variant="choice"]:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+  .option[data-variant="choice"]:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
   /* Pill toggle (the day picker): a checkbox or radio inside a label; the pill is the visible control. When checked it
      fills and shows a tick, so state is never colour alone. */
@@ -163,25 +169,15 @@
 @layer components {
   /* Light surfaces inside a dark band put the light-surface colours back. (.card, .empty, .table-container and .alert do the same in
      their theme partials, app/assets/tailwind/theme/.) */
-  .panel, .flash, .on-light {
+  .flash, .on-light {
     --color-link: var(--color-link-on-light);
     --color-link-hover: var(--color-link-hover-on-light);
     --color-text-muted: var(--color-muted-on-light);
     --color-focus: var(--color-focus-on-light);
   }
 
-  /* Large cream sheet for a whole page section or a form: Figma's CTA wrapper at page scale (48px radius). */
-  .panel {
-    padding: clamp(var(--space-6), 4vw, var(--space-12));
-    border-radius: var(--radius-xl);
-    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-  .panel > :first-child { margin-top: 0; }
-  .panel > :last-child { margin-bottom: 0; }
-  .panel--white { background: var(--color-surface); }
-  .panel--narrow { max-width: 42rem; margin-inline: auto; }
+  /* Placement only: a card narrowed to a reading column and centered (the static pages). The sheet look is card[data-variant=panel|panel-white], theme/card.css. */
+  .card-narrow { max-width: 42rem; margin-inline: auto; }
 
   /* Full-bleed band for a landing or section background. Dark bands (map, ink) swap link and focus colours so
      everything inside still passes AA. Variants: band--cream, band--map, band--ink. Default is the sky page. */

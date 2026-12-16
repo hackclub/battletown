@@ -9,3 +9,8 @@
 dialog[data-variant~="crew"] .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
 /* Over the team picture the focus ring is drawn inside the button (a deliberate per-context look, kept from before the port). */
 dialog[data-variant~="crew"] .crew-sheet__close:focus-visible { outline-offset: -3px; }
+
+/* The sheet title band, one recipe for every pop-up that has one (Settings, orders, goal, boosts, quests, ship, the calendar panel, staff time, the survey): the blue
+   paper-cut panel with a royal hard edge under it. It lives here, not in theme/dialog.css, because the theme holds the house rule "no gradients" and this facet is the
+   one painted exception. The pages (settings.css, nps.css) keep only the band's layout; staff time's flat orange (theme/dialog.css) is more specific and wins. */
+.settings-sheet__head, .nps-sheet__head { background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }

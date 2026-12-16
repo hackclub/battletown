@@ -112,6 +112,8 @@
         <button type="button" class="btn" data-variant="primary">Primary</button>
         <button type="button" class="btn" data-variant="cream">Secondary</button>
         <button type="button" class="btn" data-variant="ghost">Ghost</button>
+        <button type="button" class="btn" data-variant="text">Text</button>
+        <button type="button" class="btn" data-variant="close" aria-label="Close"><%= tag.svg(tag.path(d: "M6 6l12 12M18 6L6 18"), viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", aria: { hidden: true }, focusable: "false") %></button>
         <button type="button" class="btn" data-variant="destructive">Danger</button>
         <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
       </div>
@@ -213,6 +215,7 @@
       <article class="card"><h3 class="card-title">.card</h3><p>White, 28px radius, 6px cream edge.</p></article>
       <article class="card" data-variant="cream"><h3 class="card-title">.card[data-variant=cream]</h3><p>Cream face.</p></article>
       <article class="card" data-variant="sky"><h3 class="card-title">.card[data-variant=sky]</h3><p>Sky face, for hints.</p></article>
+      <article class="card" data-variant="stat"><h3 class="card-title">.card[data-variant=stat]</h3><p>Small outlined number tile.</p></article>
       <article class="card" data-variant="flat"><h3 class="card-title">.card[data-variant=flat]</h3><p>No edge or shadow, for nesting.</p></article>
       <article class="card" data-variant="chunky">
         <%= image_tag "design/boss-weekly.webp", alt: "", class: "card-media sg-card-media" %>
@@ -221,7 +224,7 @@
         <span class="badge" data-variant="warning">20 coins</span>
       </article>
     </div>
-    <section class="panel stack"><h3>.panel</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>.panel--white</code> for white and <code>.panel--narrow</code> for a centred 42rem column.</p></section>
+    <section class="card stack" data-variant="panel"><h3>.card[data-variant=panel]</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>data-variant="panel-white"</code> for white and <code>.card-narrow</code> for a centred 42rem column.</p></section>
   </section>
 
   <%# ------------------------------------------------------------ Ship form variants (bcp2/ships) %>
@@ -286,6 +289,8 @@
       <span class="badge" data-variant="destructive">Rejected</span><span class="badge" data-variant="muted">Muted</span>
       <span class="badge" data-variant="streak">&times;1.13</span><span class="badge" data-variant="success" data-size="sm">On track</span><span class="badge" data-variant="due">due</span><span class="badge" data-variant="missed">missed</span><span class="badge" data-variant="today-cell">today</span><span class="badge" data-variant="date">Dec 31</span><button type="button" class="btn" data-variant="text">Not now</button><span class="badge" data-variant="tier-easy">Easy &middot; +5%</span><span class="badge" data-variant="tier-medium">Medium &middot; +10%</span><span class="badge" data-variant="tier-hard">Hard &middot; +15%</span><button type="button" class="btn" data-variant="copy">Copy</button><button type="button" class="btn" data-variant="primary" data-size="choice">Yes, guide me</button>
     </div>
+    <p class="badge" data-variant="score">Your score <strong class="badge" data-variant="disc">8</strong></p>
+    <p class="badge" data-variant="success" data-size="lg" role="status">Saved: <code>data-size="lg"</code> status line</p>
   </section>
 
   <%# ------------------------------------------------------------ Progress %>
@@ -353,6 +358,7 @@
     <div class="alert" data-variant="warning"><p>Waiting for review: usually within a day.</p></div>
     <div class="alert"><p>Info alert: cream with an ink-blue edge.</p></div>
     <aside class="alert" data-variant="notice"><div class="stage__toast-words"><p data-title>Join Hack Club's Slack</p><p class="alert-text">The notice variant: a row with a button.</p></div><a class="btn" data-variant="primary" data-size="sm" href="#alerts">Join Slack</a></aside>
+    <p class="alert" data-variant="destructive-outline" role="alert">Outlined error: <code>data-variant="destructive-outline"</code>.</p>
     <div class="callout"><p class="callout__title">Code for 15 minutes to start your streak.</p><p>A <code>.callout</code> is the yellow sign plate for the one thing to do or to celebrate on a card.</p></div>
   </section>
 

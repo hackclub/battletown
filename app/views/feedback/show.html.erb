@@ -6,7 +6,7 @@
     come from config/nps_copy.yml and Nps::Copy, the same as Orpheus. Styles in nps.css. -%>
 <%# The landing page's hero scene behind the page, blurred a little (CSS only: nps.css). Decoration, so screen readers skip it. -%>
 <div class="feedback-backdrop" aria-hidden="true"></div>
-<div class="container feedback stack stack--lg">
+<div class="container card feedback stack stack--lg" data-variant="plate">
   <header class="page-header">
     <h1>Give feedback</h1>
     <p class="lead">Hi! We'd love to hear about your experience with Battletown! We're looking at the feedback every week and will implement the most requested feedback for the next week.</p>
@@ -24,7 +24,7 @@
       <% end %>
 
       <% score_error = @errors[:score] %>
-      <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
+      <fieldset class="field <%= "field--invalid" if score_error %>" id="feedback_score"
                 aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
         <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["required_label"] %>)</span></legend>
         <% if score_error %>
@@ -32,9 +32,9 @@
         <% end %>
         <div class="feedback__scale">
           <% NpsResponse::ASKED_SCORES.each do |value| %>
-            <label class="label feedback__choice">
-              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input feedback__radio" %>
-              <span class="feedback__number"><%= value %></span>
+            <label class="label option-score">
+              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input" %>
+              <span class="option-score__number"><%= value %></span>
             </label>
           <% end %>
         </div>
