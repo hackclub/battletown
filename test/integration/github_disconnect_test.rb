@@ -98,7 +98,7 @@ class GithubDisconnectTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     stub_method(Github::Api, :revoke_grant, ->(token:) { true }) { delete disconnect_github_path(from: "settings") }
     assert_redirected_to settings_path(anchor: "github")
-    assert_equal "GitHub disconnected.", flash[:notice]
+    assert_equal "Disconnected.", flash[:notice]
     assert_nil @user.reload.github_connection
   end
 
@@ -109,7 +109,7 @@ class GithubDisconnectTest < ActionDispatch::IntegrationTest
       delete disconnect_github_path(from: "settings"), headers: { "Turbo-Frame" => "settings_github" }
     end
     assert_response :success
-    assert_select "section#github .settings-saved", /GitHub disconnected\./
+    assert_select "section#github .settings-saved", /Disconnected\./
     assert_select "section#github", /Not connected/
   end
 
@@ -120,7 +120,8 @@ class GithubDisconnectTest < ActionDispatch::IntegrationTest
     assert_select "section#github form", 0
     connect(@user, uid: "5150", login: "octo")
     get settings_path
-    assert_select "section#github", /Connected as\s*octo/
+    assert_select "section#github", /@octo/
+    assert_select "section#github img.avatar__img[src^='https://avatars.githubusercontent.com/u/5150'][width='96'][height='96'][loading=lazy][alt='']", 1
     assert_select "section#github details form[action^='#{disconnect_github_path}'] input[name=_method][value=delete]", 1
     get settings_path, headers: { "Turbo-Frame" => "settings" }
     assert_select "turbo-frame#settings_github section#github", 1

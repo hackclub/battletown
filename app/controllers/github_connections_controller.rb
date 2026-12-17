@@ -49,7 +49,7 @@ class GithubConnectionsController < ApplicationController
     return redirect_to dashboard_path(commit: 1), status: :see_other unless params[:from] == "settings"
 
     # From Settings: stay in Settings (the pop-up draws its sections again with a note; the page goes back to its GitHub section).
-    message = "GitHub disconnected."
+    message = "Disconnected."
     return render_settings_frame(saved: "github", message: message) if settings_frame?
 
     redirect_to settings_path(anchor: "github"), notice: message, status: :see_other
