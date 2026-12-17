@@ -12,7 +12,7 @@ module Fraudy
     PLAIN = {
       "invalid_request" => "Fraudy did not understand the request.",
       "not_github" => "The repository is not on GitHub, and Fraudy only checks GitHub repositories.",
-      "repo_mismatch" => "Fraudy has a different repository on file for this project (from Hackatime or Airtable), so it can't check this link.",
+      "repo_mismatch" => "Fraudy has a different repository on file for this project, so it can't check this link.",
       "unauthorized" => "Fraudy refused Battletown's key.",
       "forbidden" => "Battletown's Fraudy key is not allowed to run this check.",
       "not_found" => "Fraudy does not know this Hackatime user.",
