@@ -50,7 +50,7 @@ class ShipEvent < ApplicationRecord
   private
 
   def normalize_text
-    self.key = key.to_s.strip
+    self.key = key.to_s.strip if new_record?
     self.name = name.to_s.squish
     self.prize_key = prize_key.to_s.strip
   end
