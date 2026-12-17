@@ -89,6 +89,3 @@
   .dialog .projects-actions { flex-wrap: nowrap; gap: var(--space-2); }
   .dialog .projects-actions > .btn, .dialog .projects-actions > form { flex: 1 1 auto; }
 }
-
-/* The pop-up's "Project" select takes the Hackatime picker's box (same padding, border, corners, fill, weight) so the two sit as siblings. */
-.link-project .select { padding: var(--space-2) var(--space-4); border: 2px solid var(--color-field-border); border-radius: var(--radius-md); background-color: var(--color-bg); font-weight: 700; }

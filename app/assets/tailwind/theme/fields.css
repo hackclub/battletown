@@ -244,6 +244,14 @@
   :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"][aria-disabled="true"] { background: var(--color-surface-raised); color: var(--color-text-muted); cursor: not-allowed; }
   :where(.basecoat:not(.basecoat-ground)) summary.input[data-variant="dropdown"][aria-disabled="true"]::after { opacity: 0.45; transform: translateY(-0.15rem) rotate(45deg); }
 
+  /* data-variant="dropdown" on a <select class="select">: the plain select takes the dropdown face's own box (the pop-up's "Project" select sits next to the Hackatime picker):
+     the same padding, cream fill and bold label; border and corners are the field's, which are the face's too. */
+  :where(.basecoat:not(.basecoat-ground)) select.select[data-variant="dropdown"] {
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--color-bg);
+    font-weight: 700;
+  }
+
   /* data-variant="option" (on a checkbox or radio): a control inside a tappable option row (the row is its label). A checkbox is 1.4rem with the navy
      accent; a radio keeps the pointer over its box. */
   :where(.basecoat:not(.basecoat-ground)) input.input[type="checkbox"][data-variant="option"] { width: 1.4rem; height: 1.4rem; accent-color: var(--color-ink-blue); }

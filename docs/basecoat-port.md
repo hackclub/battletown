@@ -179,7 +179,6 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | `data-variant` | `tint` | the round icon-only back arrow of the Armoury and the sticker claim page |
 | `data-variant` | `copy` | the pink Copy button inside the team pop-up's link field |
 | `data-variant` | `plate` | the free-sticker claim link of the dashboard corner (the stage plate shape) |
-| `data-variant` | `scene` | the quiet button on a painted band ("All projects"); `.btn__count` inside it draws the count |
 | `data-variant` | `overlay` | a see-through button laid over a picture (the docs recording's pause toggle); no fill, edge or hover change, the page places it and draws its paused mark |
 | `data-variant` | `raised` | a peach face inside the cream edge (ship form helper buttons) |
 | `data-variant` | `bordered` | a white face with the 2px field border (the screenshot picker's Change) |
@@ -302,7 +301,7 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | `data-variant` | `inline` | a snapshot field that reads as text until hovered or focused |
 | `data-variant` | `compact` | a 20px checkbox or radio (pace rows, to-do ticks); on a textarea, 5rem minimum height |
 | `data-variant` | `row, mono, code` | a to-do row textarea; monospace areas (names, pasted JSON) |
-| `data-variant` | `dropdown` | `summary.input`: the closed face of a native `<details>` dropdown (the Hackatime picker) |
+| `data-variant` | `dropdown` | `summary.input`: the closed face of a native `<details>` dropdown (the Hackatime picker); also `select.select`, which takes the face's padding, cream fill and bold label (the "Project" select in the link pop-up) |
 | `data-variant` | `option, option-card` | a control inside a tappable option row; the label row (option-card is the dashboard's inline list) |
 | `data-variant` | `choice` | `.option` (components.css): a bordered row of a group of a few options, pink edge and surface fill when picked (the Armoury and order colors and sizes). Not the same as `question` |
 | `data-variant` | `question` | `label.option`: an answer as a boxed row, navy edge when picked (the tutorial question) |
@@ -337,7 +336,7 @@ A ground is a context that retunes the parts inside it without a page override. 
 - `.onboarding-page` (sign-up funnel, YSWS import pages), table below.
 - Staff ground (`.admin-only`, staff.css): the orange-edged frame every staff-only box shares; the review page field ground (`.review-page`, theme/fields.css).
 - Prize card (`.shop-item`, theme/button.css): a `.btn` inside keeps a pink edge when primary and stays readable when disabled. Badge status marks `.badge.shop-status--<status>` (theme/badge.css).
-- Pale ground (`.ov-list`, `.edit`): a cream or secondary button takes the pale-blue face; "open row" steps it back while a row is open (theme/button.css).
+- Pale ground (`.edit`): a cream or secondary button takes the pale-blue face; "open row" steps it back while a row is open (theme/button.css).
 - Sheet title band (`.settings-sheet__head`, `.nps-sheet__head`): the blue paper-cut band with the royal edge, one rule in dialog.css.
 - `/dev/basecoat` (`body.basecoat-ground`): keeps Basecoat's own look; the site themes skip it.
 
@@ -480,17 +479,15 @@ Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">
 
 - Hackatime multi-select (`multi_select_controller.js`, `details.multi__box`): a native `<details>` that works open with no JavaScript, with a search box, a live count in its summary,
   Escape that closes only the dropdown (the surrounding dialog stays open) and a "nudge" on the disabled reason. Basecoat's combobox/popover would change the no-JS fallback and the keys.
-- Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room; ported together with the account menu later.
-- Edit-page folds (`.edit-summary`, drawn chevron) and `.ov-name` link with its chevron: placement and the chevron glyph only; the summary look is the shared disclosure one.
+- Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room. It lists every project (a scrolling list of `menuitemradio` rows) with "Link Hackatime projects", "Add a project" and "Edit this project" pinned under it; those open the shared project pop-up. It is built from the gear menu's own classes and stays custom for the same reasons (see Menus above); there is no Projects page to link to any more.
+- Edit-page folds (`.edit-summary`, drawn chevron): placement and the chevron glyph only; the summary look is the shared disclosure one.
 - `.multi__more-toggle` (the "Show fewer" bare `<button>` at the foot of the Hackatime list): the twin of the `details` summary "Show all N" (`.multi__more`), drawn with the shared disclosure look (`disclosure__summary`, `data-variant="more"`); part of the custom multi-select above.
 - Hackatime dropdown panel (`.multi__panel`, `.multi__options` scroll box): a bordered box that opens under the dropdown's face; part of the custom multi-select above, no Basecoat popover (it would change the no-JavaScript open list and the keys).
 - `.project-pic` (the project picture tile and its `--sm`/`--md` sizes): an image tile with a fixed width, not a Basecoat avatar (it holds a ship screenshot or a drawn placeholder, square-cornered).
 - `.edit-row__saved` ("Saved" line that fades out): a status line with its own fade, not an alert; it wears the shared `settings-saved` look.
-- `.ov-row` / `.ov-pick` (`projects_overview.css`): a list row with a radio cell, a picked-row fill (`:has(.ov-radio:checked)`, cool ground), a hover fill on the radio cell only and a 120ms fill fade.
-  It is a choice row, not a Basecoat `item` (an item has no selected or hover-on-one-cell state, and the whole left cell is the radio's label while the name stays a separate link). The look lives only in these rules, so a second use would be a new named variant of the list card's rows.
 - `.edit-row` dividers (`projects_edit.css`): one hairline of `--color-cream-edge` between the rows of the `data-size="rows"` card, dropped on both sides of an open row so its pale panel sits flush. A divider that depends on which neighbor is open is state of this row list, not a card or table look.
 - `.project-switch__button` trigger and `.project-switch__item` / `__rule` (`project_entry.css`): the tint, hover/open tint, focus ring and item hover belong to the painted-scene switcher above and move with the account menu port, not before.
-- `.dialog .projects-actions` (`projects.css`): the dialog's button row takes the dialog ground and sticks to its bottom edge only on roomy windows; a placement and stacking rule of this form's footer, not a dialog look.
+- `.dialog .projects-actions` (`projects.css`): the dialog's button row takes the dialog ground and sticks to its bottom edge at every size (Save and Cancel share one row on a phone); a placement and stacking rule of this form's footer, not a dialog look.
 - `.multi__reason--nudge` (`projects.css`): the 3px ring that flashes on a disabled-reason line when its disabled button is pressed; script-driven attention state of the custom multi-select, not an alert.
 - `modal_controller.js` and the `data-controller="modal"` projects dialog: the discard `confirm()`, backdrop and frame behavior are kept (behavior, not a look).
 
