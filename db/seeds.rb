@@ -18,7 +18,7 @@ ShopItems::Seed.call
 # The ship event's prize, a shop item of kind `event` (never bought, never listed): the migration adds it to a live database, this adds it to a fresh one. Staff
 # change its name, description and picture at /admin/shop/event_sticker/edit. Never overwritten.
 ShopItem.find_or_create_by!(key: "event_sticker") do |item|
-  item.assign_attributes(name: "Limited edition Battletown sticker", description: "A limited edition sticker, earned during a Battletown event. One per person.",
+  item.assign_attributes(name: ShipEvents::PRIZE_NAME, description: ShipEvents::PRIZE_DESCRIPTION,
                          coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
 end
 if Rails.env.development?

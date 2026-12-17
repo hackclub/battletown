@@ -8,7 +8,7 @@ module ShipEventsHelper
 
   # The prize of the event (a shop item of kind `event`): the migration adds it to a live database and db/seeds.rb to a fresh one, so a test makes its own.
   def ensure_event_prize!
-    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: "Limited edition Battletown sticker", description: "A limited edition sticker.",
+    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME, description: "A limited edition sticker.",
                                                                 coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
   end
 
@@ -32,7 +32,7 @@ module ShipEventsHelper
 
   # The claim order itself, at a chosen time (Progress reads when it was made).
   def make_claim(user, event, at: EVENT_START + 2.days, key: nil)
-    Order.create!(user: user, prize_key: "event_sticker", prize_name: "Limited edition Battletown sticker", coins: 0, kind: "event_sticker",
+    Order.create!(user: user, prize_key: "event_sticker", prize_name: ShipEvents::PRIZE_NAME, coins: 0, kind: "event_sticker",
                   idempotency_key: key || event.order_key, created_at: at)
   end
 

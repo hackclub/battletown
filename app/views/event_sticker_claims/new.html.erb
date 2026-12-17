@@ -1,5 +1,5 @@
 <%# The ship event's limited sticker: the free sticker's claim page (sticker_claims/_claim), with the tag, heading and picture of the event. -%>
-<%= render "sticker_claims/claim", sticker: @sticker, total: @total, title: "Claim your limited sticker",
-           heading: "Claim your limited sticker?", tag_name: ShipEvents::STICKER_TAG, button: "Claim your limited sticker", event: true,
+<%= render "sticker_claims/claim", sticker: @sticker, total: @total, title: "Claim your #{ShipEvents::STICKER_SHORT}",
+           heading: "Claim your #{ShipEvents::STICKER_SHORT}?", tag_name: ShipEvents::STICKER_TAG, button: "Claim your #{ShipEvents::STICKER_SHORT}", event: true,
            post_path: shop_event_sticker_path, form_id: "event-sticker-form", lookup: @lookup, back_path: dashboard_path, back_label: "Back to the dashboard",
            not_now_path: dashboard_path %>

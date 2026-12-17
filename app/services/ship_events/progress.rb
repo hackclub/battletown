@@ -123,9 +123,9 @@ module ShipEvents
     # The line's title: just the sticker, with its news when there is some.
     def line_title
       case state
-      when :earned then "Your limited sticker is ready"
+      when :earned then "Your #{ShipEvents::STICKER_SHORT} is ready"
       when :claimed then "Sticker claimed"
-      else "Limited sticker"
+      else ShipEvents::STICKER_SHORT.capitalize
       end
     end
 
@@ -143,18 +143,18 @@ module ShipEvents
     def line_words
       case state
       when :claimed then "Sticker claimed. It is on its way. See your orders."
-      when :earned then "Limited sticker ready to claim. Open details."
-      when :in_review then "Limited sticker: #{long(capped_seconds)} shipped, waiting for review#{left_words_tail}. Open details."
-      else "Limited sticker: #{shipped_words}#{left_words_tail}. Open details."
+      when :earned then "#{ShipEvents::STICKER_SHORT.capitalize} ready to claim. Open details."
+      when :in_review then "#{ShipEvents::STICKER_SHORT.capitalize}: #{long(capped_seconds)} shipped, waiting for review#{left_words_tail}. Open details."
+      else "#{ShipEvents::STICKER_SHORT.capitalize}: #{shipped_words}#{left_words_tail}. Open details."
       end
     end
 
     # The pop-up's first sentence: what to do, what you get and by when. Earned and in review say where the player stands.
     def popup_lead
       case state
-      when :earned then "Your #{goal_words} are approved. Your limited-edition Battletown sticker is ready to claim."
-      when :in_review then "You shipped #{goal_words}. Once a reviewer approves them, we send you a limited-edition Battletown sticker."
-      else "Ship #{goal_words} by #{ends_on_words} and we send you a limited-edition Battletown sticker."
+      when :earned then "Your #{goal_words} are approved. Your #{ShipEvents::STICKER_LONG} is ready to claim."
+      when :in_review then "You shipped #{goal_words}. Once a reviewer approves them, we send you a #{ShipEvents::STICKER_LONG}."
+      else "Ship #{goal_words} by #{ends_on_words} and we send you a #{ShipEvents::STICKER_LONG}."
       end
     end
 
@@ -164,7 +164,8 @@ module ShipEvents
     def popup_rule
       return "Only hours you ship before the end count, and a reviewer has to approve them." unless state == :in_review
 
-      "#{short(approved_seconds)} approved so far. The sticker is yours once the rest is approved."
+      tail = "The sticker is yours once all #{goal_words} are approved."
+      approved_seconds.zero? ? "None of your hours are approved yet. #{tail}" : "#{short(approved_seconds)} approved so far. #{tail}"
     end
 
     # A small hash for the dashboard's live poll, like Shop::StickerUnlock#live_payload: the words as the line shows them, so the page only sets text.

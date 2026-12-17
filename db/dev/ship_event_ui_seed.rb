@@ -76,7 +76,7 @@ end
 # The event: a real row, the prize a real shop item of kind `event` (no picture: the question-mark sticker shows). Starts at the beginning of today and ends
 # at the end of Thu Dec 24, Eastern time (so "6 days left" and "Ship 5 hours by Thu, Dec 24").
 ShipEvents::Seed.call if defined?(ShipEvents::Seed)
-prize = ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: "Limited edition Battletown sticker",
+prize = ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME,
   description: "A limited edition sticker, earned during a Battletown event. One per person.", coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
 zone = ActiveSupport::TimeZone["America/New_York"]
 event = ShipEvent.find_by(key: "ship_week_1") || ShipEvent.create!(key: "ship_week_1", name: "Ship week", starts_at: zone.now.beginning_of_day, ends_at: zone.local(2026, 12, 25),

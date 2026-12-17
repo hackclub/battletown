@@ -41,7 +41,7 @@ class CreateShipEvents < ActiveRecord::Migration[8.1]
 
     execute <<~SQL
       INSERT INTO shop_items (key, name, description, emoji, coins, tier, kind, position, active, requires_shipping, created_at, updated_at)
-      SELECT 'event_sticker', 'Limited edition Battletown sticker', 'A limited edition sticker, earned during a Battletown event. One per person.',
+      SELECT 'event_sticker', 'Limited-edition Battletown sticker', 'A limited edition sticker, earned during a Battletown event. One per person.',
              NULL, 0, 'shop', 'event', COALESCE(MAX(position), 0) + 1, true, true, now(), now()
       FROM shop_items
       WHERE NOT EXISTS (SELECT 1 FROM shop_items WHERE key = 'event_sticker')

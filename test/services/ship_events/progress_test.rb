@@ -201,7 +201,15 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal "Thu, Dec 24", progress_for(@user, event: midnight).ends_on_words
     make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     assert_match(/\AYou shipped 5 hours\. Once a reviewer approves them/, progress_for(@user).popup_lead)
-    assert_match(/approved so far/, progress_for(@user).popup_rule)
+    assert_equal "None of your hours are approved yet. The sticker is yours once all 5 hours are approved.", progress_for(@user).popup_rule
+  end
+
+  test "in review with some hours approved, the rule says how many" do
+    make_event_ship(@user, status: "approved", coded: 2 * 3600, approved: 2 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 3 * 3600)
+    progress = progress_for(@user)
+    assert_equal :in_review, progress.state
+    assert_equal "2h approved so far. The sticker is yours once all 5 hours are approved.", progress.popup_rule
   end
 
   test "time left in words, and nil after the end" do
