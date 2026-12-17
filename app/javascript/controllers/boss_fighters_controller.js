@@ -171,24 +171,47 @@ export default class extends Controller {
   // Nobody stands past the sides of the window, under the quest card, on the boss or on each other: each circle's own place (the stylesheet's --x, --y,
   // --nx, --ny) is measured with the glide off and, where it collides, nudged through --sx and --sy (px), which the circle's position adds. A few passes
   // of pushing apart settle even a full crowd on a phone. Whoever is least disturbed is moved least: each pair shares the push.
+  // Two rules keep the crowd looking the same on both sides of the boss (Armand, 2026-12-17: "positioned in a similar way on the left as to the right"):
+  //  - A place is measured where the layout puts it (offsetLeft, offsetTop), never where the idle bob has lifted it at this instant, so the nudges do not depend
+  //    on the animation's phase and a circle does not jump when a poll redraws.
+  //  - Places come in pairs (p1 and p2, p3 and p4 ... c1 and c2, c3 and c4: odd on the left, even on the right). Whatever moves one of a pair moves the other the same
+  //    way: both take the smaller distance from the boss's middle and the lower of the two heights. The quest card, which only the right side ever meets, therefore
+  //    costs both sides the same room. Nobody stands on the band under the arena: that edge is the last word, even for your own circle in front of the boss's feet.
   keepInView() {
     const fans = [...this.crowdTarget.querySelectorAll(".stage__fan:not(.stage__fan--leaving)")]
     if (!fans.length) return
     fans.forEach((fan) => { fan.style.setProperty("transition", "none"); fan.style.setProperty("--sx", "0px"); fan.style.setProperty("--sy", "0px") })
     const gap = 6
+    const cardGap = 12
     const width = document.documentElement.clientWidth
-    const rest = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: Math.min(box.width, box.height) / 2 })
-    const circles = fans.map((fan) => rest(fan.getBoundingClientRect()))
+    const crowd = this.crowdTarget.getBoundingClientRect()
+    const rest = (fan) => ({ x: crowd.left + fan.offsetLeft + fan.offsetWidth / 2, y: crowd.top + fan.offsetTop + fan.offsetHeight / 2, r: fan.offsetWidth / 2 })
+    const circles = fans.map(rest)
     const base = circles.map((circle) => ({ x: circle.x, y: circle.y }))
     const boxes = (selectors) => selectors.map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
     const cards = boxes([".stage__quest-rows", ".stage__quests-open", ".stage__gear"])
     // The v2 stage has more to keep clear of: the day strip and the streak chip stand above the arena (a circle that reaches them goes down), the ship bar and its button
-    // (the parked Ship button too) under it (a circle that reaches them goes up). Each only exists on the v2 stage.
+    // (the parked Ship button too) and the band itself under it (a circle that reaches them goes up). Each only exists on the v2 stage.
     const above = boxes([".stage--v2 .stage__week", ".stage--v2 .stage__hud", ".stage--v2 .streak-chip"])
-    const below = boxes([".stage--v2 .ship-bar", ".stage--v2 .stage__next .next-step__row"])
+    const below = boxes([".stage--v2 .ship-bar", ".stage--v2 .stage__next .next-step__row", ".stage--v2 .stage__next"])
+    const floor = Math.min(Infinity, ...below.map((box) => box.top))
     const boss = this.hasRingTarget ? this.ringTarget.getBoundingClientRect() : null
-    const heart = boss && boss.width ? rest(boss) : null
-    for (let pass = 0; pass < 60; pass++) {
+    const heart = boss && boss.width ? { x: boss.left + boss.width / 2, y: boss.top + boss.height / 2, r: Math.min(boss.width, boss.height) / 2 } : null
+    const middle = boss && boss.width ? boss.left + boss.width / 2 : width / 2
+    const places = fans.map((fan) => {
+      const match = /\bstage__fan--(p|c)(\d+)\b/.exec(fan.className)
+      return match ? { kind: match[1], n: Number(match[2]) } : { kind: "p", n: 0 }
+    })
+    const partner = new Map() // index of a circle -> index of its mirror image
+    const byPlace = new Map(places.map((place, index) => [`${place.kind}${place.n}`, index]))
+    places.forEach((place, index) => {
+      if (place.n === 0) return
+      const other = byPlace.get(`${place.kind}${place.n % 2 ? place.n + 1 : place.n - 1}`)
+      if (other !== undefined) partner.set(index, other)
+    })
+    // Empty team places ("+") are not circles of the crowd but stand in it: fixed circles the others keep clear of.
+    const fixed = [...this.element.querySelectorAll(".stage__slot")].filter((el) => el.offsetParent).map((el) => { const box = el.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 } })
+    for (let pass = 0; pass < 80; pass++) {
       let moved = false
       for (let i = 0; i < circles.length; i++) {
         for (let j = i + 1; j < circles.length; j++) {
@@ -204,16 +227,27 @@ export default class extends Controller {
           moved = true
         }
       }
-      circles.forEach((circle) => {
+      circles.forEach((circle, index) => {
+        fixed.forEach((slot) => {
+          const dx = circle.x - slot.x, dy = circle.y - slot.y
+          const distance = Math.hypot(dx, dy) || 1
+          const need = slot.r + circle.r + gap
+          if (distance < need) { circle.x = slot.x + (dx / distance) * need; circle.y = slot.y + (dy / distance) * need; moved = true }
+        })
         if (heart) {
           const dx = circle.x - heart.x, dy = circle.y - heart.y
           const distance = Math.hypot(dx, dy) || 1
           const need = heart.r + circle.r + gap
           if (distance < need) { circle.x = heart.x + (dx / distance) * need; circle.y = heart.y + (dy / distance) * need; moved = true }
         }
+        // The quest card: a circle that reaches it goes down, clear of its foot, when the ground has room, else in toward the boss.
         cards.forEach((card) => {
-          const hit = circle.x + circle.r > card.left - gap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - gap && circle.y - circle.r < card.bottom + gap
-          if (hit) { circle.x = card.left - gap - circle.r; moved = true }
+          const hit = circle.x + circle.r > card.left - cardGap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - cardGap && circle.y - circle.r < card.bottom + cardGap
+          if (!hit) return
+          const lower = card.bottom + cardGap + circle.r
+          if (lower + circle.r + gap <= floor && circle.y - circle.r < card.bottom + cardGap) circle.y = lower
+          else circle.x = Math.min(circle.x, card.left - cardGap - circle.r)
+          moved = true
         })
         const meets = (box) => circle.x + circle.r > box.left - gap && circle.x - circle.r < box.right + gap && circle.y + circle.r > box.top - gap && circle.y - circle.r < box.bottom + gap
         above.forEach((box) => { if (meets(box)) { circle.y = box.bottom + gap + circle.r; moved = true } })
@@ -221,6 +255,17 @@ export default class extends Controller {
         const left = gap + circle.r, right = width - gap - circle.r
         if (circle.x < left) { circle.x = left; moved = true }
         if (circle.x > right) { circle.x = right; moved = true }
+        if (places[index].kind === "p" && places[index].n === 0 && Math.abs(circle.x - middle) > 0.01) { circle.x = middle; moved = true } // you stand on the middle line, whatever pushes
+      })
+      // The mirror: each pair keeps the same distance from the boss's middle (the smaller) and the same height (the lower).
+      partner.forEach((other, index) => {
+        if (index > other) return
+        const a = circles[index], b = circles[other]
+        const left = a.x < b.x ? a : b, right = a.x < b.x ? b : a
+        const distance = Math.min(middle - left.x, right.x - middle)
+        const y = Math.max(a.y, b.y)
+        if (Math.abs(left.x - (middle - distance)) + Math.abs(right.x - (middle + distance)) + Math.abs(a.y - y) + Math.abs(b.y - y) > 0.01) moved = true
+        left.x = middle - distance; right.x = middle + distance; a.y = y; b.y = y
       })
       if (!moved) break
     }
