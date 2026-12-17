@@ -182,15 +182,21 @@
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.1875rem; justify-items: start; }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) small { grid-column: 1 / -1; }
 .stage--v2 .ship-mark__due { margin-inline-start: 0.3125rem; } /* the badge ("due", "missed") sits just after the step name */
-/* A laptop window (a wide screen under 53rem, 848px, tall): the stage is a little taller than the window, so the band's last line (the button and its helper line) fell under the
-   window's bottom edge. The band gives back what is only air: the padding under its last line and the room around the bar's marks. The arena above is not touched (the Quests card
-   hangs from the top row, and the fighters must stay clear of it). Under 49rem (784px) the room around the marks gives back a little more. */
+/* A laptop window: the dashboard is one screen that does not scroll (Armand, 2026-12-17). The arena is the part that gives: it is the row that takes what the window leaves
+   (minmax(--arena-min, 1fr)), and the boss and the circles are sized from its height, so the rest only gives back air: the gaps between the rows, the padding under the band's
+   last line and the room around the bar's marks. Each step is a window height (short laptop 60rem, 848px or less; shorter 48rem, 768px or less; shortest 44rem, 704px or less),
+   so a taller card, a longer announcement or the Ship button, which all add height above or in the band, still fit: the arena is what is left. */
+@media (min-width: 48rem) and (max-height: 59.99rem) {
+  .stage.stage--v2 { --stage-gap: var(--space-4); --arena-min: 9rem; gap: var(--space-4); padding-top: var(--space-4); }
+  .stage.stage--v2 .stage__next--v2 { --next-gap: var(--space-1); padding-block-end: var(--space-2); }
+  .stage--v2 .ship-bar { margin-block: 2.75rem 2rem; }
+}
 @media (min-width: 48rem) and (max-height: 52.99rem) {
-  .stage.stage--v2 .stage__next--v2 { padding-block-end: var(--space-2); }
+  .stage.stage--v2 { padding-top: var(--space-3); }
   .stage--v2 .ship-bar { margin-block: 2.5rem 1.75rem; }
 }
 @media (min-width: 48rem) and (max-height: 48.99rem) {
-  .stage--v2 .ship-bar { margin-block: 2rem 1.25rem; }
+  .stage--v2 .ship-bar { margin-block: 2.25rem 1.5rem; }
 }
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
 @media (min-width: 48rem) {

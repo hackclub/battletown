@@ -195,6 +195,10 @@ export default class extends Controller {
     const above = boxes([".stage--v2 .stage__week", ".stage--v2 .stage__hud", ".stage--v2 .streak-chip"])
     const below = boxes([".stage--v2 .ship-bar", ".stage--v2 .stage__next .next-step__row", ".stage--v2 .stage__next"])
     const floor = Math.min(Infinity, ...below.map((box) => box.top))
+    // The ground: the hill's top edge is where the arena's ::before starts. A circle's middle stands on it or below it, never up in the sky (a short window squeezes the arena).
+    const arena = this.crowdTarget.closest(".stage__arena") || this.element
+    const hillTop = parseFloat(getComputedStyle(arena, "::before").top)
+    const ground = Number.isFinite(hillTop) ? arena.getBoundingClientRect().top + hillTop : -Infinity
     const boss = this.hasRingTarget ? this.ringTarget.getBoundingClientRect() : null
     const heart = boss && boss.width ? { x: boss.left + boss.width / 2, y: boss.top + boss.height / 2, r: Math.min(boss.width, boss.height) / 2 } : null
     const middle = boss && boss.width ? boss.left + boss.width / 2 : width / 2
@@ -252,6 +256,7 @@ export default class extends Controller {
         const meets = (box) => circle.x + circle.r > box.left - gap && circle.x - circle.r < box.right + gap && circle.y + circle.r > box.top - gap && circle.y - circle.r < box.bottom + gap
         above.forEach((box) => { if (meets(box)) { circle.y = box.bottom + gap + circle.r; moved = true } })
         below.forEach((box) => { if (meets(box)) { circle.y = box.top - gap - circle.r; moved = true } })
+        if (circle.y < ground + 2) { circle.y = ground + 2; moved = true }
         const left = gap + circle.r, right = width - gap - circle.r
         if (circle.x < left) { circle.x = left; moved = true }
         if (circle.x > right) { circle.x = right; moved = true }
