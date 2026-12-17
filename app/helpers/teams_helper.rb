@@ -34,4 +34,14 @@ module TeamsHelper
 
   # The places beside you on the ground (c1 to c4, dashboard.css): your team first, then the "+" places. A team holds at most five people, you and four more.
   STAGE_CREW_PLACES = 4
+
+  # The place the one "+" stands in: the next team place (c1 and c2 are the first two, odd places on the left and even on the right), unless the left already has more things
+  # than the right, then the place beside it on the right, so the two sides never differ by more than one (Armand, 2026-12-17: both sides alike). boss_fighters_controller.js does
+  # the same sum when the crowd changes. The team places stay filled in order; only the "+" skips one.
+  def crew_slot_place(crew_size, others_size)
+    place = crew_size + 1
+    left = ((others_size + 1) / 2) + ((crew_size + 1) / 2)
+    right = (others_size / 2) + (crew_size / 2)
+    place.odd? && place < STAGE_CREW_PLACES && left > right ? place + 1 : place
+  end
 end

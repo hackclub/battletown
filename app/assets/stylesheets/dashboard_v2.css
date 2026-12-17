@@ -138,10 +138,10 @@
 @media (min-width: 80rem) {
   .stage--v2 .stage__quest-rows .quest-row__tab { min-inline-size: 5.375rem; } /* 86px, as in the frame: "+10%" stays off the wave's edge (narrower, the titles need the room) */
 }
-/* Up to 74rem (1184px) the card's left edge would be under the centred boss bar (400px wide) and over the ground the fighters stand on, so up to there the card is the Quests marker
+/* Up to 90rem (1440px), and in a window under 46.25rem (740px) tall, the card's left edge would be under the centred boss bar (400px wide) and over the ground the fighters stand on, so up to there the card is the Quests marker
    and its sheet, as under 64rem (the marker rules below): quests.css shows the rows from 64rem, this puts them away again until the card has room beside the bar. The boss and its
-   fighters then need no shift to the left either (dashboard.css moves them from 64rem). */
-@media (min-width: 64rem) and (max-width: 73.99rem) {
+   fighters then need no shift to the left either (dashboard.css moves them from 90rem to 105rem, while the card is there). */
+@media (min-width: 64rem) and (max-width: 89.99rem), (min-width: 64rem) and (max-height: 46.24rem) {
   .stage--v2 .stage__quest-rows { display: none; }
   .stage--v2:has(.stage__quest-rows) .stage__arena { padding-inline-end: 0; }
 }
@@ -197,7 +197,7 @@
 }
 @media (min-width: 48rem) and (max-height: 48.99rem) {
   .stage.stage--v2 .stage__next--v2 { --next-gap: 0.125rem; padding-block-start: var(--space-1); }
-  .stage--v2 .ship-bar { margin-block: 2rem 1.25rem; }
+  .stage--v2 .ship-bar { margin-block: 2rem 1rem; }
 }
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
 @media (min-width: 48rem) {
@@ -217,9 +217,9 @@
 .stage--v2 .stage__next .next-step__row { inline-size: auto; min-inline-size: 14rem; justify-content: center; }
 .stage--v2 .stage__next .stage__link { justify-self: center; inline-size: min(100%, 36rem); }
 
-/* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 74rem the
-   rows stand in the right-hand column and quests.css hides the button, so every rule here is under 74rem (a rule outside would beat quests.css's `display: none`). ---- */
-@media (max-width: 73.99rem) {
+/* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 90rem (in a window 46.25rem or more tall) the
+   rows stand in the right-hand column and quests.css hides the button, so every rule here is under 90rem or under 46.25rem tall (a rule outside would beat quests.css's `display: none`). ---- */
+@media (max-width: 89.99rem), (max-height: 46.24rem) {
   .stage--v2 .stage__quests-open {
     position: relative; display: grid; place-items: center; flex: none; inline-size: var(--chip-h); block-size: var(--chip-h); padding: 0; border-radius: var(--chip-radius);
     background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge); color: var(--color-bg);

@@ -1,6 +1,7 @@
 require "application_system_test_case"
 require_relative "../support/fighters_helper"
 require_relative "../support/quests_helper"
+require_relative "../support/ship_events_helper"
 
 # Where the fighters stand on the v2 dashboard at laptop sizes (Armand, 2026-12-17: "things overlapping and the people not being positioned correctly",
 # "positioned in a similar way on the left as to the right").
@@ -11,6 +12,7 @@ require_relative "../support/quests_helper"
 class BossFightersPlacementSystemTest < ApplicationSystemTestCase
   include FightersHelper
   include QuestsHelper
+  include ShipEventsHelper
 
   setup do
     OmniAuth.config.test_mode = true
@@ -74,7 +76,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
         resize_viewport_to(width, height)
         visit dashboard_path
         assert_selector ".stage__fan", minimum: [ crowd, 2 ].min
-        assert_selector ".stage__quest-rows", visible: :visible if width >= 1184 # under 74rem the card is the Quests marker and its sheet
+        assert_selector ".stage__quest-rows", visible: :visible if width >= 1440 && height >= 740 # under 90rem wide or 740px tall the card is the Quests marker and its sheet
         sleep 0.6 # the first placement glides in
         found = stage_boxes
         fans = found["fans"]
@@ -119,17 +121,20 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
     end
   end
 
-  # The dashboard is one screen: at laptop sizes it never scrolls, whatever is in it (a three-line boss announcement, a Quests card 66px taller than today's, the Ship button).
+  # The dashboard is one screen: at laptop sizes it never scrolls, whatever is in it (a three-line boss announcement, the running ship event's "Limited sticker" line on top of the Quests card, the Ship button).
   [ [ 1100, 790 ], [ 1024, 720 ], [ 1250, 800 ], [ 1390, 800 ], [ 1440, 900 ] ].each do |width, height|
-    test "at #{width}x#{height} the dashboard does not scroll, even with a long announcement and a taller Quests card" do
+    test "at #{width}x#{height} the dashboard does not scroll, even with a long announcement and the ship event's line on the Quests card" do
       Rails.cache.clear
+      Flipper.enable(:ship_event)
+      make_event(starts_at: 1.day.ago, ends_at: 6.days.from_now)
       6.times { |index| fighter("place#{index}", seconds: 900 + (index * 700), now: Time.current, ago: 30.minutes) }
       Boss.live.first.update_columns(name: "Supercalifragilisticexpialidocious the Garbage Collector".first(Boss::NAME_LENGTH.max))
       resize_viewport_to(width, height)
       visit dashboard_path
       assert_selector ".stage__fan", minimum: 2
       page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
-      page.execute_script("const card = document.querySelector('.stage__quest-rows'); if (card && card.offsetParent) { const filler = document.createElement('div'); filler.style.blockSize = '66px'; card.prepend(filler) }; window.dispatchEvent(new Event('resize'))")
+      assert_selector ".stage__quest-rows .ship-event-line", visible: :visible if width >= 1280 && height >= 740 # the real line stands on the card (the marker's sheet holds it when the card is away)
+      page.execute_script("window.dispatchEvent(new Event('resize'))")
       sleep 0.8
       sizes = page.evaluate_script("({ tall: document.documentElement.scrollHeight, high: window.innerHeight, wide: document.documentElement.scrollWidth, across: window.innerWidth })")
       assert_equal sizes["high"], sizes["tall"], "the page is as tall as the window: it does not scroll"

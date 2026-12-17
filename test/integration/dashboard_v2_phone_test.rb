@@ -102,7 +102,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
 
   PHONE = "(max-width: 47.99rem)".freeze
   UNDER_DESKTOP = "(max-width: 63.99rem)".freeze
-  UNDER_CARD = "(max-width: 73.99rem)".freeze # the Quests marker stands in for the card until the card has room beside the centred bar (74rem)
+  UNDER_CARD = "(max-width: 89.99rem), (max-height: 46.24rem)".freeze # the Quests marker stands in for the card until the card has room beside the bar and the crowd (90rem wide, 740px tall)
   SMALL_PHONE = "(max-width: 23.74rem)".freeze
 
   # --- the markup ---
@@ -220,7 +220,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     assert_match(/justify-self:\s*end/, rule(desktop, ".stage--v2 .stage__quests"))
   end
 
-  test "the Quests marker is a 44px round button below 74rem, and nothing outside that block can show it on a desktop (quests.css hides it there)" do
+  test "the Quests marker is a 44px round button below 90rem or under 740px tall, and nothing outside that block can show it on a desktop (quests.css hides it there)" do
     sheet = css("dashboard_v2")
     marker = rule(media(sheet, UNDER_CARD), ".stage--v2 .stage__quests-open")
     # One size and one corner for the whole corner family (the chip, the gear, this marker): --chip-h, never under the tap size (dashboard.css, `.stage__gear`).
@@ -231,9 +231,9 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     chip_sizes = css("dashboard").scan(/--chip-h:\s*([\d.]+)rem/).flatten.map(&:to_f)
     assert_equal 2, chip_sizes.size, "a desktop size and a phone size"
     assert_operator chip_sizes.min, :>=, 2.75, "the corner's controls stay 44px or taller"
-    # A rule for the marker outside the under-74rem block would beat quests.css's `display: none` from 64rem.
-    assert_no_match(/\.stage__quests-open/, outside_media(sheet), "marker rules sit inside the under-74rem block")
-    assert_match(/\.stage__quests-open \{ display: none; \}/, css("quests"), "quests.css hides the button from 64rem; dashboard_v2.css brings it back up to 74rem")
+    # A rule for the marker outside the under-90rem block would beat quests.css's `display: none` from 64rem.
+    assert_no_match(/\.stage__quests-open/, outside_media(sheet), "marker rules sit inside the under-90rem block")
+    assert_match(/\.stage__quests-open \{ display: none; \}/, css("quests"), "quests.css hides the button from 64rem; dashboard_v2.css brings it back up to 90rem")
     # The count's [hidden] must still win at zero: the v2 rule does not set a display.
     assert_no_match(/display:/, rule(media(sheet, UNDER_CARD), ".stage--v2 .stage__quests-count"))
     # Its caption is part of the button (tapped too) and the count is readable: dark type on the green.

@@ -91,6 +91,7 @@ export default class extends Controller {
     this.crowdTarget.addEventListener("transitionend", this.scheduleAim) // circles glide to a new size, so measure again when they arrive
     this.artTarget.addEventListener("load", this.scheduleAim)
     window.addEventListener("resize", this.scheduleAim)
+    this.keepInView() // at once, before the first paint: the places need the crowd's and the ring's boxes only, never the boss's picture, so nothing waits for it to load
     this.scheduleAim()
   }
 
@@ -179,9 +180,10 @@ export default class extends Controller {
   //    costs both sides the same room. Nobody stands on the band under the arena: that edge is the last word, even for your own circle in front of the boss's feet.
   keepInView() {
     const fans = [...this.crowdTarget.querySelectorAll(".stage__fan:not(.stage__fan--leaving)")]
-    if (!fans.length) return
+    if (!fans.length) { this.crowdTarget.dataset.placed = ""; return }
+    this.placePlus(fans)
     fans.forEach((fan) => { fan.style.setProperty("transition", "none"); fan.style.setProperty("--sx", "0px"); fan.style.setProperty("--sy", "0px") })
-    const gap = 6
+    const gap = 8
     const cardGap = 12
     const width = document.documentElement.clientWidth
     const crowd = this.crowdTarget.getBoundingClientRect()
@@ -215,7 +217,7 @@ export default class extends Controller {
     })
     // Empty team places ("+") are not circles of the crowd but stand in it: fixed circles the others keep clear of.
     const fixed = [...this.element.querySelectorAll(".stage__slot")].filter((el) => el.offsetParent).map((el) => { const box = el.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 } })
-    for (let pass = 0; pass < 80; pass++) {
+    for (let pass = 0; pass < 300; pass++) {
       let moved = false
       for (let i = 0; i < circles.length; i++) {
         for (let j = i + 1; j < circles.length; j++) {
@@ -282,12 +284,28 @@ export default class extends Controller {
     })
     void this.crowdTarget.offsetWidth
     fans.forEach((fan) => fan.style.removeProperty("transition"))
+    this.crowdTarget.dataset.placed = ""
+  }
+
+  // The one "+" stands on the side that has fewer things (the same sum as TeamsHelper#crew_slot_place): the team places fill in order, the "+" skips to the right-hand place
+  // when the left has more. Run on every placement, so a crowd that grows or shrinks moves it.
+  placePlus(fans) {
+    const item = this.element.querySelector(".stage__slot-item")
+    if (!item) return
+    const places = fans.map((fan) => /\bstage__fan--(p|c)(\d+)\b/.exec(fan.className)).filter(Boolean).map((m) => ({ kind: m[1], n: Number(m[2]) }))
+    const crew = places.filter((place) => place.kind === "c").length
+    const others = places.filter((place) => place.kind === "p" && place.n > 0).length
+    const natural = crew + 1
+    const sides = { left: Math.ceil(others / 2) + Math.ceil(crew / 2), right: Math.floor(others / 2) + Math.floor(crew / 2) }
+    const place = natural % 2 === 1 && natural < 4 && sides.left > sides.right ? natural + 1 : natural
+    const was = [...item.classList].find((name) => /^stage__fan--c\d+$/.test(name))
+    if (was !== `stage__fan--c${place}`) { if (was) item.classList.remove(was); item.classList.add(`stage__fan--c${place}`) }
   }
 
   aim() {
+    this.keepInView()
     const art = this.artTarget.getBoundingClientRect()
     if (!art.width || !art.height) return
-    this.keepInView()
     const mask = this.bodyMask()
     // Without a readable body the target is the middle part of the picture's box: the nearest point of the box pulled in from the sides and the top.
     const left = art.left + art.width * 0.12
