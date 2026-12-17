@@ -35,3 +35,4 @@
 /* The event line alone above the quests sheet's intro: room under it, so the intro describes only the quests under it. */
 .ship-event-sheet-list:not(:last-child) { margin-block-end: var(--space-4); }
 .shop-order__image { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.ship-event-line__bar[hidden] { display: none; }

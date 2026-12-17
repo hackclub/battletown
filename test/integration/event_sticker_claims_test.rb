@@ -74,8 +74,8 @@ class EventStickerClaimsTest < ActionDispatch::IntegrationTest
       get new_shop_event_sticker_path
       assert_response :success
       assert_select "form#event-sticker-form", 1
-      assert_select "h1", text: /Claim your limited edition battletown sticker\?/i
-      assert_select ".sticker-claim .item-sheet > .item-tag h2.item-tag__name", text: "Limited sticker"
+      assert_select "h1", text: "Claim your limited sticker?"
+      assert_select ".sticker-claim .item-sheet > .item-tag h2.item-tag__name", text: "Limited-edition sticker"
       assert_select "#event-sticker-reason", 1
       assert_select "turbo-frame[src*='purpose=event_sticker']", 1
       offer_addresses!(@user, ShipEvents::Claim::DRAFT_KEY, [ hca_address("addr_event") ])
