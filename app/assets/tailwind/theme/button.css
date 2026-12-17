@@ -312,7 +312,8 @@
   .basecoat .ship-side .btn[data-variant="submit"] { --btn-px: var(--space-3); font-size: 1.05rem; }
   @media (max-width: 61.99rem) { .basecoat .ship-phone-bar .btn[data-variant="submit"] { --btn-px: var(--space-3); font-size: 1rem; white-space: nowrap; } }
   .basecoat .btn[data-variant="chip-close"] {
-    --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-pink-deep); --btn-edge: transparent; --btn-min-h: 0; --btn-pt: 1px; --btn-px: 6px; --btn-pb: 1px;
+    --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-pink-deep); --btn-edge: transparent; --btn-min-h: 0;
+    padding: revert; /* the browser's own button padding, as the bare button had it (WebKit 2px 6px 3px, Chromium 1px 6px) */
     display: grid; place-items: center; gap: normal; justify-content: normal; box-shadow: none; min-width: 0; inline-size: 1.5rem; block-size: 1.5rem; border: 0 none; border-radius: var(--radius-full);
   }
   .basecoat .btn[data-variant="chip-close"] .icon { inline-size: 12px; block-size: 12px; } /* the 14px icon sat in a 12px-wide content box (the button's own side padding) and shrank to 12 */

@@ -24,16 +24,6 @@
   cursor: pointer;
   animation: transition-out var(--len) ease forwards;
 }
-.transition__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 75% 48%;
-  opacity: 0.7;
-  animation: transition-zoom var(--len) ease-out both;
-}
 .transition::before { /* a pale wash so the words stay readable over the painting */
   content: "";
   position: absolute;
@@ -64,20 +54,15 @@
 .transition__kicker { font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-ink-blue); animation: transition-rise 0.5s ease 0.1s both; }
 .transition__logo { width: min(78vw, 26rem); width: min(78vw, 26rem, 49svh); height: auto; animation: transition-pop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) 0.25s both; }
 .transition__title { font-family: var(--font-display); font-size: clamp(var(--text-lg), 4.5vw, var(--text-2xl)); line-height: 1.15; text-wrap: balance; color: var(--color-ink-blue); animation: transition-rise 0.6s ease 0.9s both; }
-.transition__sub { font-size: var(--text-lg); animation: transition-rise 0.6s ease 1.2s both; }
 .transition__hint { font-size: var(--text-sm); color: var(--color-text-muted); animation: transition-rise 0.6s ease 1.5s both; }
 .transition--proof .transition__badge { --badge: min(9rem, 22svh); display: grid; place-items: center; width: var(--badge); height: var(--badge); border-radius: var(--radius-full); background: var(--color-bg); box-shadow: 0 0.4rem 0 var(--color-surface-raised); animation: transition-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both; }
-.transition__badge-image { width: calc(var(--badge) * 0.72); height: calc(var(--badge) * 0.72); object-fit: contain; }
-.transition__badge-emoji { font-size: calc(var(--badge) * 0.5); line-height: 1; }
 .transition--proof .transition__title { animation-delay: 0.4s; }
-.transition--proof .transition__sub { animation-delay: 0.65s; }
 .transition--proof .transition__hint { animation-delay: 0.9s; }
 /* Short screens (a phone held sideways, or zoomed in a lot): tighter spacing and smaller type first, then the logo, and
    only the purely decorative badge goes. The words always stay. */
 @media (max-height: 32rem) {
   .transition__body { gap: var(--space-2); padding: var(--space-4) var(--space-6); }
   .transition__kicker { font-size: var(--text-lg); }
-  .transition__sub { font-size: var(--text-base); }
 }
 @media (max-height: 22rem) {
   .transition__logo { width: min(78vw, 26rem, 36svh); }
@@ -91,7 +76,6 @@
   88% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
-@keyframes transition-zoom { from { transform: scale(1.18); } to { transform: scale(1); } }
 @keyframes transition-pop { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes transition-rise { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
 /* The step underneath waits (invisible) until the transition is nearly over, then rises in. */

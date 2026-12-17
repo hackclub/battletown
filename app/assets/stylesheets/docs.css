@@ -132,8 +132,6 @@
   content: ""; position: absolute; inset-inline-start: 0.25rem; top: 0.35em; width: 1rem; height: 1rem;
   background: var(--color-success); -webkit-mask: url("mingcute/check.svg") center / contain no-repeat; mask: url("mingcute/check.svg") center / contain no-repeat;
 }
-.docs__crosses > li::before { background: var(--color-danger-bg); }
-.docs__crosses > li::after { background: var(--color-danger); -webkit-mask-image: url("mingcute/close.svg"); mask-image: url("mingcute/close.svg"); }
 
 /* The way on, under the sheet: back is the white button (outline), next is the pink one. */
 .docs__pager { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: var(--space-3); }

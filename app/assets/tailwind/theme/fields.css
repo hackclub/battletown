@@ -178,8 +178,7 @@
   /* ---------------------------------------------------------------- 2. The showcase (/dev/basecoat) */
   /* Fields: white, the 2px field border. No inset edge, no shadow. */
   .basecoat-ground :is(.input, .textarea, select.select),
-  .basecoat-ground .field > :is(input:not([type="checkbox"], [type="radio"], [role="switch"]), textarea, select),
-  .basecoat-ground .input-group {
+  .basecoat-ground .field > :is(input:not([type="checkbox"], [type="radio"], [role="switch"]), textarea, select) {
     border: 2px solid var(--color-field-border);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);

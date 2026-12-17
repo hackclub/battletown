@@ -23,7 +23,7 @@ module ProjectsHelper
   def project_error_messages(record) = project_error_entries(record).map(&:first)
 
   # The same sentences with the field each is about: [["Name can't be blank", :name], ...]. The error box marks each line with its field, so
-  # the add-a-project form can drop a line as soon as that field is fixed (stale_errors_controller.js).
+  # a line can be tied to its field.
   def project_error_entries(record)
     record.errors.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)

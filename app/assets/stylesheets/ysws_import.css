@@ -55,9 +55,6 @@
 .item-tag.item-tag--bare::before, .item-tag.item-tag--bare::after { content: none; }
 .ysws-bonus .item-tag--bare { padding-inline-end: 0; }
 
-/* A project made from a ship in another program shows that program's logo beside its title. */
-.project__origin { display: block; block-size: 1.75rem; inline-size: auto; }
-
 /* The dashboard's one-time offer (ysws_imports/_offer): a plain line, centered, with two small buttons under it. The buttons are the site's own (.btn--sm, .btn--ghost). */
 .ysws-offer { display: grid; justify-items: center; gap: var(--space-2); }
 .ysws-offer .next-step__note { text-align: center; }

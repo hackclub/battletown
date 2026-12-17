@@ -61,7 +61,7 @@ never overrides the part; a look the part lacks becomes a named variant).
 | `progress.onboarding-top__bar` (the hairline across the top) | `progress` + `data-variant="strip"` | 4px, square, logo blue on the pale tint, fill slides 500ms. |
 | `badge` (bare) / `badge--primary/success/warning/danger/info/muted/active` | `badge` + `data-variant="plain"` (bare cream pill) / `primary` (active too) / `success` / `warning` / `destructive` / `info` / `muted` | ported in the surfaces port: `theme/badge.css`. No attribute = the theme default (pink), so every bare badge says `plain`. Helpers (`admin_badge`, `*_BADGES` constants) now carry the variant name, not a class. |
 | `alert--success/warning/danger`, `alert__title` | `data-variant="success|warning|destructive"` (no attribute = info), `data-title` on the title element | ported: `theme/alert.css`. `alert--error` had no CSS (dropped). `.error-summary` is an alert with `data-variant="destructive"` plus its own rules in the theme. `.flash` and toasts are the overlays package. |
-| `card--chunky/cream/flat/sky`, `card--cream card--flat`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky|cream-flat"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
+| `card--chunky/cream/flat/sky`, `card--tight`, `card__title`, `card__media` | `data-variant="chunky|cream|flat|sky"`, `data-size="sm"`, `card-title`, `card-media` | ported: `theme/card.css`. Staff edges are the named grounds `admin` / `dev` / `review` (applied by `.admin-page` etc. or by attribute). |
 | `progress`, `progress__head/label/text/bar`, `progress--goal/boss/prize/ship/sm` | game bars: `meter`, `meter__head/label/text/bar`, `meter--goal/boss/prize/ship/sm` (custom, components.css, not Basecoat). Plain bars: `<progress class="progress" max value>` (`data-variant="admin"` for the metrics bar) | ported: `theme/progress.css`. The goal, boss, ship, free-sticker and landing bars are custom and only renamed. |
 | `empty__title/text/actions` | `<div class="empty"><header><h2>..</h2><p>..</p></header><footer>..</footer></div>` | ported: `theme/empty.css`. A bare `<p class="empty">` stays (two in admin/nps); a one-line message on a staff page is `<p class="empty" data-variant="line">` (see Admin variants): on the header/footer contract its text would turn from navy to the muted color, a visible change (open pick). |
 | `table-wrap`, `table--zebra` | `table-container`, `data-variant="zebra"` | ported: `theme/table.css`. `.num` stays a cell helper. |
@@ -83,6 +83,8 @@ on `<a class="btn">`; below `components` and every page stylesheet, so a page st
 `--btn-min-h`, `--btn-pt/px/pb`). Never write a new `.btn` look in a page stylesheet if a variant exists; add a named variant to the partial.
 Attributes: `data-variant` primary | cream | ghost | destructive (site) and secondary | blue | outline | link (Basecoat extras);
 `data-size` sm | lg; `data-width="block"`. In page CSS select them as `.x :where(.btn)[data-variant="ghost"]` (keeps the old specificity).
+
+Context rules on a quiet button (components.css, next to the bands): a ghost button on a dark band (`.band--map`, `.band--ink`) or on the dark stage (`.on-map`, `.on-ink`) takes the cream label (`--btn-fg`) and keeps a clear hover fill; inside a light sheet (`.on-light`, the pop-up dialogs) it goes back to the navy label; and only the Settings and orders dialogs add a cream hover fill (`dialog[data-variant~="settings"]`, `dialog[data-variant~="orders"]`). These are the `--btn-*` recolor mechanism above applied by the ground the button stands on, so they are context rules, not named variants (a named variant would have to be repeated on every quiet button in those places).
 
 ```erb
 <%# pink, the main action %>        <button type="submit" class="btn" data-variant="primary">Save</button>
@@ -221,7 +223,7 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 
 | Attribute | Value | What it is |
 | --- | --- | --- |
-| `data-variant` | `chunky, cream, flat, sky, cream-flat, admin, dev, review` | the base card looks and the staff edges (named grounds) |
+| `data-variant` | `chunky, cream, flat, sky, admin, dev, review` | the base card looks and the staff edges (named grounds) |
 | `data-size` | `sm / list / rows` | `sm` tight padding; `list`: a card of rows (sets `--radius`, `--pad`); `rows`: hairline rows with small block padding |
 | `data-variant` | `mini / pane` | a white mini card inside another box; a pale-blue open-row panel inside a card |
 | `data-variant` | `sheet` | the ship form's white sheet (with `data-size="sm"` the "What's left" card) |
@@ -480,6 +482,7 @@ Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">
   Escape that closes only the dropdown (the surrounding dialog stays open) and a "nudge" on the disabled reason. Basecoat's combobox/popover would change the no-JS fallback and the keys.
 - Project switcher menu on the dashboard band (`project_switch_controller.js`, `account-menu`): a painted-scene pill that opens upward and flips by room; ported together with the account menu later.
 - Edit-page folds (`.edit-summary`, drawn chevron) and `.ov-name` link with its chevron: placement and the chevron glyph only; the summary look is the shared disclosure one.
+- `.multi__more-toggle` (the "Show fewer" bare `<button>` at the foot of the Hackatime list): the twin of the `details` summary "Show all N" (`.multi__more`), drawn with the shared disclosure look (`disclosure__summary`, `data-variant="more"`); part of the custom multi-select above.
 - Hackatime dropdown panel (`.multi__panel`, `.multi__options` scroll box): a bordered box that opens under the dropdown's face; part of the custom multi-select above, no Basecoat popover (it would change the no-JavaScript open list and the keys).
 - `.project-pic` (the project picture tile and its `--sm`/`--md` sizes): an image tile with a fixed width, not a Basecoat avatar (it holds a ship screenshot or a drawn placeholder, square-cornered).
 - `.edit-row__saved` ("Saved" line that fades out): a status line with its own fade, not an alert; it wears the shared `settings-saved` look.
@@ -493,6 +496,7 @@ Also kept custom in admin: the dashboard boss `<meter class="admin-boss__meter">
 
 ### Ships and the ship form
 
+- `.ship-shot__replace` (the "Replace" overlay of a filled screenshot tile, a bare `<button>` laid over the whole tile): part of the screenshot tile below; it has no fill or edge of its own, so no button variant applies.
 - Screenshot tiles (`.ship-shot*`, `ship_shot_controller.js`): a dashed "Add screenshot" label tile with a hidden file input, and a filled tile with a Replace overlay (whole-tile hit area) and a bin (button variant `tile-bin`) that appear on hover, focus or first tap. Basecoat has no dropzone or image tile.
 - Screenshot picker (`.shot-picker*`, `shot_picker_controller.js`): a styled drop zone over the real file input (native control without JavaScript), drag and drop, preview, type and size messages.
 - Ship thumbnails (`.ship-images__thumb`, `.ship-shots__*`): a cropped 4:3 picture and its link; shared with the project picture. Not an avatar (fixed aspect crop, square corners).

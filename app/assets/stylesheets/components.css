@@ -334,7 +334,6 @@
     background: var(--color-highlight);
     color: var(--color-text);
   }
-  .callout--row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); } /* the same sign laid out as a row: art, words, button */
   .callout a:not(.btn) { color: var(--color-text); font-weight: 700; }
   .callout p { margin-bottom: var(--space-2); }
   .callout > :last-child { margin-bottom: 0; }
@@ -350,7 +349,6 @@
   .stack--lg { --stack-gap: var(--space-8); }
   .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cluster-gap, var(--space-3)); }
   .cluster--between { justify-content: space-between; }
-  .cluster--end { justify-content: flex-end; }
   .grid { display: grid; gap: var(--grid-gap, var(--space-6)); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min, 16rem)), 1fr)); }
   .grid > * { min-width: 0; }
   @media (min-width: 48rem) {

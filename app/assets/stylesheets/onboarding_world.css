@@ -139,7 +139,7 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 
 /* ---- The welcome and "others like you" moments: the same flat ground as the page, the words in navy, no painting and no card ---- */
 .transition { background: var(--color-page); }
-.transition__art, .transition::before { display: none; }
+.transition::before { display: none; }
 .transition__body { background: none; box-shadow: none; color: var(--color-text); }
 .transition__kicker, .transition__title { color: var(--color-ink-blue); }
 .transition__hint { color: var(--color-text-muted); }

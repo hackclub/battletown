@@ -4,11 +4,11 @@
  * page that restyles a card still does it with its own rule (a page rule is unlayered or later in `components`).
  *
  * Markup contract (docs/basecoat-port.md, "Cards, badges, alerts, tables, progress, empty states"):
- *   <div class="card" data-variant="cream|sky|flat|cream-flat|chunky|stat|panel|panel-white|plate" data-size="sm">
+ *   <div class="card" data-variant="cream|sky|flat|chunky|stat|panel|panel-white|plate" data-size="sm">
  *     <h3 class="card-title">Title</h3> ...free content...
  *   </div>
  *   no data-variant = the white card with the 6px cream bottom edge. data-size="sm" = the tight padding (1rem).
- *   Legacy: card--cream, card--sky, card--flat, card--cream card--flat (cream-flat), card--chunky, card--tight (data-size="sm"),
+ *   Legacy: card--cream, card--sky, card--flat, card--chunky, card--tight (data-size="sm"),
  *   card__title (card-title), card__media (card-media).
  *   Staff grounds are named variants too: a card inside .admin-page takes the admin edge (orange), inside .dev-page the dev edge
  *   (green), inside .review-page the flat review line. data-variant="admin|dev|review" does the same on a card outside those grounds.
@@ -49,7 +49,6 @@
   :where(.basecoat:not(.basecoat-ground)) .card > :last-child:not(.visually-hidden) { margin-bottom: 0; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
-  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream-flat"] { background: var(--color-bg); border-bottom-width: 0; box-shadow: none; }
   :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
   :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
   /* bcp2/projects. data-size="list": the card of a list of rows (the projects page); its rows take the corner less the padding, so the card says both (--radius, --pad).
