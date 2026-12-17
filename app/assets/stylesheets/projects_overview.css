@@ -19,13 +19,11 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .ov-fact { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
 
 /* The list card: one card, its rows inside. */
-.ov-list { --radius: var(--radius-lg); --pad: var(--space-2); --ov-x: var(--space-4); --ov-ghost-px: calc(1.25em + 2px); --ov-r: max(var(--radius-sm), calc(var(--radius) - var(--pad))); min-inline-size: 0; margin: 0; padding: var(--pad); border-radius: var(--radius); }
+.ov-list { --ov-x: var(--space-4); --ov-ghost-px: calc(1.25em + 2px); --ov-r: max(var(--radius-sm), calc(var(--radius) - var(--pad))); min-inline-size: 0; margin: 0; } /* --radius and --pad, the card's corner and padding, come from data-size="list" (theme/card.css) */
 .ov-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .ov-group > * + * { margin-block-start: var(--space-2); }
 .ov-group > .ov-hint { margin-block-start: var(--space-1); }
-/* A button on the white list card is the pale blue one (the flat secondary); on the pale blue of a selected or open row it is the cream one. */
-.ov-list .btn:not(.btn--primary, .btn--ghost), .edit .btn:not(.btn--primary, .btn--ghost, .btn--danger) { --btn-bg: var(--color-cool-ground); } /* the edit pages (projects_edit.css) use it too */
-.ov-row:has(.ov-radio:checked) .btn:not(.btn--primary, .btn--ghost) { --btn-bg: var(--color-bg); }
+/* A button on the white list card or on an edit page is the pale blue one, and on a picked row the cream one: the "pale ground" of theme/button.css. */
 .ov-rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .ov-row { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: var(--tap-size); padding: var(--space-1) var(--ov-x); border-radius: var(--ov-r); }
 .ov-row__main { flex: 1 1 8rem; display: grid; justify-items: start; min-inline-size: 0; }
@@ -40,8 +38,6 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .ov-row > .ov-row__actions { grid-area: actions; }
 .ov-pick { display: grid; place-items: center; align-self: stretch; min-inline-size: var(--tap-size); min-block-size: var(--tap-size); border-radius: inherit; cursor: pointer; }
 .ov-pick--none { cursor: default; }
-.ov-radio { cursor: pointer; }
-.ov-radio:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .ov-row:has(.ov-radio:checked) { background: var(--color-cool-ground); }
 .ov-row:has(.ov-radio:checked) .ov-name { font-weight: 700; }
 .ov-row:has(.ov-pick:hover):not(:has(.ov-radio:checked)) { background: var(--color-surface-raised); }
@@ -64,7 +60,6 @@ a.ov-name:focus-visible { outline: 3px solid var(--color-focus); outline-offset:
 .project-pic { display: block; flex: none; inline-size: var(--pic-w, 4rem); line-height: 0; }
 .project-pic--sm { --pic-w: 4rem; }
 .project-pic--md { --pic-w: 5rem; }
-.project-pic--lg { --pic-w: 8rem; }
 .project-pic .ship-images__thumb { inline-size: 100%; max-inline-size: none; block-size: auto; }
 .edit-head > .project-pic { align-self: center; }
 

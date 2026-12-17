@@ -472,6 +472,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     v2_dashboard
     assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
     assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
+    assert_select ".stage__gear-bar .account-menu__items a[role=menuitem][href=?]", projects_path, text: "Projects"
   end
 
   # --- the one spot for a button ---
@@ -711,7 +712,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     project = coding(16_500) # 4h 35m
     v2_dashboard
     presenter = ship_presenter
-    assert_select "dialog#ship-dialog.modal--ship[aria-labelledby='ship-dialog-title'][closedby=any]", 1
+    assert_select "dialog#ship-dialog[aria-labelledby='ship-dialog-title'][closedby=any]", 1
     assert_select "dialog#ship-dialog[data-controller='modal ship-prompt'][data-ship-prompt-key-value='ship-parked:#{project.id}:0']", 1
     assert_select "#ship-dialog h2#ship-dialog-title", text: "Time to ship"
     assert_select "#ship-dialog .ship-modal__big", text: "Send Space Farm to a reviewer."

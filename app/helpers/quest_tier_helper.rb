@@ -1,7 +1,7 @@
 module QuestTierHelper
-  # The difficulty pill, always words ("Hard · +15%"), never color alone. Styles: quests.css (.quest-tier).
+  # The difficulty pill, always words ("Hard · +15%"), never color alone. A badge variant: theme/badge.css.
   def quest_tier_pill(quest)
-    tag.span(quest.difficulty_label, class: "quest-tier quest-tier--#{quest.difficulty}")
+    tag.span(quest.difficulty_label, class: "badge", data: { variant: "tier-#{quest.difficulty}" })
   end
 
   # "5%, 10% or 15%": what the tiers pay, for the lead lines.

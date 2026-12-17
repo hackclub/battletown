@@ -17,12 +17,12 @@
     </header>
 
     <% if flag_on && !snapshot[:configured] %>
-      <p class="alert alert--danger" role="status" id="r2-banner">
+      <p class="alert" data-variant="destructive" role="status" id="r2-banner">
         <strong>R2 is not configured.</strong> The flag is on, so new uploads are being refused (nothing is quietly saved in Postgres instead).
         Missing or invalid: <%= snapshot[:problems].join(", ") %>.
       </p>
     <% elsif !snapshot[:configured] %>
-      <p class="alert alert--warning" role="status" id="r2-banner">
+      <p class="alert" data-variant="warning" role="status" id="r2-banner">
         <strong>R2 is not configured.</strong> Nothing uses it: new pictures go to Postgres, as always. Missing or invalid: <%= snapshot[:problems].join(", ") %>.
       </p>
     <% elsif snapshot[:flag] == "off" %>
@@ -30,7 +30,7 @@
     <% elsif snapshot[:flag] == "partial" %>
       <p class="alert" role="status" id="r2-banner">R2 is set up. The flag is on for some people only: their new pictures go to R2, everyone else's to Postgres.</p>
     <% else %>
-      <p class="alert alert--success" role="status" id="r2-banner">R2 is set up and the flag is on: new pictures go to R2.</p>
+      <p class="alert" data-variant="success" role="status" id="r2-banner">R2 is set up and the flag is on: new pictures go to R2.</p>
     <% end %>
 
     <section aria-labelledby="r2-config">
@@ -51,7 +51,7 @@
         (the Postgres copy is kept for now). <strong>R2 only</strong> was uploaded with the flag on.
       </p>
       <%= table_region("Pictures per table, in R2 and in Postgres") do %>
-        <table class="table table--zebra admin-table" id="r2-tables-table">
+        <table class="table admin-table" data-variant="zebra" id="r2-tables-table">
           <caption>Pictures per table, in R2 and in Postgres</caption>
           <thead>
             <tr>
@@ -108,7 +108,7 @@
         <div><dt>Oldest pending deletion</dt><dd id="r2-oldest"><%= deletions[:oldest_minutes] ? pluralize(deletions[:oldest_minutes], "minute") : "none" %></dd></div>
       </dl>
       <% if deletions[:oldest_minutes].to_i > 24 * 60 || deletions[:stuck].positive? %>
-        <p class="alert alert--warning" role="status" id="r2-deletions-warning">
+        <p class="alert" data-variant="warning" role="status" id="r2-deletions-warning">
           A deletion has been waiting more than a day or keeps failing. Pictures of people who asked to be deleted must go: check <code>r2:check</code>, the credentials and the drain job.
         </p>
       <% end %>

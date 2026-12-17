@@ -2,7 +2,7 @@
 
 Art for the Figma restyle (file key `Qi9ARDNu8fxsTT1C43DDgL`, read-only export, November 2026). Everything here is served same-origin through Propshaft (`image_tag "design/<file>"` in views, `url("design/<file>")` in stylesheets). Total weight is about 270 KB (the three WebP files are most of it). SVGs were sanitised: no scripts, no event handlers, no external references (internal `#id` references only), ids kept only where referenced. Decorative art always gets `alt=""`.
 
-Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, the third-party controller product photo (`156:663`), the old dashboard bar PNGs (build the bar in CSS: `.progress--goal`) and the HP bar SVGs (build in CSS: `.progress--boss`).
+Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, the third-party controller product photo (`156:663`), the old dashboard bar PNGs (build the bar in CSS: `.meter--goal`) and the HP bar SVGs (build in CSS: `.meter--boss`).
 
 | File | Figma node | Use | Size / bytes |
 | --- | --- | --- | --- |

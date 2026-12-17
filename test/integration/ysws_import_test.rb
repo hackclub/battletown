@@ -96,9 +96,10 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     get "/dashboard"
     assert_response :success
-    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
-    assert_select ".ysws-offer button", text: "Import"
-    assert_select ".ysws-offer button", text: "Dismiss"
+    assert_select ".ysws-offer .next-step__note", "You shipped to Crescent. Import your projects for 5 coins."
+    assert_select ".ysws-offer.card", 0, "a plain line, not a card"
+    assert_select ".ysws-offer form[action=?] button.btn[data-variant=cream][data-size=sm]", "/crescent/import", text: "Import"
+    assert_select ".ysws-offer form[action=?] button.btn[data-variant=ghost][data-size=sm]", "/crescent/import/dismiss", text: "Dismiss"
 
     post "/crescent/import"
     assert_redirected_to dashboard_path
@@ -208,7 +209,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     terra_ships_for("done@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects."
+    assert_select ".ysws-offer .next-step__note", "You shipped to Terra. Import your projects."
     assert_select ".ysws-offer form[action=?]", "/terra/import"
     post "/terra/import"
     assert_redirected_to dashboard_path
@@ -225,7 +226,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     terra_ships_for("done@example.com", terra_ship("recT1"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects."
+    assert_select ".ysws-offer .next-step__note", "You shipped to Terra. Import your projects."
   end
 
   test "someone with ships in both programs is offered each in turn and paid once per program" do
@@ -244,7 +245,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     terra_ships_for("done@example.com", terra_ship("recT1"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
+    assert_select ".ysws-offer .next-step__note", "You shipped to Crescent. Import your projects for 5 coins."
     post "/terra/import/dismiss"
     assert_equal 1, @old.imported_ships.for_program("crescent").where(declined_at: nil).count
     assert_equal 0, @old.imported_ships.for_program("terra").where(declined_at: nil).count

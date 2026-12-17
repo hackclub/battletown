@@ -179,7 +179,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     # The boss: the name's pill over a shorter bar, about 300px wide; the band's bar and labels are smaller.
     assert_match(/--bar-h:\s*2\.125rem/, phone)
     assert_match(/inline-size:\s*min\(100%,\s*18\.75rem\)/, rule(phone, ".stage.stage--v2 .stage__top"))
-    assert_equal 1.375, rem(rule(phone, ".stage--v2 .progress--ship"), "--progress-height")
+    assert_equal 1.375, rem(rule(phone, ".stage--v2 .meter--ship"), "--progress-height")
     assert_match(/display:\s*none/, rule(phone, ".stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long"))
     assert_match(/display:\s*none/, rule(phone, ".stage--v2 .streak-chip__sub"), "the compact chip drops its second line")
   end

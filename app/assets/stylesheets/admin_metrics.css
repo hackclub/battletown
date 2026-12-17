@@ -4,35 +4,13 @@
 .admin-metrics__section > * { margin: 0; }
 .admin-metrics__definition { max-width: 48rem; font-size: var(--text-sm); }
 .admin-metrics__table tbody th { white-space: nowrap; }
-.admin-metrics__bar-cell { width: 30%; }
-.admin-metrics__bar-cell .progress__bar { min-width: var(--space-16); }
+.admin-metrics .table-container { max-width: 56rem; }
 
-/* On a phone the bars give way so the numbers fit without scrolling sideways. */
-@media (max-width: 40rem) {
-  .admin-metrics__bar-cell { display: none; }
-}
-.admin-metrics .table-wrap { max-width: 56rem; }
-
-/* /admin/funnel: the step that loses the biggest share is marked with a danger badge and a danger-tinted row (words and color, never color alone). */
-.admin-funnel__table tbody tr.admin-funnel__biggest > * { background: var(--color-danger-bg); }
-.admin-funnel__table tbody th .badge { margin-inline-start: var(--space-2); }
-.admin-funnel__table tbody th { white-space: normal; }
-.admin-funnel__lost { white-space: nowrap; }
-.admin-funnel__lost-inline { display: none; font-size: var(--text-sm); color: var(--color-text-muted); }
-
-/* On a phone the Lost column would sit off to the right, so the loss moves under the step's name instead. */
-@media (max-width: 40rem) {
-  .admin-funnel__lost { display: none; }
-  .admin-funnel__lost-inline { display: block; }
-}
-
-/* Onboarding drop-off: a divider row names the unit of the rows under it; the bar under a percentage is decoration (aria-hidden, the number is the value). */
-.admin-metrics__divider th { background: var(--color-admin-bg); font-size: var(--text-sm); text-align: start; white-space: normal; }
+/* Onboarding drop-off: a divider row (the table row variant "divider", theme/table.css) names the unit of the rows under it; the bar under a percentage is decoration (aria-hidden, the number is the value). */
 .admin-metrics__divider-text { display: block; white-space: normal; position: sticky; inset-inline-start: var(--space-3); max-inline-size: min(60rem, calc(100vw - 7rem)); }
 .admin-metrics__inline-bar { display: block; inline-size: 100%; min-inline-size: var(--space-16); margin-block-start: var(--space-1); }
 @media (max-width: 40rem) {
   .admin-metrics__inline-bar { display: none; }
 }
-#onboarding .table-wrap { max-width: none; }
+#onboarding .table-container { max-width: none; }
 #onboarding td:last-child { min-inline-size: 22rem; font-size: var(--text-sm); }
-#onboarding .badge { white-space: nowrap; }

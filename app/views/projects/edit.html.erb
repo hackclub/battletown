@@ -8,7 +8,7 @@
 
   <%= render "projects/suggestions", suggestions: @suggestions %>
 
-  <section class="card edit-rows" aria-label="Project details">
+  <section class="card edit-rows" data-size="rows" aria-label="Project details">
     <% ProjectFieldsController::FIELDS.each do |field| %>
       <%= render "project_fields/row", project: @project, field: field %>
     <% end %>

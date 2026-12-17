@@ -95,8 +95,8 @@ class AdminOrdersTheseusTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "#theseus-failures li", count: 1, text: "Order ##{bad.id}: Theseus needs a state and a postal code on the address (missing: state). To fix: ask the buyer to change the address, or put the order on hold or cancel it."
-    assert_select ".toasts .flash", text: /could not be sent/ # the short alert is a toast; the list is not
-    assert_select ".toasts .flash", text: /Theseus needs a state/, count: 0
+    assert_select ".toasts .toast", text: /could not be sent/ # the short alert is a toast; the list is not
+    assert_select ".toasts .toast", text: /Theseus needs a state/, count: 0
 
     get admin_orders_path
     assert_select "#theseus-failures", count: 0

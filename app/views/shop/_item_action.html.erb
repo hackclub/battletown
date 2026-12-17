@@ -11,7 +11,7 @@
 <% mine = goal&.key == prize.key %>
 <% if swap %>
   <%# The dashboard's pop-up (it shows your goal): its one button goes to the Armoury to pick a different prize. -%>
-  <%= link_to "Swap prize", shop_path, class: "btn btn--primary btn--block" %>
+  <%= link_to "Swap prize", shop_path, class: "btn", "data-variant": "primary", "data-width": "block" %>
 <% elsif picker %>
   <%# `redeem`: some choice is within your coins, so the button is there for the picker to show; `affordable`: what is drawn chosen is. -%>
   <% redeem = total >= prize.coins %>
@@ -19,26 +19,26 @@
   <%= form_with url: shop_goal_path, method: :patch, id: "shop-item-#{prize.key}-goal", data: { turbo: false }, class: "shop-sheet__goal shop-sheet__goal--choices" do %>
     <%= hidden_field_tag :prize_key, prize.key, id: nil %>
     <% if redeem %>
-      <%= button_tag "Redeem", type: "submit", formaction: shop_item_choose_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}",
+      <%= button_tag "Redeem", type: "submit", formaction: shop_item_choose_path(prize.key), class: "btn", "data-variant": "primary", "data-width": "block", "aria-label": "Redeem: #{prize.name}",
                      hidden: !affordable, data: { option_picker_target: "redeem" } %>
     <% end %>
     <% if mine %>
-      <button type="button" class="btn btn--block" disabled data-option-picker-target="kept">Your goal</button>
-      <%= button_tag "Update goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !affordable), hidden: true,
+      <button type="button" class="btn" data-variant="cream" data-width="block" disabled data-option-picker-target="kept">Your goal</button>
+      <%= button_tag "Update goal", type: "submit", class: "btn", "data-variant": (affordable ? "cream" : "primary"), "data-width": "block", hidden: true,
                      data: { option_picker_target: "update goal" } %>
     <% else %>
-      <%= button_tag "Set as goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !affordable), data: { option_picker_target: "goal" } %>
+      <%= button_tag "Set as goal", type: "submit", class: "btn", "data-variant": (affordable ? "cream" : "primary"), "data-width": "block", data: { option_picker_target: "goal" } %>
     <% end %>
   <% end %>
 <% elsif total >= prize.coins && current_user&.can_spend_coins? && !prize.options? %>
   <%= render "shop/redeem", prize: prize %>
 <% elsif total >= prize.coins %>
-  <%= link_to "Redeem", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}" %>
+  <%= link_to "Redeem", shop_item_path(prize.key), class: "btn", "data-variant": "primary", "data-width": "block", "aria-label": "Redeem: #{prize.name}" %>
 <% elsif mine %>
-  <button type="button" class="btn btn--block" disabled>Your goal</button>
+  <button type="button" class="btn" data-variant="cream" data-width="block" disabled>Your goal</button>
 <% else %>
   <%= form_with url: shop_goal_path, method: :patch, data: { turbo: false }, class: "shop-sheet__goal" do %>
     <%= hidden_field_tag :prize_key, prize.key, id: nil %>
-    <%= button_tag "Set as goal", type: "submit", class: "btn btn--primary btn--block" %>
+    <%= button_tag "Set as goal", type: "submit", class: "btn", "data-variant": "primary", "data-width": "block" %>
   <% end %>
 <% end %>

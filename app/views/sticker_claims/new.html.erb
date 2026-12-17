@@ -6,9 +6,7 @@
 <% content_for :account_menu_in_page, true %>
 <div class="shop-hud">
   <div class="shop-hud__left">
-    <%= link_to shop_path, class: "shop-hud__back", "aria-label": "Back to the armoury", title: "Back to the armoury" do %>
-      <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
-    <% end %>
+    <%= render "shared/back_button", path: shop_path, label: "Back to the armoury" %>
     <div class="stage__coins shop-hud__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">.</span>
       <%= render "shared/held_coins", summary: @held %>
@@ -32,7 +30,7 @@
     <%= render "shop/item_tag", prize: @sticker, name: "Free sticker", name_tag: :h2, price_text: "", tag_class: "item-tag--centered" %>
     <div class="card shop-sheet">
       <p class="shop-item__meta shop-sheet__meta">
-        <span class="badge badge--muted shop-sheet__delivery"><%= @sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>
+        <span class="badge shop-sheet__delivery" data-variant="muted"><%= @sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>
       </p>
       <p class="shop-sheet__description"><%= @sticker.description %></p>
     </div>
@@ -45,18 +43,18 @@
       <%= form_with url: shop_sticker_path, method: :post, id: "sticker-form", class: "sticker-claim__actions" do %>
         <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen), as on an order. -%>
         <p id="sticker-reason" class="shop-note sticker-claim__reason" data-ship-to-picker-target="reason">Choose an address under &ldquo;Ship to&rdquo; first.</p>
-        <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg",
+        <%= button_tag "Claim your free sticker", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg",
                        disabled: true, aria: { describedby: "sticker-reason" },
                        data: { ship_to_picker_target: "submit", turbo_submits_with: "Claiming..." } %>
-        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
+        <%= link_to "Not now", shop_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
       <% end %>
     </div>
   <% else %>
     <div class="sticker-claim__side stack">
-      <p class="alert shop-note">The team will message you on Slack to arrange delivery.</p>
+      <p class="alert shop-alert">The team will message you on Slack to arrange delivery.</p>
       <%= form_with url: shop_sticker_path, method: :post, class: "sticker-claim__actions" do %>
-        <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg", data: { turbo_submits_with: "Claiming..." } %>
-        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
+        <%= button_tag "Claim your free sticker", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg", data: { turbo_submits_with: "Claiming..." } %>
+        <%= link_to "Not now", shop_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
       <% end %>
     </div>
   <% end %>

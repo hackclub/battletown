@@ -12,7 +12,7 @@
       <div class="edit-row__value<%= " edit-row__value--empty" if empty %>">
         <% if field == "name" %><%= project.display_name %>
         <% elsif field == "hackatime" %>
-          <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "chip-name") }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
+          <% if names.any? %><span class="edit-row__chips"><%= safe_join(names.map { |name| tag.span(name, class: "badge chip-name", data: { variant: "name" }) }, " ") %></span><% else %>None linked yet. Needed to ship.<% end %>
         <% elsif field == "repo_url" || field == "demo_url" %>
           <% url = project.public_send(field) %>
           <%= empty ? "Not added yet. Needed to ship." : safe_join(url.split(%r{(?<=/)}), tag.wbr) %>
@@ -20,9 +20,9 @@
         <% end %>
       </div>
       <% if saved %>
-        <p class="settings-saved edit-row__saved"><span data-icon-box><%= icon("check", size: 16) %></span><span>Saved</span></p>
+        <p class="badge settings-saved edit-row__saved" data-variant="success" data-size="lg"><span data-icon-box><%= icon("check", size: 16) %></span><span>Saved</span></p>
       <% end %>
     </div>
-    <%= link_to (empty ? "Add" : "Change"), edit_project_field_path(project, field, project_edit_from), class: "btn btn--sm edit-row__button", aria: { label: "#{empty ? "Add" : "Change"} #{label.downcase}" } %>
+    <%= link_to (empty ? "Add" : "Change"), edit_project_field_path(project, field, project_edit_from), class: "btn edit-row__button", "data-variant": "cream", "data-size": "sm", aria: { label: "#{empty ? "Add" : "Change"} #{label.downcase}" } %>
   </div>
 <% end %>

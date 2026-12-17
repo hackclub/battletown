@@ -4,7 +4,7 @@ require_relative "../support/shop_helper"
 require_relative "../support/shop_options_helper"
 
 # Up and Down on a choice's row (besides its Position box): one place at a time, audited like any other edit of the choice, and refused when the page the
-# button was on is out of date. The table is also one card per choice on a phone (admin-table--cards), so every action is in the markup of each row.
+# button was on is out of date. The table is also one card per choice on a phone (data-variant="cards"), so every action is in the markup of each row.
 class AdminShopOptionsReorderTest < ActionDispatch::IntegrationTest
   include AdminSignIn
   include ShopTestHelper
@@ -111,7 +111,7 @@ class AdminShopOptionsReorderTest < ActionDispatch::IntegrationTest
 
   test "the choices table is a card list on a phone: every cell names itself and the actions are in each row" do
     get page
-    assert_select "table.admin-options__table.admin-table--cards"
+    assert_select "table.admin-options__table[data-variant~=cards]"
     assert_select "#option-colour-red td[data-label='Extra coins']", 1
     assert_select "#option-colour-red td[data-label='Extra cost (USD)']", 1
     assert_select "#option-colour-red td[data-label='Extra coins before the sale']", 1

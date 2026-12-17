@@ -36,7 +36,7 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     assert_selector "h2#stage-title", text: "Follow a guide or start coding.", visible: :all
     assert_selector ".stage__start", text: "Connect Hackatime"
     assert_no_button "Add a project"
-    assert_no_selector "dialog.modal:not(.modal--sticker)[open]", visible: :all, wait: 1 # the free sticker's offer is the one pop-up the page opens
+    assert_no_selector "dialog:not(#sticker-offer-dialog)[open]", visible: :all, wait: 1 # the free sticker's offer is the one pop-up the page opens
   end
 
   # What the page looks like when the pop-up is missing, for the failure message (CI is the only place these tests run).
@@ -48,10 +48,10 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
   end
 
   test "the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
-    assert page.has_selector?("dialog.modal--sticker[open]", text: /free sticker/i), # the tag lowercases its heading, and a browser reports the text as shown
+    assert page.has_selector?("dialog#sticker-offer-dialog[open]", text: /free sticker/i), # the tag lowercases its heading, and a browser reports the text as shown
             "no sticker pop-up open: #{sticker_state}, session storage when the test began: #{@storage_at_start}"
-    assert_selector "dialog.modal--sticker .redeem__button", text: "Claim"
+    assert_selector "dialog#sticker-offer-dialog .redeem__button", text: "Claim"
     click_button "Not now"
-    assert_no_selector "dialog.modal--sticker[open]"
+    assert_no_selector "dialog#sticker-offer-dialog[open]"
   end
 end

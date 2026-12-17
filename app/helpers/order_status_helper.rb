@@ -4,8 +4,8 @@
 module OrderStatusHelper
   STAFF_STATUS_TEXT = { "requested" => "Requested", "on_hold" => "On hold", "shipped" => "Shipped", "fulfilled" => "Fulfilled",
                         "cancelled" => "Canceled", "refunded" => "Refunded" }.freeze
-  ORDER_STATUS_BADGES = { "requested" => "badge--warning", "on_hold" => "badge--warning", "shipped" => "badge--info", "fulfilled" => "badge--success",
-                          "cancelled" => "badge--muted", "refunded" => "badge--muted" }.freeze
+  ORDER_STATUS_BADGES = { "requested" => "warning", "on_hold" => "warning", "shipped" => "info", "fulfilled" => "success",
+                          "cancelled" => "muted", "refunded" => "muted" }.freeze
 
   # What each status means to the buyer. Placeholder copy: the project owner will edit this.
   BUYER_EXPLANATIONS = {

@@ -106,7 +106,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       hackatime_is(state)
       patch link_project_path(@project), params: { project: { name: "Space Farm" } }
       assert_response :unprocessable_content
-      assert_select ".alert--danger", /Add at least one Hackatime project/
+      assert_select ".alert[data-variant=destructive]", /Add at least one Hackatime project/
       assert_dropdown_off(state)
       assert_equal 0, @project.hackatime_links.count
     end
@@ -286,6 +286,6 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "no copy tells anyone to type a Hackatime project name" do
     post project_hackatime_links_path(@project), params: { hackatime_link: { hackatime_project: "" } }
     follow_redirect!
-    assert_select ".flash--alert", "Pick a Hackatime project from the list."
+    assert_select ".toast[data-category='error']", "Pick a Hackatime project from the list."
   end
 end

@@ -169,7 +169,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select ".address-step", 0
     assert_select "turbo-frame#address-card", 0
     assert_select "button[disabled]", 0
-    assert_select ".shop-note", /message you on Slack to arrange delivery/
+    assert_select ".alert.shop-alert", /message you on Slack to arrange delivery/
     key = css_select("input[name=idempotency_key]").first["value"]
     post orders_path, params: { prize_key: "keychain", idempotency_key: key }
     assert_redirected_to order_path(Order.last)
@@ -178,7 +178,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_equal 0, OrderAddress.count
     follow_redirect!
     assert_select ".shop-ship-to", 0
-    assert_select ".flash--notice", /message you on Slack/
+    assert_select ".toast[data-category='notice']", /message you on Slack/
   end
 
   # --- placing the order ---
@@ -191,7 +191,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to order_path(order)
     assert_equal [ "School Example Street", "GB", "addr_school" ], order.address.then { |a| [ a.line_1, a.country, a.hca_address_id ] }
     follow_redirect!
-    assert_select ".flash--notice", /post it to the address you picked/
+    assert_select ".toast[data-category='notice']", /post it to the address you picked/
     assert_select ".shop-ship-to address", /School Example Street/
     assert_select ".shop-ship-to address", /GB/
     assert_select ".shop-ship-to address", /Phone ends in 0123/
@@ -215,13 +215,13 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
       post orders_path, params: { prize_key: "tshirt", idempotency_key: @draft, address_id: id }.compact
       assert_redirected_to shop_item_path("tshirt", draft: @draft)
       follow_redirect!
-      assert_select ".flash--alert", message
+      assert_select ".toast[data-category='error']", message
       assert_equal 0, Order.count
     end
     travel 20.minutes do
       post orders_path, params: { prize_key: "tshirt", idempotency_key: @draft, address_id: "addr_home" }
       follow_redirect!
-      assert_select ".flash--alert", /That took a while/
+      assert_select ".toast[data-category='error']", /That took a while/
       assert_select "turbo-frame#address-card[src]", 1, "the page loads the card again"
     end
     assert_equal 0, Order.count
@@ -234,7 +234,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     post orders_path, params: { prize_key: "tshirt", idempotency_key: @draft, address_id: "addr_theirs" }
     assert_redirected_to shop_item_path("tshirt", draft: @draft)
     follow_redirect!
-    assert_select ".flash--alert", /isn't one we loaded for you/
+    assert_select ".toast[data-category='error']", /isn't one we loaded for you/
     assert_equal 0, Order.count
   end
 
@@ -265,7 +265,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
     unlock_sticker!(@buyer)
     get dashboard_path
-    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
+    assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
     get shop_path
     assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path
@@ -330,7 +330,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     patch update_address_order_path(order), params: { address_id: "addr_new" }
     assert_redirected_to order_path(order)
     follow_redirect!
-    assert_select ".flash--notice", "Address updated."
+    assert_select ".toast[data-category='notice']", "Address updated."
     assert_equal [ "9 Newer Street", "AU", "addr_new" ], order.reload.address.then { |a| [ a.line_1, a.country, a.hca_address_id ] }
     assert_equal 1, OrderAddress.where(order_id: order.id).count
     assert_predicate order, :requested?
@@ -358,12 +358,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     get address_order_path(order)
     assert_redirected_to order_path(order)
     follow_redirect!
-    assert_select ".flash", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
+    assert_select ".toast", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
 
     patch update_address_order_path(order), params: { address_id: "addr_new" }
     assert_redirected_to order_path(order)
     follow_redirect!
-    assert_select ".flash", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
+    assert_select ".toast", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
     assert_equal address_before, order.reload.address.hca_address_id
     assert_equal 0, order.events.where(action: "address_changed").count
     assert_predicate order, :on_hold?
@@ -410,7 +410,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     patch update_address_order_path(order), params: { address_id: "addr_x" }
     assert_redirected_to address_order_path(order)
     follow_redirect!
-    assert_select ".flash--alert", /That took a while|Choose where to send/
+    assert_select ".toast[data-category='error']", /That took a while|Choose where to send/
     offer_addresses!(@buyer, "order-#{order.id}", [ hca_address("addr_new") ])
     patch update_address_order_path(order), params: { address_id: "addr_other" }
     assert_equal "addr_test", order.reload.address.hca_address_id

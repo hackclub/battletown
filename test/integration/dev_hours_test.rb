@@ -65,7 +65,7 @@ class DevHoursTest < ActionDispatch::IntegrationTest
       end
       assert_redirected_to "/dev/hours"
       follow_redirect!
-      assert_select ".flash", /Added 45 minutes/
+      assert_select ".toast", /Added 45 minutes/
       assert_select "tbody tr", 7
       assert_select "tbody tr:nth-child(2) td", "45"
     end
@@ -84,7 +84,7 @@ class DevHoursTest < ActionDispatch::IntegrationTest
         post "/dev/hours", params: { local_date: Date.current.iso8601, minutes: "-5" }
         post "/dev/hours", params: { local_date: (Date.current - 30).iso8601, minutes: "30" }
         follow_redirect!
-        assert_select ".flash", /Not added/
+        assert_select ".toast", /Not added/
         post "/dev/hours", params: { local_date: Date.current.iso8601, minutes: "0" }
       end
     end
@@ -97,7 +97,7 @@ class DevHoursTest < ActionDispatch::IntegrationTest
       post "/dev/hours", params: { local_date: date, minutes: "720" }
       post "/dev/hours", params: { local_date: date, minutes: "10" }
       follow_redirect!
-      assert_select ".flash", /daily cap/
+      assert_select ".toast", /daily cap/
     end
     assert_equal 43_200, HourEntry.where(user: User.find_by!(hca_uid: "dev-user")).sum(:seconds)
   end

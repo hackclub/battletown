@@ -46,7 +46,7 @@ class ProjectEntryTest < ActionDispatch::IntegrationTest
         assert_select "a[role=menuitem][href=?]", projects_path, text: "All projects"
       end
       assert_select "a.stage__edit", 0, "the plain edit link is gone: the menu holds it"
-      assert_select ".account-menu__item[href=?]", projects_path, text: "Projects", count: 0
+      assert_select ".account-menu--gear .account-menu__item[href=?]", projects_path, text: "Projects", count: 1, message: "the gear menu keeps its Projects item too"
     end
 
     test "with one project the menu still opens, holding Edit and All projects, on the #{layout} dashboard" do
@@ -62,13 +62,13 @@ class ProjectEntryTest < ActionDispatch::IntegrationTest
       dashboard(v2: v2)
       assert_select ".project-switch", 0
       assert_select ".stage__next .project-none a.project-all[href=?]", projects_path, text: /All projects/
-      assert_select ".project-all__count", 0
+      assert_select ".btn__count", 0
     end
 
     test "no active project but two projects shows the count, on the #{layout} dashboard" do
       make_projects("Space Farm", "Pixel Dungeon").each { |project| project.update_columns(active: false) }
       dashboard(v2: v2)
-      assert_select ".project-none a.project-all .project-all__count", text: "2"
+      assert_select ".project-none a.project-all .btn__count", text: "2"
     end
 
     test "the dashboard renders the projects pop-up once, and a frame response carries none, on the #{layout} dashboard" do
@@ -166,11 +166,23 @@ class ProjectEntryTest < ActionDispatch::IntegrationTest
     assert_equal %w[Dashboard Projects], items.first(2)
   end
 
-  test "on the dashboard the gear has no Projects item (the band's name menu is the way in)" do
+  test "on the dashboard the gear lists Projects, then Settings" do
     make_projects("Space Farm")
     dashboard
-    items = css_select(".stage__gear .account-menu__items .account-menu__item").map { |item| item.text.squish }
-    assert_not_includes items, "Projects"
+    items = css_select(".account-menu--gear .account-menu__items [role=menuitem]").map { |node| node.text.squish }
+    assert_equal %w[Projects Settings], items.first(2)
+  end
+
+  test "the gear's Join Hack Club's Slack item shows only while Slack is not linked, on both dashboards" do
+    [ false, true ].each do |v2|
+      @user.update!(slack_id: nil)
+      dashboard(v2: v2)
+      assert_select ".account-menu--gear .account-menu__items a[role=menuitem][href='https://slack.hackclub.com'][target=_blank]", text: "Join Hack Club's Slack"
+      assert_select ".stage__next a[href='https://slack.hackclub.com'], .stage__toast", 0, "the band no longer carries a Slack card"
+      @user.update!(slack_id: "U123TEST")
+      get dashboard_path
+      assert_select ".account-menu__item[href='https://slack.hackclub.com']", 0
+    end
   end
 
   test "someone still onboarding gets no Projects link in the footer" do
