@@ -22,7 +22,7 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
   # daily results, today's hours and the day mark, five more statements, whatever the number of orders or days.
   # A player with a prize, an active project and a ship pays for the whole plan (the project's panel with its window and the last ship, the ship review time, the day
   # results and streak, today's hours and the day mark): measured at 16 statements, none per order or per day.
-  BOUNDS = { settings: 12, settings_with_project: 18, orders: 7 }.freeze
+  BOUNDS = { settings: 12, settings_with_project: 18, orders: 7 }.freeze # settings: one more read for the GitHub card (the player's github_connection)
   CONTROLLER = Rails.root.join("app/javascript/controllers/modal_controller.js")
 
   setup do
