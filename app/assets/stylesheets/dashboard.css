@@ -517,7 +517,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__tip > span { display: block; }
 .stage__tip > [hidden] { display: none; }
 .stage__tip-title { display: block; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; overflow-wrap: anywhere; }
-.stage__tip-hint { color: var(--color-ink-blue); font-weight: 700; }
 /* The card opens upward (the band is below), toward the middle of the stage from the side the circle is on: the right cluster's cards open to the
    left, the left cluster's to the right, yours straight up. */
 .stage__tip { inset-block-start: auto; inset-block-end: 100%; }

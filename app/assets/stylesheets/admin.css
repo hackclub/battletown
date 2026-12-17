@@ -267,7 +267,6 @@
 .review-queue__arrow[hidden] { display: none; }
 .review-queue__arrow--back { left: 0; }
 .review-queue__arrow--next { right: 0; }
-.review-back { text-align: center; margin: 0; font-size: var(--text-sm); }
 
 .review-queue__thumb { flex: 0 0 auto; align-self: stretch; width: auto; aspect-ratio: 1; height: 100%; object-fit: cover; border-radius: calc(var(--q-r) - var(--q-pad) - var(--q-border)); background: color-mix(in srgb, currentColor 10%, transparent); }
 .review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }

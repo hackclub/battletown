@@ -1,21 +1,5 @@
 /* People joining from another Hack Club YSWS (Crescent first): the few rules those screens need on top of the shared components
-   (onboarding frame, option cards, the shop's item tag, project cards). app/views/ysws_imports, the program landings (/crescent, /terra). */
-
-/* The /crescent and /terra landings: Battletown's logo, a small "x" and Crescent's logo where the logo normally sits, about the same height. */
-.landing .hero__logo.hero__logo--lockup { display: flex; align-items: center; gap: var(--space-3); width: auto; max-width: 100%; line-height: 1; }
-.landing .hero__logo--lockup .hero__lockup-logo { display: block; width: auto; height: 5.5rem; max-width: 45%; object-fit: contain; }
-.landing .hero__lockup-name { color: var(--color-navy); font-family: var(--font-body); font-weight: 800; font-size: 3rem; line-height: 1; }
-.landing .hero__lockup-x { color: var(--color-navy); font-family: var(--font-body); font-weight: 700; font-size: 1.75rem; line-height: 1; }
-@media (min-width: 48rem) {
-  .landing .hero__lockup-name { font-size: 5rem; }
-  .landing .hero__logo.hero__logo--lockup { width: auto; gap: var(--space-4); }
-  .landing .hero__logo--lockup .hero__lockup-logo { height: 9rem; max-width: none; }
-  .landing .hero__lockup-x { font-size: 2.5rem; }
-}
-@media (max-width: 26rem) {
-  .landing .hero__logo.hero__logo--lockup { flex-wrap: wrap; justify-content: flex-start; row-gap: var(--space-1); }
-  .landing .hero__logo--lockup .hero__lockup-logo { height: 4.5rem; max-width: 100%; }
-}
+   (onboarding frame, option cards, the shop's item tag, project cards). app/views/ysws_imports. */
 
 /* The screens after sign-in. */
 .ysws-ships { display: grid; gap: var(--space-4); margin: 0; padding: 0; border: 0; min-width: 0; }

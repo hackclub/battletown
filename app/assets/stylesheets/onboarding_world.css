@@ -92,7 +92,7 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .onboarding__encouragement { font-size: clamp(0.9375rem, 2.3vh, var(--text-lg)); line-height: 1.35; }
 .onboarding__panel > form { flex: 1; min-height: min-content; display: flex; flex-direction: column; gap: var(--ob-gap); }
 .onboarding__panel > form > *, .onboarding__panel > .celebration > * { margin: 0; }
-.onboarding__fieldset, .onboarding__field { margin: 0; }
+.onboarding__fieldset { margin: 0; }
 .onboarding__actions { margin-top: auto; padding-top: 0; flex: none; }
 /* The phone layout used to pin the button to the bottom of a long page; the page no longer scrolls, so it just sits there. */
 @media (max-width: 40rem) {
@@ -123,7 +123,6 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 }
 @media (max-width: 39.99rem) and (max-height: 56rem) {
   .onboarding-page { --ob-gap: 0.25rem; }
-  .onboarding__field { gap: var(--space-1); }
 }
 @media (max-width: 39.99rem) { .onboarding__panel { padding-block: var(--space-2); } }
 

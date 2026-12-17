@@ -100,7 +100,6 @@
 /* Forms */
 .onboarding .field { grid-template-columns: minmax(0, 1fr); }
 .onboarding__fieldset { margin: 0 0 var(--space-6); padding: 0; border: 0; }
-.onboarding__field { margin-bottom: var(--space-6); }
 .onboarding__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
 .onboarding__actions > form { display: contents; } /* a button_to (its own little form) lays out like a plain button */
 .onboarding__fieldset > .field__error { margin-bottom: var(--space-3); }

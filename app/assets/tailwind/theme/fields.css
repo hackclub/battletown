@@ -31,7 +31,7 @@
   .onboarding-page .label { width: fit-content; }
   .onboarding-page .field > div { width: 100%; }
   .onboarding-page .field > p { line-height: 1.5; }
-  .onboarding .field > label, .onboarding .field__label, .onboarding__field .field__hint { line-height: 1.3; }
+  .onboarding .field > label, .onboarding .field__label { line-height: 1.3; }
   .onboarding-page :is(.input:not([type="checkbox"], [type="radio"], [type="hidden"]), .textarea, .select) { border-color: var(--color-border); background-color: var(--color-surface); }
   .onboarding-page .field--invalid :is(.input, .textarea, .select),
   .onboarding-page :is(.input, .textarea, .select)[aria-invalid="true"] { border-color: var(--color-danger); }
