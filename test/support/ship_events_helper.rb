@@ -8,7 +8,7 @@ module ShipEventsHelper
 
   # The prize of the event (a shop item of kind `event`): the migration adds it to a live database and db/seeds.rb to a fresh one, so a test makes its own.
   def ensure_event_prize!
-    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME, description: "A limited edition sticker.",
+    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME, description: "A limited-edition sticker.",
                                                                 coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
   end
 

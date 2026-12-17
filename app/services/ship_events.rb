@@ -13,7 +13,7 @@ module ShipEvents
   STICKER_SHORT = "limited sticker".freeze
   STICKER_LONG = "limited-edition Battletown sticker".freeze
   PRIZE_NAME = "Limited-edition Battletown sticker".freeze
-  PRIZE_DESCRIPTION = "A limited edition sticker, earned during a Battletown event. One per person.".freeze
+  PRIZE_DESCRIPTION = "A limited-edition sticker, earned during a Battletown event. One per person.".freeze
 
   # Not earned yet. The message says where the person stands.
   class NotEarned < Shop::Error; end
