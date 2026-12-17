@@ -22,8 +22,8 @@
 
 /* ---- The line at the top of the Quests card, and first in its phone sheet (dashboard/ship_event/_line) ---- */
 .ship-event-line-slot { margin-block-end: var(--space-3); }
-.ship-event-line { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); inline-size: 100%; padding: 0.375rem var(--space-3) 0.5rem 0.5rem; border: 0; border-radius: var(--radius-md); background: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-cream-edge); color: var(--color-ink-blue); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
-.ship-event-line::after { content: ""; position: absolute; inset: -0.25rem 0; } /* a taller tap area than the line looks */
+.ship-event-line { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); inline-size: 100%; min-block-size: 3.40625rem; align-content: center; padding: 0.375rem var(--space-3) 0.5rem 0.5rem; border: 0; border-radius: var(--radius-md); background: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-cream-edge); color: var(--color-ink-blue); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.ship-event-line::after { content: ""; position: absolute; inset: -0.25rem 0; } /* a taller tap area than the line looks; the line keeps the height it has with its bar (min-block-size), so earned and claimed do not make the card jump */
 .ship-event-line:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
 .ship-event-line__art { display: block; inline-size: 1.75rem; }
 .ship-event-line__text { display: grid; min-inline-size: 0; }
