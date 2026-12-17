@@ -56,7 +56,7 @@ module Orders
       raise NotAllowed, "That can't be done to this order." unless StateMachine::ACTORS.include?(@actor)
       raise NotAllowed, "Only an admin can do that." if staff? && !@by&.admin?
       raise NotAllowed, "That can't be done to this order." if !staff? && @by&.id != @order.user_id
-      raise NotAllowed, "That can't be done to this order." if @order.signup_sticker?
+      raise NotAllowed, "That can't be done to this order." if @order.free_claim?
     end
 
     def perform

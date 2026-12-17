@@ -26,6 +26,7 @@ module AdminHelper
       ({ label: "Email", path: admin_email_path } if feature?(:email)),
       { label: "Image storage", path: admin_r2_path },
       { label: "Unified push", path: admin_unified_path },
+      { label: "Ship event", path: admin_ship_event_path },
       *YswsImport::Program.every.map { |program| { label: program.ysws_name, path: public_send("admin_#{program.key}_imports_path") } },
       { label: "Feature flags", path: flipper_ui_path, external: true } ].compact
   end
@@ -181,5 +182,11 @@ module AdminHelper
   def tidy_number(value)
     rounded = value.round(1)
     rounded == rounded.to_i ? rounded.to_i : rounded
+  end
+
+  # A moment as staff read it: "Sun 20 Dec 2026, 7:00 AM EST" (the staff zone, AdminClock), with the UTC time beside it for checking against the data.
+  def admin_event_time(instant)
+    local = instant.in_time_zone(AdminClock.zone)
+    "#{local.strftime("%a %-d %b %Y, %-I:%M %p %Z")} (#{instant.utc.strftime("%H:%M")} UTC)"
   end
 end

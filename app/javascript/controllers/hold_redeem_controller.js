@@ -195,7 +195,7 @@ export default class extends Controller {
     }
   }
 
-  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji, .sticker-art") }
+  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji, .sticker-art, .event-sticker") }
   get sheet() { return this.dialog?.querySelector(".item-sheet") }
 
   // ---- going off ---------------------------------------------------------------------------------------------------------------------------

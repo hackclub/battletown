@@ -5,6 +5,6 @@
 <% active_count = items.count(&:active?) %>
 <button type="button" class="stage__quests-open" data-action="quest-sheet#open" aria-haspopup="dialog">
   <span class="stage__quests-glyph" aria-hidden="true">!</span>
-  <span class="stage__quests-label">Quests</span>
+  <span class="stage__quests-label"><%= items.empty? ? "Offer" : "Quests" %></span>
   <span class="stage__quests-count" data-quest-count <%= "hidden" if active_count.zero? %>><%= active_count %></span>
 </button>

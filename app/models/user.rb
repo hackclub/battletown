@@ -282,7 +282,7 @@ class User < ApplicationRecord
   def prize_still_offered
     return if prize_key.nil? || errors.include?(:prize_key)
 
-    errors.add(:prize_key, "is no longer in the armoury: pick another") unless Prize.find(prize_key)&.active?
+    errors.add(:prize_key, "is no longer in the armoury: pick another") unless Prize.find(prize_key)&.then { |prize| prize.active? && !prize.event? }
   end
 
   # `signed_up_on` is the local date the account was created on, in the user's zone: the game counts hours from it

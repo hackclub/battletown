@@ -51,7 +51,7 @@
       </div>
       <div class="field">
         <%= label_tag :kind, "Kind", class: "label" %>
-        <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ] ], filters[:kind]), class: "select" %>
+        <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ], [ "Event sticker", "event_sticker" ] ], filters[:kind]), class: "select" %>
       </div>
       <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>

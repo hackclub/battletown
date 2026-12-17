@@ -57,6 +57,9 @@ module Features
     # The live-stage kill switch: ON means paused. It ships off, which is live updates running (Bosses::Live pushes the boss stage to every open
     # dashboard); flip it at /admin/flipper and every dashboard goes back to asking every 30 seconds, within a few seconds.
     live_updates_paused: "Live stage updates paused (kill switch)",
+    # The ship event (ShipEvent): the progress bar and prize cell on the dashboard, the claim page and the claim of its limited sticker. Off: nothing is
+    # shown, nothing is claimable and the claim routes answer 404; no ship_events row is read for a player. The staff page /admin/ship_event works either way.
+    ship_event: "Ship event (limited sticker for shipping hours)",
     # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
     # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
     r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"

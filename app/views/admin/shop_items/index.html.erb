@@ -55,12 +55,13 @@
                 <th scope="row">
                   <span aria-hidden="true"><%= item.emoji %></span> <%= item.name %>
                   <% if item.free_signup? %><%= admin_badge("Free signup", "info") %><% end %>
+                  <% if item.event? %><%= admin_badge("Event prize", "info") %><% end %>
                   <% if item.image? %><%= admin_badge("Picture", "muted") %><% end %>
                   <% if @option_groups.fetch(item.id, 0).positive? %><%= admin_badge("Options", "muted") %><% end %><br>
                   <small><code><%= item.key %></code></small>
                 </th>
                 <td class="num admin-table__num">
-                  <% if item.free_signup? %>
+                  <% if item.coinless? %>
                     Free
                   <% else %>
                     <%= number_with_delimiter(item.coins) %><br><small><%= shop_hours_text(item.coins) %></small>
@@ -98,7 +99,7 @@
                 <td>
                   <div class="admin-actions">
                     <%= link_to "Edit", admin_edit_shop_item_path(item.key), class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Edit #{item.name}" %>
-                    <% unless item.free_signup? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Options for #{item.name}" %><% end %>
+                    <% unless item.coinless? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Options for #{item.name}" %><% end %>
                     <% if item.active %>
                       <%= button_to "Archive", admin_archive_shop_item_path(item.key), method: :patch, class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Archive #{item.name}",
                                     form: { data: { turbo_confirm: shop_archive_confirm(item.name, picks) } } %>
