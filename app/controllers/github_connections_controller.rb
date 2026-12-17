@@ -1,6 +1,8 @@
 # GitHub account linking for the dashboard's commit marks. Additive to Hack Club Auth like HackatimeConnectionsController: the visitor must already be
-# signed in and onboarded, and nothing here creates a user or a session. Both ends go back to the dashboard with the commit pop-up open.
+# signed in and onboarded, and nothing here creates a user or a session. Both ends go back to the dashboard with the commit pop-up open; Disconnect lives in Settings and goes back there.
 class GithubConnectionsController < ApplicationController
+  include SettingsPage
+
   ALREADY_LINKED = "That GitHub account is already used by another Battletown account.".freeze
 
   before_action :require_login
@@ -31,6 +33,26 @@ class GithubConnectionsController < ApplicationController
 
     Github::DevFake.connect!(current_user)
     redirect_to dashboard_path(commit: 1), status: :see_other
+  end
+
+  # DELETE /auth/github: the player disconnects their GitHub account. Only their own connection row goes: commit marks, hours, ships and projects (the project's
+  # repository link included) stay as they are, and the dashboard treats them like a player who never connected (Github::Commits answers :no_connection, so the
+  # pop-up asks to connect again). The token is revoked at GitHub on a best effort basis (Github::Api.revoke_grant): a failure there never blocks the disconnect.
+  def destroy
+    connection = current_user.github_connection
+    if connection
+      token = connection.access_token
+      connection.destroy!
+      current_user.association(:github_connection).reset
+      Github::Api.revoke_grant(token: token) unless Github::DevFake.token?(token)
+    end
+    return redirect_to dashboard_path(commit: 1), status: :see_other unless params[:from] == "settings"
+
+    # From Settings: stay in Settings (the pop-up draws its sections again with a note; the page goes back to its GitHub section).
+    message = "Disconnected."
+    return render_settings_frame(saved: "github", message: message) if settings_frame?
+
+    redirect_to settings_path(anchor: "github"), notice: message, status: :see_other
   end
 
   private
