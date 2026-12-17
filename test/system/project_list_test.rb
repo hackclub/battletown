@@ -101,14 +101,14 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
     find("summary.stage__edit", text: "Space Farm").click
     click_link "Link Hackatime projects"
-    within "dialog.dialog[open]" do
+    within "dialog[aria-labelledby=modal-title][open]" do
       assert_selector "h2", text: "Link Hackatime projects"
       assert_selector "#link-project-select option[selected]", text: "Space Farm", visible: :all
       select "Pixel Dungeon", from: "link-project-select"
       assert_selector "form[action='#{link_project_path(second)}']"
     end
     send_keys :escape
-    assert_no_selector "dialog.dialog[open]"
+    assert_no_selector "dialog[aria-labelledby=modal-title][open]"
   end
 
   test "?hackatime=1 opens the pop-up on load, and /projects/link lands there" do
@@ -116,7 +116,7 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     Project.create!(user: @user, name: "Space Farm", kind: "game").make_active!
     visit dashboard_path(hackatime: 1)
     click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
-    assert_selector "dialog.dialog[open] h2", text: "Link Hackatime projects"
+    assert_selector "dialog[aria-labelledby=modal-title][open] h2", text: "Link Hackatime projects"
     assert_no_selector "#link-project-select"
     visit link_projects_path
     assert_current_path dashboard_path(hackatime: 1)
@@ -147,8 +147,8 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     assert_equal "Link Hackatime projects", focused.call
     page.send_keys(:enter)
 
-    assert_selector "dialog.dialog[open] h2", text: "Link Hackatime projects"
-    assert_selector "dialog.dialog[open] #link-project-select"
+    assert_selector "dialog[aria-labelledby=modal-title][open] h2", text: "Link Hackatime projects"
+    assert_selector "dialog[aria-labelledby=modal-title][open] #link-project-select"
     visited = []
     80.times do
       page.send_keys(:tab)
@@ -164,7 +164,7 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     assert_not_includes visited, "outside", "focus stays in the pop-up"
 
     page.send_keys(:escape)
-    assert_no_selector "dialog.dialog[open]"
+    assert_no_selector "dialog[aria-labelledby=modal-title][open]"
     assert page.evaluate_script("document.activeElement.classList.contains('project-switch__button')"), "focus is back on the project-name button"
   end
 end
