@@ -10,7 +10,7 @@
 .shop-order__art .event-sticker { inline-size: 2.75rem; }
 
 /* ---- The tag over the pop-up and the claim page: no coin (there is no price), so the plate starts at the edge and the name has the same room both sides ---- */
-.item-sheet > .item-tag--event { --coin: 0rem; padding-inline: var(--space-8); }
+.item-sheet > .item-tag--event { --coin: 0rem; padding-inline: var(--space-8) calc(var(--space-8) + var(--space-3)); } /* the plate's right end is cut on a slant, so its end gets more room and the words sit evenly in what shows */
 .item-sheet > .item-tag--event .item-tag__coin { display: none; }
 .item-sheet > .item-tag--event .item-tag__name { text-transform: none; }
 .item-sheet > .item-tag--event .item-tag__text { text-align: center; }
