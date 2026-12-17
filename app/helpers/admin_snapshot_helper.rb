@@ -72,7 +72,7 @@ module AdminSnapshotHelper
     return tag.span(label, class: "badge chip-name", data: { variant: "name" }) unless fraud
 
     figures = FRAUD_FIGURES.map { |slot, icon_name| fraud_slot(slot, icon_name) } + [ fraud_slot("checking", "clock") ]
-    tag.a(safe_join([ label, " ", tag.span(safe_join(figures, " "), class: "fraud-figs") ]), class: "badge chip-name", data: { variant: "name", fraud_project: name })
+    tag.a(safe_join([ label, " ", tag.span(tag.span("", class: "fraud-div", aria: { hidden: true }) + safe_join(figures, " "), class: "fraud-figs") ]), class: "badge chip-name", data: { variant: "name", fraud_project: name })
   end
 
   def fraud_slot(slot, icon_name)
@@ -81,7 +81,7 @@ module AdminSnapshotHelper
 
   # The key under the pills, shown by the review page with Fraudy's answers: the same three icons the pills carry.
   def fraud_key
-    tag.p(safe_join([ tag.span(icon("person", size: 14) + "human", class: "fraud-fig"), " · ", tag.span(icon("robot", size: 14) + "AI", class: "fraud-fig"), " · ",
+    tag.p(safe_join([ tag.span(icon("person", size: 14) + "human", class: "fraud-fig"), " ", tag.span(icon("robot", size: 14) + "AI", class: "fraud-fig"), " ",
                       tag.span(icon("warning", size: 14) + "Fraudy would count", class: "fraud-fig"),
                       ". The color of a pill is Fraudy's fraud level. Unusual is not proof: you still decide." ]), class: "field__hint", hidden: true, data: { fraud_key: "" })
   end

@@ -172,6 +172,22 @@ export default class extends Controller {
       chip.setAttribute("aria-label", `${text}. ${title}`)
       if (row.url) { chip.href = row.url; chip.target = "_blank"; chip.rel = "noopener" }
     })
+    this.markFigureWraps()
+    if (!this.figureWrapObserver) { this.figureWrapObserver = new ResizeObserver(() => this.markFigureWraps()); this.figureWrapObserver.observe(this.element) }
+  }
+
+  // A pill whose figures have wrapped to a line of their own marks it, so the divider (which sets the ship's own hours apart from Fraudy's figures) is not left starting that line.
+  markFigureWraps() {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const figures = chip.querySelector(".fraud-figs")
+      if (!figures || !chip.firstChild) return chip.removeAttribute("data-figs-wrapped")
+      const range = document.createRange()
+      range.selectNodeContents(chip.firstChild)
+      const rects = range.getClientRects()
+      const lastLine = rects.length ? rects[rects.length - 1] : null
+      const wrapped = lastLine && figures.getBoundingClientRect().top >= lastLine.bottom - 2
+      chip.toggleAttribute("data-figs-wrapped", Boolean(wrapped))
+    })
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -419,6 +435,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.figureWrapObserver?.disconnect()
     clearTimeout(this.fraudTimer)
     document.removeEventListener("click", this.closeMenu)
     document.removeEventListener("keydown", this.closeMenu)

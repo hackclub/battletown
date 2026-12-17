@@ -418,8 +418,18 @@
 .badge[data-variant="name"][href]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .fraud-figs, .fraud-fig { white-space: nowrap; }
 .fraud-figs:not(:has(.fraud-fig:not([hidden]))) { display: none; } /* nothing to show: the space before it is then trailing, and the pill is as wide as it always was */
-/* An icon sits in the text line (not in a taller box of its own), so showing the figures never makes the pill taller: 0.15em down puts its middle on the digits' middle. */
-.fraud-fig svg { width: 1em; height: 1em; margin-inline-end: 0.2em; vertical-align: -0.15em; }
+/* Pairs by proximity: an icon is 2px from its own number, and 12px (a space and a bit) lies between one pair and the next. A thin divider, the pill's own text color
+   at reduced strength, sets the ship's own hours apart from Fraudy's three figures; it is not drawn while checking, and is hidden (but keeps its room, so nothing
+   re-wraps) when the figures have wrapped to a line of their own. */
+.fraud-fig { margin-inline-end: 0.15em; }
+.fraud-fig svg { width: 1em; height: 1em; margin-inline-end: 0.125em; vertical-align: -0.15em; }
+.fraud-div { display: inline-block; width: 1px; height: 1em; margin-inline-end: 0.6em; vertical-align: -0.15em; background: currentColor; opacity: 0.35; }
+.fraud-figs:has([data-fraud-slot="checking"]:not([hidden])) .fraud-div { display: none; }
+[data-figs-wrapped] .fraud-div { visibility: hidden; }
+/* The key under the pills spells the same pairs: icon tight against its word, a wider gap between the three entries (none after the last, so its full stop sits against it). */
+.fraud-list .field__hint .fraud-fig { margin-inline-end: 0.9em; }
+.fraud-list .field__hint .fraud-fig:last-of-type { margin-inline-end: 0; }
+.fraud-list .field__hint .fraud-fig svg { margin-inline-end: 0.125em; }
 .lapse-item { display: grid; gap: var(--space-1); }
 .lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
 .lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
