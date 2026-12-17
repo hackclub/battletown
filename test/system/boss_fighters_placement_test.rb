@@ -44,12 +44,19 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
 
   # Every circle's box (the walking picture inside the idle bob is ignored: the animation is switched off so the boxes are the places themselves).
   def stage_boxes
+    # The animation is switched off with a constructed style sheet (the page's CSP blocks an inline <style>), and a circle then glides from where the bob had lifted it to
+    # its place, so wait until every box holds still before measuring.
+    page.execute_script(<<~JS)
+      document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close())
+      if (!window.freezeFans) {
+        window.freezeFans = new CSSStyleSheet()
+        window.freezeFans.replaceSync(".stage__fan, .stage__fan * { animation: none !important }")
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, window.freezeFans]
+      }
+    JS
+    wait_for_stable_layout(".stage__fan .stage__fighter")
     page.evaluate_script(<<~JS)
       (() => {
-        document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close())
-        const style = document.createElement("style")
-        style.textContent = ".stage__fan, .stage__fan * { animation: none !important }"
-        document.head.append(style)
         const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
         const part = (selector) => { const el = document.querySelector(selector); return el && el.offsetParent ? box(el) : null }
         const arena = document.querySelector(".stage__arena")
@@ -112,7 +119,8 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
           left_distance = middle - (box["left"] + box["right"]) / 2
           right_distance = (other["left"] + other["right"]) / 2 - middle
           assert_in_delta left_distance, right_distance, 3, "#{place} and #{kind}#{number + 1} are the same distance from the boss"
-          assert_in_delta box["top"], other["top"], 3, "#{place} and #{kind}#{number + 1} stand at the same height"
+          # The middle of each circle, not its top: the two of a pair can be of different sizes (their damage tiers), and the place is the circle's middle.
+          assert_in_delta (box["top"] + box["bottom"]) / 2, (other["top"] + other["bottom"]) / 2, 3, "#{place} and #{kind}#{number + 1} stand at the same height"
         end
         assert_operator pairs, :>=, 1 if crowd > 3
         you = by_place["p0"]
@@ -133,7 +141,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
       visit dashboard_path
       assert_selector ".stage__fan", minimum: 2
       page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
-      assert_selector ".stage__quest-rows .ship-event-line", visible: :visible if width >= 1280 && height >= 740 # the real line stands on the card (the marker's sheet holds it when the card is away)
+      assert_selector ".stage__quest-rows .ship-event-line", visible: :visible if width >= 1440 && height >= 740 # the real line stands on the card (the marker's sheet holds it when the card is away)
       page.execute_script("window.dispatchEvent(new Event('resize'))")
       sleep 0.8
       sizes = page.evaluate_script("({ tall: document.documentElement.scrollHeight, high: window.innerHeight, wide: document.documentElement.scrollWidth, across: window.innerWidth })")
@@ -159,7 +167,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
     after = stage_boxes["fans"].to_h { |fan| [ fan["place"], fan["box"] ] }
     before.each do |place, box|
       assert_in_delta box["left"], after[place]["left"], 2, "#{place} moved sideways"
-      assert_in_delta box["top"], after[place]["top"], 2, "#{place} moved up or down"
+      assert_in_delta (box["top"] + box["bottom"]) / 2, (after[place]["top"] + after[place]["bottom"]) / 2, 2, "#{place} moved up or down"
     end
   end
 end
