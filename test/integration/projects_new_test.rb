@@ -121,22 +121,20 @@ class ProjectsNewTest < ActionDispatch::IntegrationTest
   test "the name field takes focus, in the pop-up and on the page, and the page heading is the standard page header" do
     get new_project_path
     assert_select "input[name='project[name]'][autofocus]"
-    assert_select "header.page-header:not(.modal__header) h1", "New project"
+    assert_select "header.page-header:not(.dialog__header) h1", "New project"
     get new_project_path, headers: FRAME
     assert_select "input[name='project[name]'][autofocus]"
-    assert_select "header.page-header.modal__header h2.modal__title", "New project"
+    assert_select "header.page-header.dialog__header h2.dialog__title", "New project"
   end
 
-  test "at the project limit the page says so and has no form, and posting is refused" do
-    Project::MAX_PER_USER.times { |i| Project.create!(user: @user, name: "P#{i}", kind: "game") }
+  test "with more than ten projects the page has its form and posting adds another" do
+    11.times { |i| Project.create!(user: @user, name: "P#{i}", kind: "game") }
     get new_project_path
     assert_response :success
-    assert_select "form[action=?]", projects_path, 0
-    assert_match(/the most you can have\. To add another, open a project and delete it\./, response.body)
-    assert_no_difference -> { mine.count } do
-      post projects_path, params: { project: { name: "One too many" } }
+    assert_select "form[action=?]", projects_path
+    assert_difference -> { mine.count }, 1 do
+      post projects_path, params: { project: { name: "Twelfth" } }
     end
-    assert_response :unprocessable_content
   end
 
   # --- Make active ---

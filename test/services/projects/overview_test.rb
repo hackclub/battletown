@@ -66,18 +66,15 @@ class Projects::OverviewTest < ActiveSupport::TestCase
     assert_equal %i[active live closed], view.rows.map(&:state)
     assert_equal active, view.active_row.project
     assert_nil view.rows.find { |r| r.project == closed }.next_step
-    assert view.can_add?
     assert_not view.any_approved_ship?
     assert_equal [ "Your project" ], [ Project.new.display_name ]
   end
 
-  test "any_approved_ship? and the project limit" do
+  test "any_approved_ship?" do
     project = make_project(@user, hackatime: "space-farm")
     code(@user, @date - 3, 1800)
     submit_ship(project).update_columns(status: "approved", approved_seconds: 1800, reviewed_at: Time.current)
     assert overview.any_approved_ship?
-    (Project::MAX_PER_USER - 1).times { |i| Project.create!(user: @user, name: "P#{i}", kind: "game") }
-    assert_not overview.can_add?
   end
 
   test "the rows are immutable and their ships are loaded" do

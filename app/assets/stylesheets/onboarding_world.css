@@ -4,25 +4,13 @@
  * hoped for (WCAG 2.2 AA): cream #fffef5 on navy #10285a is 14:1, yellow #ffd000 on royal #1456bd is 4.8:1 (large text
  * only), cream on royal 6.7:1, #a9dcff on the podium blue #1f3f93 6.9:1. Everything is under the CSP (no inline styles).
  */
-.onboarding-page {
-  --ob-sky: #9dc4fd;
-  --ob-royal: #1456bd;
-  --ob-plate: #1f3f93;
-  --ob-plate-edge: #03045e;
-  --ob-navy: #10285a;
-  --ob-yellow: #ffd000;
-  --ob-primary: #ff4797;
-  --ob-primary-edge: #ff2d84;
-  --ob-cream: #fffef5;
-}
-
 /* ---- The ground: one flat color behind every step, the sky the rest of the site sits on (--color-page); no painting, no panels ---- */
 html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color-page); }
 
 /* ---- Top strip: a hairline progress bar across the whole top of the window, then one row: back at the left, the logo in the
    middle, "Sign in" as plain text at the right (only for someone not signed in). No label, no count: the numbers are there for
    screen readers only. The strip is fixed and Turbo keeps it, so it never resizes between steps and the fill slides ---- */
-.onboarding-page { --ob-top: 6.75rem; --ob-bar-fill: var(--color-blue); --ob-bar-track: var(--color-cool-tint); }
+.onboarding-page { --ob-top: 6.75rem; }
 .onboarding-top {
   position: fixed;
   inset: 0 0 auto 0;
@@ -34,24 +22,6 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
   box-shadow: none;
   border: 0;
   color: var(--color-text);
-}
-.onboarding-top__bar {
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 4px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--ob-bar-track);
-  overflow: hidden;
-}
-.onboarding-top__bar::-webkit-progress-bar { background: var(--ob-bar-track); }
-.onboarding-top__bar::-webkit-progress-value { background: var(--ob-bar-fill); border-radius: 0; }
-.onboarding-top__bar::-moz-progress-bar { background: var(--ob-bar-fill); border-radius: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .onboarding-top__bar::-webkit-progress-value { transition: inline-size 500ms ease; }
 }
 .onboarding-top__row {
   display: grid;
@@ -67,9 +37,6 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 .onboarding-top__logo:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 3px; }
 .onboarding-top__side { justify-self: end; }
 .onboarding-top__signin-form { display: block; margin: 0; }
-.onboarding-top__signin { display: inline-flex; align-items: center; min-height: var(--tap-size); padding: 0 var(--space-2); border: 0; background: none; box-shadow: none; color: var(--color-text); font: inherit; font-size: var(--text-base); font-weight: 700; text-decoration: none; cursor: pointer; }
-.onboarding-top__signin:hover { color: var(--color-link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
-.onboarding-top__signin:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; }
 
 /* ---- The panel: a bigger, chunkier card, with the big display heading and a yellow marker under it ---- */
 .onboarding__panel {
@@ -87,41 +54,6 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 }
 .onboarding__title { color: var(--color-text); }
 .onboarding__encouragement { font-size: var(--text-lg); }
-
-/* ---- The chunky pink button, as on the landing page ---- */
-.onboarding-page .btn--primary.btn--lg {
-  gap: 0.36em;
-  border: 0;
-  border-radius: 0.58em;
-  --btn-bg: var(--ob-primary);
-  color: var(--ob-cream);
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-.onboarding-page .btn--primary.btn--lg:focus-visible { outline: 3px solid var(--ob-navy); outline-offset: 4px; }
-
-/* Not ready yet (a choice is still to make): not pink, so no pink label has to pass as dimmed. The sky-soft face with the navy
-   label is 8.3:1; no raised edge and no arrow, so it also reads as "not yet" without color. */
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"],
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:hover,
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:active {
-  background: var(--color-sky-soft);
-  box-shadow: none;
-  color: var(--color-navy);
-  opacity: 1;
-  cursor: not-allowed;
-}
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]::after { content: none; }
-
-/* ---- The age question: two chunky choices (look in onboarding.css: no outline, edge in the face's own darker shade) ---- */
-
-/* ---- Different times on some days: one compact row per day (the day on the left, a short time field on the right) ---- */
-.day-times__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); }
-.day-times__row .day-times__label { margin: 0; }
-.day-times__row :is(input[type="time"], input) { width: 11rem; max-width: 100%; flex: none; }
 
 /* ==========================================================================================================
    One screen, no scrolling. Every step (and the ineligible page) is exactly the height of the window: the strip on
@@ -158,273 +90,59 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .onboarding__header { gap: clamp(0.125rem, 0.6vh, var(--space-2)); flex: none; }
 .onboarding__header h1 { font-size: clamp(1.5rem, min(7vw, 6vh), 3.5rem); }
 .onboarding__encouragement { font-size: clamp(0.9375rem, 2.3vh, var(--text-lg)); line-height: 1.35; }
-.onboarding-prize { flex: none; }
 .onboarding__panel > form { flex: 1; min-height: min-content; display: flex; flex-direction: column; gap: var(--ob-gap); }
-.onboarding__panel > form > *, .onboarding__panel > .checks, .onboarding__panel > .celebration > * { margin: 0; }
-.onboarding__fieldset, .onboarding__field, .timezone { margin: 0; }
+.onboarding__panel > form > *, .onboarding__panel > .celebration > * { margin: 0; }
+.onboarding__fieldset { margin: 0; }
 .onboarding__actions { margin-top: auto; padding-top: 0; flex: none; }
-.onboarding__actions > .btn--primary { --btn-min-h: clamp(2.75rem, 7vh, 3.5rem); }
-.onboarding-page .btn--primary.btn--lg { font-size: clamp(1.125rem, 3.2vh, var(--text-md)); }
 /* The phone layout used to pin the button to the bottom of a long page; the page no longer scrolls, so it just sits there. */
 @media (max-width: 40rem) {
   .onboarding__actions { position: static; margin-inline: 0; padding: 0; border: 0; background: none; }
-  .onboarding__actions > .btn--primary { flex: 1 1 auto; justify-content: center; }
+  .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
 .onboarding__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.3; }
-.onboarding__note { margin: 0; }
 
-/* ---- Age: the two big choices share the room under the heading ---- */
-
-/* ---- Prize: nine short cards (emoji on a block at the left, the words at the right) filling the room under the heading.
-   3 x 3 on a wide window, 2 columns on a phone; the one-line descriptions only where there is room for them ---- */
-
-
-
-
-
-
-
-
-
-
-
-/* A phone: three narrow columns, so each card stacks (emoji, name, hours) and is centered */
 @media (max-width: 39.99rem) {
-  
-  
-  
-  
-  
-  
-  
   .onboarding-page.container { padding-inline: var(--space-2); }
   .onboarding__panel { padding-inline: var(--space-3); }
-  .onboarding-prize { gap: 0 var(--space-2); line-height: 1.2; }
-  .toggle-group.days { gap: 2px; }
 }
-.onboarding__pair .field { align-content: start; }
-
-
-
-
-
 
 .onboarding__hint { flex: none; }
-
-/* "Working toward": a slim line; on a wide window it sits at the right of the heading row instead of taking a row of its own */
-.onboarding-prize { padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
-.onboarding-prize strong { font-size: var(--text-sm); }
 .onboarding__panel { position: relative; }
 
 /* Two widths in all: narrow (48rem) for the one-column steps, wide (64rem) for the prize grid and the two-column schedule */
-.onboarding-page:has(.choice-grid--cards), .onboarding-page:has(.days) { --ob-fit-width: 64rem; }
-.toggle-group--kinds .toggle__label { font-size: clamp(1rem, 2.4vh, var(--text-lg)); }
-.onboarding__legend { margin: 0 0 var(--space-2); font-size: clamp(1rem, 2.4vh, var(--text-lg)); }
-
-/* project: the idea box takes what is left; the five spark chips sit behind the "Need a spark?" line, opening as a small card over the box */
-.onboarding__field:has(.sparks) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-1); position: relative; }
-.onboarding__field:has(.sparks) textarea { flex: 1; min-height: clamp(4.5rem, 14vh, 9rem); height: auto; resize: none; }
-.onboarding__field:has(.sparks) > label { font-size: clamp(1rem, 2.4vh, var(--text-lg)); }
-.sparks__summary { display: flex; align-items: flex-start; padding-block: 0.6rem; gap: var(--space-2); min-height: var(--tap-size); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; cursor: pointer; list-style: none; }
-.sparks__summary::-webkit-details-marker { display: none; }
-.sparks__summary::before { content: "▸" / ""; flex: none; color: var(--color-link); font-size: var(--text-base); line-height: 1.4; }
-.sparks[open] > .sparks__summary::before { content: "▾" / ""; }
-.sparks__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.sparks[open] > .chips {
-  position: absolute;
-  inset-inline: 0;
-  z-index: 5;
-  margin-top: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  box-shadow: 0 4px 0 var(--color-cool-tint-edge);
-}
-.chips { gap: var(--space-1) var(--space-2); }
-.chip { line-height: 1.2; }
-@media (max-width: 39.99rem) {
-  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chips li { display: flex; }
-  .chips .chip { width: 100%; }
-}
+.onboarding-page:has(.choice-grid--cards) { --ob-fit-width: 64rem; }
 
 /* schedule: tighter pills and rows; time and pace side by side from phone width up */
-.toggle-group.days { gap: clamp(0.25rem, 1vw, var(--space-2)); }
-.day.toggle .toggle__label { padding-inline: clamp(0.25rem, 1.4vw, 1em); font-size: var(--text-sm); }
-@media (min-width: 30rem) { .day.toggle .toggle__label { font-size: var(--text-base); } }
-.onboarding__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ob-gap) var(--space-4); align-items: start; }
-.onboarding__pair > * { min-width: 0; }
-@media (max-width: 39.99rem) { .onboarding__pair--extras { grid-template-columns: minmax(0, 1fr); } }
-.onboarding__field .field__hint { line-height: 1.3; }
-/* the optional extras open as a small card over the form instead of pushing it down the page */
-.day-times, .timezone { position: static; }
-.day-times__body {
-  position: absolute;
-  inset-inline: clamp(0.5rem, 3vw, 2.5rem);
-  bottom: clamp(3.5rem, 11vh, 5.5rem);
-  z-index: 5;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  box-shadow: 0 4px 0 var(--color-cool-tint-edge);
-}
-.day-times__body { display: grid; gap: var(--space-1); }
-.timezone__body { margin-top: var(--space-1); }
-.day-times__row { min-height: var(--tap-size); }
-
-/* ---- Signup, account, celebrate: compact cards ---- */
-.checks { gap: var(--ob-gap); }
-.check { padding: clamp(0.5rem, 1.6vh, var(--space-4)) var(--space-4); }
-.check > p { margin: 0 0 var(--space-2); }
-.check > p:last-child { margin-bottom: 0; }
-.check__title { font-size: clamp(1rem, 2.4vh, var(--text-lg)); }
-.celebration__summary { gap: clamp(0.25rem, 1vh, var(--space-3)) var(--space-6); padding: clamp(0.5rem, 1.6vh, var(--space-4)) var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 29.99rem) { .celebration__summary { column-gap: var(--space-3); } }
-.celebration__summary dd { font-size: clamp(0.9375rem, 2.3vh, var(--text-lg)); }
-.celebration__lead { font-size: clamp(0.9375rem, 2.3vh, var(--text-lg)); }
 .celebration { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--ob-gap); }
-.celebration__main { gap: var(--ob-gap); }
-.celebration__layout { flex: none; }
 .celebration > form { margin-top: auto; }
 .celebration > form .onboarding__actions { margin-top: 0; }
-.onboarding__panel > .checks, .onboarding__panel > form > .checks { flex: none; }
-.onboarding__panel .check__action { margin-top: var(--space-2); }
 
-/* A phone, or a short window: body text at the 14px floor and tighter lines, smaller pills */
-@media (max-width: 39.99rem), (max-height: 46rem) {
-  .check > p, .check .muted { font-size: var(--text-sm); line-height: 1.3; }
-  .toggle-group--kinds .toggle__label { font-size: var(--text-sm); }
-  .toggle-group--kinds { gap: 0.375rem; }
-  .timezone__body { display: flex; align-items: center; gap: var(--space-2); margin-top: 0; }
-  .timezone__body label { flex: none; }
-  .timezone__body select { flex: 1; min-width: 0; }
-}
 @media (max-width: 39.99rem) { .onboarding-page { --ob-gap: 0.5rem; } }
-.onboarding .field > label, .onboarding .field__label { line-height: 1.3; }
 @media (max-width: 39.99rem) {
   .onboarding__panel { padding-inline: 0.625rem; padding-block: 0.625rem; }
-  .celebration__summary dd { font-size: 0.9375rem; line-height: 1.3; }
-  .celebration__summary > div:nth-child(1), .celebration__summary > div:nth-child(3) { grid-column: 1 / -1; }
-  .celebration__summary .eyebrow { line-height: 1.2; }
-  .day.toggle .toggle__label { padding-inline: 0; }
-  .onboarding__pair .field__hint { font-size: var(--text-sm); }
 }
 @media (max-width: 39.99rem) and (max-height: 56rem) {
   .onboarding-page { --ob-gap: 0.25rem; }
-  .chip { line-height: 1.15; }
-  .onboarding__field:has(.chips) textarea { min-height: 3rem; }
-  .check { padding: 0.375rem var(--space-3); }
-  .check__head { margin-bottom: 0; }
-  .onboarding__field { gap: var(--space-1); }
 }
-@media (max-width: 39.99rem) { .toggle-group.days { gap: 2px; } }
-@media (max-width: 39.99rem) { .onboarding__actions > .btn--primary { --btn-min-h: 3rem; } }
 @media (max-width: 39.99rem) { .onboarding__panel { padding-block: var(--space-2); } }
 
 /* ==========================================================================================================
    Taste pass: no dark or cream outlines on UI parts. Fields separate by a white fill and a thin darker shade of their own
    fill; cards by a peach fill (--color-surface-raised); links are one color on cream. Focus rings stay.
    ========================================================================================================== */
-.onboarding-page :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, select) {
-  border-color: var(--color-border);
-  background-color: var(--color-surface);
-}
-.onboarding-page .field--invalid :is(input, textarea, select),
-.onboarding-page :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--color-danger); }
 .onboarding-page a:not(.btn, .onboarding-top__logo) { color: var(--color-link); text-decoration: underline; text-underline-offset: 0.15em; }
 .onboarding-page a:not(.btn, .onboarding-top__logo):hover { color: var(--color-link-hover); }
-.onboarding-page .check .field > label { font-weight: 700; }
-
-/* ---- Pace: a few big choices, each a submit button in the age question's card style, with what it means for the prize ---- */
-
-/* ---- Project kind: big cards, one radio each, in the prize cards' cream with the yellow pick (no art exists for these yet) ---- */
-
-/* The idea box: optional, folded away until asked for, so the question stays one question */
-.idea-more { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.idea-more[open] { display: flex; }
-.idea-more__summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; cursor: pointer; list-style: none; }
-.idea-more__summary::-webkit-details-marker { display: none; }
-.idea-more__summary::before { content: "▸" / ""; color: var(--color-link); font-size: var(--text-base); }
-.idea-more[open] > .idea-more__summary::before { content: "▾" / ""; }
-.idea-more__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.idea-more > .onboarding__field { flex: 1; }
-.onboarding-prize__image { width: 1.5rem; height: 1.5rem; margin-inline-end: var(--space-2); object-fit: contain; vertical-align: middle; }
 
 /* the strip is fixed, so the page starts below it */
 .onboarding-page { padding-top: calc(var(--ob-top) + var(--ob-pad)); }
-/* light parts on the dark ground keep the muted text made for light surfaces */
-.onboarding__panel :is(.check, .onboarding-prize) { color: var(--color-text); }
-
-/* ---- The reveal (the sign-up step): the plan the answers made, and this week's boss, side by side when there is room ---- */
-.reveal { display: grid; gap: var(--ob-gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 52rem) { .reveal:has(.reveal__boss) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.reveal__prize { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); }
-.reveal__prize-image { flex: none; width: clamp(3.5rem, 11vh, 6rem); height: clamp(3.5rem, 11vh, 6rem); object-fit: contain; border-radius: var(--radius-md); background: var(--color-bg); }
-.reveal__estimate { display: block; margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
-.reveal__boss { display: flex; align-items: center; gap: var(--space-4); }
-.reveal__boss-art { flex: none; width: clamp(5rem, 16vh, 9rem); height: auto; }
-.reveal__boss-text { display: grid; gap: var(--space-1); min-width: 0; }
-.reveal__boss-text > * { margin: 0; }
-.reveal__boss-name { font-size: clamp(1.25rem, 3vh, 1.75rem); color: var(--color-text); }
-.reveal__boss-text .eyebrow { color: var(--color-text-muted); }
-.reveal__boss-how, .reveal__boss-none { color: var(--color-text-muted); font-size: var(--text-sm); }
-.onboarding-page:has(.reveal__boss) { --ob-fit-width: 64rem; }
-@media (min-width: 52rem) { .reveal__boss { align-self: center; } }
-.celebration__summary .reveal__prize { display: flex; }
-/* Arrival (the last step): the prize and the boss side by side, the first thing to do under them */
-.arrival__prize { display: flex; align-items: center; gap: var(--space-4); }
-.arrival__prize > div { display: grid; gap: var(--space-1); min-width: 0; }
-.arrival__prize p, .arrival__first p { margin: 0; }
-.arrival__name { font-size: var(--text-lg); font-weight: 700; }
-.arrival__first { display: grid; gap: var(--space-1); }
-.onboarding-page:has(.arrival) { --ob-fit-width: 64rem; }
-.arrival.reveal { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 52rem) { .arrival.reveal:has(.reveal__boss) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- The welcome and "others like you" moments: the same flat ground as the page, the words in navy, no painting and no card ---- */
 .transition { background: var(--color-page); }
-.transition__art, .transition::before { display: none; }
+.transition::before { display: none; }
 .transition__body { background: none; box-shadow: none; color: var(--color-text); }
 .transition__kicker, .transition__title { color: var(--color-ink-blue); }
 .transition__hint { color: var(--color-text-muted); }
 .transition--proof .transition__badge { background: var(--color-bg); box-shadow: none; }
-
-/* ---- One card craft for every choice card (prize, project kind, editor, age, pace) and the reveal and arrival panels ----
-   One radius, one padding and one edge per size, all from tokens. A rounded box inside a rounded box takes the outer radius
-   minus the gap between their edges (never under 4px), so the corners run parallel. The gap from the card's edge to the
-   picture tile is the padding on the left, the top and the bottom (the bottom adds the raised edge, which is not face). ---- */
-.onboarding-page {
-  --card-r: var(--radius-md);
-  --card-pad: var(--space-2);
-  --card-edge: 0.3rem;
-  --card-badge: 1.5rem;
-}
-@media (min-width: 40rem) { .onboarding-page { --card-r: var(--radius-lg); --card-pad: var(--space-3); } }
-
-
-
-
-
-
-/* one hierarchy: the name is the strong line; the hours and the description share one quiet style; all three share the left edge */
-
-
-
-
-/* the pick badge sits wholly inside the card, inset by the card's padding; its check is an inline SVG, centered in the circle */
-
-@media (max-width: 39.99rem) {
-  .onboarding-page { --card-badge: 1.25rem; }
-  
-  
-  
-  
-  
-  
-}
-/* the reveal and the arrival: a picture tile in a card, with the same concentric rule (the card pads 24px) */
-.reveal__prize-image { border-radius: max(4px, calc(var(--radius-lg) - var(--space-6))); }
 
 /* ---- Light theme from the logo: cool white ground, white and pale-blue cards with their own darker edge, the logo blue for everything
    that is picked or primary, the star yellow only as the small check. Scoped here by remapping the tokens the parts already use. ---- */
@@ -438,51 +156,8 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
   --color-link-on-light: var(--color-blue-edge);
   --color-link-hover-on-light: var(--color-ink-blue);
   --color-sky-soft: var(--color-cool-tint-edge);
-  --ob-primary: var(--color-blue);
-  --ob-primary-edge: var(--color-blue-edge);
-  --ob-cream: var(--color-surface);
 }
-
-.onboarding-page .btn--primary.btn--lg:focus-visible { outline-color: var(--color-ink-blue); }
-.reveal__prize-image { background: var(--color-surface); }
 html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color-cool-ground); }
-/* the small kind cards keep the badge's corner clear: room above and below the name, evenly */
-
-/* ---- Primary and secondary, the one system for every onboarding control ----
-   PRIMARY: the logo's deep blue face, white text, its own darker blue edge (white on it 4.78:1, on the edge 6.1:1). At rest, not only when picked.
-   SECONDARY: the pale tint face, navy text (12:1), the tint's darker shade as the edge. Hover and focus move the fill one small step and
-   never touch the text color (the face lift is the shared press rule, not set here). Only a pick turns a secondary card primary. ---- */
-.onboarding-page {
-  --pri-face: var(--color-blue);
-  --pri-edge: var(--color-blue-edge);
-  --pri-ink: var(--color-surface);
-  --pri-face-step: color-mix(in srgb, var(--color-blue) 90%, var(--color-ink-blue));
-  --sec-face: var(--color-cool-tint);
-  --sec-edge: var(--color-cool-tint-edge);
-  --sec-ink: var(--color-ink-blue);
-  --sec-ring: var(--color-blue); /* hover and focus on a secondary card: the face stays white and gets a thin inner ring of the logo blue */
-}
-/* the age step: the expected answer is primary at rest, the other secondary */
-/* the pickers: every card rests secondary, the picked one is primary */
-
-
-
-
-
-@media (prefers-reduced-motion: no-preference) {
- /* never box-shadow: it is the base of the slab and must not animate */
-}
-/* Continue is primary; when a choice is still to make it is visibly off: a face barely off the ground, muted text, no edge, no arrow */
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"],
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:hover,
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"]:active {
-  background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge));
-  color: color-mix(in srgb, var(--color-text-muted) 70%, var(--color-cool-ground));
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-
 /* ---- The docked prize: just the product picture, on the page ground (no tile, no edge, no shadow), top left, on every step after the pick.
    Equal inset from the top and the left; on a phone it sits left of the logo. The picture keeps its own proportions. ---- */
 .onboarding-dock {
@@ -497,11 +172,6 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
 }
 .onboarding-dock__image { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 39.99rem) { .onboarding-dock { top: calc(var(--space-1) + 0.125rem); left: var(--space-2); width: 5rem; height: 5rem; } }
-/* the picture tile is a step down from the white card, so it reads as a tile inside it (and white product shots do not vanish) */
-
-
-
-
 /* ---- Motion: a step change is ONE move. The step that is leaving stays on screen as a copy (the ghost, made by onboarding_step_controller.js)
    and fades up and away while the new step fades in from below: the same 200ms and the same easing, 6px of travel, going forward; mirrored going back.
    Only opacity and translate move, so it is cheap in every browser. The strip and the docked prize are not part of it: Turbo keeps them in place
@@ -521,7 +191,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .onboarding-dock { transition: opacity var(--ob-move) var(--ob-ease), visibility 0s linear var(--ob-move); }
   [data-ob-dir="back"] .onboarding__panel { animation-name: ob-enter-back; }
   .onboarding__panel.is-settled { animation: none; } /* the real render that follows a cached preview: the step is already there */
-  .onboarding-page .btn--primary.btn--lg { transition: background-color 150ms ease, color 150ms ease; }
 }
 
 /* ======================================================================================================================================
@@ -529,35 +198,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
    One raised slab is allowed in the onboarding: the hold-to-sign button (.slab-btn). Everything else is a flat fill:
    no darker bottom edge, no rise, no sink. Hover is a one-step fill change plus a thick inner ring, with no transition at all.
    ====================================================================================================================================== */
-.onboarding-page { --card-edge: 0px; }
-
-/* -- icons: every inline SVG has a size and its fill rules here, in the stylesheet this page loads -- */
-
-/* -- flat buttons (the slab one is exempt) -- */
-.onboarding-page .btn--primary.btn--lg { font-size: var(--text-lg); letter-spacing: -0.02em; border-radius: var(--radius-md); }
-.onboarding-page .btn--primary:not([aria-disabled="true"]):hover { background: var(--pri-face-step); }
-.onboarding-page .btn--primary:not([aria-disabled="true"]):active { background: color-mix(in srgb, var(--color-blue) 78%, var(--color-ink-blue)); }
-.onboarding-page .btn--primary.btn--lg[aria-disabled="true"] { background: color-mix(in srgb, var(--color-cool-ground) 50%, var(--color-cool-tint-edge)); box-shadow: none; }
-
-/* -- flat choice cards and buttons: age, pace, prize, kind, editor -- */
-
-
-
- /* hover: a slight blue tint, instantly; no ring, no outline */
-
- /* the keyboard ring, never on mouse hover */
-/* only a pick animates (the fill and the text color over 150ms); a hover never does */
-
-
-/* -- text options as one centered column of full-width rows (project kind, editor; pace below) -- */
- /* the opt-out row, set slightly apart */
-
-/* -- the body font for everything that is not a heading or a button label -- */
-.onboarding__legend, .reveal__estimate, .arrival__name, .onboarding-top__signin { font-family: var(--font-body); }
-
-.onboarding__legend { font-weight: 800; }
-
-/* -- hard shadows only: zero blur, a solid darker blue, a clear offset -- */
 /* The logo's white sticker edge against the pale ground: a thin hard edge on every side (zero blur), the lightest logo-family blue that is 3:1 against the white. */
 .onboarding-top__logo img, .transition__logo {
   --edge: 1.5px;
@@ -568,7 +208,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 @media (max-width: 39.99rem) { .onboarding-top__logo img { --edge: 1px; } }
 
 /* Text never leaves a lone word on a line: headings balance, sub-lines and body wrap prettily, and a product name never breaks inside. */
-.onboarding__header h1, .transition__title, .pledge__heading { text-wrap: balance; }
+.onboarding__header h1, .transition__title { text-wrap: balance; }
 .onboarding__encouragement, .onboarding__hint, .onboarding__panel p { text-wrap: pretty; }
 .nowrap { white-space: nowrap; }
 
@@ -617,34 +257,22 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .onboarding__panel .onboarding__header { text-align: center; }
 .pledge__fine { text-wrap: balance; }
 
-/* kept from the old stylesheet (their dead classes dropped) */
-.onboarding__panel :is(.option-row, .option-card, .check, .card, .alert) { --color-text-muted: var(--color-muted-on-light); --color-link: var(--color-link-on-light); --color-link-hover: var(--color-link-hover-on-light); }
-
-
-/* ---- Onboarding additions on top of the component library's option rows and picture cards (theme: app/assets/tailwind/battletown_theme.css).
+/* ---- Onboarding additions on top of the component library's option rows and picture cards (theme: app/assets/tailwind/theme/option-rows.css).
    The library draws the rows, the cards, the picked blue, the hover tint and the focus ring; what is here is only what the funnel adds. ---- */
 .onboarding-page .option-list { gap: var(--row-gap, var(--space-2)); }
-.onboarding-page .option-row { min-height: 4.25rem; padding-block: var(--space-3); }
-.onboarding-page .option-row .choice__name { font-size: var(--text-lg); }
 .onboarding-page .option-row .option-row__note { flex: 0 1 auto; text-align: right; }
-/* a hover fades the fill in and out over 120ms (the color is the theme's hover token, #9cc7ff); a pick fades the fill and the text over 150ms; no ring, no outline */
-@media (prefers-reduced-motion: no-preference) {
-  .onboarding-page :is(.option-row, .option-card) { transition: background-color 120ms ease; }
-  .onboarding-page :is(.option-row, .option-card):has(> input:checked) { transition: background-color 150ms ease, color 150ms ease; }
-}
 @media (max-width: 39.99rem) {
   .onboarding-page .option-row { flex-wrap: wrap; justify-content: flex-start; row-gap: 0; }
   .onboarding-page .option-row .option-row__note { flex-basis: 100%; text-align: left; }
 }
-/* a pick holds for a beat before the form is sent: nothing else to style, the input's checked state is the whole look */
 
 /* Prize step: the picture is the subject, the words are its caption. Six cards (3 x 2 wide, 2 x 3 on a phone), picture on top, no container
    behind the picture; the rest sit behind "See all prizes" in the same card style. */
 .onboarding-page .option-cards {
   grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(clamp(14rem, 27vh, 19rem), auto); gap: var(--space-3);
 }
-.onboarding-page .option-card { grid-template-rows: 1fr auto auto; align-items: end; gap: var(--space-1); padding: var(--space-3) var(--space-2); }
-.onboarding-page .option-card__art { min-height: 7rem; height: 100%; width: 100%; padding: 0; background: none; border-radius: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+.onboarding-page .option-card { grid-template-rows: 1fr auto auto; align-items: end; gap: var(--space-1); }
+.onboarding-page .option-card__art { min-height: 7rem; height: 100%; width: 100%; container-type: size; display: flex; align-items: center; justify-content: center; }
 .onboarding-page .option-card__art img { max-height: none; }
 .onboarding-page .option-card .choice__image { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
 .choice__crop { display: contents; }
@@ -655,39 +283,24 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   width: calc(100% / var(--fw)); height: calc(100% / var(--fh));
   left: calc(-100% * var(--fx) / var(--fw)); top: calc(-100% * var(--fy) / var(--fh));
 }
-.onboarding-page .option-card__name { font-size: var(--text-base); line-height: 1.15; }
-.onboarding-page .option-card__note { white-space: nowrap; }
-.onboarding-page .option-card__note:has(.sale-tag) { white-space: normal; } /* a prize on sale: the Sale badge and the old hours may wrap above the new hours */
 @media (max-width: 39.99rem) {
   .onboarding-page .option-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.25rem, auto); gap: var(--space-2); }
   .onboarding-page .option-card__art { min-height: 5.5rem; }
-  .onboarding-page .option-card__name { font-size: var(--text-sm); }
 }
 .prize-more { margin-top: var(--space-2); text-align: center; }
-.prize-more > .basecoat { margin-top: var(--space-3); text-align: left; }
-.prize-more__toggle {
-  display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
-  color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
-}
-.prize-more__toggle::-webkit-details-marker { display: none; }
+.prize-more > .choice-wrap { margin-top: var(--space-3); text-align: left; }
 /* Once the full list is open the link has done its job: it goes, and the rest of the prizes continue the grid. */
-.prize-more[open] > .prize-more__toggle { display: none; }
 .prize-more[open] { margin-top: var(--space-3); }
-.prize-more[open] > .basecoat { margin-top: 0; }
+.prize-more[open] > .choice-wrap { margin-top: 0; }
 @media (max-width: 39.99rem) { .prize-more[open] { margin-top: var(--space-2); } }
-.prize-more__toggle:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /* ---- The quiz's generic screens: the info screens ---- */
 .onboarding__panel > form.info { display: grid; flex: none; gap: max(var(--ob-gap), var(--space-4)); justify-items: center; align-content: start; }
 .onboarding__actions--center { align-self: center; justify-self: center; justify-content: center; margin-top: 0; }
-.onboarding__actions--center > .btn--primary { flex: none; }
+.onboarding__actions--center > :where(.btn)[data-variant="primary"] { flex: none; }
 .info { display: grid; justify-items: center; gap: var(--space-6); text-align: center; width: 100%; margin-inline: auto; }
 .info__line { margin: 0; font-weight: 700; color: var(--color-ink-blue); text-wrap: balance; }
 .info__prize { width: min(22rem, 100%); max-height: 22rem; object-fit: contain; }
-/* one column for every screen: the same width, radius and padding as an option row */
-.info__pairs { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; text-align: left; width: 100%; }
-.info__pairs li { padding: var(--space-4) var(--space-6); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
-.info__pairs li { display: grid; gap: var(--space-1); }
 /* today and then: a winding path of flat stepping stones. Positions are percentages of the drawing (wide on a desktop, taller on a phone). */
 .summary { display: grid; justify-items: center; gap: var(--space-4); width: 100%; }
 .trail {
@@ -880,7 +493,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 @media (max-width: 39.99rem) {
   .info { gap: var(--space-4); }
   .info__prize { width: min(14rem, 70%); }
-  .info__pairs li { padding: var(--space-3) var(--space-4); }
 }
 /* one gap under the heading block on every step, with or without a second line, at every width */
 .onboarding__panel > .onboarding__header { margin-bottom: var(--space-4); }
@@ -895,12 +507,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 @keyframes hop-in { from { opacity: 0; } to { opacity: 1; } }
 .hop .is-sending .hop__button { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .hop .onboarding__panel { animation: none; } }
-
-/* Pills on the cool ground (days, "How did you find Battletown?"): the same hard edge as every other raised card here, a clearly darker
-   shade under the face, not the pale cream edge they carry on cream pages (Armand, 2026-12-01: "shadows are supposed to be darker"). */
-.onboarding-page .toggle__label { box-shadow: 0 4px 0 var(--color-cool-tint-edge); }
-.onboarding-page .toggle__input:checked + .toggle__label { box-shadow: 0 4px 0 var(--color-pink-edge); }
-.onboarding-page .toggle-group { row-gap: calc(var(--space-2) + 4px); padding-bottom: 4px; } /* room for the 4px hard edge under each pill */
 
 /* The onboarding team step after "Start a team": the team pop-up's picture and invite link (crew_invites/_head, _share), on the page instead of in a dialog.
    The page heading already says "Invite your team", so the pop-up's own title is hidden; the picture gets the pop-up's rounded corners. */

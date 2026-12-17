@@ -125,6 +125,20 @@ class ShopItemImagesTest < ActionDispatch::IntegrationTest
     assert_equal "image/webp", response.media_type
   end
 
+  test "an archived item's picture still loads for the player whose goal it is, and for nobody else" do
+    player = users(:onboarded)
+    player.update_columns(prize_key: @item.key)
+    @item.update!(active: false)
+    sign_in_as player
+    get @item.image_path
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+
+    player.update_columns(prize_key: nil)
+    get @item.image_path
+    assert_response :not_found
+  end
+
   test "restoring the item makes the picture public again" do
     @item.update!(active: false)
     @item.update!(active: true)

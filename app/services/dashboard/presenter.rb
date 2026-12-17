@@ -326,8 +326,6 @@ module Dashboard
     # or :code (connected, or Hackatime did not answer: set it up in the editor and code a little).
     def hackatime_first_step = hackatime_options.reason == :not_connected ? :connect : :code
 
-    # Whether another project can still be added (a person has up to Project::MAX_PER_USER).
-    def can_add_project? = user.projects.count < Project::MAX_PER_USER
 
     # --- Hackatime ---
 

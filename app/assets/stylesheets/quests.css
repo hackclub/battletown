@@ -145,30 +145,20 @@
   .stage__quest-rows .quest-row { --quest-row-h: 4.9rem; min-block-size: var(--quest-row-h); }
 }
 /* The sheet (the goal pop-up's frame, with the rows inside): the rows stack at the sheet's width; the cap is the dialog's own. */
-.modal--quests .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
-.modal--quests .quest-list { gap: var(--space-3); }
-.modal--quests .quest-row { --quest-gap: 0.5rem; --quest-row-h: 7.5rem; min-block-size: var(--quest-row-h); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
-.modal--quests .quest-row__tab { grid-area: tab; }
-.modal--quests .quest-row__text { grid-area: text; padding-inline-end: var(--quest-gap); padding-block-end: 0; }
-.modal--quests .quest-row__action { grid-area: action; justify-self: end; padding-block-start: 0.25rem; }
-.modal--quests .quest-row__error { grid-column: 1 / -1; }
-.modal--quests .quest-row__percent, .modal--quests .quest-row__title { font-size: var(--text-lg); }
-.modal--quests .quest-row__desc { font-size: 0.8125rem; line-height: 1.25; }
-.modal--quests .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
-.modal--quests .settings-sheet__body { overflow-y: auto; }@media (min-width: 64rem) { .modal--quests:not([open]) { display: none; } }
+dialog[data-variant~="quests"] .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
+dialog[data-variant~="quests"] .quest-list { gap: var(--space-3); }
+dialog[data-variant~="quests"] .quest-row { --quest-gap: 0.5rem; --quest-row-h: 7.5rem; min-block-size: var(--quest-row-h); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
+dialog[data-variant~="quests"] .quest-row__tab { grid-area: tab; }
+dialog[data-variant~="quests"] .quest-row__text { grid-area: text; padding-inline-end: var(--quest-gap); padding-block-end: 0; }
+dialog[data-variant~="quests"] .quest-row__action { grid-area: action; justify-self: end; padding-block-start: 0.25rem; }
+dialog[data-variant~="quests"] .quest-row__error { grid-column: 1 / -1; }
+dialog[data-variant~="quests"] .quest-row__percent, dialog[data-variant~="quests"] .quest-row__title { font-size: var(--text-lg); }
+dialog[data-variant~="quests"] .quest-row__desc { font-size: 0.8125rem; line-height: 1.25; }
+dialog[data-variant~="quests"] .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
 
-/* ---- Ship form picker ---- */
-.quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.quest-picker__item { border-radius: var(--radius-md); background: var(--color-bg); border-bottom: 0.2rem solid var(--color-cream-edge); padding-inline: var(--space-3); }
-.quest-picker__text { display: grid; gap: var(--space-1); }
-.quest-picker__note { padding-block: var(--space-2) var(--space-3); padding-inline: var(--space-1); }
-.quest-picker__note[hidden] { display: none; }
-.quest-picker__desc { font-weight: 400; }
 
 /* ---- Admin ---- */
 .quest-schedule { display: grid; gap: var(--space-3); margin-block: var(--space-6); }
-.quest-day { box-shadow: none; }
-.quest-day--needs { border-bottom-color: var(--color-pink-edge); }
 .quest-day__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
 .quest-day__date { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
 .quest-day__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -179,7 +169,7 @@
 .quest-day__actions { display: flex; gap: var(--space-2); align-items: center; }
 .quest-day__form { display: inline; margin: 0; }
 .quest-form__preview { display: block; margin-block: var(--space-2); border-radius: var(--radius-sm); }
-.quest-bulk__day { margin: 0; padding: var(--space-3); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); display: grid; gap: var(--space-3); }
+.quest-bulk__day { margin: 0; display: grid; gap: var(--space-3); } /* a card, data-variant="box plain cream-edge" (theme/card.css) */
 .admin-form-card--bulk { max-width: none; }
 .quest-bulk__row { display: grid; gap: var(--space-2); }
 /* The title column never drops below what 22 characters need; narrower than that, title and description stack. */
@@ -187,11 +177,7 @@
 .quest-checks__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .quest-checks__desc { display: block; font-weight: 400; }
 
-/* ---- Difficulty pill: words and a color, hard edge underneath (no soft shadow); white text on pink ---- */
-.quest-tier { display: inline-block; padding: 0.1em 0.65em 0.15em; border-radius: var(--radius-full); font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; vertical-align: middle; border-bottom: 0.15rem solid transparent; }
-.quest-tier--easy { background: var(--color-surface); color: var(--color-ink-blue); border-color: var(--color-cream-edge); }
-.quest-tier--medium { background: var(--color-ink-blue); color: #fff; border-color: var(--color-ink-blue); }
-.quest-tier--hard { background: var(--color-pink); color: #fff; border-color: var(--color-pink-edge); }
+/* ---- Difficulty pill: a badge, data-variant="tier-easy|tier-medium|tier-hard" (theme/badge.css) ---- */
 .quest-picker__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 
 /* The live count under the admin quest fields. */

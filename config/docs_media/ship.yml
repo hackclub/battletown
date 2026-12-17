@@ -1,0 +1,20 @@
+armoury-sale:
+  kind: shot
+  width: 1280
+  height: 1288
+  alt: "The Armoury while a sale runs: a Sale banner saying lower prices last until December 31, and the first row of prizes with their old prices crossed out beside the new ones."
+hackatime-link:
+  kind: shot
+  width: 1280
+  height: 1127
+  alt: "Linking a Hackatime project: a picker with a search box and your Hackatime projects as tick boxes (space-game ticked), a line saying which are chosen, and Save and Cancel buttons."
+ship-changes-needed:
+  kind: shot
+  width: 1400
+  height: 1062
+  alt: "A ship's page after a reviewer asked for changes: two to-dos from the reviewer, a line saying the hours are still the player's, and a Fix and ship again button."
+ship-form-fill:
+  kind: video
+  width: 700
+  height: 900
+  alt: "Screen recording: filling in the ship form for a game called space game. The pointer clicks the description box and a one-line description is typed, then it clicks Add screenshot and a screenshot of the game appears as a tile, then it clicks the code field, pastes the repository link and ticks the README box, and the to-do count drops."

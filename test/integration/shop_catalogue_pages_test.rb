@@ -54,7 +54,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     get shop_item_path("keychain")
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /That item isn't in the armoury any more/
+    assert_select ".toast, .alert", /That item isn't in the armoury any more/
   end
 
   test "an item that never existed, and the free sticker, are still a plain 404 on the confirmation page" do
@@ -130,7 +130,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     post orders_path, params: { prize_key: "keychain", idempotency_key: "abc123" }
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /isn't in the armoury any more/
+    assert_select ".toast, .alert", /isn't in the armoury any more/
     assert_equal 0, Order.count
   end
 
@@ -186,7 +186,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-fallback-url-value='/shop/sticker']"
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='/shop/sticker']"
     claim_sticker_as @user
     order = Order.find_by!(user: @user, kind: "signup_sticker")
     assert_equal [ "signup_sticker", "Welcome pin", 0 ], [ order.prize_key, order.prize_name, order.coins ]
@@ -199,7 +199,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get dashboard_path
     assert_response :success
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
 
     post shop_sticker_path
     assert_redirected_to shop_path

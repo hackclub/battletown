@@ -12,13 +12,13 @@
 <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end unless compact %>
 <% section = compact ? { class: "address-step address-step--compact stack", aria: { label: "Ship to" } } : { class: "card address-step stack", id: "address-step", aria: { labelledby: "address-heading" } } %>
 <%= tag.section(**section, data: { controller: "address-card", action: "turbo:before-fetch-request->address-card#started turbo:before-fetch-response->address-card#answered turbo:frame-load->address-card#loaded turbo:frame-missing->address-card#frameMissing turbo:fetch-request-error->address-card#fetchError" }) do %>
-  <% unless compact %><h2 id="address-heading" class="card__title">Ship to</h2><% end %>
+  <% unless compact %><h2 id="address-heading" class="card-title">Ship to</h2><% end %>
   <%= turbo_frame_tag frame_id, src: shop_addresses_path(lookup), loading: "lazy", class: "address-step__card", aria: { live: "polite" } do %>
     <p class="small" role="group" aria-label="Addresses, loading" tabindex="0" data-address-card-loading data-action="focus->address-card#load">Loading your addresses...</p>
     <noscript><p class="small">Your addresses need JavaScript to load. Turn it on, then reload this page.</p></noscript>
   <% end %>
   <template data-address-card-target="failure">
     <p class="small">We couldn't load your addresses. <%= link_to "Reload the page", request.fullpath, data: { turbo: false } %>.</p>
-    <div><button type="button" class="btn btn--sm" data-action="address-card#retry">Try again</button></div>
+    <div><button type="button" class="btn" data-variant="cream" data-size="sm" data-action="address-card#retry">Try again</button></div>
   </template>
 <% end %>

@@ -27,7 +27,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   end
 
   def page = get(projects_path) && response.body
-  def primaries = css_select(".btn--primary")
+  def primaries = css_select(".btn[data-variant=primary]")
 
   test "the page has the heading, the one lead line, a New project pop-up link and the modal once, in the narrow page column" do
     page
@@ -35,7 +35,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Your projects"
     assert_select "p.lead", "Your active project is the one your dashboard follows."
     assert_select "a.btn[href=?][data-turbo-frame=new_project]", new_project_path, text: /New project/
-    assert_select "dialog.modal", 1
+    assert_select "dialog[aria-labelledby=modal-title]", 1
   end
 
   test "with one project the lead line is not shown and the project is marked with the Active badge" do
@@ -43,7 +43,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     page
     assert_select "p.lead", 0
     assert_no_match(/dashboard follows/, response.body)
-    assert_select ".badge--active", text: "Active", count: 1
+    assert_select ".badge[data-variant=primary]", text: "Active", count: 1
     assert_select ".ov-name", text: /Space Farm/
   end
 
@@ -54,7 +54,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
 
   test "the page behind a pop-up has no modal of its own, so a saved project becomes a normal visit" do
     get projects_path, headers: { "Turbo-Frame" => "new_project" }
-    assert_select "dialog.modal", 0, "a frame response must not hold the frame the pop-up loads into"
+    assert_select "dialog[aria-labelledby=modal-title]", 0, "a frame response must not hold the frame the pop-up loads into"
   end
 
   test "the page shows only one primary button, the active project's next step" do
@@ -96,16 +96,16 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   test "the empty user sees one card and New project as the one primary button" do
     Project.where(user_id: @user.id).destroy_all
     page
-    assert_select ".empty .empty__title", "No projects yet"
+    assert_select ".empty header h2", "No projects yet"
     assert_equal 1, primaries.size
-    assert_select ".btn--primary[data-turbo-frame=new_project]", text: /New project/
+    assert_select ".btn[data-variant=primary][data-turbo-frame=new_project]", text: /New project/
   end
 
-  test "at the project limit the button is one plain line" do
-    (Project::MAX_PER_USER - @user.projects.count).times { |i| Project.create!(user: @user, name: "Extra #{i}", kind: "game") }
+  test "with more than ten projects the New project button is still there" do
+    (11 - @user.projects.count).times { |i| Project.create!(user: @user, name: "Extra #{i}", kind: "game") }
     page
-    assert_select "a[href=?]", new_project_path, 0
-    assert_select ".projects-header__text p.projects-limit", "You have #{Project::MAX_PER_USER} projects, the most you can have. To add another, open a project and delete it."
+    assert_select ".projects-header a[href=?]", new_project_path, 1
+    assert_select ".projects-limit", 0
   end
 
   test "deleting a project that is not active leaves the active project alone, and the active one hands over" do
@@ -160,7 +160,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
   test "only the active row and an urgent row show a step; only the active one's is primary" do
     page
     assert_select "li.ov-row a.btn", 2 # Space Farm (active, Ship) and Pixel Dungeon (Fix and ship again); the others show none
-    assert_select "li.ov-row a.btn--primary", 1
+    assert_select "li.ov-row a.btn[data-variant=primary]", 1
     assert_select "li.ov-row a.btn", text: "Fix and ship again"
     assert_no_match(/Link a Hackatime project/, response.body)
   end
@@ -188,7 +188,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio]", 0
     assert_select "form.ov-choose", 0
     assert_select "li.ov-row", 1
-    assert_select "li.ov-row .badge--active", "Active"
+    assert_select "li.ov-row .badge[data-variant=primary]", "Active"
   end
 
   test "the page does not say that time only counts on the active project or use crew" do

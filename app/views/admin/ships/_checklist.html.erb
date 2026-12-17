@@ -32,9 +32,9 @@
                    tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair")
        when "readme"
          tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) +
-           (repo.present? ? tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), class: "readme-inline", open: true) : "".html_safe)
+           (repo.present? ? tag.div(tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), open: true), class: "accordion readme-inline", data: { variant: "plain readme" }) : "".html_safe)
        when "hackatime"
-         tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| tag.span(hackatime_hours_label(hackatime_name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
+         tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| tag.span(hackatime_hours_label(hackatime_name, seconds), class: "badge chip-name", data: { variant: "name" }) }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
        when "lapse"
          lapse_limits = context[:limits]
          tag.p("#{hours.call(lapse_limits.lapse_recorded)} of the coded time is Lapse, counted as art unless you say otherwise. " + "".html_safe) + tag.p(link_to("All their recordings on Telescreen", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener")) +
@@ -56,7 +56,7 @@
          data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-readme-url-value="<%= readme_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
-  <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
+  <p class="alert" data-variant="warning" role="status" data-review-checklist-target="warning" hidden></p>
 <%= render "admin/ships/cutoff_notes", ship: ship, cutoffs: local_assigns[:cutoffs] %>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
     <ol class="review-checklist__list">
@@ -64,20 +64,20 @@
       <% if check.group && (position.zero? || check.group != checks[position - 1].group) %>
         <li class="review-checklist__group" role="presentation"><h2 class="review-checklist__heading"><%= check.group %></h2></li>
       <% end %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
+      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check.question %></h3>
           <div class="review-check__evidence"><%= evidence.call(check) %></div>
           <div class="review-check__buttons">
-            <button type="button" class="btn btn--primary" data-action="review-checklist#answer" data-answer="yes">Yes</button>
-            <button type="button" class="btn btn--danger" data-action="review-checklist#answer" data-answer="no">No</button>
+            <button type="button" class="btn" data-variant="primary" data-width="wide" data-action="review-checklist#answer" data-answer="yes">Yes</button>
+            <button type="button" class="btn" data-variant="destructive" data-width="wide" data-action="review-checklist#answer" data-answer="no">No</button>
           </div>
         </div>
         <p class="review-check__done" hidden>
           <span class="review-check__mark" aria-hidden="true"></span>
           <span class="review-check__label"><%= check.question.delete_prefix("Optional: ") %></span>
           <strong class="review-check__result"></strong> <span class="review-check__auto small" hidden>(auto)</span>
-          <button type="button" class="btn btn--sm" data-action="review-checklist#change">Change</button>
+          <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="review-checklist#change">Change</button>
         </p>
       </li>
     <% end %>
@@ -94,17 +94,17 @@
          missing << "playable URL" if ship.demo_url.blank?
          missing << "code URL" if ship.repo_url.blank? %>
       <% if missing.any? %>
-        <p class="alert alert--warning review-final__missing" role="note">The Hack Club row will wait: this ship has no <%= missing.to_sentence(last_word_connector: ", or ", two_words_connector: " or ") %>.</p>
+        <p class="alert review-final__missing" data-variant="warning" role="note">The Hack Club row will wait: this ship has no <%= missing.to_sentence(last_word_connector: ", or ", two_words_connector: " or ") %>.</p>
       <% end %>
     <% end %>
     <% if local_assigns[:blockers].present? %>
-      <div class="alert alert--warning review-final__blockers" role="note">
-        <p class="alert__title">Something stands in the way of approving</p>
+      <div class="alert review-final__blockers" data-variant="warning" role="note">
+        <p data-title>Something stands in the way of approving</p>
         <% blockers.each do |blocker| %>
           <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
             <p><%= blocker.message %><% blocker.links.each do |label, url| %> <%= link_to label, url, target: "_blank", rel: "noopener noreferrer" %><% end %></p>
             <% if blocker.overridable %>
-              <label for="override-<%= blocker.key %>">Reason to approve anyway</label>
+              <label class="label" for="override-<%= blocker.key %>">Reason to approve anyway</label>
               <% earlier = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approval_overrides[blocker.key.to_s].present? }.max_by(&:submitted_at) %>
               <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" value="<%= earlier&.approval_overrides&.dig(blocker.key.to_s) %>" data-action="input->review-checklist#save"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
               <% if earlier %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier.id } %>)</span><% end %>
@@ -119,44 +119,44 @@
     <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-ai-value="<%= limits.ai_coding / 3600.0 %>" data-hours-slider-art-value="<%= limits.art / 3600.0 %>" data-hours-slider-lapse-recorded-value="<%= limits.lapse_recorded / 3600.0 %>" data-hours-slider-lapse-cut-value="<%= limits.lapse_cut / 3600.0 %>" data-hours-slider-lapse-coding-value="<%= limits.lapse_coding / 3600.0 %>" data-action="lapse-split:change@window->hours-slider#lapseChanged" data-hours-slider-art-allowed-value="<%= limits.art_allowed / 3600.0 %>" data-hours-slider-step-value="<%= step %>" data-hours-slider-hackatime-ai-value="<%= limits.hackatime_ai / 3600.0 %>" data-hours-slider-hackatime-art-value="<%= limits.hackatime_art.to_i / 3600.0 %>" data-hours-slider-url-value="<%= reviewer_figures_admin_ship_path(ship) %>" data-hours-slider-editable-value="<%= ship.status_submitted? %>" data-hours-slider-cap-label-value="<%= [ ('AI' if limits.ai_cut.positive?), ('art' if limits.art_cut.positive?) ].compact.join(' + ') %>">
       <div class="hours-slider__track">
         <div class="hours-slider__notches" aria-hidden="true" data-hours-slider-target="notches"></div>
-        <label for="ship-approved-hours-range" class="visually-hidden">Approved hours</label>
+        <label for="ship-approved-hours-range" class="label visually-hidden">Approved hours</label>
         <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
         <output class="hours-slider__value" aria-hidden="true" data-hours-slider-target="output"></output>
       </div>
       <p class="hours-slider__ai small" role="alert" data-hours-slider-target="note" hidden></p>
       <div class="field" data-hours-slider-target="aiReason" <%= "hidden" unless limits.ai_raised? %>>
-        <label for="ship-ai-reason">What looked AI-generated</label>
+        <label class="label" for="ship-ai-reason">What looked AI-generated</label>
         <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
       </div>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" <%= "hidden" unless limits.cut? %>>
-        <label for="ship-approved-hours-reason">Deflation reason</label>
+        <label class="label" for="ship-approved-hours-reason">Deflation reason</label>
         <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="ship-approved-hours-reason" name="approved_hours_reason" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="800" value="<%= local_assigns[:form_values]&.dig(:approved_hours_reason).presence || (limits.cut? ? limits.reason : earlier_reason&.approved_hours_reason) %>" data-hours-slider-target="reasonInput" data-action="input->review-checklist#save input->hours-slider#edited"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
         <% if earlier_reason && !limits.cut? && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
       </div>
     </div>
     <div class="field">
-      <label for="ship-technical-features">Specific technical features</label>
+      <label class="label" for="ship-technical-features">Specific technical features</label>
       <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" data-char-limit-target="field" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     </div>
   </div>
   <div class="review-bar__panel" data-review-checklist-target="panel" data-controller="todo-list" data-todo-list-active-value="false" data-todo-list-max-value="<%= Ship::TODO_MAX %>" hidden>
     <p class="field__hint" data-review-checklist-target="noteHint" hidden></p>
-    <p class="alert alert--warning" role="alert" data-review-checklist-target="problem" hidden></p>
+    <p class="alert" data-variant="warning" role="alert" data-review-checklist-target="problem" hidden></p>
     <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-todo-list-target="field" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
   </div>
   <div class="review-bar__main">
-    <button type="button" class="btn btn--icon review-bar__collapse" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
+    <button type="button" class="btn review-bar__collapse" data-variant="cream" data-size="icon" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
     <div class="review-split" data-sends="approve">
-      <button type="button" class="btn review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
+      <button type="button" class="btn review-split__send" data-variant="send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
       <details class="review-split__menu" data-review-checklist-target="menu">
-        <summary class="btn review-split__toggle" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
+        <summary class="btn review-split__toggle" data-variant="send-caret" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
         <div class="review-split__list" role="menu">
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+          <button type="button" role="menuitemradio" class="btn" data-variant="outcome" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
         </div>
       </details>
     </div>

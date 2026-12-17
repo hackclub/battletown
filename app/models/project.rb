@@ -1,11 +1,10 @@
-# Something a teen is building. A user has many (MAX_PER_USER) but exactly one is the active one at a time
+# Something a teen is building. A user has many but exactly one is the active one at a time
 # (`active`, backed by a partial unique index). Hackatime projects attach through HackatimeLink; `User#active_project` is the
 # one other features should read. (The `status` column is no longer read or written: every project is an ordinary project. It is dropped in a later cleanup.)
 class Project < ApplicationRecord
   KINDS = User::PROJECT_KINDS
   REVIEW_STATUSES = %w[unreviewed ok flagged].freeze # staff only; see ProjectReview and projects/battletown/specs/contract.md "Project review"
   GUIDE_KEYS = %w[sd playground].freeze # nil for none; unused: guides are not built, the app links to Jams instead (Jams::URL)
-  MAX_PER_USER = 10
   NAME_RANGE = 0..60 # a project may have no name yet (see #display_name)
   NO_NAME = "Your project".freeze # what a nameless project is called everywhere
   IDEA_MAX = 500
@@ -42,7 +41,6 @@ class Project < ApplicationRecord
   validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validate :tutorial_url_is_https
-  validate :within_project_limit, on: :create
 
   scope :oldest_first, -> { order(:created_at, :id) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
@@ -220,11 +218,5 @@ class Project < ApplicationRecord
     else
       errors.add(:tutorial_url, "should be a full link starting with https://")
     end
-  end
-
-  def within_project_limit
-    return unless user && user.projects.where.not(id: id).count >= MAX_PER_USER
-
-    errors.add(:base, "You can have up to #{MAX_PER_USER} projects. Delete one you no longer need to add another")
   end
 end

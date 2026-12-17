@@ -42,6 +42,16 @@ module Dms
 
       def can_ship? = readiness == :ready && ship_clock.positive?
 
+      # The dashboard's ship decision for this player, the one the redesigned dashboard reads (Dashboard::NextStep, mode :v2): ship only once the ship clock has reached
+      # NextStep::LONG_WINDOW (4h 30m). Never the daily goal. A ship DM is due only while this says :ship, so the DM and the dashboard's ship button cannot disagree.
+      # It is the v2 cascade whatever the flag `dashboard_v2` says for the player: the DMs follow the 4h 30m rule for everyone.
+      def ship_decision
+        @ship_decision ||= Dashboard::NextStep.call(readiness: readiness, ship_status: panel&.ship&.status, window_seconds: ship_clock, uncommitted_seconds: 0,
+                                                    goal_seconds: goal_seconds, today_seconds: today_seconds, mode: :v2)
+      end
+
+      def ship_due? = ship_decision.ship_due?
+
       def line = game.deflation_start_for(first_ship?)
 
       def full_rate_ends = game.deflation_full_for(first_ship?)

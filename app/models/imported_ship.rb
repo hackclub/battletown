@@ -27,11 +27,9 @@ class ImportedShip < ApplicationRecord
 
   # Makes this ship a Battletown project, named and described from the ship, never active (a new project is only active when it is the person's
   # first, so that is undone: picking decides which one is). A link that is not a repository link or not https is left blank for the person to fill in
-  # later, as is anything else the normal validations refuse. Returns the project, or nil when none could be made (the person is at the project
-  # limit). Once: a ship that has its project returns it.
+  # later, as is anything else the normal validations refuse. Returns the project, or nil when none could be made. Once: a ship that has its project returns it.
   def ensure_project!
     return project if project
-    return if user.projects.count >= Project::MAX_PER_USER
 
     made = build_project(urls: true)
     made = build_project(urls: false) unless made.save

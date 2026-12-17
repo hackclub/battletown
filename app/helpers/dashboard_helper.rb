@@ -134,4 +134,7 @@ module DashboardHelper
   GUIDES_URL = Jams::URL
   # Hack Club's Slack sign-up page.
   SLACK_JOIN_URL = "https://slack.hackclub.com".freeze
+
+  # Where the Slack invite is still open (the player has not linked Slack): the gear menu offers "Join Hack Club's Slack" while this holds.
+  def slack_invite_open?(user) = user.slack_id.blank?
 end

@@ -9,14 +9,14 @@
     <span class="visually-hidden">On sale: was <%= was %> hours, now <%= hours_number(prize.hours_text) %> hours</span>
     <% case style %>
     <% when "2" %>
-      <span class="lc-tag__pill" aria-hidden="true"><s><%= was %> hrs</s><strong><%= now %></strong></span>
+      <span class="badge lc-tag__pill" data-variant="sale-tiered" aria-hidden="true"><s><%= was %> hrs</s><strong><%= now %></strong></span>
     <% when "3" %>
-      <span class="lc-tag__pill" aria-hidden="true">
+      <span class="badge lc-tag__pill" data-variant="sale" aria-hidden="true">
         <span class="lc-tag__old"><%= was %> hrs<svg class="lc-tag__scribble" viewBox="0 0 100 24" preserveAspectRatio="none" focusable="false"><path d="M3 15 C 22 4, 38 20, 58 9 S 88 6, 97 12" /><path d="M6 9 C 30 19, 55 4, 94 17" /></svg></span>
         <strong><%= now %></strong>
       </span>
     <% else %>
-      <span class="lc-tag__pill" aria-hidden="true"><s><%= was %> hrs</s> <strong><%= now %></strong></span>
+      <span class="badge lc-tag__pill" data-variant="sale" aria-hidden="true"><s><%= was %> hrs</s> <strong><%= now %></strong></span>
     <% end %>
   </span>
 <% elsif hero %>

@@ -27,7 +27,7 @@ class HcaLoginTest < ActionDispatch::IntegrationTest
       assert_nil session[:user_id]
     end
     follow_redirect!
-    assert_select ".flash", text: /That sign-in link expired/
+    assert_select ".toast", text: /That sign-in link expired/
   end
 
   test "a sign-in form posted with a stale CSRF token lands on the expired message, not the bare 422 page" do
@@ -53,7 +53,7 @@ class HcaLoginTest < ActionDispatch::IntegrationTest
     get "/auth/failure", params: { message: "access_denied", strategy: "hack_club" }
     follow_redirect!
     assert_response :success
-    assert_select "[role=status], .flash", text: /No problem/
+    assert_select "[role=status], .toast", text: /No problem/
     assert_no_match(/Exception|Traceback|app\/controllers/, response.body)
   end
 

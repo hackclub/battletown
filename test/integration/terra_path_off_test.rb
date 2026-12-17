@@ -118,7 +118,7 @@ class TerraPathOffTest < ActionDispatch::IntegrationTest
     Flipper.enable(:terra_path)
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", /Terra/
+    assert_select ".ysws-offer .next-step__note", /Terra/
     Flipper.disable(:terra_path)
     [ false, true ].each do |v2|
       v2 ? Flipper.enable(:dashboard_v2) : Flipper.disable(:dashboard_v2)
@@ -142,8 +142,8 @@ class TerraPathOffTest < ActionDispatch::IntegrationTest
     Ships::Approve.call(ship: ship, reviewer: @new, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 10, 12))
     Coins::Ledger.credit(user: @old, amount: 15, kind: "ysws_milestone", idempotency_key: YswsImport::Milestone.key(@old), reference: ship, note: "From Terra: 10 hours shipped", created_by: "ysws_milestone")
     sign_in_as(@old)
-    get "/dashboard"
-    assert_select ".ysws-milestone", 0
+    get "/projects"
+    assert_select "p.ov-hint", text: /From Terra/, count: 0
     get "/ships/#{ship.id}"
     assert_response :success
     assert_no_match(/from Terra/, response.body)
@@ -186,6 +186,6 @@ class TerraPathOffTest < ActionDispatch::IntegrationTest
     delete "/auth/logout" rescue nil
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", /Crescent/
+    assert_select ".ysws-offer .next-step__note", /Crescent/
   end
 end

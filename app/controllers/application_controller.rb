@@ -47,15 +47,25 @@ class ApplicationController < ActionController::Base
   end
 
   # Where an unfinished person with ships from another YSWS (YswsImport) goes next, or nil when there is nothing to offer them: the choice
-  # between continuing a project and starting something new, or, once they picked, the normal prize screen and then the rules.
+  # between continuing a project and starting something new, or, once they picked, the normal prize, coding-time and daily-goal screens and then the rules.
   def import_destination(user, standing = YswsImport::Choice.for(user))
     return unless standing
 
     key = standing.program.key
     if standing.step == :projects then public_send("#{key}_projects_path")
-    elsif user.prize_key.blank? then onboarding_step_path("prize")
+    elsif (missing = import_missing_step(user)) then onboarding_step_path(missing)
     else public_send("#{key}_rules_path")
     end
+  end
+
+  # The first normal onboarding screen a player who picked a project from another YSWS has not answered yet: the prize, then when they code
+  # (coding_when, which sets the reminder time), then how long (schedule, which sets the daily goal). nil once all three are answered, and the
+  # rules come next. The pledge must not finish onboarding before the daily goal is set.
+  def import_missing_step(user)
+    return "prize" if user.prize_key.blank?
+    return unless user.pace_minutes.nil?
+
+    Onboarding::Answers.new(session, user)["coding_when"].present? ? "schedule" : "coding_when"
   end
 
   # The dashboard's one-time "import your projects" card (YswsImport::Offer), for someone who finished onboarding already. A local query.

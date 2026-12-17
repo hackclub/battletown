@@ -14,7 +14,7 @@
     <% end %>
 
     <% if @enabled_total.zero? %>
-      <p class="alert alert--warning admin-boss-notice" role="status">
+      <p class="alert admin-boss-notice" data-variant="warning" role="status">
         <strong>No picture is switched on.</strong> New bosses use the built-in picture until you add one or switch one on.
       </p>
     <% end %>
@@ -24,7 +24,7 @@
       <%= form_with scope: :boss_image, url: admin_boss_images_path, method: :post, multipart: true, class: "admin-form stack",
                     data: { controller: "boss-image-picker", boss_image_picker_max_value: @config.max_files_per_upload } do |form| %>
         <div class="field">
-          <%= form.label :files, "Pictures (choose several at once)" %>
+          <%= form.label :files, "Pictures (choose several at once)", class: "label" %>
           <%= form.file_field :files, multiple: true, required: true, accept: "image/png,image/jpeg,image/webp,image/gif", "aria-describedby": "boss-files-hint boss-files-summary",
                               data: { boss_image_picker_target: "input", action: "change->boss-image-picker#pick" } %>
           <span id="boss-files-hint" class="field__hint admin-form__hint">PNG, JPEG, WebP or GIF, up to <%= megabytes %> MB each and <%= @config.max_megapixels %> megapixels, up to <%= @config.max_files_per_upload %> files an upload. The library holds up to <%= @config.max_library_images %> pictures (<%= @images.size %> now). A picture that is roughly square or a little taller than wide, with a transparent background, looks best. Each is re-saved as a WebP at most <%= @config.max_edge_px %> pixels on its longest side; location and camera details are removed. A picture already in the library is skipped.</span>
@@ -32,12 +32,12 @@
           <ul class="admin-boss-pick" hidden data-boss-image-picker-target="list"></ul>
         </div>
         <div class="field">
-          <%= form.label :alt, "Description (optional, up to #{BossImage::ALT_MAX} characters)" %>
+          <%= form.label :alt, "Description (optional, up to #{BossImage::ALT_MAX} characters)", class: "label" %>
           <%= form.text_field :alt, class: "input", maxlength: BossImage::ALT_MAX, autocomplete: "off", "aria-describedby": "boss-alt-hint" %>
           <span id="boss-alt-hint" class="field__hint admin-form__hint">Describes the picture for people who can't see it. Leave it empty and every picture in this upload is called "<%= BossImage::DEFAULT_ALT %>"; you can describe each one properly afterwards. It applies to every picture in this upload.</span>
         </div>
         <div class="cluster">
-          <%= form.submit "Add pictures", class: "btn btn--primary" %>
+          <%= form.submit "Add pictures", class: "btn", "data-variant": "primary" %>
         </div>
       <% end %>
     </section>
@@ -45,30 +45,30 @@
     <section aria-labelledby="library-title" class="stack">
       <h2 id="library-title">The library (<%= @images.size %> <%= "picture".pluralize(@images.size) %>, <%= @enabled_total %> switched on)</h2>
       <% if @images.empty? %>
-        <p class="alert">No pictures yet. Bosses use the built-in picture until you add some.</p>
+        <p class="empty" data-variant="line">No pictures yet. Bosses use the built-in picture until you add some.</p>
       <% else %>
         <ul class="grid admin-boss-library">
           <% @images.each do |image| %>
             <% uses = @uses.fetch(image.id, 0) %>
-            <li class="card card--tight admin-boss-image" id="picture-<%= image.id %>">
+            <li class="card admin-boss-image" data-size="sm" id="picture-<%= image.id %>">
               <%= image_tag admin_boss_image_path(image, v: image.version), alt: image.alt_text, class: "admin-boss-art", width: image.width, height: image.height, loading: "lazy" %>
               <p class="cluster">
-                <%= image.enabled ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %>
-                <%= admin_badge(uses.zero? ? "Not used yet" : "Used by #{uses} #{'boss'.pluralize(uses)}", "badge--muted") %>
+                <%= image.enabled ? admin_badge("On", "success") : admin_badge("Off", "muted") %>
+                <%= admin_badge(uses.zero? ? "Not used yet" : "Used by #{uses} #{'boss'.pluralize(uses)}", "muted") %>
               </p>
               <%= form_with scope: :boss_image, url: admin_boss_image_path(image), method: :patch, class: "admin-form stack" do |form| %>
                 <%= form.hidden_field :lock_version, value: image.lock_version, id: "boss_image_lock_version_#{image.id}" %>
                 <div class="field">
-                  <%= form.label :alt, "Description", for: "boss_image_alt_#{image.id}" %>
+                  <%= form.label :alt, "Description", for: "boss_image_alt_#{image.id}", class: "label" %>
                   <%= form.text_field :alt, value: image.alt, id: "boss_image_alt_#{image.id}", class: "input", maxlength: BossImage::ALT_MAX, autocomplete: "off" %>
                 </div>
-                <label class="option"><%= form.check_box :enabled, checked: image.enabled, id: "boss_image_enabled_#{image.id}" %> Switched on (can be picked for a new boss)</label>
+                <label class="label option"><%= form.check_box :enabled, class: "input", checked: image.enabled, id: "boss_image_enabled_#{image.id}" %> Switched on (can be picked for a new boss)</label>
                 <div class="cluster">
-                  <%= form.submit "Save", class: "btn btn--sm btn--primary" %>
+                  <%= form.submit "Save", class: "btn", "data-variant": "primary", "data-size": "sm" %>
                 </div>
               <% end %>
               <% if uses.zero? %>
-                <%= button_to "Delete", admin_boss_image_path(image), method: :delete, class: "btn btn--sm btn--danger", form: { data: { turbo_confirm: "Delete this picture for good?" } } %>
+                <%= button_to "Delete", admin_boss_image_path(image), method: :delete, class: "btn", "data-variant": "destructive", "data-size": "sm", form: { data: { turbo_confirm: "Delete this picture for good?" } } %>
               <% else %>
                 <p class="field__hint admin-form__hint">Can't be deleted: a boss uses it. Switch it off instead.</p>
               <% end %>

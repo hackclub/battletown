@@ -90,12 +90,12 @@ class ProjectTest < ActiveSupport::TestCase
     end
   end
 
-  test "a user can have at most 10 projects" do
-    Project::MAX_PER_USER.times { |i| Project.create!(user: @other, name: "P#{i}") }
-    extra = Project.new(user: @other, name: "One too many")
-    assert_not extra.valid?
-    assert_match(/up to 10 projects/, extra.errors.full_messages.to_sentence)
-    assert build.valid?, "other users are unaffected"
+  test "a user with more than 10 projects can add another" do
+    11.times { |i| Project.create!(user: @other, name: "P#{i}") }
+    extra = Project.new(user: @other, name: "Twelfth")
+    assert extra.valid?, extra.errors.full_messages.to_sentence
+    assert extra.save
+    assert_equal 12, @other.projects.count
   end
 
   test "make_active! switches the one active project" do

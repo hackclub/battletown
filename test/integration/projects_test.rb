@@ -177,11 +177,11 @@ class ProjectsTest < ActionDispatch::IntegrationTest
       post project_hackatime_links_path(@mine), params: { hackatime_link: { hackatime_project: bad } }
       assert_redirected_to edit_project_path(@mine)
       follow_redirect!
-      assert_select ".flash--alert", /Pick a Hackatime project from the list|Couldn't link/
+      assert_select ".toast[data-category='error']", /Pick a Hackatime project from the list|Couldn't link/
     end
     post project_hackatime_links_path(@mine), params: { hackatime_link: { hackatime_project: "taken" } }
     follow_redirect!
-    assert_select ".flash--alert", /taken is already linked to Website\. Unlink it there first/
+    assert_select ".toast[data-category='error']", /taken is already linked to Website\. Unlink it there first/
     assert_equal 0, @mine.hackatime_links.count
     post project_hackatime_links_path(@mine), params: { hackatime_link: "oops" }
     assert_redirected_to edit_project_path(@mine)
@@ -213,7 +213,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
 
     patch accept_project_link_suggestion_path(@mine, no)
     follow_redirect!
-    assert_select ".flash--notice", /already answered/
+    assert_select ".toast[data-category='notice']", /already answered/
     assert_equal 1, @mine.hackatime_links.count
     get projects_path
     assert_select ".suggestion", 0
@@ -226,7 +226,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     patch accept_project_link_suggestion_path(@mine, suggestion)
     follow_redirect!
-    assert_select ".flash--alert", /already linked/
+    assert_select ".toast[data-category='error']", /already linked/
     assert suggestion.reload.pending?
   end
 

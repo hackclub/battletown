@@ -11,7 +11,7 @@
     <% holder = ship.claimed_by&.display_name.presence || "another reviewer" %>
     <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
     <% form_values = @form || {} %>
-    <%= link_to admin_ships_path, class: "review-backbtn", "aria-label": "Back to all ships", title: "All ships" do %>
+    <%= link_to admin_ships_path, class: "btn review-backbtn", "data-variant": "back", "aria-label": "Back to all ships", title: "All ships" do %>
       <%= icon("back", size: 28) %>
     <% end %>
     <% if ship.status_submitted? && ship.user_id != current_user.id %>
@@ -19,27 +19,27 @@
     <% end %>
 
     <% if held %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">Being reviewed by <%= holder %></p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>Being reviewed by <%= holder %></p>
         <p>Their claim was last renewed <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they decide it first. Skip to another ship, or take it over if they have stopped.</p>
         <% unless @refused %>
-          <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn",
+          <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn", "data-variant": "cream",
                         data: { turbo_confirm: "Take over from #{holder}? They can no longer approve or reject it until they take it back." } %>
         <% end %>
       </div>
     <% end %>
 
     <% if @unsettled.any? && ship.status_submitted? %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">Some streak days are not final yet</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>Some streak days are not final yet</p>
         <p>Bonus coins for <%= @unsettled.map { |date| date.strftime("%b %-d") }.to_sentence %> will not be included if you approve now (those days settle a few hours after midnight). You can approve anyway, or come back later to include them. The ship notes which days were left out.</p>
       </div>
     <% end %>
 
     <%# One hour hits one boss: rejecting a ship whose boss already fell spends its hours for good (Ships::Reject). -%>
     <% if ship.counts_for_good? %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This ship's boss has already been defeated</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This ship's boss has already been defeated</p>
         <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good and no coins are paid. If you ask for changes, the hours go back to the player: the new ship is paid as usual, but those hours deal no second hit to a boss. The player can't withdraw it. Approving (even with fewer hours) pays as usual.</p>
       </div>
     <% end %>
@@ -55,17 +55,18 @@
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
     <%# With one snapshot (a first ship, no earlier versions) History would only repeat the Review tab, so there is no switcher: the Review tab's own snapshot is the editable one. -%>
     <% single = @history.size <= 1 %>
-    <div data-controller="tabs" data-tabs-active-value="<%= editable || single ? 'review' : 'snapshot' %>" class="review-tabs-wrap">
+    <% active_tab = editable || single ? "review" : "snapshot" -%>
+    <div data-controller="tabs" class="tabs" data-variant="pill">
       <% unless single %>
-      <div class="review-tabs" role="tablist" aria-label="Ship review">
-        <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">History</button>
-        <button type="button" role="tab" id="tab-review" class="review-tab" data-tabs-target="tab" data-name="review" data-action="tabs#show" aria-controls="panel-review">Review</button>
+      <div data-variant="pill" role="tablist" aria-label="Ship review">
+        <button type="button" role="tab" id="tab-snapshot" data-name="snapshot" aria-selected="<%= active_tab == "snapshot" %>" tabindex="<%= active_tab == "snapshot" ? 0 : -1 %>" aria-controls="panel-snapshot">History</button>
+        <button type="button" role="tab" id="tab-review" data-name="review" aria-selected="<%= active_tab == "review" %>" tabindex="<%= active_tab == "review" ? 0 : -1 %>" aria-controls="panel-review">Review</button>
       </div>
-      <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-tabs-target="panel" data-name="snapshot" class="review-panel stack">
+      <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-name="snapshot" class="review-panel stack" <%= "hidden" unless active_tab == "snapshot" %>>
         <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable %>
       </div>
       <% end %>
-      <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-tabs-target="panel" data-name="review" class="review-panel stack" hidden>
+      <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-name="review" class="review-panel stack" <%= "hidden" unless active_tab == "review" %>>
     <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable, only: ship, scope: (single ? "" : "-review") %>
     <% ship_number = (@history.index { |entry| entry.id == ship.id } ? @history.size - @history.index { |entry| entry.id == ship.id } : nil) %>
     <%# The hours graph: inside the Hackatime check while the ship is being reviewed, on its own once it is decided or held. -%>
@@ -74,7 +75,7 @@
     <%# The tutorial guard: what the player declared, and what a reviewer should check. Nothing is shown for a ship from before the question existed. -%>
     <% if ship.tutorial_based? %>
       <section class="card admin-panel admin-tutorial" aria-labelledby="ship-tutorial">
-        <h2 id="ship-tutorial" class="card__title"><span class="badge badge--warning">Based on a tutorial</span> <span class="visually-hidden">The player says this project started from a tutorial, guide, jam or template.</span></h2>
+        <h2 id="ship-tutorial" class="card-title"><span class="badge" data-variant="warning">Based on a tutorial</span> <span class="visually-hidden">The player says this project started from a tutorial, guide, jam or template.</span></h2>
         <dl class="admin-dl">
           <dt>Tutorial link</dt><dd><%= ship.tutorial_url.present? ? project_external_link(ship.tutorial_url.delete_prefix("https://"), ship.tutorial_url) : "Not given" %></dd>
           <dt>Made it their own</dt><dd class="admin-text"><%= ship.made_it_own %></dd>
@@ -86,7 +87,7 @@
           <%= form_with url: request_changes_admin_ship_path(ship), method: :patch, class: "admin-form",
                         data: { turbo_confirm: "Ask for changes? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
             <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
-            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn" %>
+            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn", "data-variant": "cream", "data-width": "wrap" %>
           <% end %>
         <% end %>
       </section>
@@ -97,8 +98,8 @@
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This is your own ship</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This is your own ship</p>
         <p><%= Ships::Approve::OWN_SHIP_MESSAGE %></p>
       </div>
     <% elsif ship.status_submitted? && (!held || @refused) %>
@@ -109,42 +110,42 @@
         <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
                       data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
           <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
-          <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: true) %></div>
+          <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn", "data-variant": "primary", id: "ship-approve-submit", hidden: true) %></div>
         <% end %>
 
         <%# Two outcomes besides approving. With the checklist, the floating bar sends them (its message box fills the note), so these fields and buttons stay out of sight. -%>
         <section class="card admin-panel" aria-labelledby="ship-changes" <%= "hidden" if editable %>>
-          <h2 id="ship-changes" class="card__title">Changes needed</h2>
+          <h2 id="ship-changes" class="card-title">Changes needed</h2>
           <%= form_with url: request_changes_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-changes-form",
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated. The teen can ship the same hours again and is paid as usual, but those hours deal no second hit to a boss.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
             <div class="field">
-              <%= form.label :reason_preset, "Quick to-do" %>
+              <%= form.label :reason_preset, "Quick to-do", class: "label" %>
               <%= form.select :reason_preset, config.changes_needed_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", id: "ship-changes-preset" %>
             </div>
             <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
-              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
+              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note", class: "label" %>
               <%= form.text_area :reason_note, id: "ship-changes-note", value: form_values[:reason_note].presence, class: "textarea", rows: 4, maxlength: Ship::CHANGES_MAX, placeholder: "One thing per line, as a to-do", "aria-describedby": "changes-hint", data: { todo_list_target: "field" } %>
               <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
               <span id="changes-hint" class="field__hint admin-form__hint">Each line becomes a box the teen ticks before shipping again. Up to <%= Ship::TODO_MAX %> lines.</span>
             </div>
-            <div><%= form.submit(@refused ? "Take over and ask for changes" : "Ask for changes", class: "btn", id: "ship-changes-submit", hidden: editable) %></div>
+            <div><%= form.submit(@refused ? "Take over and ask for changes" : "Ask for changes", class: "btn", "data-variant": "cream", id: "ship-changes-submit", hidden: editable) %></div>
           <% end %>
         </section>
         <section class="card admin-panel" aria-labelledby="ship-reject" <%= "hidden" if editable %>>
-          <h2 id="ship-reject" class="card__title">Reject</h2>
+          <h2 id="ship-reject" class="card-title">Reject</h2>
           <%= form_with url: reject_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-reject-form",
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again. Their other open ships on this project are withdrawn too.' : 'Reject this ship? The teen sees your reason, this project can never be shipped again, and their other open ships on it are withdrawn.'}" } do |form| %>
             <div class="field">
-              <%= form.label :reason_preset, "Quick reason" %>
+              <%= form.label :reason_preset, "Quick reason", class: "label" %>
               <%= form.select :reason_preset, config.reject_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
             </div>
             <div class="field">
-              <%= form.label :reason_note, "Your own words (optional if you picked one)" %>
+              <%= form.label :reason_note, "Your own words (optional if you picked one)", class: "label" %>
               <%= form.text_area :reason_note, id: "ship-reject-note", value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this, and the project can't be shipped again. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
             <%= hidden_field_tag :outcome, "reject", id: "ship-reject-outcome" %>
-            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger", id: "ship-reject-submit", hidden: editable) %></div>
+            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn", "data-variant": "destructive", id: "ship-reject-submit", hidden: editable) %></div>
           <% end %>
         </section>
       </div>

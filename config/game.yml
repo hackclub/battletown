@@ -102,7 +102,7 @@ shared:
     first_ship_deflation_start_hours: 10
     deflation_taper_hours: 1
     # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, for EVERY
-    # ship, first or not: shipping often keeps reviews quick. For a normal ship it sits where the fall starts; a first ship
+    # ship, first or not. For a normal ship it sits where the fall starts; a first ship
     # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
     ship_warning_hours: 5
     deflation_multiplier: 0.8

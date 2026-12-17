@@ -285,7 +285,7 @@ export default class extends Controller {
       bar.value = health
       if (text !== undefined) bar.textContent = text
     }
-    this.text(".stage__health .progress__text", text)
+    this.text(".stage__health .meter__text", text)
     this.text(".stage__plate:not(.stage__plate--name) .stage__plate-text", text)
     this.text("#stage-boss-summary", summary)
     if (state) this.setState(state)

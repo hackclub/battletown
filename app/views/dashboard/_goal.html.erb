@@ -8,13 +8,13 @@
 <% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
   <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
-  <div class="<%= class_names("progress progress--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
-    <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
+  <div class="<%= class_names("meter meter--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
+    <label for="dash-today-progress" class="label visually-hidden">Minutes coded today</label>
     <%# The goal's mark (the bar's end), placed by goal-mark, done once the goal is met. -%>
     <% ticks = stage.ticks %>
     <% streak = stage.streak_tick %>
     <div class="<%= class_names("goal-card__track", "goal-card__track--streak": streak) %>">
-    <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text dash-goal-marks"><%= today.progress_text %></progress>
+    <progress id="dash-today-progress" class="meter__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text dash-goal-marks"><%= today.progress_text %></progress>
     <% if streak %>
       <%# The 15-minute streak's mark: its label above the bar (so it never meets the goal label under it), gold once today has reached it, with the flame lit. -%>
       <span class="<%= class_names("goal-streak-mark", "goal-streak-mark--flame": d.boosts_enabled?, "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
@@ -33,11 +33,11 @@
     <p id="dash-goal-marks" class="visually-hidden"><%= "#{streak.label.delete_suffix('m')}-minute streak mark #{streak.done ? 'reached' : 'not yet'}. " if streak %>Daily goal <%= today.goal_minutes %> minutes, <%= today.goal_met ? "reached" : "not yet" %>.</p>
     <div class="goal-card__foot">
       <%# With nothing to change there is no link; the line is where the Change goal pop-up puts focus back when it closes (see dashboard/_pace_dialog). -%>
-      <%= tag.p today_part, id: "dash-today-text", class: class_names("progress__text goal-card__text", "goal-card__focus": !d.pace_changeable?),
+      <%= tag.p today_part, id: "dash-today-text", class: class_names("meter__text goal-card__text", "goal-card__focus": !d.pace_changeable?),
                             tabindex: (-1 unless d.pace_changeable?) %>
       <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
       <%# Only while today's streak day cannot count yet (inside the 5-hour gap after the last counted day, or short of the 15 minutes after it). -%>
-      <%= tag.p today.streak_line, id: "dash-streak-line", class: "progress__text goal-card__text goal-card__streak" if today.streak_line %>
+      <%= tag.p today.streak_line, id: "dash-streak-line", class: "meter__text goal-card__text goal-card__streak" if today.streak_line %>
       <%= render "dashboard/deflation_note", d: d, in_card: true %>
     </div>
   </div>

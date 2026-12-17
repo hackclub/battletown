@@ -36,7 +36,7 @@ class NpsOrpheusSystemTest < ApplicationSystemTestCase
     assert_selector "dialog.nps-sheet[open]"
     wait_until("focus on the first box") { page.evaluate_script("document.activeElement.id") == "nps_orpheus_doing_well" }
 
-    find(".nps-sheet__close").click
+    find(".nps-sheet__head .shop-sheet__close").click
     assert_no_selector "dialog.nps-sheet[open]"
     assert_selector ".nps-scale__box", count: 10 # back to the numbers
     pick(8)

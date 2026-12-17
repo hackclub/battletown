@@ -246,7 +246,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_order_path(@waiting)
     assert_predicate @waiting.reload, :on_hold?
     follow_redirect!
-    assert_select ".flash--notice", /on hold/i
+    assert_select ".toast[data-category='notice']", /on hold/i
     patch release_admin_order_path(@waiting)
     assert_predicate @waiting.reload, :requested?
     assert_equal 0, refunds_for.count
@@ -264,7 +264,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     bad = order_for(@buyer, prize: "custom_sticker", address: true)
     patch ship_admin_order_path(bad), params: { tracking: { carrier: "ups", number: "<script>" }, note: "Left at the desk" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /letters, numbers/
+    assert_select ".toast[data-category='error']", /letters, numbers/
     assert_select "input#ship_number[value=?]", "<script>"
     assert_select "input#ship_note[value=?]", "Left at the desk"
     assert_predicate bad.reload, :requested?
@@ -282,7 +282,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
       patch fulfil_admin_order_path(@waiting)
     end
     follow_redirect!
-    assert_select ".flash--notice", /Nothing changed/
+    assert_select ".toast[data-category='notice']", /Nothing changed/
     assert_equal first, @waiting.reload.fulfilled_at
     assert_equal 1, OrderEvent.where(order: @waiting, action: "fulfilled").count
   end
@@ -292,14 +292,14 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     before = Coins::Balance.total(@buyer)
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", note: "Asked in Slack" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /Type CANCEL/
+    assert_select ".toast[data-category='error']", /Type CANCEL/
     assert_select "input#cancel_note[value=?]", "Asked in Slack"
     assert_select "select#cancel_reason option[selected][value=buyer_request]"
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "nope" }
     assert_predicate @waiting.reload, :requested?
     patch cancel_admin_order_path(@waiting), params: { confirm: "cancel" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /Pick a reason/
+    assert_select ".toast[data-category='error']", /Pick a reason/
     assert_select "input#cancel_confirm[value=cancel]"
     assert_predicate @waiting.reload, :requested?
     assert_equal 0, refunds_for.count
@@ -307,7 +307,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: " Cancel ", note: "They asked" }
     assert_redirected_to admin_order_path(@waiting)
     follow_redirect!
-    assert_select ".flash--notice", /Canceled/
+    assert_select ".toast[data-category='notice']", /Canceled/
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "cancel" }
     assert_equal before + 50, Coins::Balance.total(@buyer)
     assert_equal 1, refunds_for.count
@@ -332,12 +332,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     as_staff
     patch release_admin_order_path(@done)
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /isn't on hold/
+    assert_select ".toast[data-category='error']", /isn't on hold/
     patch hold_admin_order_path(@done)
     assert_predicate @done.reload, :fulfilled?
     patch cancel_admin_order_path(@done), params: { reason_code: "other", confirm: "cancel" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /can't be canceled/
+    assert_select ".toast[data-category='error']", /can't be canceled/
     assert_predicate @done.reload, :fulfilled?
     assert_equal 0, refunds_for.count
   end
@@ -351,7 +351,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_equal "Called them on Slack", @waiting.events.where(action: "note_added").last.note
     post note_admin_order_path(@waiting), params: { note: "" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /Write a note/
+    assert_select ".toast[data-category='error']", /Write a note/
     assert_equal 1, AdminAuditEvent.where(action: "order_note_added").count
   end
 

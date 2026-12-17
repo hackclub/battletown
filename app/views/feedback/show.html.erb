@@ -6,7 +6,7 @@
     come from config/nps_copy.yml and Nps::Copy, the same as Orpheus. Styles in nps.css. -%>
 <%# The landing page's hero scene behind the page, blurred a little (CSS only: nps.css). Decoration, so screen readers skip it. -%>
 <div class="feedback-backdrop" aria-hidden="true"></div>
-<div class="container feedback stack stack--lg">
+<div class="container card feedback stack stack--lg" data-variant="plate">
   <header class="page-header">
     <h1>Give feedback</h1>
     <p class="lead">Hi! We'd love to hear about your experience with Battletown! We're looking at the feedback every week and will implement the most requested feedback for the next week.</p>
@@ -14,7 +14,7 @@
   </header>
 
     <% unless @participant %>
-      <p class="alert alert--warning feedback__note" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
+      <p class="alert feedback__note" data-variant="warning" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
     <% end %>
 
     <%= form_with url: feedback_path, method: :post, class: "card feedback__form stack", data: { turbo: false } do %>
@@ -24,7 +24,7 @@
       <% end %>
 
       <% score_error = @errors[:score] %>
-      <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
+      <fieldset class="field <%= "field--invalid" if score_error %>" id="feedback_score"
                 aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
         <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["required_label"] %>)</span></legend>
         <% if score_error %>
@@ -32,9 +32,9 @@
         <% end %>
         <div class="feedback__scale">
           <% NpsResponse::ASKED_SCORES.each do |value| %>
-            <label class="feedback__choice">
-              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "feedback__radio" %>
-              <span class="feedback__number"><%= value %></span>
+            <label class="label option-score">
+              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "input" %>
+              <span class="option-score__number"><%= value %></span>
             </label>
           <% end %>
         </div>
@@ -44,7 +44,7 @@
       <% { doing_well: @copy["doing_well_label"], improve: @copy["improve_label"] }.each do |field, label| %>
         <% error = @errors[field] %>
         <div class="field <%= "field--invalid" if error %>">
-          <label for="feedback_<%= field %>"><%= label %></label>
+          <label class="label" for="feedback_<%= field %>"><%= label %></label>
           <% if error %>
             <p class="field__error" id="feedback_<%= field %>_error"><%= error %></p>
           <% end %>
@@ -55,7 +55,7 @@
       <% end %>
 
       <div class="feedback__actions">
-        <%= button_tag "Send feedback", type: "submit", class: "btn btn--primary btn--lg" %>
+        <%= button_tag "Send feedback", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg" %>
       </div>
     <% end %>
 </div>

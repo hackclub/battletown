@@ -38,7 +38,7 @@ class OnboardingSingleChoiceTest < ActionDispatch::IntegrationTest
 
   def check(field)
     assert_response :success
-    assert_select "form button.btn", 0, "a single-choice step has no Continue button"
+    assert_select "form:not(.onboarding-top__signin-form) button.btn", 0, "a single-choice step has no Continue button"
     assert_select "input[type=radio][name='#{field}']" do |inputs|
       assert_operator inputs.size, :>=, 2
     end

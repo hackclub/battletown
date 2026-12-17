@@ -23,7 +23,7 @@ module ProjectsHelper
   def project_error_messages(record) = project_error_entries(record).map(&:first)
 
   # The same sentences with the field each is about: [["Name can't be blank", :name], ...]. The error box marks each line with its field, so
-  # the add-a-project form can drop a line as soon as that field is fixed (stale_errors_controller.js).
+  # a line can be tied to its field.
   def project_error_entries(record)
     record.errors.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)
@@ -37,7 +37,7 @@ module ProjectsHelper
     project = current_user && flash[:activate_project].presence && current_user.projects.find_by(id: flash[:activate_project])
     return unless project && !project.active?
 
-    button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
+    button_to activate_project_path(project), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "toast__action" do
       safe_join([ "Make it active", tag.span(" (#{project.display_name})", class: "visually-hidden") ])
     end
   end
@@ -75,7 +75,7 @@ module ProjectsHelper
   # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
   # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.
   def project_modal_frame(&block)
-    turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
+    turbo_frame_request? ? turbo_frame_tag("new_project", class: "dialog__body", &block) : capture(&block)
   end
 
   # The picture beside a project's name on its own page (Projects::Pictures), or nil. Two small queries; the edit pages show one project.
@@ -86,7 +86,7 @@ module ProjectsHelper
 
   # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
   def project_modal_heading(text)
-    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
+    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "dialog__title") : tag.h1(text, id: "modal-title")
   end
 
   # What the Hackatime dropdown can do right now: :ready (there are names to pick, or already linked ones to show), or why it is switched off:
@@ -180,7 +180,7 @@ module ProjectsHelper
 
   # The clickable line of a folded part of the edit page: its words and a chevron (drawn with icon(), turned by CSS when the <details> is open).
   def project_edit_summary(text, **options)
-    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), **options) do
+    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), data: { variant: "fold" }.merge(options.delete(:data) || {}), **options) do
       safe_join([ tag.span(text, class: "edit-summary__text"), tag.span(icon("chevron-down", size: 20), class: "edit-summary__chevron", "data-icon-box": "") ])
     end
   end

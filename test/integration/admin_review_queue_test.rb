@@ -78,7 +78,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_equal "/admin/ships/#{@b.id}", URI(ben.response.location).path, "Amy has A, so Ben gets B"
     travel_to(NOW + 1.minute) { ben.follow_redirect! }
     page = Nokogiri::HTML(ben.response.body)
-    assert_equal 1, page.css(".review-queue__card--current[href='/admin/ships/#{@b.id}']").size
+    assert_equal 1, page.css(".review-queue__card[aria-current=true][href='/admin/ships/#{@b.id}']").size
     assert_equal 3, page.css(".review-queue__card").size
   end
 
@@ -344,7 +344,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     travel_to(NOW) { ben.post "/admin/ships/#{@c.id}/presence", as: :json }
     travel_to(NOW) { amy.get "/admin/ships/#{@b.id}" }
     page = Nokogiri::HTML(amy.response.body)
-    assert_equal 1, page.css(".review-queue__card--current[href='/admin/ships/#{@b.id}']").size
+    assert_equal 1, page.css(".review-queue__card[aria-current=true][href='/admin/ships/#{@b.id}']").size
     assert_equal 1, page.css(".review-queue__card[href='/admin/ships/#{@a.id}'][data-turbo-prefetch=false][data-shortcut=k]").size
     assert_equal 1, page.css(".review-queue__card[href='/admin/ships/#{@c.id}'][data-shortcut=j] .review-queue__holder").size
     assert_empty page.css(".review-queue__card[href='/admin/ships/#{@a.id}'] .review-queue__holder")
