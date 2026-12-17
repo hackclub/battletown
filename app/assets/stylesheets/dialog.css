@@ -1,0 +1,16 @@
+/* The one close button of every pop-up (the round ghost button): the button keeps its .btn markup; its LOOK is the button part's variant "close" (theme/button.css) and its placement is decided here and nowhere else.
+   By default it sits 4px from the pop-up's top right corner (the item and sticker pop-ups, the calendar panel). In a sheet's title band (.settings-sheet__head, the survey's
+   .nps-sheet__head) it is a flex item inside the band's own padding, the same room above it as to its right, so it can never meet the sheet's rounded corner; the extra
+   head class in those selectors makes them win whatever the load order. In the team pop-up it sits inside the picture, the same inset from its top and right edges
+   (the sheet's padding plus --space-3). The shell itself is theme/dialog.css (app/assets/tailwind). */
+.shop-sheet__close { position: absolute; inset: var(--space-1) var(--space-1) auto auto; z-index: 3; }
+.settings-sheet__head .shop-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
+.nps-sheet__head .shop-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
+dialog[data-variant~="crew"] .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
+/* Over the team picture the focus ring is drawn inside the button (a deliberate per-context look, kept from before the port). */
+dialog[data-variant~="crew"] .crew-sheet__close:focus-visible { outline-offset: -3px; }
+
+/* The sheet title band, one recipe for every pop-up that has one (Settings, orders, goal, boosts, quests, ship, the calendar panel, staff time, the survey): the blue
+   paper-cut panel with a royal hard edge under it. It lives here, not in theme/dialog.css, because the theme holds the house rule "no gradients" and this facet is the
+   one painted exception. The pages (settings.css, nps.css) keep only the band's layout; staff time's flat orange (theme/dialog.css) is more specific and wins. */
+.settings-sheet__head, .nps-sheet__head { background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }

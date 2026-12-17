@@ -27,7 +27,7 @@
 
     <div class="lc-stage">
       <% if @referral && !@program %>
-        <p class="landing-referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
+        <p class="alert landing-referral" data-variant="referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
       <% end %>
 
       <div class="lc-hero__copy">
@@ -67,7 +67,7 @@
             <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
           </span>
           <%= content_tag(email_bar ? :form : :div, class: "lc-bar", **(email_bar ? { action: signup_leads_path, method: "post" } : {})) do %>
-            <% if email_bar %><%= hidden_field_tag :authenticity_token, form_authenticity_token, autocomplete: "off" %><input class="lc-bar__input" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" aria-label="Your email address"><% end %>
+            <% if email_bar %><%= hidden_field_tag :authenticity_token, form_authenticity_token, autocomplete: "off" %><input class="input lc-bar__input" data-variant="recessed" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" aria-label="Your email address"><% end %>
             <div class="lc-btn" data-landing-dock-target="watch">
               <% if email_bar %>
                 <button type="submit" class="slab-btn cta" data-landing-cta="hero"><%= render "landing/cta_face", label: "Sign up" %></button>
@@ -144,20 +144,20 @@
     <%# voyage: the first card peeks up over the hero's bottom edge and labels itself, so the heading stays for screen readers only %>
     <h2 id="how-title" class="lc-steps__title<%= " visually-hidden" if @hero == "voyage" %>">How Battletown works</h2>
     <ol class="lc-steps__grid">
-      <li class="lc-step lc-step--1">
-        <p class="lc-step__title"><span class="lc-chip lc-chip--blue">code</span> a project</p>
+      <li class="card lc-step lc-step--1" data-variant="landing-step">
+        <p class="lc-step__title"><span class="badge lc-chip" data-variant="chip-blue">code</span> a project</p>
         <p class="lc-step__body">Make something cool! Could be a game, website, CLI or something else.</p>
         <span class="lc-step__n" aria-hidden="true">1</span>
       </li>
       <%= render "landing/scribbles", kind: "down1" %>
-      <li class="lc-step lc-step--2">
-        <p class="lc-step__title">deal <span class="lc-chip lc-chip--pink">damage</span></p>
+      <li class="card lc-step lc-step--2" data-variant="landing-step">
+        <p class="lc-step__title">deal <span class="badge lc-chip" data-variant="chip-pink">damage</span></p>
         <p class="lc-step__body">Ship your project so other people can experience it to deal damage to the boss. More damage = more prizes</p>
         <span class="lc-step__n" aria-hidden="true">2</span>
       </li>
       <%= render "landing/scribbles", kind: "down2" %>
-      <li class="lc-step lc-step--3">
-        <p class="lc-step__title">get <span class="lc-chip lc-chip--yellow">prizes</span></p>
+      <li class="card lc-step lc-step--3" data-variant="landing-step">
+        <p class="lc-step__title">get <span class="badge lc-chip" data-variant="chip-yellow">prizes</span></p>
         <p class="lc-step__body">Watch the boss's health bar, get coins for your work. Use coins to redeem prizes!</p>
         <span class="lc-step__n" aria-hidden="true">3</span>
       </li>
@@ -200,9 +200,9 @@
     <span class="lc-final__hills" aria-hidden="true"></span>
     <%= image_tag "landing/footer-flag.svg", alt: "", class: "lc-final__flag", width: 410, height: 260, loading: "lazy", decoding: "async" %>
     <div class="lc-wrap lc-final__copy">
-      <section class="lc-card lc-faq" aria-labelledby="faq-title" data-landing-section="faq">
+      <section class="card lc-card lc-faq" data-variant="landing" aria-labelledby="faq-title" data-landing-section="faq">
         <h2 id="faq-title">FAQ</h2>
-        <div class="lc-faq__list">
+        <div class="accordion lc-faq__list" data-variant="faq">
           <details name="landing-faq" open>
             <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>

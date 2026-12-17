@@ -45,7 +45,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     unshipped_projects(3) # 6 hours: 6 HP of 100, 6%
     stage
 
-    assert_select ".stage__health .stage__bar-wrap > .progress__bar.stage__bar[aria-describedby=stage-boss-summary][value='100']"
+    assert_select ".stage__health .stage__bar-wrap > .meter__bar.stage__bar[aria-describedby=stage-boss-summary][value='100']"
     assert_select ".stage__bar-wrap > .stage__preview-lane[aria-hidden=true] > .stage__preview[data-left='100'][data-percent='6'][data-boss-fighters-target=preview]", 1
     assert_select ".stage__preview[hidden]", 0
     assert_select ".stage__preview", text: ""

@@ -9,7 +9,7 @@
     </header>
 
     <section class="card admin-panel admin-form-card" aria-labelledby="coins-summary">
-      <h2 id="coins-summary" class="card__title">Summary</h2>
+      <h2 id="coins-summary" class="card-title">Summary</h2>
       <dl class="dl dl--key-10">
         <dt>Person</dt><dd><%= admin_person_name(@user.display_name, @user.id) %></dd>
         <dt>Change</dt><dd><strong><%= adjustment.add? ? "Add" : "Take off" %> <%= coins_text(adjustment.whole_coins) %></strong></dd>
@@ -20,8 +20,8 @@
         <%= hidden_field_tag :confirmed, "1", id: nil %>
         <%= render "admin/shared/adjustment_hidden", adjustment: adjustment, fields: %w[token direction coins reason] %>
         <div class="admin-actions">
-          <%= form.submit "Confirm and apply", class: "btn btn--primary" %>
-          <%= link_to "Start again", new_admin_user_coin_adjustment_path(@user), class: "btn" %>
+          <%= form.submit "Confirm and apply", class: "btn", "data-variant": "primary" %>
+          <%= link_to "Start again", new_admin_user_coin_adjustment_path(@user), class: "btn", "data-variant": "cream" %>
         </div>
       <% end %>
     </section>

@@ -16,7 +16,7 @@
   <p class="small muted dm-preview__gifnote">GIFs are off on this server (DM_GIFS). They are shown here so you can see them, but messages go out without them until it is set to 1.</p>
 <% end %>
 <% if variants.empty? %>
-  <p class="alert">Add a variant to see it here.</p>
+  <p class="empty" data-variant="line">Add a variant to see it here.</p>
 <% end %>
 <% variants.each_with_index do |variant, index| %>
   <% body = variant.is_a?(Hash) ? variant[:body] : variant.body %>
@@ -28,7 +28,7 @@
   <% blocks_error = variant.is_a?(Hash) ? variant[:blocks_error] : variant.blocks_error %>
   <% preview = Dms::Preview.render(body: body, buttons: buttons, values: values.values, known: known, blocks: blocks, blocks_error: blocks_error, key: message.key) %>
   <article class="dm-preview__variant">
-    <h3 class="dm-preview__label"><%= label.presence || "Variant #{index + 1}" %> <% unless active %><%= admin_badge("Off", "badge--muted") %><% end %></h3>
+    <h3 class="dm-preview__label"><%= label.presence || "Variant #{index + 1}" %> <% unless active %><%= admin_badge("Off", "muted") %><% end %></h3>
     <div class="slack-msg" role="img" aria-label="Preview of the Slack message">
       <div class="slack-msg__avatar" aria-hidden="true">B</div>
       <div class="slack-msg__main">
@@ -62,7 +62,7 @@
     <% if preview.renderable? %>
       <p class="small muted dm-preview__ok">Can be sent to this player.</p>
     <% else %>
-      <div class="alert alert--warning dm-preview__problems" role="status">
+      <div class="alert dm-preview__problems" data-variant="warning" role="status">
         <ul>
           <% preview.problems.each do |problem| %><li><%= problem %></li><% end %>
         </ul>

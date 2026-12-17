@@ -3,6 +3,6 @@
 <% if ships.any? %>
   <details class="edit-fold">
     <%= project_edit_summary "Ships (#{ships.size})" %>
-    <div class="edit-fold__body"><%= render "projects/ship_history", project: project, ships: ships, bare: true %></div>
+    <div class="edit-fold__body"><%= render "projects/ship_history", project: project, ships: ships %></div>
   </details>
 <% end %>

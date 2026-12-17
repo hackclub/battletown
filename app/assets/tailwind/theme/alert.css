@@ -1,0 +1,87 @@
+/* Theme partial "alert": the Battletown alert (an inline message). Imported by kinds/alert.css (site build and showcase).
+ *
+ * The whole look of every .alert on the site: the legacy rules of components.css moved here, same variables (--alert-bg, --alert-ink,
+ * --alert-edge: a page can still set them) and same values. The page-top .flash band is not an alert (it is the toast package's) and
+ * keeps its own rules in components.css.
+ *
+ * Markup contract: <p class="alert" data-variant="success|warning|destructive|destructive-outline|inherit" role="note"><span data-title>Title</span> Words</p>
+ *   no data-variant = the info look (cream, blue edge). Legacy: alert--success > success, alert--warning > warning, alert--danger >
+ *   destructive (Basecoat's name), alert__title > the data-title attribute (Basecoat's title slot). The one error box
+ *   (views/shared/_error_summary) is an alert with data-variant="destructive" and the .error-summary class.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its grid, border and 14px text are not the site's alert).
+ */
+
+@layer components {
+  /* Basecoat's structure: relative, full width, a minimum title height. */
+  :where(.basecoat:not(.basecoat-ground) .alert) { position: revert; width: revert; }
+  :where(.basecoat:not(.basecoat-ground) .alert > :is(h2, h3, h4, h5, h6, strong, [data-title])) { min-height: revert; }
+
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat:not(.basecoat-ground)) .alert {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  /* An inline message. Meaning is carried by words and the heavy bottom edge, not colour alone. */
+  :where(.basecoat:not(.basecoat-ground)) .alert {
+    --alert-bg: var(--color-info-bg);
+    --alert-ink: var(--color-info-ink);
+    --alert-edge: var(--color-secondary);
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 0.25rem solid var(--alert-edge);
+    border-radius: var(--alert-radius, var(--radius-md)); /* a page may set --alert-radius (the review bar's concentric corner) */
+    background: var(--alert-bg);
+    color: var(--alert-ink);
+    font-weight: 700;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .alert > :last-child { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .alert a { color: inherit; }
+  :where(.basecoat:not(.basecoat-ground) .alert) [data-title] { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="success"] { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
+
+  /* "callout" (bcp2/projects): the info look with a roomier box and the large corner, a question put to the player above a list (the "Is this yours?" box). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="callout"] { --alert-radius: var(--radius-lg); padding: var(--space-4) var(--space-6) var(--space-6); }
+
+  /* bcp2/ships. data-variant="note": the warning look for a quiet note with a title (the "coins unlock when you verify" note): the lines after the title are a step lighter
+     and sit close under it. */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="note"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="note"] p + p { margin-top: var(--space-1); font-weight: 500; }
+  /* bcp3/shop: "inherit", the info look with the surrounding text color instead of the blue ink (the profile's "This is your profile as other players see it" note). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="inherit"] { color: inherit; }
+
+  /* bcp2/settings-misc: "destructive-outline", the red message with a 2px line all round instead of the heavy bottom edge (the survey sheet's "write something first" line). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="destructive-outline"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); border: 2px solid var(--alert-edge); }
+
+  /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
+  :where(.basecoat:not(.basecoat-ground)) .error-summary { margin-bottom: var(--space-6); }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary ul { margin: 0; padding-left: var(--space-6); }
+  :where(.basecoat:not(.basecoat-ground)) .error-summary a { font-weight: 700; }
+
+  /* The review page: flat panels, a 1px line instead of the heavy edge (the alert keeps its status color on it). */
+  .review-page .alert { border-bottom: 1px solid var(--color-border, currentColor); border-bottom-color: var(--alert-edge); box-shadow: none; }
+
+  /* bcp2/admin: data-variant="destructive boxed" is the stand-alone box: the same danger colors, but a 2px edge on every side, no outer margin and the
+     normal text weight (the push-stopped notice on the NPS and Unified pages). Tokens combine: the edge color follows the other token. */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="boxed"] { margin: 0; border: 2px solid var(--alert-edge); font-weight: inherit; }
+  /* Landing referral banner (bcp2/landing): "Welcome from X!" in cream on the hero, flat and centered; from 48rem it is a pill (the page floats it at the top center). */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="referral"] {
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-weight: 700;
+    text-align: center;
+  }
+  @media (min-width: 48rem) {
+    :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="referral"] { padding-inline: var(--space-6); border-radius: var(--radius-full); white-space: nowrap; }
+  }
+}

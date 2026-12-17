@@ -98,8 +98,8 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".ysws-offer .next-step__note", "You shipped to Crescent. Import your projects for 5 coins."
     assert_select ".ysws-offer.card", 0, "a plain line, not a card"
-    assert_select ".ysws-offer form[action=?] button.btn.btn--sm", "/crescent/import", text: "Import"
-    assert_select ".ysws-offer form[action=?] button.btn.btn--ghost.btn--sm", "/crescent/import/dismiss", text: "Dismiss"
+    assert_select ".ysws-offer form[action=?] button.btn[data-variant=cream][data-size=sm]", "/crescent/import", text: "Import"
+    assert_select ".ysws-offer form[action=?] button.btn[data-variant=ghost][data-size=sm]", "/crescent/import/dismiss", text: "Dismiss"
 
     post "/crescent/import"
     assert_redirected_to dashboard_path

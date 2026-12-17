@@ -1,6 +1,6 @@
 # Small helpers for the engine DM pages (app/views/admin/messages).
 module AdminMessagesHelper
-  SEND_BADGES = { "sent" => "badge--success", "queued" => "badge--warning", "held_out" => "badge--info", "skipped" => "badge--muted", "failed" => "badge--danger" }.freeze
+  SEND_BADGES = { "sent" => "success", "queued" => "warning", "held_out" => "info", "skipped" => "muted", "failed" => "destructive" }.freeze
   EM_DASH = "—".freeze
 
   # "31%" for a fraction; a dash when there is nobody to measure.
@@ -28,7 +28,7 @@ module AdminMessagesHelper
   def dm_send_status(send)
     label = send.status.humanize
     label = "#{label}: #{send.skip_reason.humanize.downcase}" if send.skip_reason.present?
-    safe_join([ admin_badge(label, SEND_BADGES.fetch(send.status, "badge--muted")), (admin_badge("Test", "badge--primary") if send.test) ].compact, " ")
+    safe_join([ admin_badge(label, SEND_BADGES.fetch(send.status, "muted")), (admin_badge("Test", "primary") if send.test) ].compact, " ")
   end
 
   # What a person did with a send, in words.

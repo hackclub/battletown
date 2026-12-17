@@ -4,7 +4,7 @@
 <div class="ysws-offer">
   <p class="next-step__note">You shipped to <%= program.ysws_name %>. Import your projects<%= " for #{program.bonus_coins} coins" if program.bonus_coins.positive? %>.</p>
   <div class="ysws-offer__actions">
-    <%= button_to "Import", ysws_route(program, :import), method: :post, class: "btn btn--sm", form: { data: { turbo: false } } %>
-    <%= button_to "Dismiss", ysws_route(program, :dismiss_import), method: :post, class: "btn btn--ghost btn--sm project-all", form: { data: { turbo: false } } %>
+    <%= button_to "Import", ysws_route(program, :import), method: :post, class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } } %>
+    <%= button_to "Dismiss", ysws_route(program, :dismiss_import), method: :post, class: "btn project-all", "data-variant": "ghost", "data-size": "sm", form: { data: { turbo: false } } %>
   </div>
 </div>

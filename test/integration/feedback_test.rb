@@ -56,9 +56,9 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_redirected_to root_path
     follow_redirect!
-    assert_select ".flash--alert", text: /Sign up with Hack Club to continue/
-    assert_select ".flash--alert form[action='/auth/hack_club'] input[name=return_to][value='/feedback']", 1
-    assert_select ".flash", count: 1, message: "the return path is page data, never a message of its own"
+    assert_select ".toast[data-category='error']", text: /Sign up with Hack Club to continue/
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] input[name=return_to][value='/feedback']", 1
+    assert_select ".toast", count: 1, message: "the return path is page data, never a message of its own"
 
     sign_in_as @user, return_to: "/feedback"
     assert_redirected_to feedback_path

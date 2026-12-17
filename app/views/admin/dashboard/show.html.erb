@@ -25,14 +25,14 @@
   <header class="admin-dashboard__head">
     <h1>Admin</h1>
     <p class="admin-total<%= ' admin-total--zero' if @waiting.total.zero? %>"><strong><%= number_with_delimiter(@waiting.total) %></strong> waiting</p>
-    <%= button_to "Review next", next_admin_ships_path, class: "btn btn--sm btn--primary", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
+    <%= button_to "Review next", next_admin_ships_path, class: "btn", "data-variant": "primary", "data-size": "sm", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
   </header>
 
   <ul class="admin-tiles" aria-label="Waiting for you">
     <% tiles.each do |tile| %>
       <li>
         <% on = tile.fetch(:on) { tile[:count].positive? } %>
-        <%= link_to tile[:path], class: class_names("admin-tile", "admin-tile--#{tile[:tone]}": on, "admin-tile--score": tile[:score]) do %>
+        <%= link_to tile[:path], class: "card admin-tile", "data-variant": ["box tile", (tile[:tone] if on), ("score" if tile[:score])].compact.join(" ") do %>
           <span class="admin-tile__count"><%= tile.fetch(:shown) { number_with_delimiter(tile[:count]) } %></span>
           <span class="admin-tile__label"><%= tile[:label] %></span>
           <% hint = tile[:hint] %>

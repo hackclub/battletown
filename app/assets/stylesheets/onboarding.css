@@ -24,16 +24,6 @@
   cursor: pointer;
   animation: transition-out var(--len) ease forwards;
 }
-.transition__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 75% 48%;
-  opacity: 0.7;
-  animation: transition-zoom var(--len) ease-out both;
-}
 .transition::before { /* a pale wash so the words stay readable over the painting */
   content: "";
   position: absolute;
@@ -64,20 +54,15 @@
 .transition__kicker { font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-ink-blue); animation: transition-rise 0.5s ease 0.1s both; }
 .transition__logo { width: min(78vw, 26rem); width: min(78vw, 26rem, 49svh); height: auto; animation: transition-pop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) 0.25s both; }
 .transition__title { font-family: var(--font-display); font-size: clamp(var(--text-lg), 4.5vw, var(--text-2xl)); line-height: 1.15; text-wrap: balance; color: var(--color-ink-blue); animation: transition-rise 0.6s ease 0.9s both; }
-.transition__sub { font-size: var(--text-lg); animation: transition-rise 0.6s ease 1.2s both; }
 .transition__hint { font-size: var(--text-sm); color: var(--color-text-muted); animation: transition-rise 0.6s ease 1.5s both; }
 .transition--proof .transition__badge { --badge: min(9rem, 22svh); display: grid; place-items: center; width: var(--badge); height: var(--badge); border-radius: var(--radius-full); background: var(--color-bg); box-shadow: 0 0.4rem 0 var(--color-surface-raised); animation: transition-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both; }
-.transition__badge-image { width: calc(var(--badge) * 0.72); height: calc(var(--badge) * 0.72); object-fit: contain; }
-.transition__badge-emoji { font-size: calc(var(--badge) * 0.5); line-height: 1; }
 .transition--proof .transition__title { animation-delay: 0.4s; }
-.transition--proof .transition__sub { animation-delay: 0.65s; }
 .transition--proof .transition__hint { animation-delay: 0.9s; }
 /* Short screens (a phone held sideways, or zoomed in a lot): tighter spacing and smaller type first, then the logo, and
    only the purely decorative badge goes. The words always stay. */
 @media (max-height: 32rem) {
   .transition__body { gap: var(--space-2); padding: var(--space-4) var(--space-6); }
   .transition__kicker { font-size: var(--text-lg); }
-  .transition__sub { font-size: var(--text-base); }
 }
 @media (max-height: 22rem) {
   .transition__logo { width: min(78vw, 26rem, 36svh); }
@@ -91,7 +76,6 @@
   88% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
-@keyframes transition-zoom { from { transform: scale(1.18); } to { transform: scale(1); } }
 @keyframes transition-pop { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes transition-rise { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
 /* The step underneath waits (invisible) until the transition is nearly over, then rises in. */
@@ -113,28 +97,9 @@
 .onboarding__header h1 { color: var(--color-ink-blue); }
 .onboarding__header h1:focus { outline: none; }
 
-/* Saved prize */
-.onboarding-prize {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  justify-self: start;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-sky);
-  font-size: var(--text-sm);
-}
-.onboarding-prize strong { font-family: var(--font-display); font-size: var(--text-base); font-weight: 400; }
-
 /* Forms */
 .onboarding .field { grid-template-columns: minmax(0, 1fr); }
 .onboarding__fieldset { margin: 0 0 var(--space-6); padding: 0; border: 0; }
-.onboarding__legend { margin-bottom: var(--space-3); padding: 0; font-family: var(--font-display); font-size: var(--text-lg); }
-.onboarding__field { margin-bottom: var(--space-6); }
-.onboarding__counter { text-align: end; }
-.onboarding__counter--over { color: var(--color-danger-ink); font-weight: 700; }
-.onboarding__note { margin: 0 0 var(--space-3); }
 .onboarding__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
 .onboarding__actions > form { display: contents; } /* a button_to (its own little form) lays out like a plain button */
 .onboarding__fieldset > .field__error { margin-bottom: var(--space-3); }
@@ -151,139 +116,11 @@
     border-top: 2px solid var(--color-border);
     background: var(--color-bg);
   }
-  .onboarding__actions > .btn--primary { flex: 1 1 auto; justify-content: center; }
+  .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
-
-/* Prize cards: the shop's chunky blue card, one radio each. Picked = pink ring and a tick. */
- /* every card the height of the tallest, in every row */
-
-
-
-
-/* Picked = the card fills yellow (see onboarding_world.css) and shows the tick; there is no ring around it. */
-
-
-
-
-
-
-/* Narrow screens: art on the left, words on the right, so each card is short. */
-
-
-/* Project kinds are the shared pill toggles; a touch roomier here */
-.toggle-group--kinds .toggle__label { font-size: var(--text-lg); }
-
-/* Idea chips */
-.chips li { min-width: 0; max-width: 100%; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.chip {
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-ink-blue);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-.chip:hover { border-color: var(--color-blue); }
-.chip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.placeholder-link { max-width: 100%; white-space: normal; }
-@media (prefers-reduced-motion: no-preference) {
-  .chip { transition: translate 120ms ease, margin-bottom 120ms ease, min-height 120ms ease, padding-bottom 120ms ease, box-shadow 120ms ease; }
-  .chip:is(:hover, :focus-visible) { --press: var(--press-rise); }
-  .chip:active { --press: calc(var(--press-sink) - 0.2em); }
-}
-
-/* Days: the shared .toggle pills, plus the "Every day" toggle, which looks like one with a dashed edge */
-.day-all {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-width: var(--tap-size);
-  min-height: var(--tap-size);
-  padding: 0.3em 1em 0.4em;
-  border: 2px solid var(--color-bg);
-  border-radius: var(--radius-full);
-  background: var(--color-bg);
-  box-shadow: inset 0 -0.2em 0 var(--color-cream-edge);
-  color: var(--color-ink-blue);
-  font-family: var(--font-display);
-  font-size: inherit;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.day-all[hidden] { display: none; }
-.day-all:hover { background: var(--color-surface); }
-.day-all[aria-pressed="true"] {
-  border-style: solid;
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  box-shadow: inset 0 -0.2em 0 var(--edge-shade);
-  color: var(--color-primary-contrast);
-}
-.day-all[aria-pressed="true"]::before { content: "✓" / ""; }
-.day-all:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-
-/* Time zone: one line of context; the select is revealed by "Change time zone" (native <details>) */
-.timezone__summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  min-height: var(--tap-size);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  list-style: none;
-}
-.timezone__summary::-webkit-details-marker { display: none; }
-.timezone__summary strong { color: var(--color-text); }
-.timezone__change { color: var(--color-link); font-weight: 700; text-decoration: underline; }
-.timezone__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.timezone { margin-bottom: var(--space-4); }
-.timezone__body { margin-top: var(--space-2); }
-
-/* Different times on some days: a native <details>, one optional time row per selected day */
-.day-times__summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  min-height: var(--tap-size);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  list-style: none;
-}
-.day-times__summary::-webkit-details-marker { display: none; }
-.day-times__change { color: var(--color-link); font-weight: 700; text-decoration: underline; }
-.day-times__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.day-times__body { margin-top: var(--space-2); }
-.day-times__row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.day-times__row[hidden] { display: none; }
-.day-times__optional { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
-
-/* Account checks: a flat cream card per check */
-.checks { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.check { padding: var(--space-4) var(--space-6); border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); }
-.check > p { margin: 0 0 var(--space-3); }
-.check__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.check__title { margin: 0; font-size: var(--text-lg); }
 
 /* Celebration */
 .celebration { display: block; }
-.celebration__main { display: grid; gap: var(--space-4); }
-.celebration__lead { margin: 0; font-size: var(--text-lg); }
-.celebration__summary { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-4) var(--space-6); border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); }
-.celebration__summary div { display: grid; gap: var(--space-1); }
-.celebration__summary dd { margin: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
-.celebration__sound { gap: var(--space-2); }
-.celebration__sound[aria-pressed="false"] { color: var(--color-text-muted); border-style: dashed; }
 
 .confetti { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .confetti__piece {
@@ -306,7 +143,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .confetti, .celebration__sound { display: none; }
+  .confetti { display: none; }
 }
 
 /* "How did you find Battletown?": quick-answer pills (the shared .toggle pills), and a text box that opens only under "Other". */

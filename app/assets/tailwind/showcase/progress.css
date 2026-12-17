@@ -1,0 +1,24 @@
+/* /dev/basecoat only: Basecoat's own look for the progress kind (its Vega slice and the showcase theme it had before the site's themes were ported). The site's theme/progress.css skips the showcase body (.basecoat-ground), so this page keeps its look. Imported by showcase.css after kinds/progress.css. */
+@import "../vega/progress.css" layer(basecoat);
+/* Theme partial "progress": native <progress> bar. Imported by kinds/progress.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(progress.progress), :where(progress.progress) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(progress.progress) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(progress.progress) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(progress.progress) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(progress.progress) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(progress.progress, progress.progress *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(progress.progress, progress.progress *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(progress.progress) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(progress.progress) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* Progress: a native <progress class="progress" max value> (the CSP forbids the inline width Basecoat's span form needs). */
+  .basecoat progress.progress { display: block; appearance: none; width: 100%; height: 0.75rem; border: 0; border-radius: var(--radius-full); overflow: hidden; background: var(--color-cool-tint-edge); color: var(--color-primary); }
+  .basecoat progress.progress::-webkit-progress-bar { background: var(--color-cool-tint-edge); }
+  .basecoat progress.progress::-webkit-progress-value { background: var(--color-primary); border-radius: var(--radius-full); }
+  .basecoat progress.progress::-moz-progress-bar { background: var(--color-primary); border-radius: var(--radius-full); }
+}

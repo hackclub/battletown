@@ -68,7 +68,7 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
   test "the ship queue's waiting chip and waiting rows are the submitted ships" do
     as_admin(@admin)
     get "/admin/ships", params: { status: "submitted" }
-    assert_select ".admin-filter", text: "Waiting (3)"
+    assert_select "nav.admin-filters a", text: "Waiting (3)"
     assert_select ".ship-card", 3
     assert_equal @waiting_names.sort, css_select(".ship-card__project").map { |cell| cell.text.strip }.sort
     assert_select ".ship-card .badge", text: "Flagged project", count: 1
@@ -77,13 +77,13 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
   test "the project tool's waiting chip and filter list exactly the projects with a ship waiting" do
     as_admin(@admin)
     get "/admin/projects"
-    assert_select ".admin-filter", text: "Ship waiting for review (3)"
-    assert_select ".admin-filter", text: /Unreviewed/, count: 0
+    assert_select ".admin-filters a", text: "Ship waiting for review (3)"
+    assert_select ".admin-filters a", text: /Unreviewed/, count: 0
     assert_select "a[href='/admin/ships']", text: "ship review queue"
 
     get "/admin/projects", params: { waiting: "yes" }
     assert_equal @waiting_names.sort, names_listed.sort
-    assert_select ".admin-filter--current", text: "Ship waiting for review (3)"
+    assert_select ".admin-filters a[aria-current=page]", text: "Ship waiting for review (3)"
 
     get "/admin/projects", params: { waiting: "no" }
     assert_empty names_listed & @waiting_names

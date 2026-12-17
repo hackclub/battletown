@@ -120,8 +120,8 @@ module DocsHelper
         tag.video(tag.source(src: video_path("docs/#{slug}.mp4"), type: "video/mp4"),
                   class: "docs__shot", width: entry["width"], height: entry["height"], poster: poster, muted: true, loop: true, playsinline: true,
                   preload: "none", "aria-label": entry["alt"], data: { docs_video_target: "video" }),
-        tag.button(type: "button", class: "docs__video-toggle", hidden: true, "aria-label": "Pause the recording",
-                   data: { docs_video_target: "toggle", action: "docs-video#toggle", state: "playing" })
+        tag.button(type: "button", class: "btn docs__video-toggle", hidden: true, "aria-label": "Pause the recording",
+                   data: { variant: "overlay", docs_video_target: "toggle", action: "docs-video#toggle", state: "playing" })
         ])
       end
     end

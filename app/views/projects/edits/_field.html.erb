@@ -8,20 +8,20 @@
 <div class="field<%= " field--invalid" if error %>">
   <% case field %>
   <% when :name %>
-    <%= f.label :name, "Project name" %>
+    <%= f.label :name, "Project name", class: "label" %>
     <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", aria: aria, autofocus: (error && focus) || nil %>
   <% when :repo_url %>
-    <%= f.label :repo_url, (project.repo_url.blank? ? "Git link (you need one to ship)" : "Git link") %>
+    <%= f.label :repo_url, (project.repo_url.blank? ? "Git link (you need one to ship)" : "Git link"), class: "label" %>
     <%= f.text_field :repo_url, class: "input", inputmode: "url", autocapitalize: "none", autocorrect: "off", spellcheck: false, maxlength: Project::URL_MAX, placeholder: "https://github.com/you/your-repo", autocomplete: "off", aria: aria, autofocus: (error && focus) || nil %>
     <p class="field__hint" id="project-repo-hint">It must be public so a reviewer can open it.</p>
   <% when :demo_url %>
-    <%= f.label :demo_url, (project.demo_url.blank? ? "Playable link (you need one to ship)" : "Playable link") %>
+    <%= f.label :demo_url, (project.demo_url.blank? ? "Playable link (you need one to ship)" : "Playable link"), class: "label" %>
     <%= f.text_field :demo_url, class: "input", inputmode: "url", autocapitalize: "none", autocorrect: "off", spellcheck: false, maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", aria: aria, autofocus: (error && focus) || nil %>
   <% when :kind %>
-    <%= f.label :kind, "Type of project" %>
+    <%= f.label :kind, "Type of project", class: "label" %>
     <%= f.select :kind, OnboardingsHelper::PROJECT_KINDS.map { |kind, info| [ info[:name], kind ] }, {}, class: "select", aria: aria, autofocus: (error && focus) || nil %>
   <% when :idea %>
-    <%= f.label :idea, "What is this project? (optional)" %>
+    <%= f.label :idea, "What is this project? (optional)", class: "label" %>
     <%= f.text_area :idea, class: "textarea", rows: 3, maxlength: Project::IDEA_MAX, placeholder: "A sentence is plenty.", aria: aria, autofocus: (error && focus) || nil %>
     <p class="field__hint" id="project-idea-hint">About the project as a whole; what you built in each ship is written when you ship.</p>
   <% end %>

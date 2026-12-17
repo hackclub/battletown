@@ -36,14 +36,14 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
       assert_page_structure
     end
     get projects_path
-    assert_select ".ov-row .badge--active", text: "Active"
+    assert_select ".ov-row .badge[data-variant=primary]", text: "Active"
   end
 
   test "an empty projects list explains what a project is" do
     @project.destroy
     get projects_path
     assert_page_structure
-    assert_select ".empty .empty__text", /Add a project to get started/
+    assert_select ".empty header p", /Add a project to get started/
   end
 
   test "ships pages show status in words and the requirements checklist" do
@@ -66,6 +66,6 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_page_structure
     assert_select "fieldset legend", 2, "the notifications group and the pace slider"
-    assert_select ".notification-settings__item label[for]", minimum: 1
+    assert_select ".option-setting label[for]", minimum: 1
   end
 end

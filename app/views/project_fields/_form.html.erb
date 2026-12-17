@@ -3,7 +3,7 @@
     for this field only. -%>
 <% label = ProjectsHelper::EDIT_FIELD_LABELS.fetch(field) %>
 <%= turbo_frame_tag "field_#{field}", class: "edit-row", data: { controller: "edit-row" } do %>
-  <div class="edit-row__panel">
+  <div class="card edit-row__panel" data-variant="pane">
   <%= form_with model: project, scope: :project, url: project_field_path(project, field), method: :patch, class: "edit-row__form stack" do |f| %>
     <%= hidden_field_tag :from, "dashboard", id: nil if params[:from] == "dashboard" %>
     <% case field %>
@@ -17,8 +17,8 @@
       <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, open_list: true, retry_path: edit_project_field_path(project, field, project_edit_from), hint: "Choose the ones you code this project in.", hide_rules: true %>
     <% end %>
     <div class="edit-row__actions">
-      <%= f.button "Save", class: "btn btn--primary btn--sm" %>
-      <%= link_to "Cancel", project_field_path(project, field, project_edit_from), class: "btn btn--ghost", aria: { label: "Cancel changing #{label.downcase}" } %>
+      <%= f.button "Save", class: "btn", "data-variant": "primary", "data-size": "sm" %>
+      <%= link_to "Cancel", project_field_path(project, field, project_edit_from), class: "btn", "data-variant": "ghost", aria: { label: "Cancel changing #{label.downcase}" } %>
     </div>
   <% end %>
   </div>

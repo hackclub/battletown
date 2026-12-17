@@ -62,13 +62,13 @@ class ProjectEntryTest < ActionDispatch::IntegrationTest
       dashboard(v2: v2)
       assert_select ".project-switch", 0
       assert_select ".stage__next .project-none a.project-all[href=?]", projects_path, text: /All projects/
-      assert_select ".project-all__count", 0
+      assert_select ".btn__count", 0
     end
 
     test "no active project but two projects shows the count, on the #{layout} dashboard" do
       make_projects("Space Farm", "Pixel Dungeon").each { |project| project.update_columns(active: false) }
       dashboard(v2: v2)
-      assert_select ".project-none a.project-all .project-all__count", text: "2"
+      assert_select ".project-none a.project-all .btn__count", text: "2"
     end
 
     test "the dashboard renders the projects pop-up once, and a frame response carries none, on the #{layout} dashboard" do

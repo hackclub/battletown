@@ -7,9 +7,9 @@ module AdminBossesHelper
       [ :pictures, "Pictures (#{BossImage.count})", admin_boss_images_path ],
       [ :names, "Names (#{BossName.count})", admin_boss_names_path ]
     ]
-    tag.nav(class: "admin-boss-tabs", "aria-label": "Boss chain pages") do
+    tag.nav(class: "admin-filters", "aria-label": "Boss chain pages") do
       safe_join(tabs.map do |key, label, path|
-        link_to label, path, class: class_names("btn", "btn--sm", "btn--primary": key == current), "aria-current": (key == current ? "page" : nil)
+        link_to label, path, class: "btn", "data-variant": (key == current ? "primary" : "cream"), "data-size": "sm", "aria-current": (key == current ? "page" : nil)
       end)
     end
   end
