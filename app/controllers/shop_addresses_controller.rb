@@ -11,7 +11,7 @@ class ShopAddressesController < ApplicationController
   # The form each purpose's dropdown belongs to (its `form=` attribute): the select lives inside the frame, the form outside it.
   REDEEM_FORM = /\Ashop-redeem-[a-z0-9_-]{1,40}\z/
   REDEEM_FRAME = /\Aaddress-card-[a-z0-9_-]{1,40}\z/
-  FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "change" => "address-form", "browse" => "ship-to-form" }.freeze
+  FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "event_sticker" => "event-sticker-form", "change" => "address-form", "browse" => "ship-to-form" }.freeze
 
   def show
     result = Orders::AddressOffers.call(user: current_user, params: params, refresh: params[:refresh] == "1")
@@ -22,7 +22,7 @@ class ShopAddressesController < ApplicationController
     @addresses = result.addresses
     @skipped = result.skipped
     @select_form = FORMS.fetch(context.purpose)
-    @redeem = %w[checkout sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
+    @redeem = %w[checkout sticker event_sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
     @select_form = params[:form] if @redeem
     if context.purpose == "browse"
       @selected_id, @regrid = Shop::ShipTo.settle(session, @addresses) if @state == :ok
@@ -52,6 +52,7 @@ class ShopAddressesController < ApplicationController
     prize = case context.purpose
     when "checkout" then Prize.find(context.item_key)
     when "sticker" then Prize.free_signup
+    when "event_sticker" then Prize.find(context.item_key)
     else Prize.find(current_user.orders.find(context.order_id).prize_key)
     end
     return unless prize && @state == :ok
@@ -77,6 +78,7 @@ class ShopAddressesController < ApplicationController
     case context.purpose
     when "checkout" then shop_item_path(context.item_key)
     when "browse" then shop_path
+    when "event_sticker" then new_shop_event_sticker_path
     when "sticker" then (@redeem ? dashboard_path : new_shop_sticker_path) # from the dashboard pop-up the way back is the dashboard (its pop-up opens by itself)
     else address_order_path(context.order_id)
     end

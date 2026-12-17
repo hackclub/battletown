@@ -29,7 +29,7 @@ class ShopController < ApplicationController
   # uses), never its address, and the page opens on them. Picks that are not words are simply not carried.
   def choose
     prize = Prize.find(params[:key])
-    raise ActionController::RoutingError, "Not Found" if prize.nil? || prize.free_signup?
+    raise ActionController::RoutingError, "Not Found" if prize.nil? || prize.free_signup? || prize.event?
 
     hand_over_picks("item:#{prize.key}", submitted_picks)
     redirect_to shop_item_path(prize.key)
@@ -54,7 +54,7 @@ class ShopController < ApplicationController
   # key; a rejected order sends it back as `draft`. A draft that already made an order opens that order instead (back button, refresh).
   def show
     prize = Prize.find(params[:key])
-    raise ActionController::RoutingError, "Not Found" if prize.nil? || prize.free_signup?
+    raise ActionController::RoutingError, "Not Found" if prize.nil? || prize.free_signup? || prize.event?
     return redirect_to(shop_path, alert: Shop::ItemUnavailable.new.message) unless prize.active?
 
     @prize = prize
