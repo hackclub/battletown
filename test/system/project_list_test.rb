@@ -45,8 +45,8 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     JS
     assert_current_path dashboard_path
     # The free sticker offer opens by itself (unless an earlier test in this browser put it away) and would cover the list.
-    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
-    assert_no_selector "dialog.modal--sticker[open]"
+    click_button "Not now" if page.has_selector?("dialog#sticker-offer-dialog[open]", wait: 1)
+    assert_no_selector "dialog#sticker-offer-dialog[open]"
   end
 
   # How many project rows are on offer: not filtered out and not in a fold that is shut. (Counted in the page, not with Capybara's visibility: the list

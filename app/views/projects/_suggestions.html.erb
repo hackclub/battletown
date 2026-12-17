@@ -1,8 +1,8 @@
 <%# The "is this yours?" callout. Locals: suggestions, lead (default true: the sentence under the heading; the Hackatime pop-up leaves it out, the question says it all). Each answer is a PATCH to the link suggestion. %>
 <% lead = local_assigns.fetch(:lead, true) %>
 <% if suggestions.any? %>
-  <section class="alert projects-suggest" aria-labelledby="suggestions-heading">
-    <h2 class="alert__title" id="suggestions-heading">Is this yours?</h2>
+  <section class="alert projects-suggest" data-variant="callout" aria-labelledby="suggestions-heading">
+    <h2 data-title id="suggestions-heading">Is this yours?</h2>
     <% if lead %><p class="projects-suggest__lead">We found Hackatime projects that look like yours. Saying yes links the time to your project. Nothing is linked unless you say so.</p><% end %>
     <ul class="suggestions"><%= render partial: "projects/suggestion", collection: suggestions, as: :suggestion %></ul>
   </section>

@@ -23,7 +23,7 @@ class ProjectFieldsTest < ActionDispatch::IntegrationTest
       get edit_project_field_path(@project, field), headers: frame_headers(field)
       assert_response :success
       assert_select "turbo-frame#field_#{field} form[action=?]", project_field_path(@project, field)
-      assert_select "turbo-frame#field_#{field} .btn--primary.btn--sm", 1 # the row's own Save
+      assert_select "turbo-frame#field_#{field} .btn[data-variant=primary][data-size=sm]", 1 # the row's own Save
       get edit_project_field_path(@project, field)
       assert_select "h1", ProjectsHelper::EDIT_FIELD_LABELS.fetch(field)
       assert_select "a[href=?]", edit_project_path(@project)

@@ -73,7 +73,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_equal [ "Connect GitHub" ], current_step
     assert_select "dialog#commit-dialog .commit-steps__step", 3
     assert_select "dialog#commit-dialog .commit-steps__step--done", 0
-    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
+    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn[data-variant=primary]", "Connect GitHub"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog select", 0
     assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}']", 1
@@ -87,7 +87,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog form[action='#{commit_repo_path}'] select[name=repo] option[value]", 3 do |options|
       assert_equal [ "", "octo/newest", "octo/older" ], options.map { |option| option["value"] }
     end
-    assert_select "dialog#commit-dialog form[action='#{commit_repo_path}'] button.btn.btn--primary", "Save"
+    assert_select "dialog#commit-dialog form[action='#{commit_repo_path}'] button.btn[data-variant=primary]", "Save"
     assert_select "dialog#commit-dialog", /Only public repositories show here\./
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog a[href*='/edit']", 0
@@ -114,12 +114,12 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog select", 0
     assert_select "dialog#commit-dialog", /didn't find a public repository/
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
     with_github(code: 500, rows: {}) { get dashboard_path(commit: 1) }
     assert_select "dialog#commit-dialog select", 0
     assert_select "dialog#commit-dialog", /couldn't reach GitHub/
     assert_select "dialog#commit-dialog", text: /Skip for now|or skip/, count: 0
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
   end
 
   test "with a repository: step 3, Check again" do
@@ -128,7 +128,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     with_github(status: :ok) { popup }
     assert_equal [ "Commit" ], current_step
     assert_select "dialog#commit-dialog .commit-steps__step--done", 2
-    assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
+    assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn[data-variant=primary]", "Check again"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 
@@ -147,8 +147,8 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_equal [ "Commit" ], current_step
     assert_select "dialog#commit-dialog", /We can't see octo\/cat\. Is it public, and still at that address\?/
     assert_select "dialog#commit-dialog", text: /couldn't reach GitHub/, count: 0
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
-    assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn[data-variant=primary]", "Check again"
   end
 
   test "a GitHub error is not uncommitted time: the commit step is not due, and the pop-up says it couldn't reach GitHub" do
@@ -162,8 +162,8 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
       get dashboard_path(commit: 1)
       assert_select "dialog#commit-dialog", /couldn't reach GitHub/
       assert_select "dialog#commit-dialog", text: /Your commit is in/, count: 0
-      assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
-      assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+      assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn[data-variant=primary]", "Check again"
+      assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
     end
   end
 
@@ -172,7 +172,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     states = { no_connection: "Connect GitHub", no_repo: "Save", ok: "Check again" }
     states.each do |status, label|
       with_github(status: status) { popup }
-      assert_select "dialog#commit-dialog .boosts__actions button.btn.btn--primary:not(.btn--lg):not(.btn--sm)", label
+      assert_select "dialog#commit-dialog .boosts__actions button.btn[data-variant=primary]:not([data-size=lg]):not([data-size=sm])", label
     end
   end
 
@@ -226,7 +226,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     with_github { popup }
     assert_select "dialog#commit-dialog details.boosts__paste:not([open]) summary", "Repo not in the list? Paste its link"
     assert_select "dialog#commit-dialog form[action='#{commit_repo_paste_path}'] input[type=text][name=repo_input]", 1
-    assert_select "dialog#commit-dialog form[action='#{commit_repo_paste_path}'] button.btn.btn--primary", "Save"
+    assert_select "dialog#commit-dialog form[action='#{commit_repo_paste_path}'] button.btn[data-variant=primary]", "Save"
     assert_select "dialog#commit-dialog", /Public repositories only\. Org repos work if the repository is public\./
     with_github(rows: []) { get dashboard_path(commit: 1) }
     assert_select "dialog#commit-dialog details.boosts__paste[open] form[action='#{commit_repo_paste_path}']", 1
@@ -367,10 +367,10 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
 
   test "step 1 offers I don't use GitHub as a small quiet button underneath Connect GitHub, outside the main button's row" do
     with_github(status: :no_connection) { popup }
-    assert_select "dialog#commit-dialog .boosts__actions form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
+    assert_select "dialog#commit-dialog .boosts__actions form[action='/auth/github'] button.btn[data-variant=primary]", "Connect GitHub"
     assert_select "dialog#commit-dialog .boosts__actions form[action='#{commit_opt_out_path}']", 0
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn--primary", 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-variant=primary]", 0
     html = response.body
     assert_operator html.index("action=\"#{commit_opt_out_path}\""), :>, html.index("action=\"/auth/github\"")
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
@@ -381,7 +381,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     @project.update!(repo_url: "https://github.com/octo/cat")
     with_github(status: :error) { popup }
     assert_select "dialog#commit-dialog", /couldn't reach GitHub/
-    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn[data-size=sm][data-variant=ghost]", "I don't use GitHub"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 
@@ -393,7 +393,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     manual_popup
     assert_equal [ "Git link" ], current_step
     assert_select "dialog#commit-dialog .commit-steps__step", 2
-    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn.btn--sm.btn--ghost", "Connect GitHub instead"
+    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn[data-size=sm][data-variant=ghost]", "Connect GitHub instead"
   end
 
   test "choosing it is remembered, and the pop-up stays in that mode" do
@@ -427,7 +427,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog .boosts__big", "Paste your git link."
     assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] input[type=url][name=repo_url]"
     assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] label", "Your project's git link"
-    assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] button.btn.btn--primary", "Save"
+    assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] button.btn[data-variant=primary]", "Save"
     assert_select "dialog#commit-dialog form[action='/auth/github'] button", "Connect GitHub instead"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog form[action='#{committed_commit_path}']", 0
@@ -443,7 +443,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog .commit-steps__step--done", 1
     assert_select "dialog#commit-dialog .boosts__big", "Commit your work."
     assert_select "dialog#commit-dialog", /gitlab\.com\/octo\/Space-Farm/
-    assert_select "dialog#commit-dialog .boosts__actions form[action='#{committed_commit_path}'] button.btn.btn--primary", "I've committed"
+    assert_select "dialog#commit-dialog .boosts__actions form[action='#{committed_commit_path}'] button.btn[data-variant=primary]", "I've committed"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 

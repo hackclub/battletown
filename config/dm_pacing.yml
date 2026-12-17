@@ -3,8 +3,8 @@
 # /admin/messages, and nothing leaves the server unless NOTIFICATIONS_ENABLED is on.
 shared:
   # --- the ship ladder (hours since the last ship) ---
-  # Step one, the heads-up, at this many hours. The coin line itself comes from game.yml (coins.deflation_start_hours, or the first-ship one), never from here.
-  heads_up_hours: 4.5
+  # Step one, the heads-up, goes when the dashboard's ship button appears: Dashboard::NextStep::LONG_WINDOW (4h 30m), not a number set here, so the two cannot drift.
+  # The coin line itself comes from game.yml (coins.deflation_start_hours, or the first-ship one), never from here.
   # Step two, the last call: when the time left at the full rate is at most the player's typical session, kept between these two lengths.
   last_call_min_minutes: 30
   last_call_max_minutes: 60

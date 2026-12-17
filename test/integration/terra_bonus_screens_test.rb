@@ -179,7 +179,7 @@ class TerraBonusScreensTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     get "/dashboard"
     before = stable_body
-    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
+    assert_select ".ysws-offer .next-step__note", "You shipped to Crescent. Import your projects for 5 coins."
     Flipper.enable(:terra_bonus)
     get "/dashboard"
     assert_equal before, stable_body

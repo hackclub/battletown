@@ -28,7 +28,7 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-total", text: /\d+\s+waiting/
     assert_select "ul.admin-tiles li a.admin-tile[href]", minimum: 5
     assert_select "a.admin-tile[href=?]", admin_orders_path(status: "requested")
-    assert_select "a.admin-tile--hot, a.admin-tile--alert", 0 if Ship.waiting.none? && Order.none?
+    assert_select "a.admin-tile[data-variant~=hot], a.admin-tile[data-variant~=alert]", 0 if Ship.waiting.none? && Order.none?
     assert_select "turbo-frame[loading=lazy]", 4
     assert_select "turbo-frame[loading=lazy]:first-of-type#admin-hours"
   end

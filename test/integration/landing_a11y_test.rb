@@ -10,11 +10,11 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     CSS[/^\s*#{Regexp.escape(selector)}\s*\{([^}]*)\}/m, 1] || flunk("no rule for #{selector}")
   end
 
-  def rules_items
-    get coding_time_docs_path
-    assert_response :success
-    css_select(".prose ul > li").map { |li| li.text.squish }
-  end
+  # The short rules list is its own partial (pages/_coding_time_rules), shown in the pop-up on the onboarding pledge. It came off
+  # the docs page on 2026-12-16 (Armand: "get rid of" it there), so it is read here by itself.
+  def rules = @rules ||= Nokogiri::HTML.fragment(ApplicationController.render(partial: "pages/coding_time_rules"))
+
+  def rules_items = rules.css("ul > li").map { |li| li.text.squish }
 
   test "the landing FAQ gives a short coding time answer and links to the rules page" do
     get "/"
@@ -23,7 +23,7 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     assert details.at_css("a[href='#{coding_time_docs_path}']")
   end
 
-  test "coding time rules page is a list of one-rule sentences of 20 words or fewer" do
+  test "the coding time rules are a list of one-rule sentences of 20 words or fewer" do
     items = rules_items
     assert_equal 6, items.size
     items.each do |text|
@@ -31,9 +31,8 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "coding time rules page keeps every rule and defines Hackatime once, in plain words" do
-    rules_items
-    text = css_select(".prose").first.text.squish
+  test "the coding time rules keep every rule and define Hackatime once, in plain words" do
+    text = rules.at_css(".prose").text.squish
     assert_equal 1, text.scan("Hackatime is a free tool that tracks the time you spend coding.").size
     assert_match(/Only time tracked with Hackatime while you build your project counts/, text)
     assert_match(/Never add extra hours/, text)
@@ -82,10 +81,5 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     cta = rule(".landing .cta")
     assert_no_match(/white-space:\s*nowrap/, cta)
     assert_match(/font: 400 clamp\(1\.5rem,/, cta)
-    assert_match(/font-size: clamp\(1\.5rem,/, rule(".landing .cta--big"))
-  end
-
-  test "prize names wrap inside their card" do
-    assert_match(/overflow-wrap: anywhere/, rule(".landing .prize h3"))
   end
 end

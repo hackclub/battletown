@@ -14,7 +14,7 @@ module ProfilesHelper
 
   # The words and colour for a ship's status (ShipsHelper's labels), by status name: the label is always the words, never colour alone.
   def profile_ship_status(status)
-    tag.span(ShipsHelper::STATUS_LABELS.fetch(status), class: "badge #{ShipsHelper::STATUS_BADGES.fetch(status)} ship-status ship-status--#{status}")
+    tag.span(ShipsHelper::STATUS_LABELS.fetch(status), class: "badge ship-status ship-status--#{status}", data: { variant: ShipsHelper::STATUS_BADGES.fetch(status) })
   end
 
   # A link to a project's repo or demo. Only https becomes a link (the presenter checked once, this checks again). It opens in the

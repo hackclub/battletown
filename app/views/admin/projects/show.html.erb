@@ -9,20 +9,20 @@
       <h1>Project: <%= project.display_name %></h1>
       <p class="admin-dashboard__note"><%= admin_review_badge(project) %></p>
       <% if (waiting_ship = @ships.find(&:status_submitted?)) %>
-        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "badge--warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship), data: { turbo_prefetch: false } %></p>
+        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship), data: { turbo_prefetch: false } %></p>
       <% end %>
     </header>
 
     <% if @error %>
-      <div class="alert alert--danger admin-warning" role="alert">
-        <p class="alert__title admin-warning__title">Nothing was changed</p>
+      <div class="alert admin-warning" data-variant="destructive" role="alert">
+        <p class="admin-warning__title" data-title>Nothing was changed</p>
         <p><%= @error %></p>
       </div>
     <% end %>
 
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="project-about">
-        <h2 id="project-about" class="card__title">About the project</h2>
+        <h2 id="project-about" class="card-title">About the project</h2>
         <dl class="dl dl--key-10">
           <dt>Owner</dt><dd><%= admin_owner_name(project.user) %></dd>
           <dt>Type</dt><dd><%= project_kind_info(project.kind)[:name] %></dd>
@@ -30,18 +30,18 @@
           <dt>Started</dt><dd><%= project.created_at.utc.strftime("%b %-d, %Y") %></dd>
           <dt><%= project.repo_url.present? ? Projects::RepoUrl.label(project.repo_url) : "Code" %></dt><dd><%= admin_external_link(project.repo_url) || "None" %></dd>
           <dt>Demo</dt><dd><%= admin_external_link(project.demo_url) || "None" %></dd>
-          <dt>Hackatime</dt><dd><%= @links.any? ? safe_join(@links.map { |name| tag.span(name, class: "chip-name") }, " ") : "None linked now" %></dd>
+          <dt>Hackatime</dt><dd><%= @links.any? ? safe_join(@links.map { |name| tag.span(name, class: "badge chip-name", data: { variant: "name" }) }, " ") : "None linked now" %></dd>
         </dl>
         <h3>Idea (the teen's own words)</h3>
         <p class="admin-text"><%= project.idea.presence || "No idea written." %></p>
       </section>
 
       <section class="card admin-panel" aria-labelledby="project-hours">
-        <h2 id="project-hours" class="card__title">Hours coded</h2>
+        <h2 id="project-hours" class="card-title">Hours coded</h2>
         <p>Total on the linked Hackatime projects (counted days only): <strong><%= ship_hours(@seconds_by_date.values.sum) %></strong>. Read-only.</p>
         <% if @weeks.any? %>
           <%= table_region("Hours coded by week") do %>
-            <table class="table table--zebra admin-table">
+            <table class="table admin-table" data-variant="zebra">
               <caption>Hours coded by week (Friday to Thursday)</caption>
               <thead><tr><th scope="col">Week starting</th><th scope="col" class="num admin-table__num">Coded</th></tr></thead>
               <tbody>
@@ -58,12 +58,12 @@
     </div>
 
     <section class="card admin-panel" aria-labelledby="project-ships">
-      <h2 id="project-ships" class="card__title">Ships</h2>
+      <h2 id="project-ships" class="card-title">Ships</h2>
       <% if @ships.empty? %>
         <p>No ships submitted yet.</p>
       <% else %>
         <%= table_region("Ships of this project") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Ships of this project</caption>
             <thead>
               <tr><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col" class="num admin-table__num">Coded</th><th scope="col">Window</th><th scope="col"><span class="visually-hidden">Open</span></th></tr>
@@ -75,7 +75,7 @@
                   <td><%= admin_ship_badge(ship) %></td>
                   <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
                   <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn btn--sm", data: { turbo_prefetch: false }, "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
+                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn", "data-variant": "cream", "data-size": "sm", data: { turbo_prefetch: false }, "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
                 </tr>
               <% end %>
             </tbody>
@@ -85,13 +85,13 @@
     </section>
 
     <% if own %>
-      <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">This is your own project</p>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title>This is your own project</p>
         <p><%= Projects::Review::OWN_PROJECT_MESSAGE %></p>
       </div>
     <% else %>
       <section class="card admin-panel" aria-labelledby="project-review">
-        <h2 id="project-review" class="card__title">Review this project</h2>
+        <h2 id="project-review" class="card-title">Review this project</h2>
         <p class="admin-dashboard__note">Staff only. The teen is not told, and nothing about their hours, coins or shipping changes.</p>
         <div class="admin-grid grid grid--2">
           <% if project.review_flagged? %>
@@ -99,19 +99,19 @@
                           data: { turbo_confirm: "Clear the flag on this project?" } do |f| %>
               <h3>Clear the flag</h3>
               <div class="field">
-                <%= f.label :note, "Note (optional)", for: "clear-note" %>
+                <%= f.label :note, "Note (optional)", for: "clear-note", class: "label" %>
                 <%= f.text_area :note, id: "clear-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :clear) %>
               </div>
-              <div><%= f.submit "Clear flag", class: "btn btn--primary" %></div>
+              <div><%= f.submit "Clear flag", class: "btn", "data-variant": "primary" %></div>
             <% end %>
           <% else %>
             <%= form_with url: ok_admin_project_path(project), method: :post, class: "admin-form stack" do |f| %>
               <h3>Mark OK</h3>
               <div class="field">
-                <%= f.label :note, "Note (optional)", for: "ok-note" %>
+                <%= f.label :note, "Note (optional)", for: "ok-note", class: "label" %>
                 <%= f.text_area :note, id: "ok-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :ok) %>
               </div>
-              <div><%= f.submit "Mark OK", class: "btn btn--primary" %></div>
+              <div><%= f.submit "Mark OK", class: "btn", "data-variant": "primary" %></div>
             <% end %>
           <% end %>
 
@@ -119,15 +119,15 @@
                         data: { turbo_confirm: "Flag this project? Only staff see the flag." } do |f| %>
             <h3><%= project.review_flagged? ? "Flag again with a new reason" : "Flag for a closer look" %></h3>
             <div class="field">
-              <%= f.label :reason_preset, "Reason" %>
+              <%= f.label :reason_preset, "Reason", class: "label" %>
               <%= f.select :reason_preset, Projects::Review::REASONS, { include_blank: "Pick one (or write your own below)", selected: (form[:reason_preset] if form[:action] == :flag) }, class: "select" %>
             </div>
             <div class="field">
-              <%= f.label :details, "Details (needed for Other)" %>
+              <%= f.label :details, "Details (needed for Other)", class: "label" %>
               <%= f.text_area :details, class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:details] if form[:action] == :flag), "aria-describedby": "flag-hint" %>
               <span id="flag-hint" class="field__hint admin-form__hint">Up to <%= ProjectReview::NOTE_MAX %> characters in all. For staff only.</span>
             </div>
-            <div><%= f.submit "Flag project", class: "btn btn--danger" %></div>
+            <div><%= f.submit "Flag project", class: "btn", "data-variant": "destructive" %></div>
           <% end %>
         </div>
 
@@ -135,22 +135,22 @@
           <%= form_with url: note_admin_project_path(project), method: :post, class: "admin-form stack" do |f| %>
             <h3>Add a note</h3>
             <div class="field">
-              <%= f.label :note, "Note (keeps the current state: #{project.review_flagged? ? 'flagged' : 'OK'})", for: "add-note" %>
+              <%= f.label :note, "Note (keeps the current state: #{project.review_flagged? ? 'flagged' : 'OK'})", for: "add-note", class: "label" %>
               <%= f.text_area :note, id: "add-note", class: "textarea", rows: 3, maxlength: ProjectReview::NOTE_MAX, value: (form[:note] if form[:action] == :note) %>
             </div>
-            <div><%= f.submit "Add note", class: "btn" %></div>
+            <div><%= f.submit "Add note", class: "btn", "data-variant": "cream" %></div>
           <% end %>
         <% end %>
       </section>
     <% end %>
 
     <section class="card admin-panel" aria-labelledby="project-history">
-      <h2 id="project-history" class="card__title">Review history</h2>
+      <h2 id="project-history" class="card-title">Review history</h2>
       <% if @reviews.empty? %>
         <p>Nobody has reviewed this project yet.</p>
       <% else %>
         <%= table_region("Review history, newest first") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Review history, newest first</caption>
             <thead><tr><th scope="col">When</th><th scope="col">Decision</th><th scope="col">Note</th><th scope="col">By</th></tr></thead>
             <tbody>
@@ -158,7 +158,7 @@
                 <% before = @reviews[index + 1] %>
                 <tr>
                   <th scope="row"><%= review.created_at.utc.strftime("%b %-d, %Y %H:%M UTC") %></th>
-                  <td><%= review.flagged? ? admin_badge("Flagged", "badge--danger") : admin_badge(before&.flagged? ? "Flag cleared" : "Reviewed OK", "badge--success") %></td>
+                  <td><%= review.flagged? ? admin_badge("Flagged", "destructive") : admin_badge(before&.flagged? ? "Flag cleared" : "Reviewed OK", "success") %></td>
                   <td class="admin-text"><%= review.note.presence || "-" %></td>
                   <td><%= review.reviewer&.display_name.presence || "A former staff member" %></td>
                 </tr>

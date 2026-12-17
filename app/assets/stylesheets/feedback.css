@@ -4,7 +4,5 @@
 .feedback-backdrop { position: fixed; inset: 0; z-index: -1; background: var(--sky, var(--color-blue)) url("landing/hero-art-1920.webp") 75% 48% / cover no-repeat;
   filter: blur(6px); transform: scale(1.06); pointer-events: none; }
 body:has(.feedback-backdrop) { background: var(--color-blue); }
-.feedback { max-inline-size: 44rem; margin-block: var(--space-8); padding: var(--space-6); background: rgb(255 254 245 / 0.94); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md); }
-@media (min-width: 48rem) { .feedback { padding: var(--space-8); } }
+.feedback { max-inline-size: 44rem; margin-block: var(--space-8); } /* placement; the look is the card variant "plate" */
 @media (max-width: 47.99rem) { .feedback { margin-inline: var(--space-3); } } /* a little of the scene shows at the sides on a phone */

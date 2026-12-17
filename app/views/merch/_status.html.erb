@@ -36,13 +36,13 @@
   <% if status.needs_verification? %>
     <%= render "merch/locked" %>
   <% elsif status.state == :needs_recheck %>
-    <div class="merch-note"><%= render "shared/signup_button", label: "Sign in again", css: "btn btn--sm", return_to: request.path %></div>
+    <div class="merch-note"><%= render "shared/signup_button", label: "Sign in again", variant: "cream", size: "sm", return_to: request.path %></div>
   <% elsif status.state == :needs_ship %>
     <p class="merch-note"><%= link_to "Ship a project", dashboard_path %> and get it approved to unlock this.</p>
   <% end %>
 
   <% if status.can_claim? %>
-    <%= button_to "Claim this reward", merch_claim_path(starts_on: status.week.starts_on.iso8601, from: from), method: :post, class: "btn btn--primary",
+    <%= button_to "Claim this reward", merch_claim_path(starts_on: status.week.starts_on.iso8601, from: from), method: :post, class: "btn", "data-variant": "primary",
                   "aria-label": "Claim this reward: #{item.name}" %>
   <% end %>
 </div>

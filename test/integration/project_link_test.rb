@@ -81,7 +81,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_equal [ "space-farm", "space-farm-api" ], @project.hackatime_links.order(:id).pluck(:hackatime_project)
     assert_equal "Space Farm", @project.reload.name, "a name the person gave stays"
     follow_redirect!
-    assert_select ".flash", /Linked space-farm and space-farm-api/
+    assert_select ".toast", /Linked space-farm and space-farm-api/
   end
 
   test "changing the link opens the picker with the project's current Hackatime links ticked" do
@@ -103,14 +103,14 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_equal [ "space-farm-api" ], @project.hackatime_links.pluck(:hackatime_project)
     assert_equal 1, HourEntry.where(user: @user).count, "time is never deleted"
     follow_redirect!
-    assert_select ".flash", /Linked space-farm-api\. Unlinked space-farm\./
+    assert_select ".toast", /Linked space-farm-api\. Unlinked space-farm\./
   end
 
   test "choosing none says so and links nothing" do
     serve_projects([ "space-farm" ])
     patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [] } }
     assert_response :unprocessable_content
-    assert_select ".alert--danger", /Add at least one Hackatime project/
+    assert_select ".alert[data-variant=destructive]", /Add at least one Hackatime project/
     assert_select "input[name='hackatime_link[hackatime_projects][]']", 1
   end
 
@@ -119,7 +119,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     serve_projects([ "alpha", "taken" ])
     patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [ "alpha", "taken" ] } }
     assert_response :unprocessable_content
-    assert_select ".alert--danger", /taken is already linked to Other/
+    assert_select ".alert[data-variant=destructive]", /taken is already linked to Other/
     assert_equal 0, @project.hackatime_links.count
     assert_select "input#hackatime-option-0[checked]"
   end

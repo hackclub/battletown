@@ -6,12 +6,12 @@
     <meta name="robots" content="noindex">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-    <%# A page that opts in to Basecoat loads the site's tokens and fonts (the theme reads them) and the Tailwind + Basecoat build
-        (bin/rails tailwindcss:build), and none of the site's other stylesheets: they share class names (.btn, .card, .input,
-        .select, .field, .alert ...) with Basecoat. Not linked by `stylesheet_link_tag :app`; see lib/tasks/tailwind.rake. %>
-    <%= stylesheet_link_tag "tokens", "fonts", "tailwind", "data-turbo-track": "reload" %>
+    <%# The Basecoat showcase (/dev/basecoat) is a standalone page: the site's tokens and fonts (the theme reads them) and the
+        showcase build (every kind, the broad reset; app/assets/tailwind/showcase.css), none of the site's other stylesheets: they
+        share class names (.btn, .card, .input, .select, .field, .alert ...) with Basecoat. Every kind's script is on here. %>
+    <%= stylesheet_link_tag "tokens", "fonts", "showcase", "data-turbo-track": "reload" %>
+    <%= basecoat_kinds_meta(all: true) %>
     <%= javascript_importmap_tags %>
-    <%= javascript_import_module_tag "basecoat" %>
   </head>
 
   <body class="basecoat basecoat-ground">

@@ -12,17 +12,17 @@
     </header>
 
     <dl class="admin-stat grid">
-      <div class="card card--tight admin-stat__item"><dt>Balls dropped, all time</dt><dd><%= number_with_delimiter(@stats.totals.drops) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Different players</dt><dd><%= number_with_delimiter(@stats.totals.players) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>On the leaderboard</dt><dd><%= number_with_delimiter(@stats.totals.on_leaderboard) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Points scored, all time</dt><dd><%= number_with_delimiter(@stats.totals.points) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Balls dropped, all time</dt><dd><%= number_with_delimiter(@stats.totals.drops) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Different players</dt><dd><%= number_with_delimiter(@stats.totals.players) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>On the leaderboard</dt><dd><%= number_with_delimiter(@stats.totals.on_leaderboard) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Points scored, all time</dt><dd><%= number_with_delimiter(@stats.totals.points) %></dd></div>
     </dl>
 
     <section class="admin-metrics__section" aria-labelledby="plinko-daily">
       <h2 id="plinko-daily">Per day</h2>
       <p class="admin-metrics__definition">Balls dropped and different players per day, last <%= Plinko::AdminStats::DAYS %> days, newest first.</p>
       <%= table_region("Plinko per day") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Plinko per day (last <%= Plinko::AdminStats::DAYS %> days)</caption>
           <thead>
             <tr>
@@ -49,7 +49,7 @@
     <section class="admin-metrics__section" aria-labelledby="plinko-weekly">
       <h2 id="plinko-weekly">Per week</h2>
       <%= table_region("Plinko per week") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Plinko per week (last <%= Plinko::AdminStats::WEEKS %> weeks)</caption>
           <thead>
             <tr>

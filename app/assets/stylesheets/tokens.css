@@ -14,8 +14,11 @@
   --color-pink: #ff4797; /* Figma pink: buttons, health, badges, signs. Cream text on it 3.14:1 */
   --color-pink-edge: #d2276e; /* the one darker shade of the pink: bottom edge of every pink raised thing; cream on it 4.88:1 */
   --color-pink-deep: #860d41; /* health lost, the pink's deep variant; cream on it 9.66:1 */
+  --color-blue-tint: #f1f6ff; /* bcp2/ships: the pale blue ground of the screenshot add tile */
+  --color-pink-tint: #ffe3ef; /* bcp2/ships: the pale pink of the ship form's count pill and quest chip; pink-deep on it reads well */
   --color-navy: #10285a; /* the one navy: text on light and yellow, dark fills; 14.1:1 on cream, 9.9:1 on sky, 9.7:1 on yellow */
   --color-navy-edge: #0a1a40; /* the navy's darker shade */
+  --color-ink-night: #06102e; /* the night ink under every pop-up (its backdrop, at 78%); also the sheet title's text shadow */
   --color-blue: #1472d5; /* the one bright blue: map, signs, secondary fills, focus ring; cream text on it 4.7:1, ring 3.3:1 on sky */
   --color-blue-edge: #0f5fc0; /* the blue's darker shade; cream on it 6.1:1 */
   --color-royal: #0e3f91; /* deep blue: shop cards, prize ground; cream on it 9.7:1 */
@@ -121,6 +124,28 @@
   --color-admin-bg: #fff0dc; /* derived: soft tint */
   --color-admin-border: #b45000; /* derived: outline, 4.6:1 on --color-admin-bg, 5.1:1 on --color-bg */
   --color-admin-ink: #8a3a00; /* derived: text, 7.0:1 on --color-admin-bg */
+
+  /* The review verdict palette (admin ship review). Read by the button variants send, send-caret and outcome (theme/button.css): green approves,
+     amber asks for changes, red rejects. White text is AA on each fill. -ink is the dark shade (the caret, the picked row's fill, the row label),
+     -tint the row's fill, -mid its hover. */
+  --color-verdict-approve: #15803d;
+  --color-verdict-approve-ink: #0f5c2b;
+  --color-verdict-approve-tint: #e3f4e8;
+  --color-verdict-approve-mid: #c4e8cd;
+  --color-verdict-changes: #b45309;
+  --color-verdict-changes-ink: #8a3f06;
+  --color-verdict-changes-tint: #fdebd3;
+  --color-verdict-changes-mid: #f9d3a3;
+  --color-verdict-reject: #c0173a;
+  --color-verdict-reject-ink: #a3112f;
+  --color-verdict-reject-dark: #8c0a2a; /* the reject caret (darker than its row label ink) */
+  --color-verdict-reject-tint: #fde4e9;
+  --color-verdict-reject-mid: #f9c2cd;
+  --color-verdict-off-bg: #ececec; /* a blocked outcome row */
+  --color-verdict-off-fg: #6b6b6b;
+  /* The review checklist's README box: its 1px edge and the ground of its code blocks (accordion variant "plain readme"). */
+  --color-readme-edge: #d9d2c3;
+  --color-readme-code: #f6f3ec;
 
   /* Type (both families are self-hosted in app/assets/fonts, see fonts.css; the rest is the fallback stack).
      Poetsen One (--font-display) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (--font-body) for

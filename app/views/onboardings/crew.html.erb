@@ -19,7 +19,7 @@
       </div>
       <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false } do %>
         <%= hidden_field_tag :crew_action, "done", id: nil %>
-        <div class="onboarding__actions onboarding__actions--center"><%= button_tag "Continue", class: "btn btn--primary btn--lg" %></div>
+        <div class="onboarding__actions onboarding__actions--center"><%= button_tag "Continue", class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
       <% end %>
     </div>
   <% end %>
@@ -29,17 +29,17 @@
     <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-join stack" do %>
       <%= hidden_field_tag :crew_action, "join", id: nil %>
       <div class="field<%= " field--invalid" if @crew_error %>">
-        <%= label_tag "crew_link", "Paste the team link your friend sent" %>
+        <%= label_tag "crew_link", "Paste the team link your friend sent", class: "label" %>
         <%= text_field_tag :crew_link, params[:crew_link], id: "crew_link", class: "input", autocomplete: "off", autofocus: true,
               placeholder: "#{request.base_url}/team/join/…", aria: { describedby: ("crew-link-error" if @crew_error) } %>
         <% if @crew_error %><p class="field__error" id="crew-link-error" role="alert"><%= @crew_error %></p><% end %>
       </div>
       <div class="onboarding__actions onboarding__actions--center">
-        <%= button_tag "Ask to join", class: "btn btn--primary btn--lg" %>
+        <%= button_tag "Ask to join", class: "btn", "data-variant": "primary", "data-size": "lg" %>
       </div>
     <% end %>
     <div class="onboarding__actions onboarding__actions--center">
-      <%= link_to "Back", onboarding_step_path("crew"), class: "btn btn--ghost" %>
+      <%= link_to "Back", onboarding_step_path("crew"), class: "btn", "data-variant": "ghost" %>
     </div>
   <% else %>
     <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false } do %>

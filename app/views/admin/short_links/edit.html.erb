@@ -5,7 +5,7 @@
     <header class="page-header">
       <h1>Edit /<%= @link.slug_was %></h1>
       <p class="admin-dashboard__note">
-        <%= @link.active_was ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %>
+        <%= @link.active_was ? admin_badge("On", "success") : admin_badge("Off", "muted") %>
         <%= number_with_delimiter(@link.clicks_count) %> clicks so far. Changing the short address breaks copies already shared.
       </p>
     </header>

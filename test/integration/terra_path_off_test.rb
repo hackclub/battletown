@@ -118,7 +118,7 @@ class TerraPathOffTest < ActionDispatch::IntegrationTest
     Flipper.enable(:terra_path)
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", /Terra/
+    assert_select ".ysws-offer .next-step__note", /Terra/
     Flipper.disable(:terra_path)
     [ false, true ].each do |v2|
       v2 ? Flipper.enable(:dashboard_v2) : Flipper.disable(:dashboard_v2)
@@ -186,6 +186,6 @@ class TerraPathOffTest < ActionDispatch::IntegrationTest
     delete "/auth/logout" rescue nil
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".ysws-offer .next-step__title", /Crescent/
+    assert_select ".ysws-offer .next-step__note", /Crescent/
   end
 end

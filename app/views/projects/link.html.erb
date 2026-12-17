@@ -6,7 +6,7 @@
 <div class="container projects projects--narrow stack">
   <%= project_modal_frame do %>
   <div class="stack">
-  <header class="page-header modal__header">
+  <header class="page-header dialog__header">
     <%= project_modal_heading("Link Hackatime projects") %>
     <p class="lead">Pick the project you code in. Time you log on it counts toward your ship.<%= " Your project takes its name from it." if @project.name.blank? %></p>
   </header>
@@ -16,16 +16,16 @@
   <% if choices.size > 1 %>
     <%# Its own GET form, outside the one that saves: choosing another project asks for this pop-up again, for that project. -%>
     <%= form_with url: link_projects_path, method: :get, id: "link-project-form", class: "field link-project", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
-      <%= label_tag "link-project-select", "Project" %>
+      <%= label_tag "link-project-select", "Project", class: "label" %>
       <%= select_tag :project, options_for_select(choices, @project.id), id: "link-project-select", class: "select" %>
-      <noscript><button type="submit" class="btn btn--sm">Show this project</button></noscript>
+      <noscript><button type="submit" class="btn" data-variant="cream" data-size="sm">Show this project</button></noscript>
     <% end %>
   <% end %>
 
   <div class="<%= turbo_frame_request? ? "link-form" : "card" %>">
     <%= form_with url: (@project.persisted? ? link_project_path(@project) : link_projects_path), method: :patch, class: "projects-form stack" do %>
       <% if @error %>
-        <div tabindex="-1" data-controller="focus-errors"><div class="alert alert--danger projects-errors" role="alert"><p class="alert__title"><%= @error %></p></div></div>
+        <div tabindex="-1" data-controller="focus-errors"><div class="alert projects-errors" data-variant="destructive" role="alert"><p data-title><%= @error %></p></div></div>
       <% end %>
 
       <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: false, open_list: true, left_out_linked: @options_left_out_linked, retry_path: (@project.persisted? ? link_project_path(@project) : link_projects_path) %>
@@ -33,8 +33,8 @@
       <% nothing_to_pick = hackatime_picker_state(options: @options, options_ok: @options_ok, reason: @options_reason) != :ready %>
 
       <div class="projects-actions">
-        <%= button_tag (@linked.present? ? "Save" : "Link it"), type: "submit", class: "btn btn--primary btn--lg" unless nothing_to_pick %>
-        <%= link_to (nothing_to_pick ? "Close" : "Cancel"), dashboard_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+        <%= button_tag (@linked.present? ? "Save" : "Link it"), type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg" unless nothing_to_pick %>
+        <%= link_to (nothing_to_pick ? "Close" : "Cancel"), dashboard_path, class: "btn", "data-variant": "ghost", data: { action: "click->modal#close" } %>
       </div>
     <% end %>
   </div>

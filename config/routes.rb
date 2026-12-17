@@ -226,7 +226,11 @@ Rails.application.routes.draw do
   # permanent redirects to that fixed address, so old links and old emails still work; nothing from the request is copied.
   get "privacy", to: redirect(Legal::URL, status: 301), format: false
   get "terms", to: redirect(Legal::URL, status: 301), format: false
-  get "docs/coding-time", to: "pages#coding_time", as: :coding_time_docs
+  # The docs: /docs is the first page and /docs/<slug> the others (only known slugs match). coding_time_docs is the older name
+  # for the coding-time page, which the landing FAQ and the sign-up pledge link to.
+  get "docs", to: "pages#docs", as: :docs, format: false
+  get "docs/coding-time", to: "pages#docs", defaults: { page: "coding-time" }, as: :coding_time_docs, format: false
+  get "docs/:page", to: "pages#docs", as: :docs_section, constraints: { page: Regexp.union(DocsHelper::SLUGS - [ "start" ]) }, format: false
 
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).

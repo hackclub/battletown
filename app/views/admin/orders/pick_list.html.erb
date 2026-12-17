@@ -7,21 +7,21 @@
       <p class="admin-dashboard__note">How many orders hold each combination of choices, biggest first, for packing. Counts only: no names. It shows today's names for the choices, so a choice renamed since is counted under its new name.</p>
     </header>
 
-    <%= form_with url: pick_list_admin_orders_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
+    <%= form_with url: pick_list_admin_orders_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
       <div class="field">
-        <%= label_tag :pick_list_item, "Item" %>
+        <%= label_tag :pick_list_item, "Item", class: "label" %>
         <%= select_tag :item, options_for_select(@items.map { |item| [ item.name, item.key ] }, @item&.key), id: "pick_list_item", class: "select", include_blank: (@item ? false : "Choose an item") %>
       </div>
       <div class="field">
-        <%= label_tag :pick_list_status, "Orders" %>
+        <%= label_tag :pick_list_status, "Orders", class: "label" %>
         <%= select_tag :status, options_for_select([ [ "Not sent yet (requested and on hold)", "" ] ] + Order::STATUSES.map { |status| [ OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status), status ] }, @status),
                        id: "pick_list_status", class: "select" %>
       </div>
-      <%= button_tag "Show", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Show", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @items.empty? %>
-      <p class="alert">No item has options yet. Add some from an item's edit page.</p>
+      <p class="empty" data-variant="line">No item has options yet. Add some from an item's edit page.</p>
     <% end %>
 
     <% if @list %>
@@ -31,10 +31,10 @@
         <%= link_to "Edit the options", admin_shop_item_options_path(@item.key) %>
       </p>
       <% if @list.rows.empty? %>
-        <p class="alert">No orders for this item in that state.</p>
+        <p class="empty" data-variant="line">No orders for this item in that state.</p>
       <% else %>
         <%= table_region("Pick list") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Orders for <%= @item.name %> by combination of choices</caption>
             <thead>
               <tr>

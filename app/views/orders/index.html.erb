@@ -6,20 +6,22 @@
     afford). Only plain status words and dates, never an address or a tracking number. -%>
 <turbo-frame id="orders" class="orders-frame">
   <% if @notice %>
-    <p class="settings-saved orders-frame__result" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
-      <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    <p class="badge settings-saved orders-frame__result" data-variant="success" data-size="lg" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span><%= @notice %></span>
     </p>
   <% elsif @alert %>
-    <p class="alert alert--danger orders-frame__result" role="alert" tabindex="-1" data-controller="settings-saved"><%= @alert %></p>
+    <p class="alert orders-frame__result" data-variant="destructive" role="alert" tabindex="-1" data-controller="settings-saved"><%= @alert %></p>
   <% end %>
   <p class="lead orders-frame__coins">You have <strong><%= coins_text(@total) %></strong>.</p>
 
   <% if @orders.empty? %>
     <div class="empty">
-      <h3 class="empty__title">No orders yet</h3>
-      <p class="empty__text">When you get something from the armoury, it shows up here.</p>
-      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
+      <header>
+        <h3>No orders yet</h3>
+        <p>When you get something from the armoury, it shows up here.</p>
+      </header>
+      <footer><%= link_to "Browse the armoury", shop_path, class: "btn", "data-variant": "primary", data: { turbo_frame: "_top" } %></footer>
     </div>
   <% else %>
     <ul class="shop-orders" role="list">
@@ -29,7 +31,7 @@
           <div class="shop-order__body">
             <div class="shop-order__head">
               <h3 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order", data: { turbo_frame: "_top" } %></h3>
-              <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
+              <span class="badge shop-status <%= order_status_class(order) %>" data-variant="<%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
             </div>
             <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
             <p class="shop-order__meta">
@@ -43,9 +45,9 @@
               <p class="shop-note"><%= order.address_on_file? ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
             <% end %>
             <div class="shop-order__actions">
-              <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
+              <%= link_to "See order", order_path(order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
               <% if order.requested? && !order.signup_sticker? %>
-                <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
+                <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                               "aria-label": "Cancel order: #{order.display_name}",
                               form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>
               <% end %>

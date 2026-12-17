@@ -25,7 +25,7 @@
       </span>
     <% end %>
     <% if player.slack_id.present? %>
-      <%= link_to "https://hackclub.slack.com/team/#{player.slack_id}", class: "snapshot-icon", title: "Open in Slack", "aria-label": "Open #{player.display_name.presence || 'the player'} in Slack", target: "_blank", rel: "noopener noreferrer" do %>
+      <%= link_to "https://hackclub.slack.com/team/#{player.slack_id}", class: "btn", data: { variant: "icon-link" }, title: "Open in Slack", "aria-label": "Open #{player.display_name.presence || 'the player'} in Slack", target: "_blank", rel: "noopener noreferrer" do %>
         <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 10.1a1.4 1.4 0 11-1.4-1.4h1.4zm.7 0a1.4 1.4 0 012.8 0v3.5a1.4 1.4 0 11-2.8 0zM5.5 3.4A1.4 1.4 0 117 2v1.4zm0 .7a1.4 1.4 0 010 2.8H2a1.4 1.4 0 110-2.8zM12.6 5.5A1.4 1.4 0 1114 7h-1.4zm-.7 0a1.4 1.4 0 01-2.8 0V2a1.4 1.4 0 112.8 0zM10.5 12.6A1.4 1.4 0 119 14v-1.4zm0-.7a1.4 1.4 0 010-2.8H14a1.4 1.4 0 110 2.8z"/></svg>
       <% end %>
     <% end %>
@@ -46,13 +46,13 @@
         </h3>
         <%= admin_ship_badge(entry) %>
         <% if entry.tutorial_based? %>
-          <span class="badge badge--warning" title="The player says this started from a tutorial, guide, jam or template (see the Review tab)">Tutorial-based</span>
+          <span class="badge" data-variant="warning" title="The player says this started from a tutorial, guide, jam or template (see the Review tab)">Tutorial-based</span>
         <% end %>
         <%= render "admin/projects/flagged_chip", project: entry.project if current %>
         <% if entry.hackatime_projects.any? %>
           <span class="snapshot-hackatime" title="Hackatime: <%= entry.hackatime_projects.join(', ') %> (<%= ship_hours(entry.coded_seconds) %>)">
             <%= icon("clock", size: 16) %>
-            <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") %>
+            <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "badge chip-name", data: { variant: "name" }) }, " ") %>
           </span>
         <% end %>
         <span class="snapshot-card__icons">
@@ -76,7 +76,7 @@
               <%= render "admin/ships/snapshot_tile", entry: entry, image: image, primary: at.zero?, live: live, chosen: chosen, types: image_types %>
             <% end %>
             <% if live && drop_position %>
-              <label class="snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
+              <label class="label snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
                 <input type="file" accept="<%= image_types %>" hidden data-position="<%= drop_position %>" data-action="inline-edit#upload">
                 <span><%= images.any? ? "+" : "Drop a screenshot here, or click" %></span>
               </label>
@@ -95,9 +95,9 @@
       <% end %>
 
       <section class="snapshot-section">
-        <h4 class="snapshot-section__label"><label for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
+        <h4 class="snapshot-section__label"><label class="label" for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
         <% if live %>
-          <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "snapshot-inline snapshot-inline--area", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
+          <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "textarea", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { variant: "inline", field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
         <% else %>
           <p class="admin-text"><%= entry.description %></p>
         <% end %>
@@ -109,7 +109,7 @@
           <ul class="snapshot-quests">
             <% quests.each do |link| %>
               <li class="snapshot-quest">
-                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge badge--muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge badge--success") if link.confirmed? %></p>
+                <p class="snapshot-quest__title"><strong><%= link.quest.title %></strong> <span class="badge" data-variant="muted"><%= link.quest.difficulty_label %></span><%= tag.span("Confirmed", class: "badge", data: { variant: "success" }) if link.confirmed? %></p>
                 <p class="snapshot-quest__ask"><%= link.quest.description %></p>
                 <blockquote class="snapshot-quest__note"><%= link.note.presence || "They didn't describe what they did for this quest." %></blockquote>
               </li>

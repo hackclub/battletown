@@ -269,7 +269,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "li", text: /coins an hour/, count: 0
-    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within 1h more coding."
+    assert_select "#ship-deflation-note.alert[data-variant=warning]", text: "Ship within 1h more coding."
   end
 
   test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do
@@ -277,7 +277,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     code(@user, D[2], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-sheet > p#ship-deflation-note.alert.alert--warning", text: "Ship now! You've coded 5h on this project. From 10h each hour earns less."
+    assert_select ".ship-sheet > p#ship-deflation-note.alert[data-variant=warning]", text: "Ship now! You've coded 5h on this project. From 10h each hour earns less."
   end
 
   test "a first ship's form says what an hour earns once its own fall has started" do
@@ -370,7 +370,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".badge", "Waiting for review"
     assert_select "button", text: "Withdraw ship"
-    assert_select ".flash", text: /submitted/
+    assert_select ".toast", text: /submitted/
 
     # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
@@ -648,7 +648,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
     assert Project.exists?(@project.id)
     follow_redirect!
-    assert_select ".flash--alert", text: /has a ship waiting or approved, so it can't be deleted\./
+    assert_select ".toast[data-category='error']", text: /has a ship waiting or approved, so it can't be deleted\./
   end
 
   test "pages carry no inline styles or scripts" do

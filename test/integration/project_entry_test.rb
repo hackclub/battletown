@@ -152,7 +152,19 @@ class ProjectEntryTest < ActionDispatch::IntegrationTest
     items = css_select(".account-menu__items .account-menu__item").map { |item| item.text.squish }
     assert_not_includes items, "Projects"
     dashboard
-    items = css_select(".stage__gear .account-menu__items .account-menu__item").map { |item| item.text.squish }
+    items = css_select(".account-menu--gear .account-menu__items [role=menuitem]").map { |node| node.text.squish }
     assert_not_includes items, "Projects"
+  end
+
+  test "the gear's Join Hack Club's Slack item shows only while Slack is not linked, on both dashboards" do
+    [ false, true ].each do |v2|
+      @user.update!(slack_id: nil)
+      dashboard(v2: v2)
+      assert_select ".account-menu--gear .account-menu__items a[role=menuitem][href='https://slack.hackclub.com'][target=_blank]", text: "Join Hack Club's Slack"
+      assert_select ".stage__next a[href='https://slack.hackclub.com'], .stage__toast", 0, "the band no longer carries a Slack card"
+      @user.update!(slack_id: "U123TEST")
+      get dashboard_path
+      assert_select ".account-menu__item[href='https://slack.hackclub.com']", 0
+    end
   end
 end

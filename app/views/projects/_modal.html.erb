@@ -3,10 +3,10 @@
     (its href is the real page, so it works without JavaScript too) loads that page's frame in here, and modal_controller.js opens the
     dialog. /dashboard?hackatime=1 opens it by itself on the Hackatime page `src` (the active project's, or the chosen one's: ProjectEntriesHelper#hackatime_modal_src);
     closing it takes the parameter out of the address. Rendered once per page, never inside a frame response. -%>
-<dialog class="modal" aria-labelledby="modal-title" closedby="any"
+<dialog class="dialog" aria-labelledby="modal-title" closedby="any"
         data-controller="modal" data-modal-open-param-value="hackatime" data-modal-src-value="<%= src %>" data-modal-return-focus-value=".project-switch__button"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit">
-  <turbo-frame id="new_project" class="modal__body">
-    <p class="modal__loading" role="status">Loading...</p>
+  <turbo-frame id="new_project" class="dialog__body">
+    <p class="dialog__loading" role="status">Loading...</p>
   </turbo-frame>
 </dialog>

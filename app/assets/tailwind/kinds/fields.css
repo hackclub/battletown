@@ -1,0 +1,23 @@
+/* Basecoat "fields": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+@import "../../../../vendor/basecoat/components/input.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/textarea.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/native-select.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/select.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/checkbox.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/radio.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/switch.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/field.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/label.css" layer(basecoat);
+@import "../../../../vendor/basecoat/components/input-group.css" layer(basecoat);
+@import "../vega/textarea.css" layer(basecoat);
+@import "../vega/input.css" layer(basecoat);
+@import "../vega/native-select.css" layer(basecoat);
+@import "../vega/select.css" layer(basecoat);
+@import "../vega/checkbox.css" layer(basecoat);
+@import "../vega/radio.css" layer(basecoat);
+@import "../vega/switch.css" layer(basecoat);
+@import "../vega/field.css" layer(basecoat);
+@import "../vega/input-group.css" layer(basecoat);
+@import "../vega/label.css" layer(basecoat);
+@import "../vega/slider.css" layer(basecoat);
+@import "../theme/fields.css";

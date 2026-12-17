@@ -108,7 +108,7 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     shop.size.update!(active: false)
     shop.red.update!(active: false)
     get page
-    assert_select "details.admin-options__archived summary", text: /Archived groups \(1\)/
+    assert_select ".admin-options__archived details summary", text: /Archived groups \(1\)/
     assert_select "details section#group-size .badge", text: "Archived"
     assert_select "details section#group-size button", text: "Restore group"
     assert_select "tr#option-colour-red .badge", text: "Archived"

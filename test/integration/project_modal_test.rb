@@ -60,7 +60,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
 
   test "a frame request never renders the dialog again" do
     get dashboard_path, headers: FRAME
-    assert_select "dialog.modal", 0
+    assert_select "dialog[aria-labelledby=modal-title]", 0
   end
 
   # --- linking ---

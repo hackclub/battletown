@@ -26,7 +26,7 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
     assert_select "h1", 1
     assert_select "h1", "Space Farm"
     assert_select "a[href=?]", dashboard_path, "Back to the dashboard"
-    assert_select ".badge--active", 0
+    assert_select ".badge[data-variant=primary]", 0
     assert_select "form.edit-head__activate button", "Make active"
     assert_select ".eyebrow", 0
   end
@@ -34,7 +34,7 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
   test "the active project says Active" do
     @project.make_active!
     open_edit
-    assert_select ".badge--active", "Active"
+    assert_select ".badge[data-variant=primary]", "Active"
     assert_select "form.edit-head__activate", 0
     assert_no_match(/archiv/i, response.body)
   end
@@ -83,13 +83,13 @@ class ProjectsEditPageTest < ActionDispatch::IntegrationTest
     assert_select ".edit-row", 5
     assert_select ".edit-row .edit-row__button", 5
     assert_select "button", text: /Save/, count: 0
-    assert_select ".btn--primary", 0
+    assert_select ".btn[data-variant=primary]", 0
     assert_select "#field_repo_url", text: /https:\/\/github.com\/octo\/space-farm/
     @project.update_columns(repo_url: nil)
     open_edit
     assert_select "#field_repo_url", text: /Not added yet. Needed to ship./
     assert_select "#field_repo_url a.edit-row__button", "Add"
-    assert_select ".btn--primary", 1
+    assert_select ".btn[data-variant=primary]", 1
     assert_select ".edit-head__step[data-turbo-frame=field_repo_url]", "Add a git link"
     @project.hackatime_links.destroy_all
     open_edit

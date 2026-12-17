@@ -1,7 +1,8 @@
 /*
- * The one-time "Now on <project>" notice (projects/_auto_switch_toast, auto_switch_toast_controller.js). It wears the toast look of toasts.css (.toast
- * .toast--notice, with the white button inside it) but is plain markup placed right after the skip link, so the keyboard reaches it first and a screen
- * reader has one copy. Top center like the other toasts, under the boss banner on the dashboard.
+ * The one-time "Now on <project>" notice (projects/_auto_switch_toast, auto_switch_toast_controller.js). The card is a real Basecoat toast (theme/toast.css: the
+ * static blue toast, data-toast-static, with the white button inside it) with data-duration="-1", so basecoat.js starts no timer and the controller keeps the
+ * clock. It is plain markup placed right after the skip link, so the keyboard reaches it first and a screen reader has one copy. What stays here is only what is
+ * the notice's own: where it sits, its fade, its dismiss button. Top center like the other toasts, under the boss banner on the dashboard.
  */
 .auto-switch-toast {
   position: fixed;
@@ -16,10 +17,9 @@ body:has(.stage) .auto-switch-toast { inset-block-start: 6rem; }
 /* On a phone the "Claim your free sticker" pill ends 107px down; the notice starts below it (it still covers the boss banner for its few seconds, which carries no control). */
 @media (max-width: 599px) { body:has(.stage) .auto-switch-toast { inset-block-start: 7.75rem; } }
 .auto-switch-toast[hidden] { display: none; }
-.auto-switch-toast__card { position: relative; transition: opacity 160ms ease; overflow-wrap: anywhere; }
-.toast.auto-switch-toast__card--dismissible { padding-inline-end: calc(var(--tap-size, 2.75rem) + var(--space-4)); }
+.auto-switch-toast__card { transition: opacity 160ms ease; }
+.auto-switch-toast__card.auto-switch-toast__card--dismissible { padding-inline-end: calc(var(--tap-size, 2.75rem) + var(--space-4)); }
 .auto-switch-toast--leaving .auto-switch-toast__card { opacity: 0; }
-.auto-switch-toast__text { margin: 0; }
 .auto-switch-toast__back { display: block; margin: var(--space-2) 0 0; }
 .auto-switch-toast__close {
   position: absolute;
@@ -34,12 +34,11 @@ body:has(.stage) .auto-switch-toast { inset-block-start: 6rem; }
   border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
+  line-height: 0;
   cursor: pointer;
   transition: background-color 120ms ease;
 }
 .auto-switch-toast__close[hidden] { display: none; }
-.auto-switch-toast__close:hover { background: rgb(255 255 255 / 0.18); }
-.auto-switch-toast__close:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) {
-  .auto-switch-toast__card, .auto-switch-toast__close { transition-duration: 0.01ms; }
+  .auto-switch-toast__card { transition-duration: 0.01ms; }
 }

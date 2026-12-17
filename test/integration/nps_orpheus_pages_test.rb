@@ -188,8 +188,8 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get dashboard_path
     assert_select ".nps-sheet form[action='#{nps_responses_path}'][method=post]" do
-      assert_select ".nps-chip", /Your score/
-      assert_select ".nps-chip__num[data-nps-orpheus-target=chip]"
+      assert_select ".badge[data-variant=score]", /Your score/
+      assert_select ".badge[data-variant=disc][data-nps-orpheus-target=chip]"
       assert_select "button[data-action='nps-orpheus#change']", /Change/
       assert_select "label[for=nps_orpheus_doing_well]", /What are we doing well\?/
       assert_select "label[for=nps_orpheus_improve]", /How can we improve\?/
@@ -286,7 +286,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_select ".nps-ask[data-nps-orpheus-brief-value]", 0
     assert_select ".nps-scale button[aria-haspopup=dialog][data-action='nps-orpheus#pick']", 10
     assert_select ".nps-ask dialog.nps-sheet textarea", 2
-    assert_select ".nps-sheet__close[data-action='nps-orpheus#close']", 1, "it can be closed"
+    assert_select ".nps-sheet__head .shop-sheet__close[data-nps-orpheus-target=close][data-action='nps-orpheus#close']", 1, "it can be closed"
     assert_select ".nps-ask a[href='/feedback']", 0
   end
 

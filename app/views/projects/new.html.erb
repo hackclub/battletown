@@ -5,7 +5,7 @@
   <% unless turbo_frame_request? %><p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p><% end %>
   <%= project_modal_frame do %>
   <div class="stack">
-    <header class="<%= class_names("page-header", "modal__header": turbo_frame_request?) %>">
+    <header class="<%= class_names("page-header", "dialog__header": turbo_frame_request?) %>">
       <%= project_modal_heading("New project") %>
     </header>
 
@@ -16,7 +16,7 @@
         <% other_messages = (entries - [ name_entry ]).map(&:first) %>
         <%= render "projects/errors", record: @project, messages: other_messages if other_messages.any? %>
         <div class="field">
-          <%= f.label :name, "Project name" %>
+          <%= f.label :name, "Project name", class: "label" %>
           <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", autofocus: true,
                            "aria-invalid": (name_entry ? "true" : nil), "aria-describedby": [ (name_entry ? "project-name-error" : nil), "project-name-hint" ].compact.join(" ") %>
           <% if name_entry %><p class="field__error" id="project-name-error" role="alert"><%= name_entry.first %></p><% end %>
@@ -27,8 +27,8 @@
                    hint: "A project with no Hackatime project yet can be linked later, once you have coded on it." %>
 
         <div class="projects-actions">
-          <%= button_tag "Add project", type: "submit", class: "btn btn--primary btn--lg" %>
-          <%= link_to "Cancel", dashboard_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
+          <%= button_tag "Add project", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg" %>
+          <%= link_to "Cancel", dashboard_path, class: "btn", "data-variant": "ghost", data: { action: "click->modal#close" } %>
         </div>
       <% end %>
     </div>

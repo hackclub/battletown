@@ -22,7 +22,7 @@ class FeedbackSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Give feedback"
 
     within "fieldset#feedback_score" do
-      find("label.feedback__choice", text: /\A\s*9\s*\z/).click
+      find("label.option-score", text: /\A\s*9\s*\z/).click
     end
     assert page.find("#feedback_score_9", visible: :all).checked?
     fill_in "What are we doing well?", with: "The boss fights."
@@ -37,7 +37,7 @@ class FeedbackSystemTest < ApplicationSystemTestCase
     visit feedback_path
     assert_selector "label", text: "How can we improve?"
     assert_selector "fieldset#feedback_score" # a score is needed every time
-    within("fieldset#feedback_score") { find("label.feedback__choice", text: /\A\s*8\s*\z/).click }
+    within("fieldset#feedback_score") { find("label.option-score", text: /\A\s*8\s*\z/).click }
     fill_in "How can we improve?", with: "A dark mode."
     click_button "Send feedback"
     assert_current_path dashboard_path, wait: 10

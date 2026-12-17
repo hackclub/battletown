@@ -112,7 +112,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     end
     unlock_sticker!(@user)
     open_dashboard_with_sticker_offer
-    assert page.has_selector?("dialog.modal--sticker[open] .redeem__button", wait: 10),
+    assert page.has_selector?("dialog#sticker-offer-dialog[open] .redeem__button", wait: 10),
            "pop-up not open: #{page.evaluate_script('JSON.stringify([Object.entries(sessionStorage), Array.from(document.querySelectorAll("dialog")).map((d) => [d.className, d.open])])')}"
   end
 
@@ -123,18 +123,18 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
   end
 
   def tune_sticker(boom_delay: 80)
-    page.execute_script("const r = document.querySelector('dialog.modal--sticker .redeem'); r.dataset.holdRedeemBoomDelayValue = '#{boom_delay}'")
+    page.execute_script("const r = document.querySelector('dialog#sticker-offer-dialog .redeem'); r.dataset.holdRedeemBoomDelayValue = '#{boom_delay}'")
   end
 
   def click_claim
-    find("dialog.modal--sticker .redeem__button").click
+    find("dialog#sticker-offer-dialog .redeem__button").click
   end
 
   test "one click on the digital sticker's Claim button goes off and claims it, and the dashboard shows the toast" do
     sticker_popup!(digital: true)
-    assert_no_selector "dialog.modal--sticker .address-step"
-    assert_equal "Claim", find("dialog.modal--sticker .redeem__label").text
-    assert_no_selector "dialog.modal--sticker .redeem__hint", wait: 0 # no Hold hint (an empty one is not shown)
+    assert_no_selector "dialog#sticker-offer-dialog .address-step"
+    assert_equal "Claim", find("dialog#sticker-offer-dialog .redeem__label").text
+    assert_no_selector "dialog#sticker-offer-dialog .redeem__hint", wait: 0 # no Hold hint (an empty one is not shown)
     tune_sticker(boom_delay: 600)
     assert_difference -> { @user.orders.where(kind: "signup_sticker").count }, 1 do
       click_claim
@@ -144,16 +144,16 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       assert_text "Sticker claimed", wait: 10
     end
     assert_current_path dashboard_path
-    assert_no_selector "dialog.modal--sticker"
+    assert_no_selector "dialog#sticker-offer-dialog"
   end
 
   test "a posted sticker shows the address step in the pop-up, waits for it, and claims with the first address on one click" do
     unlock_sticker!(@user)
     offer_addresses!(@user, "sticker")
     open_dashboard_with_sticker_offer
-    assert_selector "dialog.modal--sticker[open] .address-step--compact"
-    assert_selector "dialog.modal--sticker select[name=address_id] option[selected]", visible: :all, wait: 10
-    assert_no_selector "dialog.modal--sticker .redeem__button[disabled]"
+    assert_selector "dialog#sticker-offer-dialog[open] .address-step--compact"
+    assert_selector "dialog#sticker-offer-dialog select[name=address_id] option[selected]", visible: :all, wait: 10
+    assert_no_selector "dialog#sticker-offer-dialog .redeem__button[disabled]"
     click_claim
     assert_text "Sticker claimed", wait: 10
     assert_equal "One Example Street", @user.orders.find_by!(kind: "signup_sticker").address.line_1
@@ -161,9 +161,9 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
 
   test "a posted sticker with no address becomes a link to the sticker's own page" do
     sticker_popup!
-    assert_selector "dialog.modal--sticker #address-reauth", wait: 10
-    assert_no_selector "dialog.modal--sticker .redeem__button[disabled]"
-    find("dialog.modal--sticker .redeem__button").click
+    assert_selector "dialog#sticker-offer-dialog #address-reauth", wait: 10
+    assert_no_selector "dialog#sticker-offer-dialog .redeem__button[disabled]"
+    find("dialog#sticker-offer-dialog .redeem__button").click
     assert_current_path new_shop_sticker_path
     assert_equal 0, @user.orders.where(kind: "signup_sticker").count
   end
@@ -171,9 +171,9 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
   test "the claim link under the gear opens the pop-up again after it was put away" do
     sticker_popup!(digital: true)
     click_button "Not now"
-    assert_no_selector "dialog.modal--sticker[open]"
+    assert_no_selector "dialog#sticker-offer-dialog[open]"
     find(".sticker-gate__claim", visible: :all).click
-    assert_selector "dialog.modal--sticker[open] .redeem__button"
+    assert_selector "dialog#sticker-offer-dialog[open] .redeem__button"
   end
 
   # Both sound files are fetched and decoded by the open pop-up's hold-redeem controller.

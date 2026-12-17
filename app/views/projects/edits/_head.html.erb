@@ -8,9 +8,9 @@
   <%= render "projects/edits/state", project: project %>
   <% if step %>
     <% if step.field %>
-      <%= link_to step.label, edit_project_field_path(project, step.field), class: "btn btn--primary edit-head__step", data: { turbo_frame: "field_#{step.field}" } %>
+      <%= link_to step.label, edit_project_field_path(project, step.field), class: "btn edit-head__step", "data-variant": "primary", data: { turbo_frame: "field_#{step.field}" } %>
     <% else %>
-      <%= link_to step.label, step.path, class: "btn btn--primary edit-head__step" %>
+      <%= link_to step.label, step.path, class: "btn edit-head__step", "data-variant": "primary" %>
     <% end %>
   <% end %>
 </header>

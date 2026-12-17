@@ -83,39 +83,12 @@
 .event-simulator__hit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; border: 0; }
 .event-simulator__hit legend { padding: 0; margin-bottom: var(--space-1); }
 .event-simulator__choice { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); font-weight: 700; }
-.event-simulator input[type="radio"] { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--color-highlight); }
 .event-simulator__countdown { flex: none; white-space: nowrap; font-weight: 700; color: var(--color-highlight); }
 .event-simulator__countdown:empty { display: none; }
 .event-simulator__value { font-weight: 700; }
-.event-simulator input[type="number"] {
-  box-sizing: border-box;
-  min-height: var(--tap-size);
-  padding: var(--space-1) var(--space-2);
-  border: 2px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-}
-.event-simulator input[type="number"].event-simulator__small { width: 4.5rem; }
+.event-simulator .input.event-simulator__small { width: 4.5rem; }
 .event-simulator input[type="range"] { width: 100%; min-height: var(--tap-size); accent-color: var(--color-highlight); }
-.event-simulator input[type="checkbox"] { width: var(--space-6); height: var(--space-6); accent-color: var(--color-highlight); }
 .event-simulator__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.event-simulator__button {
-  min-height: var(--tap-size);
-  padding: var(--space-1) var(--space-4);
-  border: 2px solid var(--color-bg);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.event-simulator__button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-highlight); }
-.event-simulator__button:disabled, .event-simulator__button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
-.event-simulator__button--danger { background: transparent; color: var(--color-bg); }
-.event-simulator__button--danger:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-danger); border-color: var(--color-danger); }
 .event-simulator__status { margin: 0; font-weight: 700; color: var(--color-highlight); overflow-wrap: anywhere; }
 .event-simulator__numbers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-xs); }
 .event-simulator__numbers div { min-width: 0; }
