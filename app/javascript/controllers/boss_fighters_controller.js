@@ -232,7 +232,9 @@ export default class extends Controller {
         }
       }
       circles.forEach((circle, index) => {
-        fixed.forEach((slot) => {
+        // A "+" is on one side by design, but the pairs are mirrored, so the circles that have a mirror partner keep clear of the "+" and of its reflection.
+        const obstacles = partner.has(index) ? fixed.flatMap((slot) => [slot, { ...slot, x: 2 * middle - slot.x }]) : fixed
+        obstacles.forEach((slot) => {
           const dx = circle.x - slot.x, dy = circle.y - slot.y
           const distance = Math.hypot(dx, dy) || 1
           const need = slot.r + circle.r + gap

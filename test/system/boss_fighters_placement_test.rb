@@ -66,7 +66,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
 
   def overlap(a, b) = [ [ a["right"], b["right"] ].min - [ a["left"], b["left"] ].max, [ a["bottom"], b["bottom"] ].min - [ a["top"], b["top"] ].max ]
 
-  [ [ 1250, 800 ], [ 1390, 800 ] ].each do |width, height|
+  [ [ 1100, 790 ], [ 1250, 800 ], [ 1390, 800 ] ].each do |width, height|
     [ 3, 11 ].each do |crowd|
       test "at #{width}x#{height} with #{crowd} fighters they stand on the ground, clear of the Quests card and the band, and the two sides mirror" do
         Rails.cache.clear
@@ -74,7 +74,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
         resize_viewport_to(width, height)
         visit dashboard_path
         assert_selector ".stage__fan", minimum: [ crowd, 2 ].min
-        assert_selector ".stage__quest-rows", visible: :visible
+        assert_selector ".stage__quest-rows", visible: :visible if width >= 1184 # under 74rem the card is the Quests marker and its sheet
         sleep 0.6 # the first placement glides in
         found = stage_boxes
         fans = found["fans"]
@@ -85,7 +85,7 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
           assert_operator box["left"], :>=, 0, "#{fan["place"]} is inside the window at the left"
           assert_operator box["right"], :<=, width, "#{fan["place"]} is inside the window at the right"
           assert_operator box["bottom"], :<=, found["band"]["top"] + 1, "#{fan["place"]} stands on the ground, not on the band" if found["band"]
-          assert_operator box["bottom"], :>=, found["groundTop"], "#{fan["place"]} is not in the sky"
+          assert_operator (box["top"] + box["bottom"]) / 2, :>=, found["groundTop"] - 1, "#{fan["place"]} stands on the hill, not in the sky"
           if found["card"]
             across, down = overlap(box, found["card"])
             assert_not (across > 0 && down > 0), "#{fan["place"]} is under the Quests card"
@@ -116,6 +116,24 @@ class BossFightersPlacementSystemTest < ApplicationSystemTestCase
         you = by_place["p0"]
         assert_in_delta middle, (you["left"] + you["right"]) / 2, 3, "you stand on the boss's middle line" if you
       end
+    end
+  end
+
+  # The dashboard is one screen: at laptop sizes it never scrolls, whatever is in it (a three-line boss announcement, a Quests card 66px taller than today's, the Ship button).
+  [ [ 1100, 790 ], [ 1024, 720 ], [ 1250, 800 ], [ 1390, 800 ], [ 1440, 900 ] ].each do |width, height|
+    test "at #{width}x#{height} the dashboard does not scroll, even with a long announcement and a taller Quests card" do
+      Rails.cache.clear
+      6.times { |index| fighter("place#{index}", seconds: 900 + (index * 700), now: Time.current, ago: 30.minutes) }
+      Boss.live.first.update_columns(name: "Supercalifragilisticexpialidocious the Garbage Collector".first(Boss::NAME_LENGTH.max))
+      resize_viewport_to(width, height)
+      visit dashboard_path
+      assert_selector ".stage__fan", minimum: 2
+      page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+      page.execute_script("const card = document.querySelector('.stage__quest-rows'); if (card && card.offsetParent) { const filler = document.createElement('div'); filler.style.blockSize = '66px'; card.prepend(filler) }; window.dispatchEvent(new Event('resize'))")
+      sleep 0.8
+      sizes = page.evaluate_script("({ tall: document.documentElement.scrollHeight, high: window.innerHeight, wide: document.documentElement.scrollWidth, across: window.innerWidth })")
+      assert_equal sizes["high"], sizes["tall"], "the page is as tall as the window: it does not scroll"
+      assert_operator sizes["wide"], :<=, sizes["across"], "no sideways scrolling"
     end
   end
 
