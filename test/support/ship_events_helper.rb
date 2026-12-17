@@ -6,7 +6,14 @@ module ShipEventsHelper
   EVENT_START = Time.utc(2026, 12, 20, 12, 0, 0)
   EVENT_END = Time.utc(2026, 12, 27, 12, 0, 0)
 
+  # The prize of the event (a shop item of kind `event`): the migration adds it to a live database and db/seeds.rb to a fresh one, so a test makes its own.
+  def ensure_event_prize!
+    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: "Limited edition Battletown sticker", description: "A limited edition sticker.",
+                                                                coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
+  end
+
   def make_event(**attributes)
+    ensure_event_prize!
     ShipEvent.create!({ key: "ship_week_1", name: "Ship week", starts_at: EVENT_START, ends_at: EVENT_END, goal_seconds: 5 * 3600, prize_key: "event_sticker" }.merge(attributes))
   end
 

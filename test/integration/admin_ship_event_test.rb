@@ -10,6 +10,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:onboarded)
     @teen = users(:new_user)
+    ensure_event_prize!
   end
 
   def valid_params(**overrides)

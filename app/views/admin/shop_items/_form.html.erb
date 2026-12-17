@@ -16,13 +16,13 @@
           <%= form.text_field :key, class: "input", maxlength: 60, required: true, pattern: "[a-z0-9_]{1,60}", autocapitalize: "none", autocomplete: "off", spellcheck: false, "aria-describedby": "item-key-hint" %>
           <span id="item-key-hint" class="field__hint admin-form__hint">Lowercase letters, numbers and underscores, up to 60. It names the item in orders and in people's picks, so it can never be changed. Example: <code>pixel_pin</code>.</span>
         </div>
-        <% kinds = [ [ "Regular (bought with coins)", "regular" ], [ "Event prize (given by an event, never sold)", "event" ] ] %>
-        <% kinds.insert(1, [ "Free signup item (one per person, no coins)", "free_signup" ]) unless ShopItem.exists?(kind: "free_signup") %>
-        <div class="field">
-          <%= form.label :kind, "Kind", class: "label" %>
-          <%= form.select :kind, kinds, {}, class: "select", "aria-describedby": "item-kind-hint" %>
-          <span id="item-kind-hint" class="field__hint admin-form__hint">There can be only one free signup item. An event prize costs no coins and is never listed in the Armoury; pick it for an event at the ship event page. The kind can't be changed later.</span>
-        </div>
+        <% unless ShopItem.exists?(kind: "free_signup") %>
+          <div class="field">
+            <%= form.label :kind, "Kind", class: "label" %>
+            <%= form.select :kind, [ [ "Regular (bought with coins)", "regular" ], [ "Free signup item (one per person, no coins)", "free_signup" ] ], {}, class: "select", "aria-describedby": "item-kind-hint" %>
+            <span id="item-kind-hint" class="field__hint admin-form__hint">There can be only one free signup item, and the kind can't be changed later.</span>
+          </div>
+        <% end %>
       <% else %>
         <div class="field">
           <span class="field__label">Key</span>
@@ -47,7 +47,7 @@
       <div class="field">
         <% if free %>
           <span class="field__label">Price</span>
-          <p class="admin-form__readonly">Free: the free signup item and an event prize cost no coins.</p>
+          <p class="admin-form__readonly"><%= item.event? ? "Free: an event prize costs no coins." : "Free: the free signup item costs no coins." %></p>
         <% else %>
           <%= form.label :coins, "Price (coins)", class: "label" %>
           <%= form.number_field :coins, class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1, required: true, "aria-describedby": "item-coins-hint",

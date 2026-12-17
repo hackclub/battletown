@@ -147,7 +147,7 @@ class ShopItem < ApplicationRecord
   def price_matches_kind
     return if coins.nil?
 
-    errors.add(:coins, "must be 0 for the free signup item and for an event prize") if coinless? && coins.positive?
+    errors.add(:coins, event? ? "must be 0 for an event prize" : "must be 0 for the free signup item") if coinless? && coins.positive?
     errors.add(:coins, "must be more than 0 (an item that costs nothing can't be bought)") if kind == "regular" && coins.zero?
   end
 
@@ -163,7 +163,7 @@ class ShopItem < ApplicationRecord
     return if was_coins.nil?
 
     if coinless?
-      errors.add(:was_coins, "must be empty for the free signup item and for an event prize")
+      errors.add(:was_coins, event? ? "must be empty for an event prize" : "must be empty for the free signup item")
     elsif coins.is_a?(Integer) && was_coins.is_a?(Integer) && was_coins <= coins
       errors.add(:was_coins, "must be more than the price (#{coins} coins), or empty when the item is not on sale")
     end

@@ -5,6 +5,7 @@ class ShipEventTest < ActiveSupport::TestCase
   include ShipEventsHelper
 
   test "a valid event saves, with the goal defaulting to five hours" do
+    ensure_event_prize!
     event = ShipEvent.create!(key: "ship_week_1", name: "Ship week", starts_at: EVENT_START, ends_at: EVENT_END, prize_key: "event_sticker")
     assert_equal 18_000, event.goal_seconds
     assert_equal 5.0, event.goal_hours
