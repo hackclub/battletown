@@ -45,16 +45,6 @@
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant~="destructive"] { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="warning"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
 
-  /* Dashboard stage (package bcp2/dashboard): the Slack notice under the band, a cream alert in a row with a button. Width and placement stay with the page
-     (.stage__toast); the words block is .stage__toast-words. Its link-styled button keeps its own white label. */
-  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="notice"] {
-    --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); /* cream, so its edge is a darker cream, not the alert's blue */
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
-    padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); /* the site's soft card shadow, kept for pixel parity (open pick: make it hard) */
-  }
-  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="notice"] .btn { flex: none; color: var(--btn-fg); text-decoration: none; }
-  :where(.basecoat:not(.basecoat-ground) .alert[data-variant="notice"]) [data-title] { margin: 0; font-size: var(--text-base); }
-  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="notice"] .alert-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
   /* "callout" (bcp2/projects): the info look with a roomier box and the large corner, a question put to the player above a list (the "Is this yours?" box). */
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="callout"] { --alert-radius: var(--radius-lg); padding: var(--space-4) var(--space-6) var(--space-6); }
 

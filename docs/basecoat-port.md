@@ -178,6 +178,7 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | `data-variant` | `copy` | the pink Copy button inside the team pop-up's link field |
 | `data-variant` | `plate` | the free-sticker claim link of the dashboard corner (the stage plate shape) |
 | `data-variant` | `scene` | the quiet button on a painted band ("All projects"); `.btn__count` inside it draws the count |
+| `data-variant` | `overlay` | a see-through button laid over a picture (the docs recording's pause toggle); no fill, edge or hover change, the page places it and draws its paused mark |
 | `data-variant` | `raised` | a peach face inside the cream edge (ship form helper buttons) |
 | `data-variant` | `bordered` | a white face with the 2px field border (the screenshot picker's Change) |
 | `data-variant` | `upload` | the pink call to action inside the screenshot drop zone (the click goes to the label around it) |
@@ -209,7 +210,6 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | Attribute | Value | What it is |
 | --- | --- | --- |
 | `data-variant` | `success, warning, destructive` | status colors (no attribute is the info look); `data-title` marks the title |
-| `data-variant` | `notice` | the cream Slack notice in the dashboard band (a row with a button; keeps the soft shadow, open pick) |
 | `data-variant` | `callout` | info look with a roomier box and the large corner ("Is this yours?") |
 | `data-variant` | `note` | the warning look for a quiet note with a title ("coins unlock when you verify") |
 | `data-variant` | `inherit` | the info look with the surrounding text color (the profile note) |
@@ -260,6 +260,7 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | --- | --- | --- |
 | `data-variant` | `zebra, cards` | striped rows; `cards` turns each row into a card on a phone (tokens combine) |
 | `data-variant` | `divider` | a section row inside a table body (`<tr data-variant="divider">`) |
+| `data-variant` | `sheet` | a table inside the docs' white reading sheet: a 2px cream edge all round, no shadow, cream headings in body type, wrapping cells (put it on the `table-container` and on the `table`) |
 
 ### Dialog
 
@@ -396,6 +397,9 @@ Everything below was weighed against a Basecoat part and kept. Pixels and code a
 - Transitions between steps (`onboarding_transition_controller.js`, `.transition*`): animation, not a part.
 - Info illustrations (`.info__*`): art.
 - Prize dock and top strip layout (`.onboarding-dock`, `.onboarding-top`): fixed placement.
+
+### Docs (`pages/docs`, added to main 2026-12-16)
+The docs pages are built from the parts above: the way back is `shared/_back_button` (the button variant `tint`), the white sheet is `card` `panel-white`, the previous page is the button variant `outline` (white) and the next page `primary`, the table is `table-container` and `table` with variant `sheet`, the recording's pause toggle is the button variant `overlay`. Custom parts that stay: the contents list `.docs__contents` (a `<details>` bar that folds out the page list and sticks beside the sheet, with a progress track drawn along its section links by `docs_nav_controller.js`: Basecoat's accordion is a stack of titled sections, not a navigation list), the numbered steps and tick lists `.docs__steps` and `.docs__checks` (drawn numbers and ticks on plain `ol` and `ul`), and the picture frames `.docs__figure` (a tinted frame around a screenshot or recording).
 
 ### Landing
 - Raised slab call to action `.slab-btn.cta` (hero, dock, sign-in): the owner's one raised button; no Basecoat button lifts a face over a fixed base.

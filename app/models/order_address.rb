@@ -8,8 +8,9 @@
 #
 # It stays with the order whatever happens to the order (shipped, fulfilled, cancelled, refunded): nothing deletes it on a schedule
 # or on a status change. The buyer changing it (while the order is requested) replaces it, and the database deletes it with the order
-# or the person (both foreign keys cascade; the data-deletion service, Privacy::Deleter, deletes the person). Staff see it only through Admin::OrderAddressesController
-# (an audited reveal); nothing else reads the encrypted columns except the buyer's own order pages.
+# or the person (both foreign keys cascade; the data-deletion service, Privacy::Deleter, deletes the person). Staff see it only through Admin::OrdersController#reveal_address
+# (an audited reveal). The only other readers of the encrypted columns are the buyer's own order pages and Orders::SendToTheseus, which reads one address to post
+# the free-sticker letter to Theseus (Hack Club's mail service) and puts it nowhere but in that request.
 class OrderAddress < ApplicationRecord
   ENCRYPTED = %i[recipient_name line_1 line_2 city state postal_code phone_number].freeze
   LIMITS = Hca::Address::LIMITS

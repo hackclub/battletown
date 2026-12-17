@@ -21,6 +21,8 @@ module Admin
       @origin_tally = Nps::Origin.tally(tally_scope)
       @retention_days = Nps::Config.current.comment_retention_days
       @cadence = Nps::AdminSummary.cadence
+      @stages = Nps::AdminSummary.stages
+      @staged_since = Nps::AdminSummary.staged_since
       @sync = Nps::AdminSummary.airtable
     end
 

@@ -9,6 +9,7 @@ module Nps
   # Written by Nps::DayEntry, so it lands in the person's entry for their local day (new, or merged into the one they have, say from Orpheus):
   # the newest score wins, text is added to the day's boxes, and the score restarts the 3-day clock. When a prompt is due the score answers
   # it, like Orpheus would; when none is due it is simply the day's newest score (its window is the local date). Sending again later is fine.
+  # With staged timing (flag `nps_stages`) a score here, with an ask open (even one still waiting for the gap), answers that ask and closes it.
   # The person's nps_states row is locked for the transaction, so a double click queues up behind the first and its text is kept once.
   #
   # Staff, simulated players and listed testers (not Nps::Eligibility.participant?) may see the page, but what they send is `:not_recorded`:
@@ -34,8 +35,12 @@ module Nps
 
       NpsState.transaction do
         state = NpsState.for_user(user).lock!
-        window = asked_window(user, state, now: now, config: config) || Hours::Days.local_date(now, user)
-        DayEntry.write(user: user, state: state, score: value, texts: texts, source: SOURCE, window_date: window, now: now, visit: visit)
+        # Staged timing: the score answers the person's oldest open ask (waiting or due), which closes it, and its window is the local date, never
+        # the ask's own (that one only ever belongs to a score given to Orpheus, so two asks never share a window).
+        staged = Asks.staged?(user)
+        ask = Asks.oldest_open(user, now: now) if staged
+        window = (asked_window(user, state, now: now, config: config) unless staged) || Hours::Days.local_date(now, user)
+        DayEntry.write(user: user, state: state, score: value, texts: texts, source: SOURCE, window_date: window, now: now, visit: visit, ask: ask)
       end
     end
 

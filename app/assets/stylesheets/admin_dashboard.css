@@ -68,6 +68,7 @@
 .admin-chart__sizer { display: block; max-inline-size: none; }
 .admin-chart__values { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
 .admin-chart__value { font-size: 0.75rem; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
+.admin-chart__value--inside { fill: var(--color-surface); stroke: var(--tone); } /* a by-this-time number inside its solid bar: white on the bar's tone */
 .admin-chart__svg { display: block; inline-size: 100%; block-size: 6rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
 .admin-chart__bar { fill: var(--tone, var(--color-admin)); }
 .admin-chart__bar--today { opacity: 0.5; }

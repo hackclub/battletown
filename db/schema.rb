@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -211,12 +211,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["reference_type", "reference_id"], name: "index_coin_transactions_on_reference_type_and_reference_id"
     t.index ["user_id", "created_at"], name: "index_coin_transactions_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_coin_transactions_on_user_id_and_idempotency_key", unique: true
-    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_check"
+    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text, 'ysws_milestone'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_v3_check"
     t.check_constraint "(reference_type IS NULL) = (reference_id IS NULL)", name: "coin_transactions_reference_check"
     t.check_constraint "amount <> 0", name: "coin_transactions_amount_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 120", name: "coin_transactions_idempotency_key_check"
     t.check_constraint "created_by IS NULL OR created_by::text ~ '^[a-z0-9_:.-]{1,40}$'::text", name: "coin_transactions_created_by_check"
-    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])", name: "coin_transactions_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text, 'ysws_milestone'::character varying::text])", name: "coin_transactions_kind_v3_check"
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
@@ -616,6 +616,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'needs_review'::character varying::text])", name: "nps_airtable_pushes_status_check"
   end
 
+  create_table "nps_asks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "stage", null: false
+    t.datetime "opened_at", null: false
+    t.datetime "closed_at"
+    t.string "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "stage"], name: "index_nps_asks_on_user_id_and_stage", unique: true
+    t.index ["user_id"], name: "index_nps_asks_open_on_user_id", where: "(closed_at IS NULL)"
+    t.check_constraint "(closed_at IS NULL) = (outcome IS NULL)", name: "nps_asks_closed_with_outcome_check"
+    t.check_constraint "outcome IS NULL OR (outcome::text = ANY (ARRAY['answered'::character varying, 'dismissed'::character varying, 'moot'::character varying, 'expired'::character varying]::text[]))", name: "nps_asks_outcome_check"
+    t.check_constraint "stage::text = ANY (ARRAY['played'::character varying, 'stuck'::character varying, 'closing'::character varying]::text[])", name: "nps_asks_stage_check"
+  end
+
   create_table "nps_responses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "score"
@@ -631,6 +646,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.datetime "text_added_at"
     t.datetime "text_written_at"
     t.bigint "analytics_visit_id"
+    t.string "stage"
+    t.integer "counted_seconds"
+    t.integer "ships_submitted"
+    t.integer "days_since_onboarding"
     t.index ["analytics_visit_id"], name: "index_nps_responses_on_analytics_visit_id"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
@@ -1408,6 +1427,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.check_constraint "idle_days >= 1", name: "welcome_back_windows_idle_days_check"
   end
 
+  create_table "ysws_participants", force: :cascade do |t|
+    t.string "ysws", limit: 40, null: false
+    t.string "email_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["ysws", "email_digest"], name: "index_ysws_participants_on_ysws_and_email_digest", unique: true
+    t.check_constraint "email_digest::text ~ '^[0-9a-f]{64}$'::text", name: "ysws_participants_email_digest_check"
+  end
+
   create_table "ysws_ships", force: :cascade do |t|
     t.string "ysws", limit: 40, null: false
     t.string "record_id", limit: 40, null: false
@@ -1464,6 +1491,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   add_foreign_key "notification_preferences", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
   add_foreign_key "nps_airtable_pushes", "nps_responses", on_delete: :cascade
+  add_foreign_key "nps_asks", "users", on_delete: :cascade
   add_foreign_key "nps_responses", "analytics_visits", on_delete: :nullify
   add_foreign_key "nps_responses", "users", on_delete: :cascade
   add_foreign_key "nps_states", "users", on_delete: :cascade

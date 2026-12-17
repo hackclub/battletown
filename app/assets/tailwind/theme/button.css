@@ -90,6 +90,8 @@
      (green approve, amber changes, red reject; white text is AA on each; the controller sets data-sends). The corners are concentric with the bar
      when inside .review-bar (--bar-inner), the plain radius elsewhere. */
   .basecoat .btn[data-variant="send"] { --btn-bg: var(--send); --btn-fg: var(--color-surface); --btn-border: var(--send); border-radius: var(--bar-inner, var(--radius-md)) 0 0 var(--bar-inner, var(--radius-md)); white-space: nowrap; flex: none; }
+  /* main 2026-12-16: the bar's collapse button has corners concentric with the bar too. */
+  .basecoat .review-bar .btn.review-bar__collapse { border-radius: var(--bar-inner); }
   .basecoat .btn[data-variant="send"]:disabled { opacity: 0.6; }
   .basecoat .btn[data-variant="send-caret"] { --btn-bg: var(--send-dark); --btn-fg: var(--color-surface); --btn-border: var(--send-dark); border-radius: 0 var(--bar-inner, var(--radius-md)) var(--bar-inner, var(--radius-md)) 0; border-left: 2px solid var(--color-surface); min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; list-style: none; cursor: pointer; }
   .basecoat .btn[data-variant="send-caret"]::-webkit-details-marker { display: none; }
@@ -297,6 +299,11 @@
     display: grid; place-items: center; gap: normal; justify-content: normal; flex: none; min-width: auto; min-height: auto; inline-size: 3.25rem; block-size: 3.25rem; border: 0 none; border-radius: var(--radius-full); box-shadow: 0 0.1875rem 0 var(--color-cool-tint-edge); -webkit-tap-highlight-color: revert;
   }
   .basecoat .btn[data-variant="round"] .icon { inline-size: 1.25rem; block-size: 1.25rem; }
+  /* main 2026-12-16 (docs): overlay, a see-through button laid over a picture (the docs recording's pause toggle). No fill, no edge, no size of its own;
+     hover and press change nothing; the page places it and draws its paused state. Focus is a navy ring on the picture. */
+  .basecoat .btn[data-variant="overlay"] { --btn-bg: transparent; --btn-border: transparent; --btn-edge: transparent; --btn-fg: var(--color-surface); --btn-pt: 0; --btn-px: 0; --btn-pb: 0; display: grid; place-items: center; min-width: 0; min-height: 0; border-width: 0; border-radius: var(--radius-md); }
+  .basecoat .btn[data-variant="overlay"]:is(:hover, :active):not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="overlay"]:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
   .basecoat .btn[data-variant="raised"] { --btn-bg: var(--color-surface-raised); --btn-border: var(--color-bg); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="bordered"] { --btn-bg: var(--color-surface); --btn-border: var(--color-field-border); --btn-fg: var(--color-ink-blue); }
   .basecoat .btn[data-variant="upload"] { --btn-fg: var(--color-surface); pointer-events: none; }

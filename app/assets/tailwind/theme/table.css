@@ -57,6 +57,16 @@
   :where(.basecoat:not(.basecoat-ground)) .table[data-variant~="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
   :where(.basecoat:not(.basecoat-ground)) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
 
+  /* main 2026-12-16 (docs): "sheet", a table inside a white reading sheet (the docs). The box has a 2px cream edge all round and no shadow; the
+     headings are cream with navy body-type words and the cells wrap. Put it on the container and on the table. */
+  .basecoat .table-container[data-variant="sheet"] { margin: var(--space-6) 0 var(--space-8); overflow-x: auto; box-shadow: none; border-radius: var(--radius-md); border: 2px solid var(--color-cream-edge); background: var(--color-surface); }
+  .basecoat .table[data-variant="sheet"] { font-size: var(--text-base); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .basecoat .table[data-variant="sheet"] :is(th, td) { border-bottom-color: var(--color-surface-raised); }
+  .basecoat .table[data-variant="sheet"] thead th { background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; white-space: normal; }
+  .basecoat .table[data-variant="sheet"] tbody th { font-weight: 800; }
+  @media (min-width: 40rem) { .basecoat .table[data-variant="sheet"] tbody th { width: 15rem; } }
+  @media (max-width: 30rem) { .basecoat .table[data-variant="sheet"] :is(th, td) { padding-inline: var(--space-3); } }
+
   /* Staff grounds: a hint of the staff tint on headings and the edge, so a screenshot of an admin table is never mistaken for a
      teen-facing page. The container's text takes the ink. */
   .admin-page .table thead th { background: var(--color-admin-bg); color: var(--color-admin-ink); }

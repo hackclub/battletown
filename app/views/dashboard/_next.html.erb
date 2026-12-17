@@ -93,6 +93,4 @@
         somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
     <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>

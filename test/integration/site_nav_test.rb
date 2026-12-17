@@ -8,6 +8,12 @@ require_relative "../support/profiles_helper"
 class SiteNavTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
 
+  # Signing in leaves Slack unlinked; link it after, so the gear's "Join Hack Club's Slack" item (shown only while it is not; test/integration/project_entry_test.rb) is not one more item in these lists.
+  def sign_in_as(user)
+    super
+    user.update_columns(slack_id: "USLACKLINKED")
+  end
+
   teardown do
     reset_omniauth
     ENV.delete("ADMIN_HCA_UIDS")
@@ -79,10 +85,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer .admin-only", 0, "Admin is for admins"
   end
 
-  test "every page with a footer has them: settings, the projects list, a player page and a docs page" do
+  test "every page with a footer has them: settings, the projects list and a player page" do
     me = users(:onboarded)
     sign_in_as me
-    [ settings_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
+    [ settings_path, projects_path, player_path(me.public_slug) ].each do |path|
       get path
       assert_response :success, path
       assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links, path
@@ -130,7 +136,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
 
   test "someone still onboarding gets Sign out and nothing else (no dashboard or settings to open yet)" do
     sign_in_as users(:new_user)
-    get coding_time_docs_path # a page they can open before onboarding (settings and the rest send them back to the flow)
+    get root_path # a page they can open before onboarding (settings and the rest send them back to the flow)
     assert_response :success
     assert_equal [ "Sign out" ], footer_links
     assert_select "footer a[href='#{dashboard_path}'], footer a[href='#{shop_path}'], footer a[href='#{settings_path}']", 0
@@ -151,7 +157,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:new_user)
     make_admin(me)
     sign_in_as me
-    get coding_time_docs_path
+    get root_path
     assert_equal [ "Admin", "Sign out" ], footer_links
   end
 
@@ -166,14 +172,14 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_root_path}']", 0
   end
 
-  test "the dashboard has no footer: the stage is the page, and its settings gear holds Settings and Sign out" do
+  test "the dashboard has no footer: the stage is the page, and its settings gear holds Projects, Settings and Sign out" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_response :success
     assert_select "footer", 0
     assert_select ".stage > .stage__gear details.account-menu.account-menu--gear > summary.account-menu__button--gear[aria-label='Settings and account menu'][aria-haspopup=menu]", 1
     assert_select ".account-menu__gear[aria-hidden=true]", 1
-    assert_equal [ "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu form[action='#{logout_path}'][method=post] button[role=menuitem]", text: "Sign out", count: 1
     assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", 0
     assert_select ".account-menu a[href='#{admin_root_path}']", 0, "Admin is for admins"
@@ -200,7 +206,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     make_admin(me)
     sign_in_as me
     get dashboard_path
-    assert_equal [ "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
     get shop_path
     assert_equal [ "Dashboard", "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
   end
@@ -217,7 +223,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_equal [ "Dashboard", "Projects", "Your orders", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
     get dashboard_path
-    assert_equal [ "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Your orders", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
   end
 

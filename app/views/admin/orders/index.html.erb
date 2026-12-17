@@ -10,6 +10,29 @@
 
     <p class="admin-count"><strong id="requested-count"><%= @waiting_count %></strong> <%= @waiting_count == 1 ? "order is" : "orders are" %> waiting<% if @on_hold_count.positive? %> and <strong id="on-hold-count"><%= @on_hold_count %></strong> on hold<% end %>. <%= link_to "Pick list: how many of each choice to pack", pick_list_admin_orders_path %></p>
 
+    <section class="card admin-panel" data-size="sm" aria-labelledby="theseus-title">
+      <h2 id="theseus-title" class="card-title">Letter mail: send to Theseus</h2>
+      <% ready = @letter_mail.fetch(:ready) %>
+      <% without_address = @letter_mail.fetch(:without_address) %>
+      <% failure_lines = Array(flash[Orders::TheseusBatch::FLASH]) %>
+      <p class="small"><strong id="theseus-ready-count"><%= ready %></strong> letter-mail <%= ready == 1 ? "order is" : "orders are" %> ready (free stickers that are requested and have an address). Sending puts each one in Theseus's "<%= Theseus::Client.queue %>" queue as its own letter and marks it fulfilled. Theseus needs a state and a postal code on the address: an order without them, or one Theseus refuses, stays requested and is listed here, so you can hold or cancel it or ask the buyer to change the address. It is safe to press again.<% if without_address.positive? %> <strong><%= without_address %></strong> more <%= without_address == 1 ? "has" : "have" %> no address yet and <%= without_address == 1 ? "is" : "are" %> skipped.<% end %></p>
+      <% if failure_lines.any? %>
+        <div class="alert" role="alert" id="theseus-failures">
+          <p><strong>These orders were not sent:</strong></p>
+          <ul>
+            <% failure_lines.each do |line| %><li><%= line %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if @theseus_problem.nil? %>
+        <%= button_to "Send #{ready} to Theseus", send_to_theseus_admin_orders_path, method: :post, class: "btn", "data-variant": "primary", disabled: ready.zero?,
+                      params: filters.compact,
+                      form: { data: { turbo_confirm: "Send #{pluralize(ready, 'letter-mail order')} to Theseus and mark #{ready == 1 ? 'it' : 'them'} fulfilled? Each becomes a letter in the queue, and the buyer is told it was handed over." } } %>
+      <% else %>
+        <p class="alert" id="theseus-problem">Theseus isn't set up on this server: <%= @theseus_problem %>.</p>
+      <% end %>
+    </section>
+
     <nav class="admin-filters" aria-label="Filter by status">
       <%= link_to "All (#{@counts.values.sum})", admin_orders_path(kind: filters[:kind], q: filters[:q]),
                   class: "btn", "data-variant": ((filters[:status].nil?) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status].nil? ? "page" : nil) %>

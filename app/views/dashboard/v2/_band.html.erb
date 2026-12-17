@@ -70,6 +70,4 @@
   <%= connect_step if connect && stage.cta != :guide %>
   <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
   <%= render "dashboard/deflation_note", d: d if project %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>
