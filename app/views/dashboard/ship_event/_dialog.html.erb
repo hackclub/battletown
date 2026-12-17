@@ -18,9 +18,9 @@
     <%= render "shop/item_tag", name: event.prize.name, name_tag: :h2, name_id: "ship-event-title", price_text: "", tag_class: "item-tag--centered" %>
     <div class="card shop-sheet ship-event-sheet">
       <p class="ship-event-sheet__lead">
-        <% if state == :earned %>Your 5 hours are approved. Your limited-edition Battletown sticker is ready.
-        <% elsif state == :in_review %>You shipped 5 hours. A reviewer is checking them, and your limited-edition Battletown sticker unlocks once they are approved.
-        <% else %>Ship 5 hours by <%= ends_text %> and get a limited-edition Battletown sticker.
+        <% if state == :earned %>Your 5 hours are approved. Your Battletown sticker is ready.
+        <% elsif state == :in_review %>You shipped 5 hours. A reviewer is checking them, and your sticker unlocks once they are approved.
+        <% else %>Ship 5 hours by <%= ends_text %> and get this Battletown sticker.
         <% end %>
       </p>
       <% unless state == :earned %>

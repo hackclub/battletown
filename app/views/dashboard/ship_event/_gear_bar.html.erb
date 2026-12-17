@@ -17,7 +17,7 @@
             <span class="meter__text sticker-gate__text"><%= event.time_left_words %></span>
           </span>
           <progress class="progress sticker-gate__bar" data-variant="plate" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>"><%= event.progress_words %></progress>
-          <span class="ship-event-gate__left"><%= review ? "In review" : event.progress_text %></span>
+          <span class="ship-event-gate__left"><%= review ? "In review" : "#{event.progress_text} shipped" %></span>
         </span>
       </button>
     <% end %>
