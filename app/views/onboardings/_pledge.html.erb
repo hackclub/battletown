@@ -10,8 +10,12 @@
   <dialog class="dialog modal--guide" data-variant="guide" id="pledge-rules-dialog" aria-labelledby="pledge-rules-title" closedby="any"
           data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
     <div class="dialog__body">
-      <h2 id="pledge-rules-title" class="dialog__title">What counts as coding time</h2>
-      <%= render "pages/coding_time_rules" %>
+      <h2 id="pledge-rules-title" class="dialog__title">The rules</h2>
+      <%# The docs' own text (DocsHelper#docs_page_text), so this pop-up and /docs cannot drift apart. -%>
+      <div class="prose docs__prose pledge__rules-text">
+        <%= docs_page_text "coding-time" %>
+        <%= docs_page_text "shipping" %>
+      </div>
       <button type="button" class="btn" data-variant="primary" data-action="modal#close">Got it</button>
     </div>
   </dialog>

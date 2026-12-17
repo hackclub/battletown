@@ -93,6 +93,7 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='ship[description]']", text: /Built the cow physics/
     assert_select "input[name='from'][value='#{ship.id}']"
     assert_select "input[name='quest_ids[]'][value='#{quest.id}'][checked]"
+    assert_select "a[href='/docs/shipping#needs'][target=_blank][rel=noopener]", "What a ship needs" # the form's one quiet link to the docs, in a new tab
   end
 
   test "a withdrawn draft carries nothing" do

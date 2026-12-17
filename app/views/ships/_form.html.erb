@@ -34,7 +34,7 @@
                                             ship_form_hours_value: ship_hours(window.seconds), ship_form_busy_value: false, action: "input->ship-form#touched change->ship-form#touched focusout->ship-form#left ship-shot:changed->ship-form#shotChanged submit->ship-form#submitted click->ship-form#clicked" } do |f| %>
     <%# The ship being fixed or taken back comes with the form (its quests and words), even with the screenshots flag off (ships/_shots adds it too when on). -%>
     <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] && !shots_on %>
-    <p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= ship_project_line(project, window, coins) %></span></p>
+    <p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= ship_project_line(project, window, coins) %></span><%# The docs' list of what a ship needs, in a new tab so this form is kept. -%><span class="ship-hint ship-bar-line__docs"><%= link_to "What a ship needs", docs_section_path("shipping", anchor: "needs"), target: "_blank", rel: "noopener" %></span></p>
 
     <div class="ship-layout">
       <div class="card ship-sheet" data-variant="sheet" data-ship-form-target="sheet">
