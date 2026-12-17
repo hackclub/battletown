@@ -22,17 +22,17 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the page is titled Settings and has one h1 and the two sections, each named by its own heading" do
+  test "the page is titled Settings and has one h1 and the three sections, each named by its own heading" do
     sign_in_as @user
     get settings_path
     assert_response :success
     assert_select "title", "Settings - Battletown"
     assert_select "h1", count: 1, text: "Settings"
-    { "notifications" => "Notifications", "profile" => "Name and picture" }.each do |id, heading|
+    { "notifications" => "Notifications", "profile" => "Name and picture", "github" => "GitHub" }.each do |id, heading|
       assert_select "section##{id}[aria-labelledby='#{id}-heading']"
       assert_select "h2##{id}-heading", text: heading
     end
-    assert_select "section", count: 2
+    assert_select "section", count: 3
     assert_select "#hackatime, [class*='hackatime']", 0, "Hackatime is not a section of Settings"
     assert_select "nav[aria-label='On this page']", 0
     assert_select ".settings__jump", 0

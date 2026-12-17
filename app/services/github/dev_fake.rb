@@ -11,6 +11,8 @@ module Github
 
     module_function
 
+    def token?(token) = token == TOKEN
+
     def active?(connection) = Config.dev_fake? && connection&.access_token == TOKEN
 
     def connect!(user)
