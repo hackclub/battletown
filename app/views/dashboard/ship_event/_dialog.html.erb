@@ -8,7 +8,7 @@
 <dialog id="ship-event-dialog" class="dialog" data-variant="item" aria-labelledby="ship-event-title" closedby="any"
         data-controller="modal" <%= tag.attributes(data: { modal_auto_open_value: true, modal_remember_value: "ship-event-#{progress.event.key}" }) if announce %> data-modal-see-through-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
-  <div class="item-sheet">
+  <div class="item-sheet item-sheet--event">
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
