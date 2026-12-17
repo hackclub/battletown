@@ -124,8 +124,10 @@ export default class extends Controller {
         if (row.state === "scored") {
           const badge = make("span", "badge", row.label)
           badge.dataset.variant = row.variant || "muted"
-          const figures = [row.human_text && `${row.human_text} human`, row.ai_text && `${row.ai_text} AI`, row.total_text && `Fraudy would count ${row.total_text}`].filter(Boolean).join(" · ")
-          const link = make("a", null, "Open in Fraudy")
+          // Each figure stays on one line when the row wraps (on a phone), so "6 h human" never splits between the number and its unit.
+          const glue = (text) => text.replace(/ /g, "\u00a0")
+          const figures = [row.human_text && `${row.human_text} human`, row.ai_text && `${row.ai_text} AI`, row.total_text && `Fraudy would count ${row.total_text}`].filter(Boolean).map(glue).join("\u00a0· ")
+          const link = make("a", null, glue("Open in Fraudy"))
           link.href = row.url
           link.target = "_blank"
           link.rel = "noopener"
@@ -137,6 +139,8 @@ export default class extends Controller {
       })
       box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
     }
+    // Nothing can be checked without a Hackatime id, a GitHub repository or a project, so there is nothing to ask again.
+    if (!data.failed && (!rows.length || rows.some((row) => row.state === "unavailable" || row.state === "no_repo"))) return
     const button = make("button", "btn", "Check again")
     button.type = "button"
     button.dataset.variant = "cream"
