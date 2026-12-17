@@ -63,6 +63,8 @@
 .ysws-offer .next-step__note { text-align: center; }
 .ysws-offer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .ysws-offer__actions form { margin: 0; }
+/* Dismiss carries the dark word shadow the band's "All projects" button has (main gave it the same class, project-all); kept as it was on main (open pick: it is the only ghost button with a shadow). */
+.ysws-offer .project-all { text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 /* The redesigned band reads from its left edge (the project name, the marks, the bar), so the offer does too. */
 .stage--v2 .ysws-offer { justify-items: start; }
 .stage--v2 .ysws-offer .next-step__note { text-align: start; }
