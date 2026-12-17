@@ -109,5 +109,6 @@
         <%= button_to "Add a fake commit (development only)", fake_commit_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
       <% end %>
     <% end %>
+    <%= render "dashboard/commit_github_account" %>
   </section>
 <% end %>

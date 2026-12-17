@@ -1,0 +1,39 @@
+<%# locals: () -%>
+<%# The commit pop-up's way to disconnect GitHub (GithubConnectionsController#destroy), shown only while a working connection exists. Three looks are being compared
+    (Armand picks one): a = a quiet line, one click; b = a bordered account row, confirm step inside it; c = a "Connected as … · Disconnect" sentence, confirm step on the
+    same line. ?disconnect_ui=a|b|c switches between them outside production; in production the default (DEFAULT_UI) always shows. The confirm steps are a plain <details>,
+    so they need no script. -%>
+<% connection = current_user.github_connection %>
+<% if connection && !connection.needs_reconnect? %>
+  <% default_ui = "a" %>
+  <% ui = Rails.env.production? ? default_ui : (params[:disconnect_ui].to_s.presence_in(%w[a b c]) || default_ui) %>
+  <% disconnect_form = ->(label, classes) { button_to(label, disconnect_github_path, method: :delete, class: classes, form: { data: { turbo: false } }) } %>
+  <% case ui %>
+  <% when "a" %>
+    <div class="gh-account gh-account--a muted" data-testid="github-account" data-disconnect-ui="a">
+      <span>Connected as <strong><%= connection.login %></strong></span>
+      <%= disconnect_form.call("Disconnect", "btn btn--sm btn--ghost") %>
+    </div>
+  <% when "b" %>
+    <details class="gh-account gh-account--b" data-testid="github-account" data-disconnect-ui="b">
+      <summary>
+        <span class="gh-account__who">GitHub <strong><%= connection.login %></strong></span>
+        <span class="btn btn--sm gh-account__open" role="button"><span class="gh-account__when-closed">Disconnect</span><span class="gh-account__when-open">Cancel</span></span>
+      </summary>
+      <div class="gh-account__confirm">
+        <p>Disconnect <%= connection.login %> from Battletown? Your hours and ships stay, and you can connect again any time.</p>
+        <div class="boosts__actions">
+          <%= disconnect_form.call("Yes, disconnect", "btn btn--sm btn--danger") %>
+        </div>
+      </div>
+    </details>
+  <% when "c" %>
+    <details class="gh-account gh-account--c muted" data-testid="github-account" data-disconnect-ui="c">
+      <summary>Connected as <strong><%= connection.login %></strong> &middot; <span class="gh-account__link"><span class="gh-account__when-closed">Disconnect</span><span class="gh-account__when-open">Cancel</span></span></summary>
+      <div class="gh-account__confirm">
+        <span>Disconnect GitHub?</span>
+        <%= disconnect_form.call("Yes, disconnect", "btn btn--sm btn--ghost") %>
+      </div>
+    </details>
+  <% end %>
+<% end %>

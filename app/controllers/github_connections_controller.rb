@@ -33,6 +33,19 @@ class GithubConnectionsController < ApplicationController
     redirect_to dashboard_path(commit: 1), status: :see_other
   end
 
+  # DELETE /auth/github: the player disconnects their GitHub account. Only their own connection row goes: commit marks, hours, ships and projects (the project's
+  # repository link included) stay as they are, and the dashboard treats them like a player who never connected (Github::Commits answers :no_connection, so the
+  # pop-up asks to connect again). The token is revoked at GitHub on a best effort basis (Github::Api.revoke_grant): a failure there never blocks the disconnect.
+  def destroy
+    connection = current_user.github_connection
+    if connection
+      token = connection.access_token
+      connection.destroy!
+      Github::Api.revoke_grant(token: token) unless Github::DevFake.token?(token)
+    end
+    redirect_to dashboard_path(commit: 1), status: :see_other
+  end
+
   private
 
   def no_store
