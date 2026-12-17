@@ -49,18 +49,19 @@ class Fraudy::ClientTest < ActiveSupport::TestCase
     assert_equal [ "error", "unavailable" ], [ result.state, result.code ]
   end
 
-  test "each documented error keeps its code and shows Fraudy's own message, cut short" do
+  test "each documented error keeps its code and reads in plain words, not Fraudy's API wording" do
     [ [ 400, "invalid_request" ], [ 400, "not_github" ], [ 400, "repo_mismatch" ], [ 401, "unauthorized" ], [ 403, "forbidden" ], [ 404, "not_found" ], [ 422, "too_much_history" ] ].each do |status, code|
-      result = ask(status, { error: { code: code, message: "Fraudy says #{code}" } })
-      assert_equal [ "error", code, "Fraudy says #{code}" ], [ result.state, result.code, result.message ]
+      result = ask(status, { error: { code: code, message: "github_repo: Invalid input for #{code}" } })
+      assert_equal [ "error", code, Fraudy::Client::PLAIN.fetch(code) ], [ result.state, result.code, result.message ]
       assert result.error?
     end
-    long = ask(422, { error: { code: "too_much_history", message: "x" * 900 } })
-    assert_operator long.message.length, :<=, Fraudy::Client::MESSAGE_MAX
+    assert_equal Fraudy::Client::PLAIN["not_found"], ask(404, { error: { code: "not_found" } }).message
   end
 
-  test "a 4xx with no message gets a plain sentence, and with no code a code from the status" do
-    assert_equal Fraudy::Client::FALLBACK["not_found"], ask(404, { error: { code: "not_found" } }).message
+  test "an error code nobody documented shows Fraudy's own message, cut short, and with no code a code from the status" do
+    assert_equal [ "new_rule", "Fraudy says new_rule" ], ask(409, { error: { code: "new_rule", message: "Fraudy says new_rule" } }).then { |result| [ result.code, result.message ] }
+    long = ask(409, { error: { code: "new_rule", message: "x" * 900 } })
+    assert_operator long.message.length, :<=, Fraudy::Client::MESSAGE_MAX
     result = ask(418, { oops: true })
     assert_equal "error_418", result.code
     assert_match(/418/, result.message)
@@ -89,7 +90,7 @@ class Fraudy::ClientTest < ActiveSupport::TestCase
   end
 
   test "the token never appears in a result, even when Fraudy echoes it back" do
-    echoed = ask(401, { error: { code: "unauthorized", message: "bad token #{FraudyHelper::TOKEN}" } })
+    echoed = ask(409, { error: { code: "new_rule", message: "bad token #{FraudyHelper::TOKEN}" } })
     assert_not_includes echoed.to_h.values.join(" "), FraudyHelper::TOKEN
     assert_not_includes ask(200, GOOD).to_cache.to_json, FraudyHelper::TOKEN
     assert_not_includes ask(503, {}).to_cache.to_json, FraudyHelper::TOKEN

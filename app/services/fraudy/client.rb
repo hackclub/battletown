@@ -7,12 +7,14 @@ module Fraudy
     TIMEOUTS = { open: 5, read: 240 }.freeze # a big project can take a couple of minutes
     MESSAGE_MAX = 200
     BUSY = "Fraudy is busy or down. Try again in a minute.".freeze
-    FALLBACK = {
+    # What the reviewer reads for each error Fraudy documents. Fraudy's own messages are written for API callers ("github_repo doesn't match..."), so they
+    # are shown only for a code this list does not know.
+    PLAIN = {
       "invalid_request" => "Fraudy did not understand the request.",
       "not_github" => "The repository is not on GitHub, and Fraudy only checks GitHub repositories.",
-      "repo_mismatch" => "Fraudy already has a different repository for this project.",
-      "unauthorized" => "Fraudy refused the token.",
-      "forbidden" => "Fraudy does not allow this token to check that.",
+      "repo_mismatch" => "Fraudy has a different repository on file for this project (from Hackatime or Airtable), so it can't check this link.",
+      "unauthorized" => "Fraudy refused Battletown's key.",
+      "forbidden" => "Battletown's Fraudy key is not allowed to run this check.",
       "not_found" => "Fraudy does not know this Hackatime user.",
       "too_much_history" => "This project has too much history for Fraudy to check."
     }.freeze
@@ -59,14 +61,15 @@ module Fraudy
       Result.error("unavailable", BUSY)
     end
 
-    # A 4xx: Fraudy's own code and, when it has one, its message (cut short, and never the token).
+    # A 4xx: Fraudy's own code with plain words for the reviewer; for a code PLAIN does not know, Fraudy's message (cut short, and never the token).
     def failure(code, data)
       error = data["error"].is_a?(Hash) ? data["error"] : {}
       name = error["code"].to_s.gsub(/[^a-z_]/, "").first(40).presence || "error_#{code}"
+      return Result.error(name, PLAIN[name]) if PLAIN.key?(name)
+
       message = error["message"].to_s.dup.force_encoding(Encoding::UTF_8).scrub.squish
       message = message.gsub(Fraudy.token, "[token]") if Fraudy.token.present?
-      message = message.truncate(MESSAGE_MAX).presence || FALLBACK[name] || "Fraudy answered with an error (#{code})."
-      Result.error(name, message)
+      Result.error(name, message.truncate(MESSAGE_MAX).presence || "Fraudy answered with an error (#{code}).")
     end
 
     def seconds(value) = value.is_a?(Numeric) ? value.round : nil
