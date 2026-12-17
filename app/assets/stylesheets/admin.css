@@ -404,6 +404,22 @@
 /* Fraudy rows under the Hackatime check: the .stack, closer together, like the Lapse list. */
 .fraud-list { --stack-gap: var(--space-2); }
 .fraud-list p { margin: 0; }
+/* Fraudy on the Hackatime project pills (the .badge[data-variant="name"] chips): the pill takes the color of the project's fraud level (the badge variants' own tokens),
+   and holds [icon]number figures. They are the server's hidden slots, filled and unhidden by the review page, so a pill never changes size until its figures show.
+   The pill is a link once scored (no underline, the page's focus ring); a pill with no verdict, no data-fraud, keeps its neutral color. */
+.badge[data-variant="name"][data-fraud-project] { margin-block: 0.125rem; text-decoration: none; }
+.badge[data-variant="name"][data-fraud] { color: var(--badge-fg); }
+.badge[data-variant="name"][data-fraud="most_likely_not"] { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); --badge-border: var(--color-success); }
+.badge[data-variant="name"][data-fraud="maybe"] { --badge-bg: var(--color-blue-tint); --badge-fg: var(--color-navy); --badge-border: var(--color-blue); }
+.badge[data-variant="name"][data-fraud="suspicious"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
+.badge[data-variant="name"][data-fraud="definitely"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
+.badge[data-variant="name"][href] { cursor: pointer; }
+.badge[data-variant="name"][href]:hover { box-shadow: 0 0 0 1px var(--badge-border); }
+.badge[data-variant="name"][href]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.fraud-figs, .fraud-fig { white-space: nowrap; }
+.fraud-figs:not(:has(.fraud-fig:not([hidden]))) { display: none; } /* nothing to show: the space before it is then trailing, and the pill is as wide as it always was */
+/* An icon sits in the text line (not in a taller box of its own), so showing the figures never makes the pill taller: 0.15em down puts its middle on the digits' middle. */
+.fraud-fig svg { width: 1em; height: 1em; margin-inline-end: 0.2em; vertical-align: -0.15em; }
 .lapse-item { display: grid; gap: var(--space-1); }
 .lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
 .lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }

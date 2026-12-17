@@ -115,7 +115,8 @@ module Ships
         base.merge(state: "scored", prediction: result.prediction, label: label, variant: variant,
                    human_seconds: result.human_seconds, ai_seconds: result.ai_seconds, recommended_total_seconds: result.recommended_total_seconds,
                    recommended_deflation_seconds: result.recommended_deflation_seconds,
-                   human_text: hours(result.human_seconds), ai_text: hours(result.ai_seconds), total_text: hours(result.recommended_total_seconds))
+                   human_text: hours(result.human_seconds), ai_text: hours(result.ai_seconds), total_text: hours(result.recommended_total_seconds),
+                   human_short: short_hours(result.human_seconds), ai_short: short_hours(result.ai_seconds), total_short: short_hours(result.recommended_total_seconds))
       end
     rescue StandardError
       base.merge(state: "none")
@@ -123,6 +124,9 @@ module Ships
 
     # The way the rest of the review page reads hours ("8.7 h").
     def hours(seconds) = seconds.nil? ? nil : "#{Ships::Limits.format(seconds)} h"
+
+    # The figures in a project's pill: "4h", "1.5h", "4.33h" (two decimals at most, no trailing zero, no space), nil when Fraudy gave none.
+    def short_hours(seconds) = seconds.nil? ? nil : "#{ActiveSupport::NumberHelper.number_to_rounded(seconds / 3600.0, precision: 2, strip_insignificant_zeros: true)}h"
 
     def cache_key(ship, id, project)
       digest = Digest::SHA256.hexdigest([ id, project, ship.snapshot_value(:repo_url) ].to_json).first(16)

@@ -40,6 +40,7 @@ class AdminShipsFraudTest < ActionDispatch::IntegrationTest
       row = response.parsed_body["checks"].first
       assert_equal false, response.parsed_body["pending"]
       assert_equal [ "scored", "suspicious", "Suspicious", "warning", "10 h", "3 h", "8.67 h" ], row.values_at("state", "prediction", "label", "variant", "human_text", "ai_text", "total_text")
+      assert_equal [ "10h", "3h", "8.67h" ], row.values_at("human_short", "ai_short", "total_short")
       assert_not_includes response.body, FraudyHelper::TOKEN
     end
   end
@@ -121,11 +122,22 @@ class AdminShipsFraudTest < ActionDispatch::IntegrationTest
       assert_select "[data-review-checklist-fraud-url-value=?]", fraud_admin_ship_path(ship)
       assert_select "li[data-key=hackatime] [data-evidence=fraud]", 1
       assert_select "[data-evidence=fraud]", text: /Checking with Fraudy/
+      # The project's pill holds the figure slots (hidden, with the app's own icons) the page fills once Fraudy has scored it, and the key to them sits hidden in the box.
+      assert_select "li[data-key=hackatime] a.badge.chip-name[data-fraud-project=space-farm]", 1
+      assert_select "a[data-fraud-project] .fraud-fig[hidden][data-fraud-slot]", 4
+      assert_select "a[data-fraud-project] [data-fraud-slot=human] svg.icon--person", 1
+      assert_select "a[data-fraud-project] [data-fraud-slot=ai] svg.icon--robot", 1
+      assert_select "a[data-fraud-project] [data-fraud-slot=total] svg.icon--warning", 1
+      assert_select "a[data-fraud-project] [data-fraud-slot=checking] svg.icon--clock", 1
+      assert_select "a[data-fraud-project][href]", 0
+      assert_select "[data-evidence=fraud] p[hidden][data-fraud-key] svg", 3
     end
     without_feature(:fraud_check) do
       get admin_ship_path(ship)
       assert_response :success
       assert_no_match(/fraud/i, response.body)
+      assert_select "li[data-key=hackatime] span.badge.chip-name", 1
+      assert_select "[data-fraud-project]", 0
     end
     with_feature(:fraud_check) do
       ENV.delete("FRAUDY_TOKEN")

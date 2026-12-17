@@ -114,6 +114,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
       assert_equal %w[definitely most_likely_not], rows.map { |row| row[:prediction] }
       assert_equal [ [ "Definitely fraud", "destructive" ], [ "Most likely not fraud", "success" ] ], rows.map { |row| row.values_at(:label, :variant) }
       assert_equal [ "10 h", "3 h", "8.67 h" ], rows.first.values_at(:human_text, :ai_text, :total_text)
+      assert_equal [ "10h", "3h", "8.67h" ], rows.first.values_at(:human_short, :ai_short, :total_short)
       assert_equal "https://fraudy.hackclub.com/?u=4321&project=space-farm", rows.first[:url]
     end
   end
@@ -213,5 +214,9 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
       assert_no_enqueued_jobs
       assert_nil Rails.cache.read(key_for("space-farm"))
     end
+  end
+
+  test "the figures in a project's pill have no space, two decimals at most and no trailing zero" do
+    assert_equal [ "4h", "1.5h", "4.33h", "0h", "0.25h", nil ], [ 14_400, 5_400, 15_600, 0, 900, nil ].map { |seconds| Ships::FraudCheck.short_hours(seconds) }
   end
 end
