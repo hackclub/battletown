@@ -397,6 +397,8 @@ Rails.application.routes.draw do
         patch :snapshot
         get :activity
         get :readme
+        get :fraud
+        post :fraud, action: :recheck_fraud, as: :recheck_fraud
         post :skip
         post :claim
         post :presence

@@ -62,7 +62,10 @@ module Features
     ship_event: "Ship event (limited sticker for shipping hours)",
     # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
     # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
-    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"
+    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres",
+    # Fraudy, Hack Club's Fraud Squad: the review page's Hackatime check shows how unusual each Hackatime project's heartbeats look (Ships::FraudCheck), asked for when a
+    # ship is submitted and again when a reviewer opens it. Needs FRAUDY_TOKEN as well. Off (or no token): no request, no cache entry, nothing on the page.
+    fraud_check: "Fraudy check on the review page"
   }.freeze
   NAMES = KNOWN.keys.freeze
   # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.

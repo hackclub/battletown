@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 // The approved-hours slider, drawn as one thick bar: orange up to the AI time, green up to the art time, blue from there to the handle and white after it
 // up to everything coded. Blue notches at 25, 50 and 75% of the most the limits allow, a faint "AI max" at a third of the hours, and a marker where the cut
 // puts the most. Three handles: the blue one is the approved hours; the orange one is the AI time and only drags up from Hackatime's figure (a text box then
-// asks what looked AI-generated); the green one is the art time and drags both ways. The orange and green figures are saved as they are let go and the server
+// asks what looked AI-generated); the green one is the art time and drags both ways. Where the two sit together (no art time) a press cannot say which was meant,
+// so the first movement decides: left takes the AI handle down while it has room, right takes the art handle up while it has room. The orange and green figures are saved as they are let go and the server
 // answers with the cap and the deflation reason (Ships::Limits, the Savepoint rules); while dragging, the same rules are worked out here.
 // The blue handle counts steps (0.25 h, or finer on a short ship: Ships::Config#step_seconds_for) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
 export default class extends Controller {
@@ -152,6 +153,10 @@ export default class extends Controller {
     if (!onBlue && grabbed && !this.editableValue) return
     event.preventDefault()
     this.dragging = onBlue || !grabbed ? "blue" : grabbed.dataset.handle
+    this.moved = false
+    // The orange and green handles together: the first real movement picks the one to drag.
+    const together = Math.abs(this.at(this.aiHours) - this.at(this.artEnd)) * (box.width - tw) < 3
+    if (this.dragging !== "blue" && together) { this.dragging = "either"; this.pressedAt = event.clientX }
     if (this.dragging === "blue") this.dragBlue(event)
     this.notchesTarget.setPointerCapture?.(event.pointerId)
     this.notchesTarget.addEventListener("pointermove", this.onMove)
@@ -162,6 +167,14 @@ export default class extends Controller {
   dragMove(event) {
     if (!this.dragging) return
     if (this.dragging === "blue") return this.dragBlue(event)
+    if (this.dragging === "either") {
+      const moved = event.clientX - this.pressedAt
+      if (Math.abs(moved) < 2) return
+      const canLower = this.aiHours - this.hackatimeAiValue >= 0.01
+      const canGrow = this.claimedValue - this.aiHours - this.lapseCut > 0.0005
+      this.dragging = moved < 0 ? (canLower ? "ai" : "art") : (canGrow ? "art" : "ai")
+    }
+    this.moved = true
     const box = this.notchesTarget.getBoundingClientRect()
     const width = box.width - this.trackHandleWidth()
     const fraction = (event.clientX - box.left - this.trackHandleWidth() / 2) / width
@@ -187,7 +200,8 @@ export default class extends Controller {
     this.notchesTarget.removeEventListener("pointermove", this.onMove)
     this.notchesTarget.removeEventListener("pointerup", this.onUp)
     this.notchesTarget.removeEventListener("pointercancel", this.onUp)
-    if (was !== "blue") this.save()
+    // A press with no movement changes nothing, so nothing is saved.
+    if (was !== "blue" && this.moved) this.save()
   }
 
   // The blue handle follows the pointer in steps (the range input underneath only takes the keyboard).

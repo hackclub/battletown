@@ -18,7 +18,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
-  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -45,6 +45,7 @@ export default class extends Controller {
     this.render()
     this.loadActivity()
     this.loadReadme()
+    this.loadFraud()
   }
 
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
@@ -65,6 +66,128 @@ export default class extends Controller {
     } catch {
       say("Could not load the README: open it on GitHub.")
     }
+  }
+
+  // Fraudy's check of each Hackatime project, as evidence under the Hackatime check (it never answers that check). Polled every five seconds while the server says a
+  // check is still running, for up to six minutes. Every server string goes in with textContent.
+  async loadFraud() {
+    this.fraudBox = this.element.querySelector('[data-evidence="fraud"]')
+    if (!this.fraudBox || !this.fraudUrlValue) return
+    this.fraudSince = Date.now()
+    await this.fetchFraud("GET")
+  }
+
+  async fetchFraud(method) {
+    clearTimeout(this.fraudTimer)
+    let data
+    try {
+      const options = { method, headers: { Accept: "application/json" }, credentials: "same-origin" }
+      if (method === "POST") options.headers["X-CSRF-Token"] = document.querySelector("meta[name='csrf-token']")?.content || ""
+      const response = await fetch(this.fraudUrlValue, options)
+      if (!response.ok) throw new Error(response.status)
+      data = await response.json()
+    } catch {
+      return this.drawFraud({ failed: true })
+    }
+    if (!this.element.isConnected) return
+    const slow = data.pending && Date.now() - this.fraudSince > 6 * 60 * 1000
+    this.drawFraud(data, slow)
+    if (data.pending && !slow) this.fraudTimer = setTimeout(() => this.fetchFraud("GET"), 5000)
+  }
+
+  recheckFraud() {
+    this.fraudSince = Date.now()
+    this.fetchFraud("POST")
+  }
+
+  // Fraudy's answer is drawn in two places. The Hackatime project pills at the top of the check come from the server (with hidden figure slots and its icons): a scored
+  // project's pill takes its fraud level's color, shows [person] human, [robot] AI and [!] what Fraudy would count, and becomes a link to Fraudy; a project still being
+  // checked shows a small clock. Under the pills this box holds only what a pill cannot say (no heartbeats, an error, no id, no GitHub), one line while anything is
+  // still running, the key to the icons, and "Check again". Every server string goes in with textContent.
+  drawFraud(data, slow = false) {
+    const box = this.fraudBox
+    if (!box) return
+    this.fraudHint ||= box.querySelector("[data-fraud-key]")
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const nameChip = (name) => { const chip = make("span", "badge chip-name", name); chip.dataset.variant = "name"; return chip }
+    box.replaceChildren()
+    box.classList.remove("field__hint")
+    if (data.enabled === false) { box.hidden = true; this.drawFraudChips([], slow); return }
+    const rows = data.failed ? [] : data.checks || []
+    this.drawFraudChips(rows, slow)
+    const line = (...parts) => { const p = document.createElement("p"); parts.forEach((part, index) => { if (index) p.append(" "); p.append(part) }); box.appendChild(p) }
+    if (data.failed) {
+      line("Could not reach the fraud check.")
+    } else if (rows.some((row) => row.state === "unavailable")) {
+      line("No Hackatime id for this player, so Fraudy can't check.")
+    } else if (rows.some((row) => row.state === "no_repo")) {
+      line(rows[0].message || "The code isn't on GitHub, so Fraudy can't check.")
+    } else if (!rows.length) {
+      line("No linked Hackatime project for Fraudy to check.")
+    } else {
+      if (rows.some((row) => row.state === "pending" || row.state === "none")) line(slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
+      rows.forEach((row) => {
+        if (row.state === "no_heartbeats") line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
+        if (row.state === "error") line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
+      })
+      // The key to the icons only when a pill carries them; otherwise just the reminder that the tiers are not a verdict.
+      if (rows.some((row) => row.state === "scored") && this.fraudHint) { this.fraudHint.hidden = false; box.appendChild(this.fraudHint) }
+      else box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
+    }
+    // Nothing can be checked without a Hackatime id, a GitHub repository or a project, so there is nothing to ask again.
+    if (!data.failed && (!rows.length || rows.some((row) => row.state === "unavailable" || row.state === "no_repo"))) return
+    const button = make("button", "btn", "Check again")
+    button.type = "button"
+    button.dataset.variant = "cream"
+    button.dataset.size = "sm"
+    button.addEventListener("click", () => this.recheckFraud())
+    const wrap = document.createElement("p")
+    wrap.appendChild(button)
+    box.appendChild(wrap)
+  }
+
+  // The pills: each one is matched to its project by the exact name the server put on it (data-fraud-project). Anything but a score leaves the pill neutral.
+  drawFraudChips(rows, slow) {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const row = rows.find((candidate) => candidate.project === chip.dataset.fraudProject)
+      const text = (chip.firstChild?.textContent || chip.dataset.fraudProject).trim()
+      const slots = Object.fromEntries([...chip.querySelectorAll("[data-fraud-slot]")].map((slot) => [slot.dataset.fraudSlot, slot]))
+      Object.values(slots).forEach((slot) => { slot.hidden = true })
+      ;["fraud", "fraudTitle"].forEach((key) => delete chip.dataset[key])
+      ;["href", "target", "rel", "title", "aria-label"].forEach((name) => chip.removeAttribute(name))
+      if (!row) return
+      if ((row.state === "pending" || row.state === "none") && !slow) {
+        slots.checking.hidden = false
+        chip.title = "Checking with Fraudy"
+        return chip.setAttribute("aria-label", `${text}. Checking with Fraudy.`)
+      }
+      if (row.state !== "scored") return
+      const figures = { human: row.human_short, ai: row.ai_short, total: row.total_short }
+      const shown = Object.entries(figures).filter(([, value]) => value)
+      shown.forEach(([key, value]) => { slots[key].querySelector("[data-fraud-figure]").textContent = value; slots[key].hidden = false })
+      if (row.prediction) chip.dataset.fraud = row.prediction
+      const said = [figures.human && `${figures.human} human`, figures.ai && `${figures.ai} AI`, figures.total && `Fraudy would count ${figures.total}`].filter(Boolean).join(", ")
+      const title = `${row.label}. ${said ? `${said}. ` : ""}Opens in Fraudy.`
+      chip.title = title
+      chip.setAttribute("aria-label", `${text}. ${title}`)
+      if (row.url) { chip.href = row.url; chip.target = "_blank"; chip.rel = "noopener" }
+    })
+    this.markFigureWraps()
+    if (!this.figureWrapObserver) { this.figureWrapObserver = new ResizeObserver(() => this.markFigureWraps()); this.figureWrapObserver.observe(this.element) }
+  }
+
+  // A pill whose figures have wrapped to a line of their own marks it, so the divider (which sets the ship's own hours apart from Fraudy's figures) is not left starting that line.
+  markFigureWraps() {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const figures = chip.querySelector(".fraud-figs")
+      if (!figures || !chip.firstChild) return chip.removeAttribute("data-figs-wrapped")
+      const range = document.createRange()
+      range.selectNodeContents(chip.firstChild)
+      const rects = range.getClientRects()
+      const lastLine = rects.length ? rects[rects.length - 1] : null
+      const wrapped = lastLine && figures.getBoundingClientRect().top >= lastLine.bottom - 2
+      chip.toggleAttribute("data-figs-wrapped", Boolean(wrapped))
+    })
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -312,6 +435,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.figureWrapObserver?.disconnect()
+    clearTimeout(this.fraudTimer)
     document.removeEventListener("click", this.closeMenu)
     document.removeEventListener("keydown", this.closeMenu)
     clearTimeout(this.timer)

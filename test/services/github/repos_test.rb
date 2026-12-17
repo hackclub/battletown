@@ -138,4 +138,34 @@ class Github::ReposTest < ActiveSupport::TestCase
   ensure
     Rails.cache = cache
   end
+
+  test "canonical_name gives GitHub's own spelling for a 200 about the same repository, and keeps it a day" do
+    with_memory_cache do
+      calls = []
+      http = ->(path, **) { calls << path; [ 200, JSON.generate(full_name: "Octo/Cat") ] }
+      assert_equal "Octo/Cat", Github::Repos.canonical_name("octo/cat", http: http)
+      assert_equal "Octo/Cat", Github::Repos.canonical_name("https://github.com/octo/cat", http: ->(*, **) { flunk "cache hit expected" })
+      assert_equal [ "/repos/octo/cat" ], calls
+    end
+  end
+
+  test "canonical_name is nil for another repository, a 404, a 301, a rate limit, a bad body, junk and a network failure, and never keeps a nil" do
+    with_memory_cache do
+      [ [ 200, JSON.generate(full_name: "Octo/Dog") ], [ 404, "{}" ], [ 301, "{}" ], [ nil, nil ], [ 200, "nope" ], [ 200, "{}" ] ].each do |answer|
+        assert_nil Github::Repos.canonical_name("octo/cat", http: ->(*, **) { answer }), answer.inspect
+      end
+      assert_nil Github::Repos.canonical_name("octo/cat", http: ->(*, **) { raise "boom" })
+      assert_nil Github::Repos.canonical_name("not a repo", http: ->(*, **) { flunk "no call for junk" })
+      assert_nil Github::Repos.canonical_name("octo/cat/tree", http: ->(*, **) { flunk "no call for junk" })
+      assert_equal "Octo/Cat", Github::Repos.canonical_name("octo/cat", http: ->(*, **) { [ 200, JSON.generate(full_name: "Octo/Cat") ] }), "a nil was not kept"
+    end
+  end
+
+  def with_memory_cache
+    was = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = was
+  end
 end
