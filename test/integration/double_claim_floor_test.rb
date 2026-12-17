@@ -231,7 +231,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal 1, HackatimeNameFloor.count, "the page applied it"
     assert_select ".review-final__cutoff p", text: "13.9 h were approved in Tickets on Nov 8 for the same repository or link. Time up to Nov 8 is left out, so this ship counts 1 h (was 3 h)."
     assert_select ".review-final__blockers", count: 0
-    assert_select ".review-final__cutoff[data-controller=reveal] button.btn.btn--sm[data-action='reveal#toggle']", text: "Undo"
+    assert_select ".review-final__cutoff[data-controller=reveal] button.btn[data-variant=cream][data-size=sm][data-action='reveal#toggle']", text: "Undo"
     assert_select ".review-final__cutoff form.review-final__undo input[name=reason][required]", count: 1
 
     patch lift_cutoff_admin_ship_path(@ship), params: { reason: "" }
