@@ -4,7 +4,7 @@
     pop-up (the address step as the free sticker has it (the mock asks for the addresses the way a posted shop item does: the free-sticker lookup refuses someone who already claimed it), and a Claim button that does nothing in the mock). With ?event_popup=1 it opens by itself, as the one-time
     announcement will (the real one also sets data-modal-remember-value, so it stays away once put away; left out here so the link can be used again). -%>
 <% state = event.state %>
-<% ends_text = event.ends_at.strftime("%a %-d %b") %>
+<% ends_text = event.ends_at.strftime("%a, %b %-d") %>
 <dialog id="ship-event-dialog" class="dialog" data-variant="item" aria-labelledby="ship-event-title" closedby="any"
         data-controller="modal" <%= tag.attributes(data: { modal_auto_open_value: true }) if event.popup? %> data-modal-see-through-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
@@ -12,10 +12,10 @@
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
-      <%= render "shared/sticker_art" %>
+      <span class="ship-event-stage-sticker"><%= render "dashboard/ship_event/mystery" %></span>
       <%= render "shared/dialog_close", label: "Close", action: "modal#close", classes: "shop-sheet__close" %>
     </div>
-    <%= render "shop/item_tag", name: event.prize.name, name_tag: :h2, name_id: "ship-event-title", price_text: "", tag_class: "item-tag--centered" %>
+    <%= render "shop/item_tag", name: event.prize.name, name_tag: :h2, name_id: "ship-event-title", price_text: "", tag_class: "item-tag--centered ship-event-tag" %>
     <div class="card shop-sheet ship-event-sheet">
       <p class="ship-event-sheet__lead">
         <% if state == :earned %>Your 5 hours are approved. Your Battletown sticker is ready.
@@ -23,6 +23,7 @@
         <% else %>Ship 5 hours by <%= ends_text %> and get this Battletown sticker.
         <% end %>
       </p>
+      <p class="ship-event-sheet__secret">The design is a secret for now.</p>
       <% unless state == :earned %>
         <div class="meter shop-sheet__price">
           <div class="meter__head">

@@ -1,10 +1,15 @@
 /* MOCK (branch mock/ship-event-ui): the ship event's three placements and their one pop-up. Each block is separate: delete the blocks of the options not picked.
    Tokens only (tokens.css). Every rule sits under a ship-event name or a stage/quest class the event adds to. */
 
-/* ---- Shared: the sticker picture used small (option B's row, option C's cell) ---- */
-.ship-event-thumb { display: block; inline-size: 100%; block-size: auto; rotate: -4deg; filter: drop-shadow(0 0.125rem 0 color-mix(in srgb, var(--color-ink-blue) 35%, transparent)); }
+/* ---- Shared: the mystery sticker (dashboard/ship_event/_mystery): used at the width of its wrapper, so one rule set serves the pop-up, the row and the cell ---- */
+.ship-event-mystery { display: block; container-type: inline-size; inline-size: 100%; aspect-ratio: 1; rotate: -6deg; }
+.ship-event-mystery__face { box-sizing: border-box; display: grid; place-items: center; inline-size: 100%; block-size: 100%; border: 7cqw solid var(--color-bg); border-radius: 26cqw; background: var(--color-pink); color: var(--color-bg); font-family: var(--font-display); font-size: 62cqw; line-height: 1; box-shadow: 0 5cqw 0 var(--color-pink-edge); }
 
 /* ---- Shared: the pop-up (dashboard/ship_event/_dialog) ---- */
+.ship-event-stage-sticker { position: absolute; inset-inline-start: 50%; inset-block-start: 44%; translate: -50% -50%; inline-size: 34cqw; pointer-events: none; }
+.item-sheet > .ship-event-tag .item-tag__coin { display: none; } /* the coin hints at a price; this offer has none */
+.item-sheet > .ship-event-tag .item-tag__name { text-transform: none; }
+.ship-event-sheet__secret { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
 .ship-event-sheet__lead { margin: 0; font-weight: 700; color: var(--color-ink-blue); }
 .ship-event-sheet__rule { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 
@@ -23,7 +28,8 @@
 .stage--v2 .ship-event-cell { margin: 0 0 0 var(--space-2); inline-size: auto; min-inline-size: var(--prize-cell); padding: 0.4375rem 0.375rem 0; gap: 0.1875rem; font: inherit; cursor: pointer; }
 .stage--v2 .ship-event-cell__progress { display: block; font: 700 var(--text-xs)/1 var(--font-body); white-space: nowrap; }
 /* The sticker hangs below the cell, out of the layout, as the prize's picture does (dashboard_v2.css .stage__prize-box), so the cell is no taller than a day. */
-.stage--v2 .ship-event-cell__art { position: absolute; inset-block-start: 2.5rem; inset-inline-start: 50%; translate: -50% 0; z-index: 1; inline-size: calc(var(--prize-cell) * 1.2); pointer-events: none; }
+.stage--v2 .ship-event-cell__art { position: absolute; inset-block-start: calc(100% - 0.5rem); inset-inline-start: 50%; translate: -50% 0; z-index: 1; inline-size: calc(var(--prize-cell) * 0.9); pointer-events: none; }
+.stage--v2 .ship-event-cell__bar { --progress-height: 0.3125rem; --progress-radius: var(--radius-full); inline-size: 100%; margin-block-start: 0.125rem; }
 .stage--v2 .ship-event-cell--earned { border: 2px solid var(--color-pink-edge); background: var(--color-pink); box-shadow: 0 0.25rem 0 var(--color-pink-edge); }
 .stage--v2 .ship-event-cell:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 4px; box-shadow: 0 0 0 4px var(--color-bg); border-radius: 1rem; }
 /* One more cell in the strip: drop one more day earlier, so nothing overflows. */
@@ -31,3 +37,6 @@
 @container stage-hud (max-width: 50.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--mid { display: none; } }
 @container stage-week (max-width: 49.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--far { display: none; } }
 @container stage-week (max-width: 40.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--mid { display: none; } }
+
+/* The event row alone above the quests sheet's intro: room under it, so the intro describes only the quests under it. */
+.ship-event-sheet-list:not(:last-child) { margin-block-end: var(--space-4); }

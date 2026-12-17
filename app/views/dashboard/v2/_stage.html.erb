@@ -30,11 +30,11 @@
   <%= render "dashboard/v2/calendar", d: d, prize_record: prize_record %>
 
   <%# The settings gear (top right) with the streak chip beside it: the account menu, with the free sticker's progress bar and the Quests card (flag `quests`) hanging under it, as before. -%>
-  <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/ship_event/gear_bar", event: ship_event, sticker_unlock: sticker_unlock if ship_event&.ui == :a %><%= render "dashboard/v2/quests", items: quest_items, ship_event: (ship_event if ship_event&.ui == :b) if quest_items %></div><% end %>
+  <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/ship_event/gear_bar", event: ship_event, sticker_unlock: sticker_unlock if ship_event&.ui == :a %><%= render "dashboard/v2/quests", items: quest_items || [], ship_event: (ship_event if ship_event&.ui == :b) if quest_items || ship_event&.ui == :b %></div><% end %>
   <%# One quest-sheet controller for the Quests marker in the bar and the sheet in the Quests card. -%>
-  <% quests_on = quest_items&.any? %>
+  <% quests_on = quest_items&.any? || ship_event&.ui == :b # MOCK: the event row alone still shows the card and the marker %>
   <div class="stage__gear"<%= tag.attributes(data: { controller: "quest-sheet" }) if quests_on %>>
-    <div class="stage__gear-bar"><%= render "dashboard/v2/streak_chip", d: d, chip: d.streak_chip %><%= render "dashboard/v2/quests_marker", items: quest_items if quests_on %><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %></div>
+    <div class="stage__gear-bar"><%= render "dashboard/v2/streak_chip", d: d, chip: d.streak_chip %><%= render "dashboard/v2/quests_marker", items: quest_items || [] if quests_on %><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %></div>
     <%= flow %>
   </div>
 

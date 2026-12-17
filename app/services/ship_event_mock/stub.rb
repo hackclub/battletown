@@ -9,20 +9,21 @@ module ShipEventMock
     UIS = %w[a b c].freeze
     STATES = %i[open in_review earned].freeze
 
-    attr_reader :ui, :state, :goal_seconds, :shipped_seconds, :approved_seconds, :ends_at, :prize, :event
+    attr_reader :no_quests, :ui, :state, :goal_seconds, :shipped_seconds, :approved_seconds, :ends_at, :prize, :event
 
     def self.from_params(params)
       return unless Rails.env.development? && UIS.include?(params[:event_ui].to_s)
 
       new(ui: params[:event_ui].to_sym, state: params[:event_state].to_s.to_sym.presence_in(STATES) || :open,
-          popup: params[:event_popup] == "1", with_free_sticker: params[:event_with_free] == "1")
+          popup: params[:event_popup] == "1", with_free_sticker: params[:event_with_free] == "1", no_quests: params[:event_no_quests] == "1")
     end
 
-    def initialize(ui:, state:, popup: false, with_free_sticker: false, now: Time.current)
+    def initialize(ui:, state:, popup: false, with_free_sticker: false, no_quests: false, now: Time.current)
       @ui = ui
       @state = state
       @popup = popup
       @with_free_sticker = with_free_sticker
+      @no_quests = no_quests # mock switch: a day with no quests (or the flag off), the event row alone
       @now = now
       @goal_seconds = 18_000
       @shipped_seconds = state == :open ? 9_000 : 18_000
@@ -36,7 +37,7 @@ module ShipEventMock
     def with_free_sticker? = @with_free_sticker
 
     def time_left_words
-      days = ((ends_at - @now) / 1.day).ceil
+      days = (ends_at.to_date - @now.to_date).to_i + 1 # today counts, so Thu to Sun is 4 days and agrees with the date shown
       "#{days} #{'day'.pluralize(days)} left"
     end
 

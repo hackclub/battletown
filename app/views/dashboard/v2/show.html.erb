@@ -7,6 +7,7 @@
 <% prize_record = current_user.goal %>
 <%# Today's quests (flag `quests`) stay on the stage, behind their flag: the player's own state, never anyone else's. -%>
 <% quest_items = feature?(:quests, current_user) && !turbo_frame_request? && !@orders_requested ? (board = Quests::Board.for(current_user)).today_items + board.held_items : nil %>
+<% quest_items = [] if @ship_event&.no_quests # MOCK: a day with no quests %>
 <%# The dashboard tour (flag `dashboard_tour`). -%>
 <% tour_on = Features.enabled?(:dashboard_tour, current_user) && !turbo_frame_request? %>
 <div class="dashboard dashboard--v2" data-controller="shop-item">
