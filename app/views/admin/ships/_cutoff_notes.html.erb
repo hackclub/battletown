@@ -6,23 +6,23 @@
   <%# One calm line and an Undo button (the small button of the answered checks). The reason field opens only when Undo is pressed (the reveal controller). What the
       line says follows what happened to the ship (cut[:outcome]). When nothing is left and the ship is not sent back by itself, one button sends it. -%>
   <% line = { "recomputed" => :double_claim_cutoff_line, "returned" => :double_claim_returned_line, "empty_pending" => :double_claim_empty_line, "unreproducible" => :double_claim_unreproducible_line }.fetch(cut[:outcome]) %>
-  <div class="alert review-final__cutoff" role="note" data-controller="reveal">
+  <div class="alert review-final__cutoff" data-variant="cutoff" role="note" data-controller="reveal">
     <div class="review-final__cutoff-line">
       <p><%= Ships::DoubleClaimFloor.format_copy(Ships::Config.current.public_send(line), program: cut[:program], hours: (cut[:other_hours] ? Ships::Limits.format((cut[:other_hours].to_f * 3600).round) : "some"), date: Ships::DoubleClaimFloor.short_date(cut[:date]), new_hours: Ships::Limits.format(cut[:after].to_i), old_hours: Ships::Limits.format(cut[:before].to_i)) %></p>
       <% if cut[:outcome] == "empty_pending" && ship.status_submitted? %>
-        <%= button_to "Send it back", return_cutoff_admin_ship_path(ship), method: :patch, class: "btn btn--sm btn--primary", form: { class: "review-final__return" } %>
+        <%= button_to "Send it back", return_cutoff_admin_ship_path(ship), method: :patch, class: "btn", "data-variant": "primary", "data-size": "sm", form: { class: "review-final__return" } %>
       <% end %>
       <% if undoable %>
-        <button type="button" class="btn btn--sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>-<%= cut[:record_id] %>" data-action="reveal#toggle">Undo</button>
+        <button type="button" class="btn" data-variant="cream" data-size="sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>-<%= cut[:record_id] %>" data-action="reveal#toggle">Undo</button>
       <% end %>
     </div>
     <% if undoable %>
     <%= form_with url: lift_cutoff_admin_ship_path(ship), method: :patch, id: "cutoff-undo-#{ship.id}-#{cut[:record_id]}", class: "review-final__undo" do |undo| %>
       <%= undo.hidden_field :record_id, value: cut[:record_id], id: nil %>
-      <%= undo.label :reason, "Reason this is not the same work", for: "cutoff-reason-#{ship.id}-#{cut[:record_id]}" %>
+      <%= undo.label :reason, "Reason this is not the same work", class: "label", for: "cutoff-reason-#{ship.id}-#{cut[:record_id]}" %>
       <div class="review-final__undo-row">
         <%= undo.text_field :reason, id: "cutoff-reason-#{ship.id}-#{cut[:record_id]}", class: "input", required: true, maxlength: 200, autocomplete: "off" %>
-        <%= undo.submit "Undo cutoff", class: "btn btn--sm btn--primary" %>
+        <%= undo.submit "Undo cutoff", class: "btn", data: { variant: "primary", size: "sm" } %>
       </div>
     <% end %>
     <% end %>

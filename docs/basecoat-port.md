@@ -218,6 +218,7 @@ One table per kind. Every row is read from the theme partial `theme/<kind>.css`,
 | `data-variant` | `destructive-outline` | red message with a 2px line all round (the survey's "write something first") |
 | `data-variant` | `boxed` | combine as `destructive boxed`: a stand-alone box with a 2px edge on every side |
 | `data-variant` | `referral` | "Welcome from X!" banner on the landing hero |
+| `data-variant` | `cutoff` | the reviewer's double-claim cutoff note: the info look in a grid with concentric corners (inset 1rem, inner radius 0.75rem); the reason field inside takes the inner radius (`theme/fields.css`) |
 
 ### Card
 
