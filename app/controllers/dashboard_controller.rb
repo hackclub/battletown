@@ -16,6 +16,7 @@ class DashboardController < ApplicationController
     # question) wait for the next visit instead of opening over it.
     @orders_requested = params[:orders] == "1"
     @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer? && !@orders_requested
+    @ship_event = ShipEventMock::Stub.from_params(params) # MOCK, development only (nil elsewhere)
     render "dashboard/v2/show" if feature?(:dashboard_v2, current_user) # the redesign (flag `dashboard_v2`); off, the page is dashboard/show exactly as before
   end
 

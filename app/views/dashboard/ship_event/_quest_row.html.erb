@@ -1,0 +1,24 @@
+<%# locals: (event:) -%>
+<%# MOCK, option B: the event as the first row of the Quests card (and of the quests sheet). The quest row's own parts and classes (dashboard/_quest_row): the yellow tab with the
+    wave (the sticker where the percent stands), the title, one line of words, the green button at the right. Not a quest: no quest id, no quest-active controller, and it
+    is not counted in the Quests marker. Open and in review the button says "Details"; earned it says "Claim". -%>
+<% earned = event.state == :earned %>
+<% review = event.state == :in_review %>
+<li class="quest-row quest-row--event<%= " quest-row--event-earned" if earned %>" data-ship-event-row>
+  <div class="quest-row__tab">
+    <svg class="quest-row__wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="quest-row__wave-band" d="M0 0H100C100 50 82 50 82 100H0Z"/>
+      <path class="quest-row__wave-fill" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
+    </svg>
+    <span class="ship-event-row__thumb"><%= render "dashboard/ship_event/thumb", event: event %></span>
+  </div>
+  <div class="quest-row__text">
+    <h3 class="quest-row__title">Ship 5 hours</h3>
+    <p class="quest-row__desc ship-event-row__line"><%= earned ? "Approved. Your sticker is ready." : "#{review ? "In review" : event.progress_text} · #{event.time_left_words}" %></p>
+    <% unless earned %><progress class="progress ship-event-row__bar" data-variant="slim" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>" aria-hidden="true"><%= event.progress_words %></progress><% end %>
+  </div>
+  <div class="quest-row__action">
+    <button type="button" class="quest-row__btn" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
+            aria-label="Limited sticker, ship 5 hours: <%= earned ? "ready to claim" : review ? "in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details."><%= earned ? "Claim" : "Details" %></button>
+  </div>
+</li>

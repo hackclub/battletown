@@ -1,0 +1,53 @@
+<%# locals: (event:) -%>
+<%# MOCK. The ship event's pop-up, one design for all three placements: the free sticker's item dialog (dashboard/_sticker_modal): the sticker art on its blue
+    stage, the white tag across the seam, the card with one action. Open and in review it explains the offer and shows the player's progress; earned it is the claim
+    pop-up (the address step as the free sticker has it (the mock asks for the addresses the way a posted shop item does: the free-sticker lookup refuses someone who already claimed it), and a Claim button that does nothing in the mock). With ?event_popup=1 it opens by itself, as the one-time
+    announcement will (the real one also sets data-modal-remember-value, so it stays away once put away; left out here so the link can be used again). -%>
+<% state = event.state %>
+<% ends_text = event.ends_at.strftime("%a %-d %b") %>
+<dialog id="ship-event-dialog" class="dialog" data-variant="item" aria-labelledby="ship-event-title" closedby="any"
+        data-controller="modal" <%= tag.attributes(data: { modal_auto_open_value: true }) if event.popup? %> data-modal-see-through-value="true"
+        data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+  <div class="item-sheet">
+    <div class="item-sheet__stage">
+      <span class="item-sheet__panel" aria-hidden="true"></span>
+      <span class="item-sheet__glow" aria-hidden="true"></span>
+      <%= render "shared/sticker_art" %>
+      <%= render "shared/dialog_close", label: "Close", action: "modal#close", classes: "shop-sheet__close" %>
+    </div>
+    <%= render "shop/item_tag", name: event.prize.name, name_tag: :h2, name_id: "ship-event-title", price_text: "", tag_class: "item-tag--centered" %>
+    <div class="card shop-sheet ship-event-sheet">
+      <p class="ship-event-sheet__lead">
+        <% if state == :earned %>Your 5 hours are approved. Your limited-edition Battletown sticker is ready.
+        <% elsif state == :in_review %>You shipped 5 hours. A reviewer is checking them, and your limited-edition Battletown sticker unlocks once they are approved.
+        <% else %>Ship 5 hours by <%= ends_text %> and get a limited-edition Battletown sticker.
+        <% end %>
+      </p>
+      <% unless state == :earned %>
+        <div class="meter shop-sheet__price">
+          <div class="meter__head">
+            <span class="shop-sheet__coins" id="ship-event-dialog-progress-text"><%= event.progress_text %></span>
+            <span class="meter__text"><%= event.time_left_words %></span>
+          </div>
+          <progress class="progress" data-variant="prize" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>" aria-labelledby="ship-event-dialog-progress-text"
+                    aria-valuetext="<%= event.progress_words %> shipped"><%= event.progress_words %></progress>
+        </div>
+        <p class="ship-event-sheet__rule">
+          <% if state == :in_review %><%= (event.approved_seconds / 3600.0).round(1).to_s.delete_suffix(".0") %> hours approved so far. <% end %>Hours on ships you send during the event count. The sticker unlocks once they are approved.
+        </p>
+      <% end %>
+      <div class="shop-sheet__actions sticker-offer__actions">
+        <% if state == :earned %>
+          <div class="redeem redeem--instant">
+            <form id="shop-redeem-ship-event" class="redeem__form"></form>
+            <%= render "shop/address_step", lookup: { purpose: "checkout", item: Prize.paid.find(&:requires_shipping?)&.key, draft: SecureRandom.hex(16), form: "shop-redeem-ship-event", frame: "address-card-ship-event" }, frame_id: "address-card-ship-event", compact: true %>
+            <button type="button" class="btn redeem__button" data-variant="primary" data-width="block"><span class="redeem__label">Claim</span></button>
+          </div>
+          <button type="button" class="btn" data-variant="ghost" data-width="block" data-action="modal#close">Not now</button>
+        <% else %>
+          <button type="button" class="btn" data-variant="primary" data-width="block" data-action="modal#close">Got it</button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</dialog>

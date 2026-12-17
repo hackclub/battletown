@@ -1,4 +1,4 @@
-<%# locals: (d:, strip:, prize_cell: nil) -%>
+<%# locals: (d:, strip:, prize_cell: nil, event_cell: nil) -%>
 <%# The day strip: the days around today (three back, today, three ahead), then three dots for the days in between and the prize's own cell (dashboard/v2/_prize_cell).
     Each day is a real button for the calendar panel (dashboard/v2/_calendar, `aria-controls` names it; calendar_panel_controller.js opens it from any day and points its tail at that one). Past days show the time worked (green once that
     day's goal was met), today carries the pink "today" tag, a future day shows the time it needs. The visible date and time are aria-hidden duplicates of the sentence in
@@ -28,4 +28,5 @@
     <% unless joined %><span class="week__dots" aria-hidden="true"><i></i><i></i><i></i></span><% end %>
     <%= prize_cell %>
   <% end %>
+  <%= event_cell %>
 </div>

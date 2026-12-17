@@ -1,4 +1,4 @@
-<%# locals: (items:) -%>
+<%# locals: (items:, ship_event: nil) -%>
 <%# The Quests card of the v2 stage (flag `quests`, rows only for the player's own state): the same rows as dashboard/_quests (dashboard/_quest_row, the quest-sheet and
     quest-active controllers, the same class names), with a visible "Quests" heading over them. From 64rem the rows stand in the right-hand column; narrower, the
     Quests marker button of the top row (dashboard/v2/_quests_marker) opens the same rows in the sheet below. This partial is inside .stage__gear, whose quest-sheet
@@ -8,7 +8,7 @@
   <div class="stage__quests">
     <section class="stage__quest-rows" aria-labelledby="stage-quests-title">
       <h2 id="stage-quests-title" class="stage__quests-title">Quests</h2>
-      <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+      <ul class="quest-list"><%= render "dashboard/ship_event/quest_row", event: ship_event if ship_event %><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
     </section>
     <dialog class="dialog modal--quests on-light" data-variant="goal quests" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
       <div class="settings-sheet">
@@ -18,7 +18,7 @@
         </header>
         <div class="settings-sheet__body">
           <p class="quest-sheet__lead">Set one of each difficulty active. They stay yours until you ship them or unselect them, they are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
-          <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+          <ul class="quest-list"><%= render "dashboard/ship_event/quest_row", event: ship_event if ship_event %><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
         </div>
       </div>
     </dialog>

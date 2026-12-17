@@ -1,0 +1,32 @@
+/* MOCK (branch mock/ship-event-ui): the ship event's three placements and their one pop-up. Each block is separate: delete the blocks of the options not picked.
+   Tokens only (tokens.css). Every rule sits under a ship-event name or a stage/quest class the event adds to. */
+
+/* ---- Shared: the sticker picture used small (option B's row, option C's cell) ---- */
+.ship-event-thumb { display: block; inline-size: 100%; block-size: auto; rotate: -4deg; filter: drop-shadow(0 0.125rem 0 color-mix(in srgb, var(--color-ink-blue) 35%, transparent)); }
+
+/* ---- Shared: the pop-up (dashboard/ship_event/_dialog) ---- */
+.ship-event-sheet__lead { margin: 0; font-weight: 700; color: var(--color-ink-blue); }
+.ship-event-sheet__rule { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ---- Option A: the bar under the gear (dashboard/ship_event/_gear_bar) ---- */
+.ship-event-gate__meter { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.ship-event-gate__left { font-size: var(--text-xs); font-weight: 400; line-height: 1.2; }
+@media (min-width: 64rem) { .ship-event-gate__left { font-size: var(--text-sm); } }
+
+/* ---- Option B: a pinned row in the Quests card (dashboard/ship_event/_quest_row) ---- */
+.quest-row--event .ship-event-row__thumb { display: block; position: relative; inline-size: 3rem; }
+.quest-row--event .quest-row__desc { -webkit-line-clamp: 1; line-clamp: 1; }
+.quest-row--event .ship-event-row__bar { --progress-height: 0.5rem; --progress-radius: var(--radius-full); margin-block-start: 0.2rem; }
+.quest-row--event-earned .quest-row__btn { --btn-face: var(--color-pink); --btn-ring: var(--color-pink); --btn-edge: var(--color-pink-edge); --btn-outline: var(--color-pink-edge); }
+
+/* ---- Option C: a cell beside the prize (dashboard/ship_event/_cell) ---- */
+.stage--v2 .ship-event-cell { margin: 0 0 0 var(--space-2); font: inherit; justify-content: space-between; padding: 0.4375rem 0.125rem 0.375rem; cursor: pointer; }
+.stage--v2 .ship-event-cell__art { display: grid; place-items: center; flex: 1; min-block-size: 0; inline-size: 62%; }
+.stage--v2 .ship-event-cell__progress { display: block; font: 700 var(--text-xs)/1 var(--font-body); white-space: nowrap; }
+.stage--v2 .ship-event-cell--earned { border: 2px solid var(--color-pink-edge); background: var(--color-pink); box-shadow: 0 0.25rem 0 var(--color-pink-edge); }
+.stage--v2 .ship-event-cell:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 4px; box-shadow: 0 0 0 4px var(--color-bg); border-radius: 1rem; }
+/* One more cell in the strip: drop one more day earlier, so nothing overflows. */
+@container stage-hud (max-width: 59.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--far { display: none; } }
+@container stage-hud (max-width: 50.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--mid { display: none; } }
+@container stage-week (max-width: 49.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--far { display: none; } }
+@container stage-week (max-width: 40.5rem) { .stage--v2 .stage__week:has(.ship-event-cell) .week-day--mid { display: none; } }

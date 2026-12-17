@@ -1,0 +1,25 @@
+<%# locals: (event:, sticker_unlock: nil) -%>
+<%# MOCK, option A: the bar under the gear. The free sticker's own plate (dashboard/_sticker_gate): the same blue plate, label, shared bar and words, drawn from the stub;
+    earned it is the same pink plate button as "Claim your free sticker". Own ids and no boss-fighters targets, so the live poll never redraws or hides it.
+    A new player who still has the free sticker's bar does not see this until that sticker is claimed (the corner holds one bar), unless ?event_with_free=1 asks for both. -%>
+<% free_bar_showing = sticker_unlock&.live_payload.present? %>
+<% if event.state != :claimed && (!free_bar_showing || event.with_free_sticker?) %>
+  <div class="sticker-gate ship-event-gate">
+    <% if event.state == :earned %>
+      <button type="button" class="btn sticker-gate__claim" data-variant="plate" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog">Claim your limited sticker</button>
+    <% else %>
+      <% review = event.state == :in_review %>
+      <button type="button" class="btn ship-event-gate__plate" data-variant="plate-blue" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
+              aria-label="Limited sticker: <%= review ? "your hours are in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details.">
+        <span class="meter meter--sm ship-event-gate__meter" aria-hidden="true">
+          <span class="meter__head">
+            <span class="meter__label sticker-gate__label">Limited sticker</span>
+            <span class="meter__text sticker-gate__text"><%= review ? "In review" : event.progress_text %></span>
+          </span>
+          <progress class="progress sticker-gate__bar" data-variant="plate" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>"><%= event.progress_words %></progress>
+          <span class="ship-event-gate__left"><%= event.time_left_words %></span>
+        </span>
+      </button>
+    <% end %>
+  </div>
+<% end %>

@@ -268,6 +268,16 @@
   .basecoat .btn[data-variant="plate"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
   .basecoat .btn[data-variant="plate"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
   @media (max-width: 47.99rem) { .basecoat .btn[data-variant="plate"] { font-size: var(--text-xs); } }
+  /* MOCK (ship event, option A). "plate-blue": the free-sticker plate's blue (dashboard.css .sticker-gate__locked) as one button, so the whole plate opens the pop-up.
+     Same shape and hard lift as "plate"; the contents (label, words, bar) are the page's. */
+  .basecoat .btn[data-variant="plate-blue"] {
+    --btn-bg: var(--color-blue); --btn-fg: var(--color-primary-contrast);
+    --btn-min-h: 0; --btn-pt: var(--chip-pad); --btn-px: var(--chip-pad); --btn-pb: var(--chip-pad);
+    display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; box-sizing: border-box; min-width: 0; border-width: 0; border-radius: var(--chip-radius);
+    box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge); font-family: inherit; font-size: var(--text-sm); font-weight: 700; line-height: 1.2; text-align: start;
+  }
+  .basecoat .btn[data-variant="plate-blue"]:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: color-mix(in srgb, var(--color-blue) 88%, var(--color-ink-blue)); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); }
+  .basecoat .btn[data-variant="plate-blue"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
   /* data-wrap="text": a long label wraps and centers instead of running on one line (the YSWS "Nevermind" button). */
   .basecoat .btn[data-wrap="text"] { white-space: normal; text-align: center; max-inline-size: 100%; }
 
