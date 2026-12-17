@@ -100,15 +100,21 @@ export default class extends Controller {
     this.fetchFraud("POST")
   }
 
+  // Fraudy's answer is drawn in two places. The Hackatime project pills at the top of the check come from the server (with hidden figure slots and its icons): a scored
+  // project's pill takes its fraud level's color, shows [person] human, [robot] AI and [!] what Fraudy would count, and becomes a link to Fraudy; a project still being
+  // checked shows a small clock. Under the pills this box holds only what a pill cannot say (no heartbeats, an error, no id, no GitHub), one line while anything is
+  // still running, the key to the icons, and "Check again". Every server string goes in with textContent.
   drawFraud(data, slow = false) {
     const box = this.fraudBox
     if (!box) return
+    this.fraudHint ||= box.querySelector("[data-fraud-key]")
     const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
     const nameChip = (name) => { const chip = make("span", "badge chip-name", name); chip.dataset.variant = "name"; return chip }
     box.replaceChildren()
     box.classList.remove("field__hint")
-    if (data.enabled === false) { box.hidden = true; return }
-    const rows = data.checks || []
+    if (data.enabled === false) { box.hidden = true; this.drawFraudChips([], slow); return }
+    const rows = data.failed ? [] : data.checks || []
+    this.drawFraudChips(rows, slow)
     const line = (...parts) => { const p = document.createElement("p"); parts.forEach((part, index) => { if (index) p.append(" "); p.append(part) }); box.appendChild(p) }
     if (data.failed) {
       line("Could not reach the fraud check.")
@@ -119,25 +125,14 @@ export default class extends Controller {
     } else if (!rows.length) {
       line("No linked Hackatime project for Fraudy to check.")
     } else {
+      if (rows.some((row) => row.state === "pending" || row.state === "none")) line(slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
       rows.forEach((row) => {
-        if (row.state === "pending") return line(nameChip(row.project), slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
-        if (row.state === "scored") {
-          const badge = make("span", "badge", row.label)
-          badge.dataset.variant = row.variant || "muted"
-          // Each figure stays on one line when the row wraps (on a phone), so "6 h human" never splits between the number and its unit.
-          const glue = (text) => text.replace(/ /g, "\u00a0")
-          const figures = [row.human_text && `${row.human_text} human`, row.ai_text && `${row.ai_text} AI`, row.total_text && `Fraudy would count ${row.total_text}`].filter(Boolean).map(glue).join("\u00a0· ")
-          const link = make("a", null, glue("Open in Fraudy"))
-          link.href = row.url
-          link.target = "_blank"
-          link.rel = "noopener"
-          return line(badge, nameChip(row.project), figures, link)
-        }
-        if (row.state === "no_heartbeats") return line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
-        if (row.state === "error") return line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
-        line(nameChip(row.project), slow ? "Fraudy is taking too long." : "Not checked yet.")
+        if (row.state === "no_heartbeats") line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
+        if (row.state === "error") line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
       })
-      box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
+      // The key to the icons only when a pill carries them; otherwise just the reminder that the tiers are not a verdict.
+      if (rows.some((row) => row.state === "scored") && this.fraudHint) { this.fraudHint.hidden = false; box.appendChild(this.fraudHint) }
+      else box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
     }
     // Nothing can be checked without a Hackatime id, a GitHub repository or a project, so there is nothing to ask again.
     if (!data.failed && (!rows.length || rows.some((row) => row.state === "unavailable" || row.state === "no_repo"))) return
@@ -149,6 +144,34 @@ export default class extends Controller {
     const wrap = document.createElement("p")
     wrap.appendChild(button)
     box.appendChild(wrap)
+  }
+
+  // The pills: each one is matched to its project by the exact name the server put on it (data-fraud-project). Anything but a score leaves the pill neutral.
+  drawFraudChips(rows, slow) {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const row = rows.find((candidate) => candidate.project === chip.dataset.fraudProject)
+      const text = (chip.firstChild?.textContent || chip.dataset.fraudProject).trim()
+      const slots = Object.fromEntries([...chip.querySelectorAll("[data-fraud-slot]")].map((slot) => [slot.dataset.fraudSlot, slot]))
+      Object.values(slots).forEach((slot) => { slot.hidden = true })
+      ;["fraud", "fraudTitle"].forEach((key) => delete chip.dataset[key])
+      ;["href", "target", "rel", "title", "aria-label"].forEach((name) => chip.removeAttribute(name))
+      if (!row) return
+      if ((row.state === "pending" || row.state === "none") && !slow) {
+        slots.checking.hidden = false
+        chip.title = "Checking with Fraudy"
+        return chip.setAttribute("aria-label", `${text}. Checking with Fraudy.`)
+      }
+      if (row.state !== "scored") return
+      const figures = { human: row.human_short, ai: row.ai_short, total: row.total_short }
+      const shown = Object.entries(figures).filter(([, value]) => value)
+      shown.forEach(([key, value]) => { slots[key].querySelector("[data-fraud-figure]").textContent = value; slots[key].hidden = false })
+      if (row.prediction) chip.dataset.fraud = row.prediction
+      const said = [figures.human && `${figures.human} human`, figures.ai && `${figures.ai} AI`, figures.total && `Fraudy would count ${figures.total}`].filter(Boolean).join(", ")
+      const title = `${row.label}. ${said ? `${said}. ` : ""}Opens in Fraudy.`
+      chip.title = title
+      chip.setAttribute("aria-label", `${text}. ${title}`)
+      if (row.url) { chip.href = row.url; chip.target = "_blank"; chip.rel = "noopener" }
+    })
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
