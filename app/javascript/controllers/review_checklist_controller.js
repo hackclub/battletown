@@ -18,7 +18,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
-  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -45,6 +45,7 @@ export default class extends Controller {
     this.render()
     this.loadActivity()
     this.loadReadme()
+    this.loadFraud()
   }
 
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
@@ -65,6 +66,85 @@ export default class extends Controller {
     } catch {
       say("Could not load the README: open it on GitHub.")
     }
+  }
+
+  // Fraudy's check of each Hackatime project, as evidence under the Hackatime check (it never answers that check). Polled every five seconds while the server says a
+  // check is still running, for up to six minutes. Every server string goes in with textContent.
+  async loadFraud() {
+    this.fraudBox = this.element.querySelector('[data-evidence="fraud"]')
+    if (!this.fraudBox || !this.fraudUrlValue) return
+    this.fraudSince = Date.now()
+    await this.fetchFraud("GET")
+  }
+
+  async fetchFraud(method) {
+    clearTimeout(this.fraudTimer)
+    let data
+    try {
+      const options = { method, headers: { Accept: "application/json" }, credentials: "same-origin" }
+      if (method === "POST") options.headers["X-CSRF-Token"] = document.querySelector("meta[name='csrf-token']")?.content || ""
+      const response = await fetch(this.fraudUrlValue, options)
+      if (!response.ok) throw new Error(response.status)
+      data = await response.json()
+    } catch {
+      return this.drawFraud({ failed: true })
+    }
+    if (!this.element.isConnected) return
+    const slow = data.pending && Date.now() - this.fraudSince > 6 * 60 * 1000
+    this.drawFraud(data, slow)
+    if (data.pending && !slow) this.fraudTimer = setTimeout(() => this.fetchFraud("GET"), 5000)
+  }
+
+  recheckFraud() {
+    this.fraudSince = Date.now()
+    this.fetchFraud("POST")
+  }
+
+  drawFraud(data, slow = false) {
+    const box = this.fraudBox
+    if (!box) return
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const nameChip = (name) => { const chip = make("span", "badge chip-name", name); chip.dataset.variant = "name"; return chip }
+    box.replaceChildren()
+    box.classList.remove("field__hint")
+    if (data.enabled === false) { box.hidden = true; return }
+    const rows = data.checks || []
+    const line = (...parts) => { const p = document.createElement("p"); parts.forEach((part, index) => { if (index) p.append(" "); p.append(part) }); box.appendChild(p) }
+    if (data.failed) {
+      line("Could not reach the fraud check.")
+    } else if (rows.some((row) => row.state === "unavailable")) {
+      line("No Hackatime id for this player, so Fraudy can't check.")
+    } else if (rows.some((row) => row.state === "no_repo")) {
+      line(rows[0].message || "The code isn't on GitHub, so Fraudy can't check.")
+    } else if (!rows.length) {
+      line("No linked Hackatime project for Fraudy to check.")
+    } else {
+      rows.forEach((row) => {
+        if (row.state === "pending") return line(nameChip(row.project), slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
+        if (row.state === "scored") {
+          const badge = make("span", "badge", row.label)
+          badge.dataset.variant = row.variant || "muted"
+          const figures = [row.human_text && `${row.human_text} human`, row.ai_text && `${row.ai_text} AI`, row.total_text && `Fraudy would count ${row.total_text}`].filter(Boolean).join(" · ")
+          const link = make("a", null, "Open in Fraudy")
+          link.href = row.url
+          link.target = "_blank"
+          link.rel = "noopener"
+          return line(badge, nameChip(row.project), figures, link)
+        }
+        if (row.state === "no_heartbeats") return line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
+        if (row.state === "error") return line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
+        line(nameChip(row.project), slow ? "Fraudy is taking too long." : "Not checked yet.")
+      })
+      box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
+    }
+    const button = make("button", "btn", "Check again")
+    button.type = "button"
+    button.dataset.variant = "cream"
+    button.dataset.size = "sm"
+    button.addEventListener("click", () => this.recheckFraud())
+    const wrap = document.createElement("p")
+    wrap.appendChild(button)
+    box.appendChild(wrap)
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -312,6 +392,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    clearTimeout(this.fraudTimer)
     document.removeEventListener("click", this.closeMenu)
     document.removeEventListener("keydown", this.closeMenu)
     clearTimeout(this.timer)

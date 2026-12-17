@@ -42,6 +42,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
+    fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
     r2_storage: [] # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
   }.freeze
 

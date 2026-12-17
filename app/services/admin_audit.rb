@@ -71,6 +71,7 @@ module AdminAudit
     ship_changes_needed
     ship_approval_overridden
     ship_snapshot_edited
+    ship_fraud_rechecked
   ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.

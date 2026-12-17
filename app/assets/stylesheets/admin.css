@@ -401,6 +401,9 @@
 .review-bar--collapsed .review-bar__panel { display: none; }
 
 .lapse-list { display: grid; gap: var(--space-2); }
+/* Fraudy rows under the Hackatime check: the .stack, closer together, like the Lapse list. */
+.fraud-list { --stack-gap: var(--space-2); }
+.fraud-list p { margin: 0; }
 .lapse-item { display: grid; gap: var(--space-1); }
 .lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
 .lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
