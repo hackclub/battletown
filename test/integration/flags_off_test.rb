@@ -42,6 +42,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
+    fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
     ship_event: [], # the ship event: its claim routes sit outside a flag constraint (that one asks about nobody, so it would hide them from staff who see the flag through the admins group); the controller answers 404 and the services return nothing while it is off; /admin/ship_event works either way
     r2_storage: [] # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
   }.freeze
