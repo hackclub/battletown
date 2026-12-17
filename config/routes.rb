@@ -238,6 +238,7 @@ Rails.application.routes.draw do
   get "auth/hackatime/callback", to: "hackatime_connections#create"
   # GitHub account linking for the dashboard's commit marks (GithubConnectionsController). In development with no GitHub app the POST is answered by the fake.
   get "auth/github/callback", to: "github_connections#create"
+  delete "auth/github/disconnect", to: "github_connections#destroy", as: :disconnect_github
   post "auth/github", to: "github_connections#fake" if Rails.configuration.x.github.dev_fake
   get "auth/failure", to: "sessions#failure"
   # Straight after Hack Club sign-in, when there is no working Hackatime link yet: posts itself on to Hackatime's OAuth.
