@@ -261,7 +261,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: too_long }
     end
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /message to the player can be up to #{Ship::APPROVAL_MESSAGE_MAX} characters/
+    assert_select ".toast[data-category='error']", text: /message to the player can be up to #{Ship::APPROVAL_MESSAGE_MAX} characters/
     assert_select "#ship-approval-message[value=?]", too_long
     assert_equal "submitted", @ship.reload.status
     assert_nil @ship.approval_message
