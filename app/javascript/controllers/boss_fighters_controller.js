@@ -80,7 +80,8 @@ export default class extends Controller {
   // circle's edge to where the arrow lands, in px) are measured from the real boxes whenever the crowd, the picture or the window changes, and set through the
   // CSSOM (the CSP has no style attributes). Before this runs, or without a picture, the stylesheet's fixed fallback applies.
   startAiming() {
-    if (!this.hasCrowdTarget || !this.hasArtTarget) return
+    if (!this.hasCrowdTarget) return
+    if (!this.hasArtTarget) { this.crowdTarget.dataset.placed = ""; return } // no picture, nothing to place against: show the crowd as the stylesheet has it
     this.aimNow = () => { this.aimFrame = null; this.aim() }
     this.scheduleAim = () => { this.aimFrame ||= requestAnimationFrame(this.aimNow) }
     this.resizeObserver = new ResizeObserver(this.scheduleAim)

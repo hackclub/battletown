@@ -358,9 +358,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    whatever the boss looks like, an arrow flies toward it and ends short of the box's edge. */
 .stage__crowd { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 /* Until boss_fighters_controller.js has set every circle's place (keepInView, which runs as the controller connects, not when the boss's picture has loaded) nobody is drawn: no circle
-   stands in its raw place for a frame, half off the window. A page whose script never runs shows the crowd after a second. */
-.stage__crowd:not([data-placed]) { opacity: 0; animation: crowd-reveal 0s 1s forwards; }
-@keyframes crowd-reveal { to { opacity: 1; } }
+   stands in its raw place for a frame, half off the window. A page without script shows the crowd as it is. */
+@media (scripting: enabled) { .stage__crowd:not([data-placed]) { opacity: 0; } }
 .stage__fan {
   --size: 2rem;
   --x: 50%;
