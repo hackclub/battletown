@@ -62,7 +62,7 @@ class PagesTest < ActionDispatch::IntegrationTest
 
   test "no terms or privacy page of its own is left" do
     assert_not PagesController.action_methods.intersect?(Set.new(%w[privacy terms])), "the controller has no terms or privacy action"
-    assert_equal [ "_coding_time_rules.html.erb", "docs", "docs.html.erb" ], Dir[Rails.root.join("app/views/pages/*")].map { |path| File.basename(path) }.sort, "and its only views are the docs and the coding-time rules they share with the pledge"
+    assert_equal [ "docs", "docs.html.erb" ], Dir[Rails.root.join("app/views/pages/*")].map { |path| File.basename(path) }.sort, "and its only views are the docs"
     assert_not File.exist?(Rails.root.join("app/views/pages/privacy.html.erb"))
     assert_equal "https://hackclub.com/privacy-and-terms/", Legal::URL
   end

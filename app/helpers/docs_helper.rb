@@ -126,4 +126,18 @@ module DocsHelper
       end
     end
   end
+
+  # A docs page's own text, for a pop-up elsewhere in the app (the onboarding pledge shows the rules this way, so it cannot drift from /docs):
+  # the page's title and its sections, rendered from the very partial /docs uses. Its links open in a new tab, so nobody leaves the page
+  # they are on. Headings sit one level down (the pop-up has its own title).
+  def docs_page_text(slug)
+    page = docs_page(slug)
+    html = render("pages/docs/#{page.slug.underscore}")
+    fragment = Nokogiri::HTML.fragment(html)
+    fragment.css("a[href]").each { |link| link["target"] = "_blank"; link["rel"] = "noopener" }
+    fragment.css("h2").each { |heading| heading.name = "h4" }
+    tag.section(class: "docs__dialog-page") do
+      safe_join([ tag.h3(page.title, class: "docs__dialog-title"), tag.p(page.lead), fragment.to_html.html_safe ])
+    end
+  end
 end

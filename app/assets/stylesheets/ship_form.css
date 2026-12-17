@@ -153,3 +153,4 @@
 
 .ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; }
 .ship-addquest__menu .ship-bonus { flex: none; white-space: nowrap; }
+.ship-bar-line__docs { margin-inline-start: auto; white-space: nowrap; font-weight: 700; }

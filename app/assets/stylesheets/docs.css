@@ -160,3 +160,10 @@
   .docs__page-link:hover { background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
   .docs__page-link[aria-current]:hover { background: var(--color-pink); }
 }
+
+/* The docs' own text inside the onboarding pledge's rules pop-up (DocsHelper#docs_page_text): the text scrolls, the "Got it" button stays in view. */
+.pledge__rules-text { max-block-size: min(60dvh, 36rem); overflow-y: auto; overscroll-behavior: contain; padding-inline-end: var(--space-2); }
+.docs__dialog-page + .docs__dialog-page { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 2px solid var(--color-surface-raised); }
+.docs__prose .docs__dialog-title { margin-top: 0; font-size: 1.375rem; }
+.docs__prose .docs__dialog-page h4 { margin: var(--space-6) 0 var(--space-2); font-family: inherit; font-size: 1.1875rem; font-weight: 800; line-height: 1.35; color: var(--color-navy); }
+.docs__dialog-page .docs__figure { margin: var(--space-4) 0; }

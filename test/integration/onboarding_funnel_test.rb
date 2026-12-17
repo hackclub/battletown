@@ -45,6 +45,17 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     assert_select ".pledge__text .pledge__mark", 3 # the pace, the prize, the date
     assert_select ".pledge__rules a[href='#{coding_time_docs_path}'][target=_blank][rel=noopener][data-shop-item-dialog-param=pledge-rules-dialog]", "rules"
     assert_select "dialog#pledge-rules-dialog[data-controller=modal]"
+    # The pop-up is the docs' own text, so the rules cannot drift from /docs: every rule the docs state is in it, and its links open in a new tab.
+    dialog = css_select("dialog#pledge-rules-dialog").first.text.squish
+    assert_includes dialog, "What counts as coding time"
+    assert_includes dialog, "Shipping and review"
+    assert_includes dialog, "the project has to be mostly your own work"
+    assert_includes dialog, "If more than a third of your coded time is AI, the ship is rejected."
+    assert_includes dialog, "Never add extra hours"
+    assert_includes dialog, "before the program started does not count"
+    assert_includes dialog, "A link to play it."
+    assert_includes dialog, "A README."
+    assert_select "dialog#pledge-rules-dialog a[href]:not([target=_blank])", 0
     assert_select ".hero__stickers"
     assert_select ".pledge__stickers", /Free stickers when you sign up!/
     assert_select ".pledge__signature .pledge__name", 0
