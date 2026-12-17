@@ -33,7 +33,7 @@
                     aria-valuetext="<%= event.progress_words %> shipped"><%= event.progress_words %></progress>
         </div>
         <p class="ship-event-sheet__rule">
-          <% if state == :in_review %><%= (event.approved_seconds / 3600.0).round(1).to_s.delete_suffix(".0") %> hours approved so far. <% end %>Hours on ships you send during the event count. The sticker unlocks once they are approved.
+          <% if state == :in_review %><%= (event.approved_seconds / 3600.0).round(1).to_s.delete_suffix(".0") %> hours approved so far. Hours on ships you send during the event count.<% else %>Hours on ships you send during the event count. The sticker unlocks once they are approved.<% end %>
         </p>
       <% end %>
       <div class="shop-sheet__actions sticker-offer__actions">

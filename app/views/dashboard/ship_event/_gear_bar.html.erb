@@ -1,5 +1,5 @@
 <%# locals: (event:, sticker_unlock: nil) -%>
-<%# MOCK, option A: the bar under the gear. The free sticker's own plate (dashboard/_sticker_gate): the same blue plate, label, shared bar and words, drawn from the stub;
+<%# MOCK, option A: the bar under the gear. The free sticker's own plate (dashboard/_sticker_gate): the same blue plate, label with the time left, shared bar and the progress under it, drawn from the stub;
     earned it is the same pink plate button as "Claim your free sticker". Own ids and no boss-fighters targets, so the live poll never redraws or hides it.
     A new player who still has the free sticker's bar does not see this until that sticker is claimed (the corner holds one bar), unless ?event_with_free=1 asks for both. -%>
 <% free_bar_showing = sticker_unlock&.live_payload.present? %>
@@ -14,10 +14,10 @@
         <span class="meter meter--sm ship-event-gate__meter" aria-hidden="true">
           <span class="meter__head">
             <span class="meter__label sticker-gate__label">Limited sticker</span>
-            <span class="meter__text sticker-gate__text"><%= review ? "In review" : event.progress_text %></span>
+            <span class="meter__text sticker-gate__text"><%= event.time_left_words %></span>
           </span>
           <progress class="progress sticker-gate__bar" data-variant="plate" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>"><%= event.progress_words %></progress>
-          <span class="ship-event-gate__left"><%= event.time_left_words %></span>
+          <span class="ship-event-gate__left"><%= review ? "In review" : event.progress_text %></span>
         </span>
       </button>
     <% end %>

@@ -1,6 +1,5 @@
 <%# locals: (event:) -%>
-<%# MOCK, option C: a cell at the end of the day strip, beside the prize's cell (dashboard/v2/_prize_cell): the same shape and class (stage__prize--cell). Time left on top, the sticker
-    in the middle, progress under it. In review it says so; earned the cell turns pink and says "Claim". Opens the same pop-up. -%>
+<%# MOCK, option C: a cell at the end of the day strip, beside the prize's cell (dashboard/v2/_prize_cell): the same shape and class (stage__prize--cell). Time left on top, progress under it, and the sticker hanging below the cell as the prize's picture does. In review it says so; earned the cell turns pink and says "Claim". Opens the same pop-up. -%>
 <% earned = event.state == :earned %>
 <% review = event.state == :in_review %>
 <% hours = (event.shipped_seconds / 3600.0).round(1).to_s.delete_suffix(".0") %>
@@ -8,6 +7,6 @@
 <button type="button" class="stage__prize stage__prize--cell ship-event-cell<%= " ship-event-cell--earned" if earned %>" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
         aria-label="Limited sticker: <%= earned ? "ready to claim" : review ? "your hours are in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details.">
   <span class="stage__prize-date" aria-hidden="true"><%= earned ? "Claim" : days %></span>
-  <span class="ship-event-cell__art" aria-hidden="true"><%= render "dashboard/ship_event/thumb", event: event %></span>
   <span class="ship-event-cell__progress" aria-hidden="true"><%= review ? "In review" : "#{hours} of 5h" %></span>
+  <span class="ship-event-cell__art" aria-hidden="true"><%= render "dashboard/ship_event/thumb", event: event %></span>
 </button>
