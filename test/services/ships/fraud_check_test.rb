@@ -19,12 +19,14 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
     other
   end
 
+  NO_LOOKUP = ->(_) { nil }
+
   def key_for(project) = Ships::FraudCheck.cache_key(@ship.reload, "4321", project)
 
   test "inert with the flag off or with no token: nothing is cached, enqueued or asked" do
     without_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
-      Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)))
+      Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)), lookup: NO_LOOKUP)
       assert_empty client.calls
     end
     assert_no_enqueued_jobs
@@ -32,7 +34,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
     with_feature(:fraud_check) do
       ENV.delete("FRAUDY_TOKEN")
       Ships::FraudCheck.request(@ship)
-      Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)))
+      Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)), lookup: NO_LOOKUP)
       assert_empty client.calls
       assert_not Ships::FraudCheck.enabled?
     end
@@ -52,7 +54,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
   test "a request when everything already has an entry enqueues nothing, and force asks again for all" do
     with_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
-      Ships::FraudCheck.run(@ship, client: FakeClient.new(scored))
+      Ships::FraudCheck.run(@ship, client: FakeClient.new(scored), lookup: NO_LOOKUP)
       clear_enqueued_jobs
       Ships::FraudCheck.request(@ship)
       assert_no_enqueued_jobs
@@ -88,7 +90,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
       [ "https://gitlab.com/octo/space-farm", "" ].each do |repo|
         @ship.update_columns(snapshot_edits: { "repo_url" => repo }) # the database refuses a blank link on the ship itself; a reviewer's edit may blank it
         Ships::FraudCheck.request(@ship.reload, force: true)
-        Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)))
+        Ships::FraudCheck.run(@ship, client: (client = FakeClient.new(scored)), lookup: NO_LOOKUP)
         assert_empty client.calls
         assert_no_enqueued_jobs
         rows = Ships::FraudCheck.status(@ship)
@@ -108,7 +110,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
     with_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
       client = FakeClient.new(scored(prediction: "definitely"), scored(prediction: "most_likely_not", human: 3600, ai: 0, total: 3600))
-      Ships::FraudCheck.run(@ship, client: client)
+      Ships::FraudCheck.run(@ship, client: client, lookup: NO_LOOKUP)
       assert_equal [ [ "4321", "space-farm", REPO ], [ "4321", "website", REPO ] ], client.calls.map { |call| call.values_at(:hackatime_id, :project, :github_repo) }
       rows = Ships::FraudCheck.status(@ship)
       assert_equal %w[definitely most_likely_not], rows.map { |row| row[:prediction] }
@@ -119,13 +121,38 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
     end
   end
 
+  test "run sends GitHub's own spelling of the repository when the lookup finds it, and the stored link when it does not" do
+    with_feature(:fraud_check) do
+      @ship.update_columns(snapshot_edits: { "repo_url" => "https://github.com/octo/space-farm" })
+      Ships::FraudCheck.request(@ship)
+      client = FakeClient.new(scored)
+      asked = []
+      Ships::FraudCheck.run(@ship, client: client, lookup: ->(path) { asked << path; "Octo/Space-Farm" })
+      assert_equal [ "https://github.com/Octo/Space-Farm" ] * 2, client.calls.pluck(:github_repo)
+      assert_equal [ "octo/space-farm" ], asked, "one lookup for the whole run"
+
+      Rails.cache.clear
+      Ships::FraudCheck.request(@ship)
+      client = FakeClient.new(scored)
+      Ships::FraudCheck.run(@ship, client: client, lookup: NO_LOOKUP)
+      assert_equal [ "https://github.com/octo/space-farm" ] * 2, client.calls.pluck(:github_repo)
+
+      Rails.cache.clear
+      Ships::FraudCheck.request(@ship)
+      client = FakeClient.new(scored)
+      Ships::FraudCheck.run(@ship, client: client, lookup: ->(_) { "someone/else" })
+      assert_equal [ "https://github.com/octo/space-farm" ] * 2, client.calls.pluck(:github_repo), "a different repository is never sent"
+      Ships::FraudCheck.run(@ship, client: client, lookup: ->(_) { raise "boom" })
+    end
+  end
+
   test "the four tiers and a null prediction read as their words and badge variants" do
     with_feature(:fraud_check) do
       { "suspicious" => [ "Suspicious", "warning" ], "maybe" => [ "Maybe fraud", "info" ], nil => [ "No verdict", "muted" ] }.each do |prediction, expected|
         Rails.cache.clear
         @ship.update_columns(hackatime_projects: %w[space-farm])
         Ships::FraudCheck.request(@ship)
-        Ships::FraudCheck.run(@ship, client: FakeClient.new(scored(prediction: prediction)))
+        Ships::FraudCheck.run(@ship, client: FakeClient.new(scored(prediction: prediction)), lookup: NO_LOOKUP)
         assert_equal expected, Ships::FraudCheck.status(@ship).first.values_at(:label, :variant)
       end
     end
@@ -135,7 +162,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
     with_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
       client = FakeClient.new(->(**) { raise "boom" }, scored)
-      Ships::FraudCheck.run(@ship, client: client)
+      Ships::FraudCheck.run(@ship, client: client, lookup: NO_LOOKUP)
       rows = Ships::FraudCheck.status(@ship)
       assert_equal %w[error scored], rows.map { |row| row[:state] }
       assert_equal Fraudy::Client::BUSY, rows.first[:message]
@@ -148,7 +175,7 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
       Ships::FraudCheck.request(@ship)
       empty = Fraudy::Result.new(state: "no_heartbeats", prediction: nil, human_seconds: 0, ai_seconds: 0, recommended_deflation_seconds: nil, recommended_total_seconds: nil, code: nil, message: nil)
       client = FakeClient.new(empty)
-      Ships::FraudCheck.run(@ship, client: client)
+      Ships::FraudCheck.run(@ship, client: client, lookup: NO_LOOKUP)
       assert_equal [ "website" ], client.calls.map { |call| call[:project] }
       assert_equal %w[scored no_heartbeats], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
     end
@@ -167,21 +194,21 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
         assert_equal [ "none" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }, "a job lost to a restart is asked for again"
 
         Ships::FraudCheck.request(@ship)
-        Ships::FraudCheck.run(@ship, client: FakeClient.new(busy))
+        Ships::FraudCheck.run(@ship, client: FakeClient.new(busy), lookup: NO_LOOKUP)
         travel 1.minute
         assert_equal [ "error" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
         travel 90.seconds
         assert_equal [ "none" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }, "the next look retries"
 
         Ships::FraudCheck.request(@ship)
-        Ships::FraudCheck.run(@ship, client: FakeClient.new(stuck))
+        Ships::FraudCheck.run(@ship, client: FakeClient.new(stuck), lookup: NO_LOOKUP)
         travel 11.hours
         assert_equal [ "error" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
         travel 2.hours
         assert_equal [ "none" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
 
         Ships::FraudCheck.request(@ship)
-        Ships::FraudCheck.run(@ship, client: FakeClient.new(scored))
+        Ships::FraudCheck.run(@ship, client: FakeClient.new(scored), lookup: NO_LOOKUP)
         travel 11.hours
         assert_equal [ "scored" ], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
         travel 2.hours
@@ -195,14 +222,14 @@ class Ships::FraudCheckTest < ActiveSupport::TestCase
       before = key_for("space-farm")
       @ship.update_columns(snapshot_edits: { "repo_url" => "https://github.com/octo/other" })
       assert_not_equal before, key_for("space-farm")
-      assert_match(%r{\Aship_fraud_check/v1/ship-#{@ship.id}/\h{16}\z}, key_for("space-farm"))
+      assert_match(%r{\Aship_fraud_check/v2/ship-#{@ship.id}/\h{16}\z}, key_for("space-farm"))
     end
   end
 
   test "the cached entry and the rows hold no token" do
     with_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
-      Ships::FraudCheck.run(@ship, client: FakeClient.new(scored))
+      Ships::FraudCheck.run(@ship, client: FakeClient.new(scored), lookup: NO_LOOKUP)
       assert_not_includes Ships::FraudCheck.status(@ship).to_json, FraudyHelper::TOKEN
       assert_not_includes Rails.cache.read(key_for("space-farm")).to_json, FraudyHelper::TOKEN
     end

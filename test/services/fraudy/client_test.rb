@@ -32,6 +32,20 @@ class Fraudy::ClientTest < ActiveSupport::TestCase
     assert_equal({ "hackatime_id" => 4321, "project" => "space-farm", "github_repo" => "https://github.com/octo/space-farm" }, @sent[:body], "the id goes as a number")
   end
 
+  test "a GitHub link keeps the case it is given, and is tidied like any other" do
+    {
+      "https://github.com/Octo/Space-Farm" => "https://github.com/Octo/Space-Farm",
+      "  HTTP://www.GitHub.com/Octo/Space-Farm.git/ " => "https://github.com/Octo/Space-Farm",
+      "https://github.com/octo/space-farm" => "https://github.com/octo/space-farm",
+      "https://github.com/Octo/Space-Farm/tree/main" => "https://github.com/Octo/Space-Farm/tree/main", # not a plain repo link: sent as is
+      "https://GitLab.com/Octo/Sub/Cat.git" => "https://gitlab.com/Octo/Sub/Cat",
+      "not a url" => "not a url"
+    }.each do |given, sent|
+      ask(200, GOOD, repo: given)
+      assert_equal sent, @sent[:body]["github_repo"], given
+    end
+  end
+
   test "raw_score is ignored and an unknown or null prediction is no verdict" do
     assert_not_includes ask(200, GOOD).to_h.keys, :raw_score
     assert_nil ask(200, GOOD.merge(prediction: nil)).prediction
@@ -81,9 +95,9 @@ class Fraudy::ClientTest < ActiveSupport::TestCase
     end
   end
 
-  test "the repository is always sent: canonical for a GitHub link, as given otherwise" do
+  test "the repository is always sent: tidied but in its own case for a GitHub link, as given otherwise" do
     ask(200, GOOD, repo: "https://GitHub.com/Octo/Space-Farm.git")
-    assert_equal "https://github.com/octo/space-farm", @sent[:body]["github_repo"]
+    assert_equal "https://github.com/Octo/Space-Farm", @sent[:body]["github_repo"]
     ask(200, GOOD, repo: "https://gitlab.com/octo/space-farm")
     assert_equal "https://gitlab.com/octo/space-farm", @sent[:body]["github_repo"]
     assert_raises(ArgumentError) { Fraudy::Client.check_fraud(hackatime_id: "1", project: "p", http: ->(*, **) { [ 200, "{}" ] }) }
