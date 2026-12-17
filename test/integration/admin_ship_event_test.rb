@@ -80,6 +80,16 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     assert_select "input#new-event-ends[value=?]", "2027-03-17T11:00"
   end
 
+  test "the new-event form starts where the running event ends, so saving it as it stands does not overlap" do
+    as_admin(@admin)
+    make_event
+    travel_to EVENT_START + 1.day do
+      get admin_ship_event_path
+    end
+    assert_select "input#new-event-starts[value=?]", "2026-12-27T07:00"
+    assert_select "input#new-event-ends[value=?]", "2027-01-03T07:00"
+  end
+
   test "bad input is shown back with the reasons and saves nothing: overlap, a paid prize, a goal that is not a number" do
     as_admin(@admin)
     make_event
@@ -113,7 +123,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     event = make_event
     patch admin_ship_event_path, params: { ship_event: valid_params(key: event.key, ends_at: "2026-12-19T12:00") }
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors", text: /after the start/
+    assert_select ".admin-form__errors", text: /The end has to be after the start/
     assert_equal EVENT_END, event.reload.ends_at
   end
 

@@ -30,6 +30,7 @@
         </dl>
         <p class="admin-dashboard__note">A ship counts when it was sent for review inside the window and is waiting or approved. "In review at the goal" means the goal is reached counting waiting ships, but approved hours are still short. Granted people (<%= @standings.counts[:granted] %>) count as earned.</p>
 
+        <div class="stack">
         <% [ [ "Earned, not claimed", @standings.earned, "earned-list" ], [ "Claimed", @standings.claimed, "claimed-list" ] ].each do |title, users, dom_id| %>
           <% if users.any? %>
             <%= table_region(title) do %>
@@ -47,12 +48,14 @@
             <p class="empty" data-variant="line"><%= title %>: nobody yet.</p>
           <% end %>
         <% end %>
+        </div>
       </section>
 
       <section aria-labelledby="grant-heading">
         <h2 id="grant-heading">Give the sticker by hand</h2>
         <p class="admin-dashboard__note">For a case the rules miss, such as a ship sent back for changes and sent again after the event ended. They can then claim it as usual. It is written to the audit trail.</p>
-        <%= form_with url: grants_admin_ship_event_path, method: :post, class: "card admin-form", data: { size: "sm" } do %>
+        <section class="card admin-form-card" data-size="sm">
+        <%= form_with url: grants_admin_ship_event_path, method: :post, class: "admin-form stack" do %>
           <%= hidden_field_tag :event_key, @event.key, id: nil %>
           <div class="field">
             <%= label_tag :person, "Battletown account (email or id)", class: "label" %>
@@ -64,6 +67,7 @@
           </div>
           <div><%= button_tag "Give the sticker", type: "submit", class: "btn", "data-variant": "primary" %></div>
         <% end %>
+        </section>
       </section>
     <% else %>
       <p class="alert">No event yet. Start one below.</p>

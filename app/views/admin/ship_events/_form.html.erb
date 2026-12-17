@@ -1,9 +1,11 @@
 <%# locals: (event:, url:, creating:, prizes:) -%>
 <%# One event's fields. Times are typed in Eastern time (the label says so); they are stored as exact moments, so a daylight saving change inside the window is handled. The key is typed once, when the event is made, and never changes (claims use it). -%>
+<div class="stack">
 <% if event.errors.any? %>
   <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: event.errors.full_messages.map { |message| [ message, nil ] } %>
 <% end %>
-<%= form_with model: event, scope: :ship_event, url: url, method: (creating ? :post : :patch), class: "card admin-form", data: { size: "sm" } do |form| %>
+<section class="card admin-form-card" data-size="sm">
+<%= form_with model: event, scope: :ship_event, url: url, method: (creating ? :post : :patch), class: "admin-form stack" do |form| %>
   <% id_prefix = creating ? "new-event" : "event" %>
   <% if creating %>
     <div class="field">
@@ -46,3 +48,5 @@
     <%= form.button creating ? "Start the event" : "Save the event", type: "submit", class: "btn", "data-variant": "primary" %>
   </div>
 <% end %>
+</section>
+</div>

@@ -72,8 +72,12 @@ module Admin
       (hours * 3600).round if hours
     end
 
-    # A week of calendar days in Eastern time, so a daylight saving change does not make it an hour short or long.
-    def blank_event = ShipEvent.new(starts_at: next_hour, ends_at: next_hour + 7.days, goal_seconds: ShipEvent::DEFAULT_GOAL_SECONDS, prize_key: default_prize_key)
+    # The new-event form starts when the newest event ends (or the next Eastern hour, if that is later), so saving it as it stands does not overlap the one
+    # that is running, and runs a week of calendar days in Eastern time, so a daylight saving change does not make it an hour short or long.
+    def blank_event
+      start = [ next_hour, ShipEvent.newest_first.first&.ends_at&.in_time_zone(AdminClock.zone) ].compact.max
+      ShipEvent.new(starts_at: start, ends_at: start + 7.days, goal_seconds: ShipEvent::DEFAULT_GOAL_SECONDS, prize_key: default_prize_key)
+    end
 
     def next_hour = Time.current.in_time_zone(AdminClock.zone).beginning_of_hour + 1.hour
 

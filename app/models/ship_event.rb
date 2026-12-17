@@ -27,6 +27,11 @@ class ShipEvent < ApplicationRecord
   validate :no_other_event_at_the_same_time
   validate :prize_is_an_event_prize
 
+  # What staff read in the error box at /admin/ship_event ("The end has to be after the start", not "Ends at has to be ...").
+  ERROR_NAMES = { "starts_at" => "The start", "ends_at" => "The end", "goal_seconds" => "The goal", "prize_key" => "The prize", "name" => "The name", "key" => "The key" }.freeze
+
+  def self.human_attribute_name(attribute, options = {}) = ERROR_NAMES.fetch(attribute.to_s) { super }
+
   scope :newest_first, -> { order(starts_at: :desc, id: :desc) }
 
   # The event to show now: the latest one that has started. Claiming stays open after it ends, so this does not look at `ends_at`.
