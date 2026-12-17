@@ -1,0 +1,3 @@
+/* Basecoat "kbd": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+@import "../../../../vendor/basecoat/components/kbd.css" layer(basecoat);
+@import "../vega/kbd.css" layer(basecoat);

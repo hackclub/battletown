@@ -52,7 +52,7 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
       assert_select "input[type=radio][required]", 0, "a goal may leave a required group open"
       assert_select "form#shop-item-tshirt-goal[action='#{shop_goal_path}']" do
         assert_select "input[name='prize_key'][value='tshirt']"
-        assert_select "button[type=submit].btn--primary", text: "Set as goal"
+        assert_select "button[type=submit].btn[data-variant=primary]", text: "Set as goal"
         assert_select "button", text: "Redeem", count: 0
       end
       assert_select "progress[max='50'][value='10'][data-option-picker-target='progress']"
@@ -106,8 +106,8 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get shop_path
     assert_select "#{dialog} form#shop-item-tshirt-goal" do
-      assert_select "button[type=submit][formaction='#{shop_item_choose_path('tshirt')}'].btn--primary", text: "Redeem"
-      assert_select "button[type=submit]:not(.btn--primary)", text: "Set as goal"
+      assert_select "button[type=submit][formaction='#{shop_item_choose_path('tshirt')}'].btn[data-variant=primary]", text: "Redeem"
+      assert_select "button[type=submit]:not([data-variant=primary])", text: "Set as goal"
     end
   end
 
@@ -119,7 +119,7 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#{dialog} form#shop-item-tshirt-goal" do
       assert_select "button[type=submit][hidden][data-option-picker-target='redeem']", text: "Redeem"
-      assert_select "button[type=submit][hidden].btn--primary[data-option-picker-target~='update'][data-option-picker-target~='goal']", text: "Update goal"
+      assert_select "button[type=submit][hidden].btn[data-variant=primary][data-option-picker-target~='update'][data-option-picker-target~='goal']", text: "Update goal"
     end
     assert_select "#{dialog} [data-option-picker-target='coinsText']", text: "55 / 60"
   end
@@ -130,7 +130,7 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#{dialog} form#shop-item-tshirt-goal" do
       assert_select "button[type=submit][data-option-picker-target='redeem']:not([hidden])", text: "Redeem"
-      assert_select "button[type=submit][data-option-picker-target='goal']:not(.btn--primary)", text: "Set as goal"
+      assert_select "button[type=submit][data-option-picker-target='goal']:not([data-variant=primary])", text: "Set as goal"
     end
   end
 
@@ -138,8 +138,8 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     give_coins(@user, 10)
     sign_in_as @user
     get shop_path
-    assert_select "#{dialog} .progress__head[aria-live='polite'] [data-option-picker-target='coinsText']"
-    assert_select "#{dialog('keychain')} .progress__head:not([aria-live])"
+    assert_select "#{dialog} .meter__head[aria-live='polite'] [data-option-picker-target='coinsText']"
+    assert_select "#{dialog('keychain')} .meter__head:not([aria-live])"
   end
 
   test "on your goal the pop-up starts on the goal's picks and says Your goal, with Update goal ready for when the picks change" do

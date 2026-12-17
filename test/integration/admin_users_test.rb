@@ -130,7 +130,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, secret
     end
     assert_select "#total-users", "2"
-    assert_select ".table-wrap[tabindex='0'][role=region][aria-label]"
+    assert_select ".table-container[tabindex='0'][role=region][aria-label]"
   end
 
   test "search by name, Slack id, Hack Club Auth id and email finds the person and still lists no personal ids" do
@@ -420,7 +420,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
         post admin_user_notes_path(@teen), params: { note: body }
       end
       assert_response :unprocessable_content
-      assert_select ".flash--alert", /The note/
+      assert_select ".toast[data-category='error']", /The note/
       assert_select "textarea[name=note]", text: /\A\s*#{Regexp.escape(body)}\s*\z/ unless body.strip.empty?
     end
     post admin_user_notes_path(@teen), params: { note: "x" * 500 }
@@ -463,9 +463,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     # wrong: too many minutes and a too-short reason
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(minutes: "5000", reason: "no")
     assert_response :unprocessable_content
-    assert_select ".alert--danger", /Nothing was changed/
-    assert_select ".alert--danger li", /Minutes must be a whole number from 1 to 1,440/
-    assert_select ".alert--danger li", /Reason must be 5 to 200 characters/
+    assert_select ".alert[data-variant=destructive]", /Nothing was changed/
+    assert_select ".alert[data-variant=destructive] li", /Minutes must be a whole number from 1 to 1,440/
+    assert_select ".alert[data-variant=destructive] li", /Reason must be 5 to 200 characters/
     assert_select "textarea[name=reason]", "no"
     assert_equal 0, HourEntry.where(source: "adjustment").count
 
@@ -484,7 +484,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     post admin_user_hours_adjustment_path(@teen), params: form.merge(confirmed: "1")
     assert_redirected_to admin_user_path(@teen)
     follow_redirect!
-    assert_select ".flash--notice", /Hours adjusted/
+    assert_select ".toast[data-category='notice']", /Hours adjusted/
     entry = HourEntry.find_by!(user_id: @teen.id, source: "adjustment")
     assert_equal [ 1800, Date.new(2026, 11, 10), "admin:#{@staff.id}" ], [ entry.seconds, entry.local_date, entry.created_by ]
     assert_select "tr", text: /Tue 10 Nov\s*30 min\s*30 min/
@@ -511,7 +511,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     form = hours_form.merge(confirmed: "1")
     2.times { post admin_user_hours_adjustment_path(@teen), params: form }
     follow_redirect!
-    assert_select ".flash--notice", /already been applied/
+    assert_select ".toast[data-category='notice']", /already been applied/
     assert_equal 1, HourEntry.where(source: "adjustment").count
     assert_equal 1, AdminAuditEvent.where(action: "hours_adjusted").count
   end
@@ -529,15 +529,15 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     code(@teen, Date.new(2026, 11, 10), 43_200)
     as_admin(@staff)
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(minutes: "60")
-    assert_select ".alert--warning", /That day has already settled/
-    assert_select ".alert--warning", /Past the daily limit/
+    assert_select ".alert[data-variant=warning]", /That day has already settled/
+    assert_select ".alert[data-variant=warning]", /Past the daily limit/
   end
 
   test "hours: taking time off a day that does not have it is refused" do
     as_admin(@staff)
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(direction: "subtract")
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /more than the 0 minutes recorded/
+    assert_select ".alert[data-variant=destructive] li", /more than the 0 minutes recorded/
   end
 
   test "hours: staff cannot adjust their own, in the form, the confirm step or the write" do
@@ -547,7 +547,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     assert_select "form[action*=confirm]", 0
     post confirm_admin_user_hours_adjustment_path(@staff), params: hours_form
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /can't change your own hours or coins/
+    assert_select ".alert[data-variant=destructive] li", /can't change your own hours or coins/
     post admin_user_hours_adjustment_path(@staff), params: hours_form.merge(confirmed: "1")
     assert_response :unprocessable_content
     assert_equal 0, HourEntry.where(user_id: @staff.id, source: "adjustment").count
@@ -580,7 +580,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
     post confirm_admin_user_coin_adjustment_path(@teen), params: coins_form(direction: "subtract", coins: "11")
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /below zero \(it is 10 now\)/
+    assert_select ".alert[data-variant=destructive] li", /below zero \(it is 10 now\)/
     post confirm_admin_user_coin_adjustment_path(@teen), params: coins_form(coins: "501")
     assert_response :success, "no per-adjustment limit: 501 coins is fine"
     assert_select "dd", /Add 501 coins/

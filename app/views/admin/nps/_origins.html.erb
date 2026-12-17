@@ -11,7 +11,7 @@
     <div class="admin-nps__origins">
       <% { "Answered on" => tally.answered, "Came from" => tally.came_from }.each do |heading, counts| %>
         <%= table_region("#{heading} (counts)") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <thead>
               <tr>
                 <th scope="col"><%= heading %></th>

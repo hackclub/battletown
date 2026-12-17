@@ -1,0 +1,126 @@
+/* Option rows and picture cards (onboarding choices, the YSWS import list): Battletown's own, no Basecoat kind behind them. Always on. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.option-list, .option-cards, .option-row, .option-card), :where(.option-list, .option-cards, .option-row, .option-card) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.option-list, .option-cards, .option-row, .option-card, .option-list *, .option-cards *, .option-row *, .option-card *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.option-list, .option-cards, .option-row, .option-card, .option-list *, .option-cards *, .option-row *, .option-card *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.option-list, .option-cards, .option-row, .option-card) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  /* ---- Option rows and picture cards (Battletown's own; Basecoat has no equivalent) ----
+     One native input per option, inside its <label>. The state is the input's :checked, never a script. The input is
+     transparent and covers the whole label, so a click anywhere picks it and keyboard and screen readers see a real
+     radio or checkbox. Picked: solid blue, every piece of text white. Hover: an instant slight blue tint. */
+  .basecoat .option-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+  .basecoat .option-row {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+    width: 100%; min-height: var(--tap-size); padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+    font-family: var(--font-body); font-weight: 700; cursor: pointer;
+  }
+  .basecoat .option-row__note { font-weight: 500; color: var(--color-text-muted); text-align: right; }
+  .basecoat .option-row__mark { display: none; flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--color-field-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .basecoat .option-row--check .option-row__mark { display: grid; place-items: center; }
+  .basecoat .option-row--check { justify-content: flex-start; }
+  .basecoat .option-row--check .option-row__note { margin-inline-start: auto; }
+  .basecoat .option-row > input, .basecoat .option-card > input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; }
+  .basecoat .option-row:hover, .basecoat .option-card:hover { background: var(--accent); }
+  .basecoat .option-row:has(> input:checked), .basecoat .option-card:has(> input:checked) { background: var(--color-blue); color: var(--color-surface); }
+  .basecoat .option-row:has(> input:checked) .option-row__note, .basecoat .option-card:has(> input:checked) :is(.option-card__name, .option-card__note) { color: var(--color-surface); }
+  .basecoat .option-row--check:has(> input:checked) .option-row__mark { background: var(--color-surface) var(--bc-check-blue) center / 1rem no-repeat; border-color: var(--color-surface); }
+  .basecoat .option-row:has(> input:focus-visible), .basecoat .option-card:has(> input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat .option-row:has(> input:disabled), .basecoat .option-card:has(> input:disabled) { opacity: 0.55; cursor: not-allowed; }
+
+  .basecoat .option-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); margin: 0; padding: 0; border: 0; min-width: 0; }
+  .basecoat .option-card {
+    position: relative; display: grid; grid-template-rows: 1fr auto auto; gap: var(--space-2); justify-items: center; text-align: center;
+    padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); cursor: pointer;
+  }
+  /* A picture card is a <label>, and a label is bold on the site (the bare label rule went to .label). Not in the showcase, which never had it. */
+  .basecoat:not(.basecoat-ground) .option-card { font-weight: 700; }
+  /* A picture card that is a <button> (it posts: the YSWS import picks): none of the browser's button chrome, the page's text face. */
+  .basecoat:not(.basecoat-ground) button.option-card { border: 0; box-shadow: none; font: inherit; color: inherit; }
+  .basecoat .option-card__art { display: grid; place-items: center; width: 100%; min-height: 6rem; }
+  .basecoat .option-card__art img { width: 100%; max-height: 7rem; object-fit: contain; }
+  .basecoat .option-card__name { font-weight: 700; }
+  .basecoat .option-card__note { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+  /* What the old `.basecoat` wrapper around the choice groups (views' .choice-wrap) gave them, now that the wrapper is gone and <body> is
+     .basecoat: no faked bold (Poetsen One has one weight), and the native input keeps the field look the fields theme gave every
+     radio and checkbox (invisible here, opacity 0, but its box and :checked colors are part of the element). */
+  .basecoat .choice-wrap { font-synthesis: none; }
+  .basecoat :is(.option-row, .option-card) > input {
+    border: 2px solid var(--color-field-border);
+    background-color: var(--color-surface);
+    box-shadow: none;
+  }
+  .basecoat :is(.option-row, .option-card) > input:checked { border-color: var(--color-primary); background-color: var(--color-primary); color: var(--color-surface); }
+  .basecoat :is(.option-row, .option-card) > input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+  /* ---- The onboarding ground (.onboarding-page: the funnel's choice steps and the YSWS import pages) ----
+     What the funnel's rows and picture cards look like on top of the parts above. Where they sit (grids, art sizing, wrapping) is the
+     page's; what they look like is here. */
+  .onboarding-page .option-row { min-height: 4.25rem; padding-block: var(--space-3); }
+  .onboarding-page .option-row .choice__name { font-size: var(--text-lg); }
+  .onboarding-page .option-card { padding: var(--space-3) var(--space-2); }
+  .onboarding-page .option-card__art { padding: 0; background: none; border-radius: 0; }
+  .onboarding-page .option-card__name { font-size: var(--text-base); line-height: 1.15; }
+  .onboarding-page .option-card__note { white-space: nowrap; }
+  .onboarding-page .option-card__note:has(.sale-tag) { white-space: normal; } /* a prize on sale: the Sale badge and the old hours may wrap above the new hours */
+  @media (max-width: 39.99rem) { .onboarding-page .option-card__name { font-size: var(--text-sm); } }
+  /* The YSWS import's big choice cards (continue with a ship, or start fresh) and its ship cards. */
+  .onboarding-page .option-card.ysws-choice { min-height: 9rem; padding: var(--space-6); border-radius: var(--radius-lg); text-decoration: none; }
+  .onboarding-page .option-card.ysws-choice .option-card__name { font-size: var(--text-xl); }
+  .onboarding-page .option-card.ysws-choice--project { padding: var(--space-3); }
+  .onboarding-page .option-card.ysws-ship { padding: var(--space-3); border-radius: var(--radius-lg); text-decoration: none; }
+  @media (max-width: 36rem) { .onboarding-page .option-card.ysws-choice { min-height: 6rem; } }
+  /* More: the native <details data-variant="more"> that holds the rest of a list behind a bold underlined text link (the prize step's "See all prizes").
+     Once it is open the link has done its job and goes. The wrapper's spacing is the page's. */
+  .onboarding-page details[data-variant="more"] > summary {
+    display: inline-block; cursor: pointer; list-style: none; padding: var(--space-1) var(--space-2);
+    color: var(--color-ink-blue); font-family: var(--font-body); font-weight: 800; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em;
+  }
+  .onboarding-page details[data-variant="more"] > summary::-webkit-details-marker { display: none; }
+  .onboarding-page details[data-variant="more"][open] > summary { display: none; }
+  .onboarding-page details[data-variant="more"] > summary:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 2px; border-radius: var(--radius-sm); }
+  /* A hover fades the fill in and out over 120ms (the color is the theme's hover token); a pick fades the fill and the text over 150ms; no ring, no outline. */
+  @media (prefers-reduced-motion: no-preference) {
+    .onboarding-page :is(.option-row, .option-card) { transition: background-color 120ms ease; }
+    .onboarding-page :is(.option-row, .option-card):has(> input:checked) { transition: background-color 150ms ease, color 150ms ease; }
+  }
+  /* bcp2/settings-misc: two more of Battletown's own option parts (no Basecoat part: it has no option row or radio card).
+     option-setting: one setting of the Settings page (a switch and its words) as a bordered row; the row's label stretches over it so the whole row taps, a ticked row
+     is tinted, keyboard focus rings the row. Markup: <li class="option-setting"> switch + .notification-settings__label (the page places the inside).
+     option-score: one number of the feedback page's 1 to 10 question: a real radio and its number in a bordered box; the picked box fills blue.
+     Markup: <label class="label option-score"><input class="input" type="radio"><span class="option-score__number">7</span></label>. */
+  .basecoat .option-setting {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: var(--tap-size);
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+  .basecoat .option-setting:has(:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+  .basecoat .option-setting:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+  .basecoat .option-score { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border: 2px solid var(--color-field-border); border-radius: var(--radius-md); cursor: pointer; }
+  .basecoat .option-score:has(input:checked) { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-bg); }
+  .basecoat .option-score:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .basecoat .option-score__number { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
+}
+
+/* The row rings on keyboard focus, so the switch inside it takes no ring of its own. The site-wide :focus-visible rule is in layer base, which comes after layer battletown, so this has to sit in a later layer (battletown-button, before components) to win. */
+@layer battletown-button {
+  .basecoat .option-setting:has(:focus-visible) :focus-visible { outline: none; }
+}

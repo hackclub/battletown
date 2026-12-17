@@ -90,7 +90,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
       get "/admin/analytics", params: { report: "events", range: "all" }
     end
     assert_response :success
-    assert_select "section#events .alert", text: /took longer than 20s/
+    assert_select "section#events .empty[data-variant=line]", text: /took longer than 20s/
   end
 
   test "an unknown period falls back to the default and the dashboard links to the page" do
@@ -148,10 +148,10 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav[aria-label=Reports] a", text: "Onboarding drop-off"
     assert_select "section#onboarding h2", text: "Onboarding drop-off"
-    assert_select "section#onboarding .alert", text: /Onboarding events exist only since \d+ \w+ \d{4}.*no back-fill.*analytics_paused/m
-    assert_select "section#onboarding tr.admin-metrics__divider th", text: /Before sign-up.*browser visit/
-    assert_select "section#onboarding tr.admin-metrics__divider th", text: /After sign-up.*one person/
-    assert_select "section#onboarding .badge--danger", text: /drop-off/
+    assert_select "section#onboarding .empty[data-variant=line]", text: /Onboarding events exist only since \d+ \w+ \d{4}.*no back-fill.*analytics_paused/m
+    assert_select "section#onboarding tr[data-variant=divider] th", text: /Before sign-up.*browser visit/
+    assert_select "section#onboarding tr[data-variant=divider] th", text: /After sign-up.*one person/
+    assert_select "section#onboarding .badge[data-variant=destructive]", text: /drop-off/
     assert_select "section#onboarding progress[aria-hidden=true][max='100']", minimum: 1
     assert_select "section#onboarding th[scope=row]", text: "Age"
     assert_select "section#onboarding script", false
@@ -170,7 +170,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     age = rows_of("onboarding", range: "7").find { |row| row["step"] == "Age" }
     assert_equal [ "<5", "<5", 0, nil ], age.values_at("viewed", "completed", "dropped", "completed_percent")
     get "/admin/analytics", params: { report: "onboarding", range: "7" }
-    assert_select "section#onboarding .alert", text: /"<5"/
+    assert_select "section#onboarding .empty[data-variant=line]", text: /"<5"/
     assert_select "section#onboarding td", text: "<5"
     assert_equal 3, rows_of("onboarding", range: "all").find { |row| row["step"] == "Age" }["viewed"]
   end
@@ -179,7 +179,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     as_admin(@admin)
     get "/admin/analytics", params: { report: "onboarding", range: "all" }
     assert_response :success
-    assert_select "section#onboarding .alert", text: /No onboarding events have been recorded yet/
+    assert_select "section#onboarding .empty[data-variant=line]", text: /No onboarding events have been recorded yet/
     assert_select "section#onboarding th[scope=row]", text: "Age"
     assert(rows_of("onboarding", range: "all").select { |row| row["step"] == "Age" }.all? { |row| row.values_at("viewed", "completed", "dropped") == [ 0, 0, 0 ] })
   end
@@ -376,13 +376,13 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
 
     get "/admin/analytics", params: { report: "jobs" }
     assert_select "section#jobs tr", text: /hackatime:sync/ do
-      assert_select ".badge--danger", text: "Stale"
+      assert_select ".badge[data-variant=destructive]", text: "Stale"
     end
     assert_select "section#jobs tr", text: /privacy:purge_tokens/ do
-      assert_select ".badge--danger", text: "Never run"
+      assert_select ".badge[data-variant=destructive]", text: "Never run"
     end
     assert_select "section#jobs tr", text: /game:settle/ do
-      assert_select ".badge--success", text: "Ran fine"
+      assert_select ".badge[data-variant=success]", text: "Ran fine"
     end
   end
 

@@ -231,7 +231,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "tr#item-pixel_pin", /Pixel pin/
-    assert_select ".flash, .alert", /Added Pixel pin/
+    assert_select ".toast, .alert", /Added Pixel pin/
     assert_equal "Pixel pin", Prize.find("pixel_pin").name
     assert_includes Prize.paid.map(&:key), "pixel_pin"
   end
@@ -345,11 +345,11 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     users(:new_user).update_columns(prize_key: "poster")
     admin!
     get "/admin/shop/poster/edit"
-    assert_select ".alert--warning", /2 people are working toward this/
-    assert_select ".alert--warning", /Orders already made keep the price they were made at/
+    assert_select ".alert[data-variant=warning]", /2 people are working toward this/
+    assert_select ".alert[data-variant=warning]", /Orders already made keep the price they were made at/
 
     get "/admin/shop/keychain/edit"
-    assert_select ".alert--warning", 0
+    assert_select ".alert[data-variant=warning]", 0
   end
 
   test "the price line and live preview use coins and hours only" do
@@ -391,7 +391,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     patch "/admin/shop/keychain", params: { shop_item: { coins: "99", name: "Overwritten", lock_version: stale_version } }
     assert_redirected_to "/admin/shop/keychain/edit"
     follow_redirect!
-    assert_select ".flash, .alert", /Someone else changed 8BitDo Ultimate 2C while you were editing/
+    assert_select ".toast, .alert", /Someone else changed 8BitDo Ultimate 2C while you were editing/
     item = ShopItem.find_by!(key: "keychain")
     assert_equal [ "8BitDo Ultimate 2C", 35 ], [ item.name, item.coins ]
     assert_select "input[name='shop_item[coins]'][value='35']"
@@ -536,11 +536,11 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     patch "/admin/shop/keychain/restore"
     follow_redirect!
-    assert_select ".flash, .alert", /was already in the shop/
+    assert_select ".toast, .alert", /was already in the shop/
     patch "/admin/shop/keychain/archive"
     patch "/admin/shop/keychain/archive"
     follow_redirect!
-    assert_select ".flash, .alert", /was already archived/
+    assert_select ".toast, .alert", /was already archived/
   end
 
   test "the Up and Down buttons swap neighbours and renumber; the ends do nothing" do
@@ -557,10 +557,10 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     patch "/admin/shop/#{expected.first}/move", params: { direction: "up" }
     follow_redirect!
-    assert_select ".flash, .alert", /already at the top/
+    assert_select ".toast, .alert", /already at the top/
     patch "/admin/shop/#{expected.last}/move", params: { direction: "down" }
     follow_redirect!
-    assert_select ".flash, .alert", /already at the bottom/
+    assert_select ".toast, .alert", /already at the bottom/
     assert_equal expected, order.call
 
     patch "/admin/shop/#{expected.first}/move", params: { direction: "sideways" }
@@ -648,6 +648,6 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     get "/admin/shop"
     assert_response :success
-    assert_select ".alert--warning", /shop_items:import/
+    assert_select ".alert[data-variant=warning]", /shop_items:import/
   end
 end

@@ -2,7 +2,7 @@
 <%# The pace chart: coins against days, a line for each pace on offer, drawn on the server from plain numbers (Dashboard::PaceChart): the SVG has only attributes (the CSP allows
     no style), its colours and dashes come from classes, and it is hidden from assistive tech because the same picture is in words next to it (the visually hidden list: where they
     are, the price, and every line with its pace and its day). Dates assume today's streak bonus holds, which the line under the title says. -%>
-<figure class="pace-chart">
+<figure class="card pace-chart" data-variant="tile-chart">
   <figcaption class="pace-chart__title">Coins to your prize</figcaption>
   <p class="pace-chart__note">Dates assume today's streak bonus holds.</p>
   <svg class="pace-chart__svg" viewBox="<%= chart.view_box %>" aria-hidden="true" focusable="false">

@@ -26,7 +26,7 @@
 </dl>
 
 <% svg, = admin_split(rows.map { |row| { label: row[:label], count: row[:seconds], tone: row[:tone] } }, label: "Hours by stage", by_size: false) %>
-<figure class="admin-split admin-split--chart">
+<figure class="card admin-split admin-split--chart" data-variant="box">
   <figcaption><span class="admin-chart__name">Hours by stage</span><strong><%= admin_hours(stages.total) %></strong><small>counted</small></figcaption>
   <%= svg %>
   <% if stages.cut.positive? %>

@@ -7,9 +7,9 @@
     </header>
 
     <dl class="admin-stat grid">
-      <div class="card card--tight admin-stat__item"><dt>Teams</dt><dd><%= number_with_delimiter(@crew_count) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>People in teams</dt><dd><%= number_with_delimiter(@people_in_crews) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Bonus coins paid</dt><dd><%= number_with_delimiter(@total_paid) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Teams</dt><dd><%= number_with_delimiter(@crew_count) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>People in teams</dt><dd><%= number_with_delimiter(@people_in_crews) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Bonus coins paid</dt><dd><%= number_with_delimiter(@total_paid) %></dd></div>
     </dl>
 
     <% if @teams.empty? %>
@@ -35,7 +35,7 @@
                 <td class="num admin-table__num"><%= number_with_delimiter(@paid.fetch(team.id, 0)) %></td>
                 <td><%= team.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>
                 <td>
-                  <%= button_to "Dissolve", admin_team_path(team), method: :delete, class: "btn btn--sm",
+                  <%= button_to "Dissolve", admin_team_path(team), method: :delete, class: "btn", "data-variant": "cream", "data-size": "sm",
                                 "aria-label": "Dissolve team #{team.name.presence || team.id}",
                                 form: { data: { turbo_confirm: "Dissolve this team? Its members are removed from it; coins already paid stay." } } %>
                 </td>

@@ -32,10 +32,10 @@
 <% reason_text = capture do %>
   <% if reason == :not_connected %>
     Hackatime counts the time you spend coding, and it isn't connected yet, so we can't list your projects.<%= " You can add the project now and link Hackatime later." if later %>
-    <span class="multi__action"><%= link_to "Connect Hackatime on your dashboard", dashboard_path, class: "btn btn--sm", data: { turbo_frame: "_top" } %></span>
+    <span class="multi__action"><%= link_to "Connect Hackatime on your dashboard", dashboard_path, class: "btn", "data-variant": "cream", "data-size": "sm", data: { turbo_frame: "_top" } %></span>
   <% elsif reason == :unavailable %>
     <%= params[:retried].present? ? "Hackatime still isn't answering, so we can't list your projects. Wait a minute, then try again." : "Hackatime didn't answer just now, so we can't list your projects." %><%= " You can add the project now and link Hackatime later." if later %>
-    <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn btn--sm", data: { action: "click->multi-select#retry" } if retry_path %></span>
+    <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", data: { action: "click->multi-select#retry" } if retry_path %></span>
   <% end %>
 <% end %>
 
@@ -51,7 +51,7 @@
       <fieldset class="multi__options" id="hackatime-options">
         <legend class="visually-hidden">Choose the Hackatime project to link</legend>
         <% if names.size > shown %>
-          <label for="hackatime-inline-filter" class="visually-hidden">Filter your Hackatime projects</label>
+          <label for="hackatime-inline-filter" class="label visually-hidden">Filter your Hackatime projects</label>
           <input type="search" class="input multi__filter multi__filter--inline" id="hackatime-inline-filter" placeholder="Filter your projects" autocomplete="off" hidden
                  data-project-filter-target="filter" data-action="input->project-filter#filter keydown.enter->project-filter#ignoreEnter">
         <% end %>
@@ -61,13 +61,13 @@
         <% if rest.any? %>
           <% long = rest.size > 7 %>
           <details class="multi__more"<%= " open" if rest.any? { |name| ticked.include?(name) } %> data-project-filter-target="more">
-            <summary class="multi__more-toggle">Show <%= rest.size %> more</summary>
+            <summary class="disclosure__summary multi__more-toggle" data-variant="more">Show <%= rest.size %> more</summary>
             <div class="multi__more-list<%= " multi__more-list--scroll" if long %>">
               <% rest.each_with_index do |name, index| %>
                 <%= render "projects/hackatime_inline_row", name: name, index: index + shown, ticked: ticked, linked: linked %>
               <% end %>
             </div>
-            <button type="button" class="multi__more-toggle multi__less" data-action="project-filter#fewer" data-project-filter-target="less" hidden>Show fewer</button>
+            <button type="button" class="disclosure__summary multi__more-toggle multi__less" data-variant="more" data-action="project-filter#fewer" data-project-filter-target="less" hidden>Show fewer</button>
           </details>
         <% end %>
         <p class="multi__none" hidden data-project-filter-target="empty">No project matches.</p>
@@ -86,16 +86,16 @@
   <div class="field multi" data-controller="multi-select">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
     <details class="multi__box" data-multi-select-target="box"<%= " open data-multi-select-open" if local_assigns[:open_list] %>>
-      <summary class="input multi__summary" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
+      <summary class="input multi__summary" data-variant="dropdown" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
       <div class="multi__panel">
-        <label for="hackatime-filter" class="visually-hidden">Search your Hackatime projects</label>
+        <label for="hackatime-filter" class="label visually-hidden">Search your Hackatime projects</label>
         <input type="search" class="input multi__filter" id="hackatime-filter" placeholder="Search your Hackatime projects" autocomplete="off" hidden
                aria-controls="hackatime-options" data-multi-select-target="filter" data-action="input->multi-select#filter keydown.enter->multi-select#ignoreEnter">
         <fieldset class="multi__options" id="hackatime-options" aria-describedby="hackatime-projects-hint">
           <legend class="visually-hidden">Hackatime projects</legend>
           <% names.each_with_index do |name, index| %>
-            <label class="multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
-              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check", data: { action: "change->multi-select#count", label: name } %>
+            <label class="label multi__option" data-variant="option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
+              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "input multi__check", data: { variant: "option", action: "change->multi-select#count", label: name } %>
               <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
             </label>
           <% end %>
@@ -118,7 +118,7 @@
   <div class="field multi multi--disabled" data-controller="multi-select" data-multi-select-disabled-value="true" data-hackatime-picker-state="<%= state %>">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
     <details class="multi__box multi__box--disabled" data-multi-select-target="box">
-      <summary class="input multi__summary" id="hackatime-projects-summary" aria-disabled="true" aria-labelledby="hackatime-projects-label hackatime-projects-summary"
+      <summary class="input multi__summary" data-variant="dropdown" id="hackatime-projects-summary" aria-disabled="true" aria-labelledby="hackatime-projects-label hackatime-projects-summary"
                aria-describedby="hackatime-projects-hint" data-multi-select-target="summary"><%= summary_text %></summary>
     </details>
     <p class="field__hint" id="hackatime-projects-hint" data-multi-select-target="reason"><%= hint_text || reason_text %></p>

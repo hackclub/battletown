@@ -99,11 +99,7 @@
 .docs__video { position: relative; display: grid; max-width: 100%; }
 /* A recording is watched whole, so one taller than it is wide is kept narrow enough to fit the window's height. */
 .docs__video--tall { max-width: min(100%, calc(min(80vh, 46rem) * 0.75)); }
-.docs__video-toggle {
-  position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-md);
-  background: none; color: var(--color-surface); cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.docs__video-toggle:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+.docs__video-toggle { position: absolute; inset: 0; width: 100%; height: 100%; } /* only its place: the look is the button variant "overlay" (theme/button.css) */
 .docs__video-toggle[data-state="paused"] { background: color-mix(in srgb, var(--color-navy) 28%, transparent); }
 .docs__video-toggle[data-state="paused"]::before { content: ""; grid-area: 1 / 1; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--color-navy); }
 .docs__video-toggle[data-state="paused"]::after { content: ""; grid-area: 1 / 1; width: 1.125rem; height: 1.375rem; border-inline: 0.375rem solid currentColor; }
@@ -136,23 +132,10 @@
   content: ""; position: absolute; inset-inline-start: 0.25rem; top: 0.35em; width: 1rem; height: 1rem;
   background: var(--color-success); -webkit-mask: url("mingcute/check.svg") center / contain no-repeat; mask: url("mingcute/check.svg") center / contain no-repeat;
 }
-.docs__crosses > li::before { background: var(--color-danger-bg); }
-.docs__crosses > li::after { background: var(--color-danger); -webkit-mask-image: url("mingcute/close.svg"); mask-image: url("mingcute/close.svg"); }
 
-/* Tables keep to the sheet and scroll sideways inside their own box on a phone. */
-.docs__prose .table-wrap { margin: var(--space-6) 0 var(--space-8); overflow-x: auto; box-shadow: none; border-radius: var(--radius-md); border: 2px solid var(--color-cream-edge); background: var(--color-surface); }
-.docs__prose .table { font-size: var(--text-base); line-height: 1.5; font-variant-numeric: tabular-nums; }
-.docs__prose .table :is(th, td) { border-bottom-color: var(--color-surface-raised); }
-.docs__prose .table thead th { background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; white-space: normal; }
-.docs__prose .table tbody th { font-weight: 800; }
-@media (min-width: 40rem) { .docs__prose .table tbody th { width: 15rem; } }
-/* On a phone the cells wrap inside the sheet, so no column is pushed out of sight. */
-@media (max-width: 30rem) { .docs__prose .table :is(th, td) { padding-inline: var(--space-3); } }
-
-/* The way on, under the sheet: back is quiet, next is the pink button. */
+/* The way on, under the sheet: back is the white button (outline), next is the pink one. */
 .docs__pager { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: var(--space-3); }
 .docs__pager-link { flex: 1 1 100%; max-width: 100%; --btn-min-h: 3rem; --btn-px: 1.25em; }
-.docs__pager-link--previous { --btn-bg: var(--color-surface); }
 @media (min-width: 40rem) {
   .docs__pager-link { flex: 0 1 auto; }
   .docs__pager-link--next { margin-inline-start: auto; }

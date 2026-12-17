@@ -2,9 +2,9 @@
 <%# One entry's origin, inside the card's meta line: where it was answered (a chip) and where the person came from (chips for what is known;
     none when there is nothing). With no stored visit the chips are a guess (Nps::Origin) and say so first. Its wrapper adds no box of its own. -%>
 <span class="admin-nps__origin">
-  <%= admin_badge(found.answered_label, "badge--muted") %>
+  <%= admin_badge(found.answered_label, "muted") %>
   <% if found.chips.any? %>
     <% if found.guessed? %><span class="admin-nps__guess" title="No visit was stored with this answer. This is the person's latest visit in the day before it.">Probably via</span><% end %>
-    <% found.chips.each do |chip| %><%= admin_badge(chip, "badge--muted") %><% end %>
+    <% found.chips.each do |chip| %><%= admin_badge(chip, "muted") %><% end %>
   <% end %>
 </span>

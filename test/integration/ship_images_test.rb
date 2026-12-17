@@ -270,7 +270,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
                                                     images: pic(1).merge("2" => { file: upload_file("<svg/>", name: "logo.png", type: "image/png") }) }
       end
       assert_response :unprocessable_content
-      assert_select ".alert--danger li", text: /Screenshot 2: That doesn't look like a PNG, JPEG, WebP or GIF/
+      assert_select ".alert[data-variant=destructive] li", text: /Screenshot 2: That doesn't look like a PNG, JPEG, WebP or GIF/
       assert_select "textarea", text: /Kept words/
     end
   end
@@ -281,8 +281,8 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft",
                                                   images: pic(1, png_bytes(6000, 6000)).merge("6" => { file: upload_file(png_bytes) }) }
       assert_response :unprocessable_content
-      assert_select ".alert--danger li", text: /Screenshot 1: That picture is too large/
-      assert_select ".alert--danger li", text: /You can add up to 5 screenshots/
+      assert_select ".alert[data-variant=destructive] li", text: /Screenshot 1: That picture is too large/
+      assert_select ".alert[data-variant=destructive] li", text: /You can add up to 5 screenshots/
       assert_equal 0, Ship.count
     end
   end

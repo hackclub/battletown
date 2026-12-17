@@ -22,7 +22,7 @@
         </th>
         <% week.days.each do |day| %>
           <td class="<%= calendar_cell_classes(day) %>"<%= tag.attributes(aria: { current: "date" }) if day.today %> data-date="<%= day.date.iso8601 %>">
-            <% if day.today %><span class="cal-cell__tag" aria-hidden="true">today</span><% end %>
+            <% if day.today %><span class="badge cal-cell__tag" data-variant="today-cell" aria-hidden="true">today</span><% end %>
             <% unless day.state == :off_program || !day.counted %>
               <small class="cal-cell__date" aria-hidden="true"><span class="cal-cell__month"><%= day.date.strftime("%b") %> </span><%= day.date.day %></small>
             <% end %>

@@ -3,8 +3,8 @@
 <% entries = entries.uniq(&:first) %>
 <% if entries.any? %>
   <div tabindex="-1" data-controller="focus-errors">
-    <div class="alert alert--danger projects-errors" role="alert" id="project-errors">
-      <p class="alert__title"><%= local_assigns[:title] || fix_heading(entries.size) %></p>
+    <div class="alert projects-errors" data-variant="destructive" role="alert" id="project-errors">
+      <p data-title><%= local_assigns[:title] || fix_heading(entries.size) %></p>
       <ul>
         <% entries.each do |message, field| %>
           <li data-field="<%= field %>"><%= message %></li>

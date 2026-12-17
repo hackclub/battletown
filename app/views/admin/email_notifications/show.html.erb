@@ -12,11 +12,11 @@
   </header>
 
   <dl class="admin-stat grid">
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Transport</dt>
       <dd><%= @transport %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Sending (NOTIFICATIONS_ENABLED)</dt>
       <dd><%= @dispatching ? "On" : "Off" %></dd>
     </div>
@@ -26,7 +26,7 @@
     <h2 id="email-weekly">Email by week</h2>
     <p class="admin-metrics__definition">Rows created in each of the last <%= Notifications::Email::Stats::WEEKS %> weeks, newest first, by where they ended up. Finished rows are deleted after the retention period.</p>
     <%= table_region("Email rows by week and status") do %>
-    <table class="table table--zebra admin-table admin-metrics__table">
+    <table class="table admin-table admin-metrics__table" data-variant="zebra">
       <caption>Email rows by week and status</caption>
       <thead>
         <tr>

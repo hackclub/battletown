@@ -168,7 +168,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/quest bonus coins?/, response.body)
     assert_select ".ship-result strong", text: "Hard one"
-    assert_select ".ship-result .quest-tier--hard", text: "Hard · +15%"
+    assert_select ".ship-result .badge[data-variant=tier-hard]", text: "Hard · +15%"
   end
 
   test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do

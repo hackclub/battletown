@@ -15,43 +15,43 @@
     <code>projects/battletown/runbooks/nps-airtable.md</code> in the wiki.
   </p>
   <p class="admin-nps__flags">
-    <%= admin_badge("Push switch: #{sync.flag_on ? 'on' : 'off'}", sync.flag_on ? "badge--success" : "badge--muted") %>
-    <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "badge--success" : "badge--danger") %>
-    <%= admin_badge("Base and table: #{sync.configured ? 'set' : 'missing'}", sync.configured ? "badge--success" : "badge--danger") %>
+    <%= admin_badge("Push switch: #{sync.flag_on ? 'on' : 'off'}", sync.flag_on ? "success" : "muted") %>
+    <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "success" : "destructive") %>
+    <%= admin_badge("Base and table: #{sync.configured ? 'set' : 'missing'}", sync.configured ? "success" : "destructive") %>
   </p>
   <% if sync.halt_reason.present? %>
-    <p class="admin-nps__halt" role="status"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
+    <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
   <% end %>
   <% if sync.gaps.any? %>
     <p class="admin-dashboard__note"><strong>Not sent, no matching field in the table:</strong> <%= sync.gaps.map { |name| name.to_s.tr("_", " ") }.to_sentence %>. Ask the owner; we do not add fields.</p>
   <% end %>
 
   <dl class="admin-stat grid">
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Waiting</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Sent</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:sent)) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Updates waiting</dt>
       <dd><%= number_with_delimiter(sync.updates_waiting) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Refused by Airtable</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Needs a person to look</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Oldest answer waiting</dt>
       <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Last push that worked</dt>
       <dd><%= sync.last_sent_at ? tag.time(sync.last_sent_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_sent_at.utc.iso8601) : "Never" %></dd>
     </div>
@@ -64,7 +64,7 @@
     <h3 id="nps-failed">Refused answers</h3>
     <p class="admin-dashboard__note">Airtable refused these (for example an address it did not accept). Nothing was created for them, or, for a row that was already created, nothing in it was changed. Fix the cause first, then retry. Each retry is written to the staff access log.</p>
     <%= table_region("Refused answers") do %>
-      <table class="table table--zebra admin-table">
+      <table class="table admin-table" data-variant="zebra">
         <caption>Refused answers, by outbox number</caption>
         <thead><tr><th scope="col">Outbox</th><th scope="col">Waiting for</th><th scope="col">Tries</th><th scope="col">Code</th></tr></thead>
         <tbody>
@@ -79,7 +79,7 @@
         </tbody>
       </table>
     <% end %>
-    <p class="admin-nps__actions"><%= button_to "Retry refused answers", admin_nps_airtable_retry_path, class: "btn btn--sm", form: { data: { turbo: false } } %></p>
+    <p class="admin-nps__actions"><%= button_to "Retry refused answers", admin_nps_airtable_retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } } %></p>
   <% end %>
 
   <% if sync.review_rows.any? %>
@@ -91,7 +91,7 @@
       latest answers. Neither button changes Airtable.
     </p>
     <%= table_region("Answers that need a person") do %>
-      <table class="table table--zebra admin-table">
+      <table class="table admin-table" data-variant="zebra">
         <caption>Answers that need a person, by outbox number</caption>
         <thead><tr><th scope="col">Outbox</th><th scope="col">Waiting for</th><th scope="col">Code</th><th scope="col">Tag to look for</th><th scope="col">What you found</th></tr></thead>
         <tbody>
@@ -102,8 +102,8 @@
               <td><code><%= row.error_code || "none" %></code></td>
               <td><code><%= row.marker %></code></td>
               <td class="admin-nps__actions">
-                <%= button_to "It is in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "sent"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                <%= button_to "It is not in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is not in Airtable, try once more" %>
+                <%= button_to "It is in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "sent"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
+                <%= button_to "It is not in Airtable", admin_nps_airtable_resolve_path(id: row.id, outcome: "missing"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is not in Airtable, try once more" %>
               </td>
             </tr>
           <% end %>

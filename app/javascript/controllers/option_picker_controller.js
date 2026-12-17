@@ -90,7 +90,7 @@ export default class extends Controller {
     if (!this.hasRedeemTarget) return
     const enough = this.balanceValue >= price
     this.redeemTarget.hidden = !enough
-    this.goalTargets.forEach((button) => button.classList.toggle("btn--primary", !enough))
+    this.goalTargets.forEach((button) => button.dataset.variant = enough ? "cream" : "primary")
   }
 
   // The same words and rounding as the pop-up's server-drawn line: Prize.hours_for (tenths, half up), then whole hours.
