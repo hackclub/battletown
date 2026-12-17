@@ -1,7 +1,7 @@
 module Admin
   # /admin/ship_event: staff write the ship event (the window, the goal and the prize), see how many people are where, and give the sticker to one person
   # by hand. Works whether or not the `ship_event` flag is on (the flag only decides what players see). One event runs at a time (ShipEvent validates it):
-  # the page edits the newest event and offers a new one beside it. Times are typed in UTC. Every change writes an audit row in the same transaction.
+  # the page edits the newest event and offers a new one beside it. Times are typed and shown in Eastern time (AdminClock, the staff pages' clock) and stored as instants. Every change writes an audit row in the same transaction.
   class ShipEventsController < BaseController
     def show
       @event = ShipEvent.newest_first.first
@@ -56,23 +56,26 @@ module Admin
       @flag_on = Features.enabled?(:ship_event)
     end
 
-    # The form's fields. Times are typed as UTC (a datetime-local field has no zone); the goal is typed in hours and kept in seconds.
+    # The form's fields. Times are typed in Eastern time (a datetime-local field has no zone; AdminClock.zone, so EST or EDT as the date says); the goal is typed in hours and kept in seconds.
     def attributes
       fields = params.expect(ship_event: %i[name starts_at ends_at goal_hours prize_key])
-      { name: fields[:name], starts_at: utc(fields[:starts_at]), ends_at: utc(fields[:ends_at]), prize_key: fields[:prize_key],
+      { name: fields[:name], starts_at: eastern(fields[:starts_at]), ends_at: eastern(fields[:ends_at]), prize_key: fields[:prize_key],
         goal_seconds: hours_to_seconds(fields[:goal_hours]) }
     end
 
-    def utc(text) = (ActiveSupport::TimeZone["UTC"].parse(text.to_s) if text.to_s.strip.present?)
+    # A wall-clock time in the staff zone, as an instant. The date decides EST or EDT: a time that does not exist on the spring change moves an hour
+    # on, and one that happens twice on the autumn change is the first (EDT) one.
+    def eastern(text) = (AdminClock.zone.parse(text.to_s) if text.to_s.strip.present?)
 
     def hours_to_seconds(text)
       hours = Float(text.to_s.strip, exception: false)
       (hours * 3600).round if hours
     end
 
+    # A week of calendar days in Eastern time, so a daylight saving change does not make it an hour short or long.
     def blank_event = ShipEvent.new(starts_at: next_hour, ends_at: next_hour + 7.days, goal_seconds: ShipEvent::DEFAULT_GOAL_SECONDS, prize_key: default_prize_key)
 
-    def next_hour = Time.current.utc.beginning_of_hour + 1.hour
+    def next_hour = Time.current.in_time_zone(AdminClock.zone).beginning_of_hour + 1.hour
 
     def default_prize_key = Prize.event_prizes.first&.key
   end

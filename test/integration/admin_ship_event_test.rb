@@ -14,7 +14,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
   end
 
   def valid_params(**overrides)
-    { name: "Ship week", starts_at: "2026-12-20T12:00", ends_at: "2026-12-27T12:00", goal_hours: "5", prize_key: "event_sticker" }.merge(overrides)
+    { name: "Ship week", starts_at: "2026-12-20T07:00", ends_at: "2026-12-27T07:00", goal_hours: "5", prize_key: "event_sticker" }.merge(overrides)
   end
 
   test "signed out and a teen get the same 404 as a path that does not exist, on every route" do
@@ -42,7 +42,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_ship_event_path}']", minimum: 1
   end
 
-  test "staff start an event: it is saved in UTC with the goal in seconds, and audited" do
+  test "staff start an event: times typed in Eastern are saved as instants, with the goal in seconds, and audited" do
     as_admin(@admin)
     assert_difference [ "ShipEvent.count", "AdminAuditEvent.where(action: 'ship_event_saved').count" ], 1 do
       post admin_ship_event_path, params: { ship_event: valid_params(key: "ship_week_1", goal_hours: "2.5") }
@@ -54,7 +54,30 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     assert_equal 9000, event.goal_seconds
     assert_equal "event_sticker", event.prize_key
     follow_redirect!
-    assert_select "#event-window", text: /20 Dec 2026 12:00 to 27 Dec 2026 12:00 UTC/
+    assert_select "#event-window", text: /Sun 20 Dec 2026, 7:00 AM EST \(12:00 UTC\) to Sun 27 Dec 2026, 7:00 AM EST \(12:00 UTC\)/
+    assert_select "label", text: "Starts (Eastern Time)"
+    assert_select "label", text: "Ends (Eastern Time)"
+    assert_select "input#event-starts[value=?]", "2026-12-20T07:00"
+  end
+
+  test "Eastern times follow the daylight saving change: the same wall clock is a different instant in March" do
+    as_admin(@admin)
+    post admin_ship_event_path, params: { ship_event: valid_params(key: "dst", starts_at: "2027-03-12T12:00", ends_at: "2027-03-16T12:00") }
+    event = ShipEvent.find_by!(key: "dst")
+    assert_equal Time.utc(2027, 3, 12, 17), event.starts_at # EST, UTC-5
+    assert_equal Time.utc(2027, 3, 16, 16), event.ends_at   # EDT, UTC-4 (the clocks moved on 14 March)
+    follow_redirect!
+    assert_select "#event-window", text: /Fri 12 Mar 2027, 12:00 PM EST \(17:00 UTC\) to Tue 16 Mar 2027, 12:00 PM EDT \(16:00 UTC\)/
+    assert_select "input#event-ends[value=?]", "2027-03-16T12:00"
+  end
+
+  test "the new-event form starts at the next Eastern hour and runs a week of calendar days" do
+    travel_to Time.utc(2027, 3, 10, 15, 30) do # 10:30 EST; a week on is 17 March, in EDT
+      as_admin(@admin)
+      get admin_ship_event_path
+    end
+    assert_select "input#new-event-starts[value=?]", "2027-03-10T11:00"
+    assert_select "input#new-event-ends[value=?]", "2027-03-17T11:00"
   end
 
   test "bad input is shown back with the reasons and saves nothing: overlap, a paid prize, a goal that is not a number" do
@@ -78,7 +101,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_ship_event_path
     event.reload
     assert_equal "Ship fortnight", event.name
-    assert_equal Time.utc(2027, 1, 3, 12), event.ends_at
+    assert_equal Time.utc(2027, 1, 3, 17), event.ends_at # 12:00 Eastern (EST)
     assert_equal 36_000, event.goal_seconds
     assert_equal "ship_week_1", event.key
     patch admin_ship_event_path, params: { ship_event: valid_params(key: "nope") }

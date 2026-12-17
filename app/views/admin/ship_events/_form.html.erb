@@ -1,5 +1,5 @@
 <%# locals: (event:, url:, creating:, prizes:) -%>
-<%# One event's fields. Times are typed in UTC (the label says so). The key is typed once, when the event is made, and never changes (claims use it). -%>
+<%# One event's fields. Times are typed in Eastern time (the label says so); they are stored as exact moments, so a daylight saving change inside the window is handled. The key is typed once, when the event is made, and never changes (claims use it). -%>
 <% if event.errors.any? %>
   <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: event.errors.full_messages.map { |message| [ message, nil ] } %>
 <% end %>
@@ -23,12 +23,12 @@
     <%= form.text_field :name, id: "#{id_prefix}-name", class: "input", maxlength: ShipEvent::NAME_MAX, required: true %>
   </div>
   <div class="field">
-    <%= form.label :starts_at, "Starts (UTC)", class: "label", for: "#{id_prefix}-starts" %>
-    <%= form.datetime_local_field :starts_at, id: "#{id_prefix}-starts", class: "input", required: true, value: event.starts_at&.utc&.strftime("%Y-%m-%dT%H:%M") %>
+    <%= form.label :starts_at, "Starts (#{AdminClock.label})", class: "label", for: "#{id_prefix}-starts" %>
+    <%= form.datetime_local_field :starts_at, id: "#{id_prefix}-starts", class: "input", required: true, value: event.starts_at&.in_time_zone(AdminClock.zone)&.strftime("%Y-%m-%dT%H:%M") %>
   </div>
   <div class="field">
-    <%= form.label :ends_at, "Ends (UTC)", class: "label", for: "#{id_prefix}-ends" %>
-    <%= form.datetime_local_field :ends_at, id: "#{id_prefix}-ends", class: "input", required: true, value: event.ends_at&.utc&.strftime("%Y-%m-%dT%H:%M"), "aria-describedby": "#{id_prefix}-window-hint" %>
+    <%= form.label :ends_at, "Ends (#{AdminClock.label})", class: "label", for: "#{id_prefix}-ends" %>
+    <%= form.datetime_local_field :ends_at, id: "#{id_prefix}-ends", class: "input", required: true, value: event.ends_at&.in_time_zone(AdminClock.zone)&.strftime("%Y-%m-%dT%H:%M"), "aria-describedby": "#{id_prefix}-window-hint" %>
     <span id="<%= id_prefix %>-window-hint" class="field__hint admin-form__hint">A ship counts when it was sent for review from the start up to, not including, the end. Only one event can run at a time.</span>
   </div>
   <div class="field">

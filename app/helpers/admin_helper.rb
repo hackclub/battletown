@@ -183,4 +183,10 @@ module AdminHelper
     rounded = value.round(1)
     rounded == rounded.to_i ? rounded.to_i : rounded
   end
+
+  # A moment as staff read it: "Sun 20 Dec 2026, 7:00 AM EST" (the staff zone, AdminClock), with the UTC time beside it for checking against the data.
+  def admin_event_time(instant)
+    local = instant.in_time_zone(AdminClock.zone)
+    "#{local.strftime("%a %-d %b %Y, %-I:%M %p %Z")} (#{instant.utc.strftime("%H:%M")} UTC)"
+  end
 end
