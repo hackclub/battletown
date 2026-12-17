@@ -106,13 +106,13 @@ module Admin
       attributes[:kind] = "regular" unless ShopItem::KINDS.include?(attributes[:kind])
       attributes[:active] = ActiveModel::Type::Boolean.new.cast(attributes[:active])
       attributes[:requires_shipping] = ActiveModel::Type::Boolean.new.cast(attributes.fetch(:requires_shipping, true))
-      free = attributes[:kind] == "free_signup"
+      free = %w[free_signup event].include?(attributes[:kind])
       attributes.except(:coins, :was_coins).merge(coins: free ? 0 : attributes[:coins], was_coins: free ? nil : attributes[:was_coins])
     end
 
     def update_params
       attributes = item_params.to_h.symbolize_keys
-      attributes.merge!(coins: 0, was_coins: nil) if @item.free_signup?
+      attributes.merge!(coins: 0, was_coins: nil) if @item.coinless?
       attributes[:requires_shipping] = ActiveModel::Type::Boolean.new.cast(attributes[:requires_shipping]) if attributes.key?(:requires_shipping)
       attributes
     end

@@ -1,0 +1,61 @@
+<%# locals: (sticker:, total:, title:, heading:, tag_name:, button:, post_path:, form_id:, lookup:, back_path:, back_label:, not_now_path:) -%>
+<% content_for :title, title %>
+<%# The page that claims a sticker for nothing (the free signup sticker, an event's limited sticker), in the Armoury's own look: its top row (the way back, the coin tag, the gear), then the item pop-up's sheet (the blue stage with
+    the stickers standing on it, the white tag across the seam, the card with the words) and beside it, or under it on a phone, the address step and the
+    two buttons. The way back is the round arrow, as on the Armoury; "Not now" is the same link as before. -%>
+<%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
+<% content_for :account_menu_in_page, true %>
+<div class="shop-hud">
+  <div class="shop-hud__left">
+    <%= render "shared/back_button", path: back_path, label: back_label %>
+    <div class="stage__coins shop-hud__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: total %><span class="visually-hidden">.</span>
+    </div>
+  </div>
+  <h1 class="shop-hud__title shop-hud__title--long"><%= heading %></h1>
+  <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
+</div>
+<section class="container shop sticker-claim">
+  <div class="item-sheet sticker-claim__sheet">
+    <div class="item-sheet__stage">
+      <span class="item-sheet__panel" aria-hidden="true"></span>
+      <span class="item-sheet__glow" aria-hidden="true"></span>
+      <% art = sticker.cutout_image.presence || sticker.image %>
+      <% if art.present? %>
+        <%= image_tag art, alt: "", class: "item-sheet__image" %>
+      <% else %>
+        <%= render "shared/sticker_art" %>
+      <% end %>
+    </div>
+    <%= render "shop/item_tag", prize: sticker, name: tag_name, name_tag: :h2, price_text: "", tag_class: "item-tag--centered" %>
+    <div class="card shop-sheet">
+      <p class="shop-item__meta shop-sheet__meta">
+        <span class="badge shop-sheet__delivery" data-variant="muted"><%= sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>
+      </p>
+      <p class="shop-sheet__description"><%= sticker.description %></p>
+    </div>
+  </div>
+
+  <% if sticker.requires_shipping? %>
+    <div data-controller="ship-to-picker" class="sticker-claim__side stack">
+      <%= render "shop/address_step", lookup: lookup %>
+
+      <%= form_with url: post_path, method: :post, id: form_id, class: "sticker-claim__actions" do %>
+        <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen), as on an order. -%>
+        <p id="<%= form_id.delete_suffix("-form") %>-reason" class="shop-note sticker-claim__reason" data-ship-to-picker-target="reason">Choose an address under &ldquo;Ship to&rdquo; first.</p>
+        <%= button_tag button, type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg",
+                       disabled: true, aria: { describedby: "#{form_id.delete_suffix("-form")}-reason" },
+                       data: { ship_to_picker_target: "submit", turbo_submits_with: "Claiming..." } %>
+        <%= link_to "Not now", not_now_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="sticker-claim__side stack">
+      <p class="alert shop-alert">The team will message you on Slack to arrange delivery.</p>
+      <%= form_with url: post_path, method: :post, class: "sticker-claim__actions" do %>
+        <%= button_tag button, type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg", data: { turbo_submits_with: "Claiming..." } %>
+        <%= link_to "Not now", not_now_path, class: "btn", "data-variant": "ghost", "data-size": "lg" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

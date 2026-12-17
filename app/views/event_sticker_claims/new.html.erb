@@ -1,0 +1,4 @@
+<%= render "sticker_claims/claim", sticker: @sticker, total: @total, title: "Claim your limited sticker",
+           heading: "Claim your #{@sticker.name.sub(/\A./, &:downcase)}?", tag_name: "Limited sticker", button: "Claim your limited sticker",
+           post_path: shop_event_sticker_path, form_id: "event-sticker-form", lookup: @lookup, back_path: dashboard_path, back_label: "Back to the dashboard",
+           not_now_path: dashboard_path %>

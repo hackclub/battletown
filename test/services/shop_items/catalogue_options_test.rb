@@ -16,7 +16,7 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
   # Options added no member. The members added since, `ships_to` and `blocked_countries` (where an item can and can't be sent) and the sale's `was_coins`, default to
   # nil, so a Prize.new caller that passes neither is untouched too.
   test "options add no member to Prize, and ships_to and was_coins default to nil, so every Prize.new caller is untouched" do
-    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to was_coins blocked_countries], Prize.members
+    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to was_coins blocked_countries kind], Prize.members
     prize = Prize.new(key: "x", name: "X", description: "", coins: 10, emoji: nil, image: nil, tier: "shop", free_signup: false)
     assert_nil prize.ships_to
     assert_nil prize.was_coins

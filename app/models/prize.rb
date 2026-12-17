@@ -2,9 +2,10 @@
 # staff edit at /admin/shop. Callers never touch ShopItem; they use this, and its public API is the one the app always had.
 #
 #   Prize.all          every item, ARCHIVED ones too, in the order staff set (position)
-#   Prize.paid         what a person can pick or buy: active, not the free sticker (landing, onboarding picker, shop grid)
+#   Prize.paid         what a person can pick or buy: active, regular items only, so neither the free sticker nor an event's prize (landing, onboarding picker, shop grid)
 #   Prize.active       active items, the free sticker included
 #   Prize.free_signup  the free signup sticker when it is on offer (active), else nil
+#   Prize.event_prizes the active prizes of kind `event` (what a ship event can give; never in the shop)
 #   Prize.find(key)    one item by key, archived or not (nil when unknown): orders and users keep working for archived items
 #   Prize.keys         EVERY key, archived included: the allowlist for stored `users.prize_key` / `orders.prize_key`
 #
@@ -26,16 +27,20 @@
 # it is dropped whenever an item changes. While the table is missing (boot, assets:precompile, before the migration) or
 # empty (a fresh database nobody seeded), it falls back to config/prizes.yml, the default seed.
 Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping, :cutout_image,
-                    :ships_to, :was_coins, :blocked_countries) do
-  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, ships_to: nil, was_coins: nil, blocked_countries: nil, **attributes) =
+                    :ships_to, :was_coins, :blocked_countries, :kind) do
+  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, ships_to: nil, was_coins: nil, blocked_countries: nil, kind: nil, **attributes) =
     super(active: active, position: position, requires_shipping: requires_shipping, cutout_image: cutout_image, ships_to: ships_to, was_coins: was_coins,
-          blocked_countries: blocked_countries, **attributes)
+          blocked_countries: blocked_countries, kind: kind || (attributes[:free_signup] ? "free_signup" : "regular"), **attributes)
 
   def self.all = ShopItems::Catalogue.items
 
   def self.active = all.select(&:active?)
 
-  def self.paid = active.reject(&:free_signup?)
+  # What a person can pick or buy: regular items only (the free sticker and an event's prize are claimed, never bought or picked).
+  def self.paid = active.select(&:regular?)
+
+  # The prizes an event can give (kind `event`), active ones.
+  def self.event_prizes = active.select(&:event?)
 
   def self.free_signup = active.find(&:free_signup?)
 
@@ -47,6 +52,11 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
   def self.reload! = ShopItems::Catalogue.reset
 
   def free_signup? = free_signup == true
+
+  # `regular` (bought with coins), `free_signup` or `event` (ShopItem).
+  def regular? = kind == "regular"
+
+  def event? = kind == "event"
 
   # Still on offer (not archived).
   def active? = active == true

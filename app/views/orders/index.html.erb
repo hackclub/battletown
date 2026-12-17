@@ -46,7 +46,7 @@
             <% end %>
             <div class="shop-order__actions">
               <%= link_to "See order", order_path(order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
-              <% if order.requested? && !order.signup_sticker? %>
+              <% if order.requested? && !order.free_claim? %>
                 <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
                               "aria-label": "Cancel order: #{order.display_name}",
                               form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>

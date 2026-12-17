@@ -64,7 +64,7 @@ namespace :dev do
     lasts = %w[Okafor Lindqvist Moreau Tanaka Alvarez Novak Haddad Brennan Kowalski Mehta Duarte Frost Sato Ibarra Quinn Reyes Holm Barros]
     games = [ "Pixel Forge", "Orbit Garden", "Moss Runner", "Tiny Tavern", "Signal Fire", "Lumen Lab", "Paper Planes", "Echo Cave", "Kite Racer", "Rune Keeper",
               "Soda Bots", "Night Market", "Tidepool", "Clockwork Cats", "Jelly Jump", "Ember Trail", "Cloud Atlas", "Dust Devil", "Glow Worm", "Snow Fort" ]
-    prizes = Prize.active.reject(&:free_signup?).first(8)
+    prizes = Prize.paid.first(8)
     prizes = Prize.active if prizes.empty?
     players = 40.times.map do |i|
       name = "#{firsts[i % firsts.size]} #{lasts[(i * 5) % lasts.size]}"

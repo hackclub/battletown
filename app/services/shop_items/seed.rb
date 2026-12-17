@@ -6,7 +6,7 @@ module ShopItems
   # picture is never overwritten, an archived item stays archived), and only missing keys are added. Run by the migration that
   # creates the table, by `db:seed` and by `bin/rails shop_items:import`.
   #
-  # Order: the paid items by price then name (the order the shop has always shown), then the free sticker. Positions run 1..n.
+  # Order: the paid items by price then name (the order the shop has always shown), then the free sticker, then event prizes. Positions run 1..n.
   module Seed
     module_function
 
@@ -14,10 +14,11 @@ module ShopItems
     # uploaded in the admin (and stored in the database), not named in a file.
     def rows
       entries = Rails.application.config_for(:prizes).fetch(:prizes).map(&:to_h)
-      free, paid = entries.partition { |entry| entry[:free_signup] }
-      (paid.sort_by { |entry| [ entry[:coins], entry[:name] ] } + free).each_with_index.map do |entry, index|
+      free, rest = entries.partition { |entry| entry[:free_signup] }
+      event, paid = rest.partition { |entry| entry[:event] }
+      (paid.sort_by { |entry| [ entry[:coins], entry[:name] ] } + free + event).each_with_index.map do |entry, index|
         { key: entry.fetch(:key), name: entry.fetch(:name), description: entry[:description].to_s, emoji: entry[:emoji],
-          coins: entry.fetch(:coins), tier: entry.fetch(:tier, "shop"), kind: entry[:free_signup] ? "free_signup" : "regular",
+          coins: entry.fetch(:coins), tier: entry.fetch(:tier, "shop"), kind: entry[:free_signup] ? "free_signup" : (entry[:event] ? "event" : "regular"),
           position: index + 1, active: true, requires_shipping: entry.fetch(:requires_shipping, true) }
       end
     end

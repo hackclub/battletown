@@ -19,6 +19,7 @@
 # `image` is a slot for artwork. tier: daily | weekly | shop.
 # `free_signup: true` marks the free signup sticker: it is claimed once per user, never bought, and is left out of
 # the paid list (landing, onboarding picker, shop grid). Its key is still part of Prize.keys.
+# `event: true` marks a prize an event gives for nothing (a ship event's limited sticker, /admin/ship_event): never bought, never in the shop.
 # Keys are stored on users (prize_key) and orders (prize_key): do not rename or reuse one.
 default: &default
   prizes:
@@ -93,6 +94,14 @@ default: &default
       image: null
       tier: daily
       free_signup: true
+    - key: event_sticker
+      name: Limited edition Battletown sticker
+      description: A limited edition sticker, earned during a Battletown event. One per person.
+      coins: 0
+      emoji: null
+      image: null
+      tier: shop
+      event: true
 
 development: *default
 test: *default
