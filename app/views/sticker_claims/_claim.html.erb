@@ -1,4 +1,4 @@
-<%# locals: (sticker:, total:, title:, heading:, tag_name:, button:, post_path:, form_id:, lookup:, back_path:, back_label:, not_now_path:) -%>
+<%# locals: (sticker:, total:, title:, heading:, tag_name:, button:, post_path:, form_id:, lookup:, back_path:, back_label:, not_now_path:, event: false) -%>
 <% content_for :title, title %>
 <%# The page that claims a sticker for nothing (the free signup sticker, an event's limited sticker), in the Armoury's own look: its top row (the way back, the coin tag, the gear), then the item pop-up's sheet (the blue stage with
     the stickers standing on it, the white tag across the seam, the card with the words) and beside it, or under it on a phone, the address step and the
@@ -20,19 +20,24 @@
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
-      <% art = sticker.cutout_image.presence || sticker.image %>
-      <% if art.present? %>
-        <%= image_tag art, alt: "", class: "item-sheet__image" %>
+      <% if event %>
+        <%= render "shared/event_sticker_art", prize: sticker, image_class: "item-sheet__image" %>
       <% else %>
-        <%= render "shared/sticker_art" %>
+        <% art = sticker.cutout_image.presence || sticker.image %>
+        <% if art.present? %>
+          <%= image_tag art, alt: "", class: "item-sheet__image" %>
+        <% else %>
+          <%= render "shared/sticker_art" %>
+        <% end %>
       <% end %>
     </div>
-    <%= render "shop/item_tag", prize: sticker, name: tag_name, name_tag: :h2, price_text: "", tag_class: "item-tag--centered" %>
+    <%= render "shop/item_tag", prize: sticker, name: tag_name, name_tag: :h2, price_text: "", tag_class: class_names("item-tag--centered", "item-tag--event": event) %>
     <div class="card shop-sheet">
       <p class="shop-item__meta shop-sheet__meta">
         <span class="badge shop-sheet__delivery" data-variant="muted"><%= sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>
       </p>
       <p class="shop-sheet__description"><%= sticker.description %></p>
+      <% if event && sticker.art.nil? %><p class="shop-sheet__description ship-event-sheet__secret"><%= ShipEvents::Progress::POPUP_SECRET %></p><% end %>
     </div>
   </div>
 

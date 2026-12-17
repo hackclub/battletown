@@ -58,6 +58,9 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
 
   def event? = kind == "event"
 
+  # The picture to show for it (the cut-out when there is one), or nil. An event prize with no picture is shown as the question-mark sticker (shared/_event_sticker_art).
+  def art = cutout_image.presence || image.presence
+
   # Still on offer (not archived).
   def active? = active == true
 

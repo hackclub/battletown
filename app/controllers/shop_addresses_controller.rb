@@ -22,7 +22,7 @@ class ShopAddressesController < ApplicationController
     @addresses = result.addresses
     @skipped = result.skipped
     @select_form = FORMS.fetch(context.purpose)
-    @redeem = %w[checkout sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
+    @redeem = %w[checkout sticker event_sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
     @select_form = params[:form] if @redeem
     if context.purpose == "browse"
       @selected_id, @regrid = Shop::ShipTo.settle(session, @addresses) if @state == :ok

@@ -99,7 +99,7 @@ module ShipEvents
       end
     end
 
-    # "2h 30m of 5h": what is written beside the bar (shipped hours, capped at the goal).
+    # "2h 30m of 5h": the shipped hours capped at the goal, beside a bar.
     def progress_text = "#{short(capped_seconds)} of #{short(goal_seconds)}"
 
     # The same for a screen reader: "2 hours 30 minutes of 5 hours".
@@ -108,10 +108,69 @@ module ShipEvents
     # The goal as words, "5 hours".
     def goal_words = long(goal_seconds)
 
-    # A small hash for the dashboard's live poll, like Shop::StickerUnlock#live_payload.
+    # "2h 30m shipped out of 5h": the word "shipped" is there on purpose. Coded hours count for nothing until they are shipped.
+    def shipped_text = "#{short(capped_seconds)} shipped out of #{short(goal_seconds)}"
+
+    # The same for a screen reader: "2 hours 30 minutes shipped out of 5 hours".
+    def shipped_words = "#{long(capped_seconds)} shipped out of #{long(goal_seconds)}"
+
+    # The last day that counts, as staff and players read it in Eastern time: "Thu, Dec 24". An end at midnight (the usual way to end on a day) is the
+    # day before it, because the end itself does not count.
+    def ends_on_words = (ends_at - 1.second).in_time_zone(AdminClock.zone).strftime("%a, %b %-d")
+
+    # --- The dashboard's words, so no view assembles any copy ---
+
+    # The line's title: just the sticker, with its news when there is some.
+    def line_title
+      case state
+      when :earned then "Your limited sticker is ready"
+      when :claimed then "Sticker claimed"
+      else "Limited sticker"
+      end
+    end
+
+    # The line under it: what is shipped and what is left, or what to do next.
+    def line_sub
+      case state
+      when :claimed then "It is on its way"
+      when :earned then "Tap to claim it"
+      when :in_review then dotted("#{short(capped_seconds)} shipped, waiting for review", time_left_words)
+      else dotted(shipped_text, time_left_words)
+      end
+    end
+
+    # What a screen reader says for the whole line.
+    def line_words
+      case state
+      when :claimed then "Sticker claimed. It is on its way. See your orders."
+      when :earned then "Limited sticker ready to claim. Open details."
+      when :in_review then "Limited sticker: #{long(capped_seconds)} shipped, waiting for review#{left_words_tail}. Open details."
+      else "Limited sticker: #{shipped_words}#{left_words_tail}. Open details."
+      end
+    end
+
+    # The pop-up's first sentence: what to do, what you get and by when. Earned and in review say where the player stands.
+    def popup_lead
+      case state
+      when :earned then "Your #{goal_words} are approved. Your limited-edition Battletown sticker is ready to claim."
+      when :in_review then "You shipped #{goal_words}. Once a reviewer approves them, we send you a limited-edition Battletown sticker."
+      else "Ship #{goal_words} by #{ends_on_words} and we send you a limited-edition Battletown sticker."
+      end
+    end
+
+    POPUP_SECRET = "Its design is a secret for now.".freeze
+
+    # The pop-up's one sentence of rules, under the bar (open and in review only).
+    def popup_rule
+      return "Only hours you ship before the end count, and a reviewer has to approve them." unless state == :in_review
+
+      "#{short(approved_seconds)} approved so far. The sticker is yours once the rest is approved."
+    end
+
+    # A small hash for the dashboard's live poll, like Shop::StickerUnlock#live_payload: the words as the line shows them, so the page only sets text.
     def live_payload
       { state: state.to_s, key: event.key, name: event.name, shipped: shipped_seconds, approved: approved_seconds, goal: goal_seconds, text: progress_text,
-        label: progress_words, time_left: time_left_words }
+        label: progress_words, time_left: time_left_words, title: line_title, sub: line_sub, words: line_words, shipped_text: shipped_text }
     end
 
     # Raises ShipEvents::NotEarned (or AlreadyClaimed) with a message that can be shown as it is, unless the sticker is earned and unclaimed.
@@ -143,6 +202,12 @@ module ShipEvents
     end
 
     def capped_seconds = [ shipped_seconds, goal_seconds ].min
+
+    # Pieces of one line joined with a middle dot, leaving out an empty one.
+    def dotted(*parts) = parts.compact.join(" · ")
+
+    # ", 4 days left" for a sentence, nothing once the event is over.
+    def left_words_tail = time_left_words ? ", #{time_left_words}" : ""
 
     def pluralize_left(amount, unit)
       count = amount.floor

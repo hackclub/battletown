@@ -164,6 +164,46 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal "1 hour of 5 hours", progress_for(@user).progress_words
   end
 
+  test "the line says shipped out of the goal, with the days left, in every state" do
+    now = EVENT_START + 2.days
+    progress = progress_for(@user, now: now)
+    assert_equal "Limited sticker", progress.line_title
+    assert_equal "0m shipped out of 5h · 5 days left", progress.line_sub
+    make_event_ship(@user, coded: 2 * 3600 + 1800)
+    progress = progress_for(@user, now: now)
+    assert_equal "2h 30m shipped out of 5h", progress.shipped_text
+    assert_equal "2 hours 30 minutes shipped out of 5 hours", progress.shipped_words
+    assert_equal "2h 30m shipped out of 5h · 5 days left", progress.line_sub
+    assert_equal "Limited sticker: 2 hours 30 minutes shipped out of 5 hours, 5 days left. Open details.", progress.line_words
+    make_event_ship(@user, coded: 3 * 3600)
+    progress = progress_for(@user, now: now)
+    assert_equal :in_review, progress.state
+    assert_equal "5h shipped, waiting for review · 5 days left", progress.line_sub
+    assert_equal "Limited sticker", progress.line_title
+    assert_equal "5h shipped, waiting for review", progress_for(@user, now: EVENT_END + 1.hour).line_sub
+  end
+
+  test "the line, earned and claimed" do
+    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    progress = progress_for(@user)
+    assert_equal [ "Your limited sticker is ready", "Tap to claim it" ], [ progress.line_title, progress.line_sub ]
+    assert_equal "Limited sticker ready to claim. Open details.", progress.line_words
+    make_claim(@user, @event)
+    progress = progress_for(@user)
+    assert_equal [ "Sticker claimed", "It is on its way" ], [ progress.line_title, progress.line_sub ]
+  end
+
+  test "the pop-up says what to do, what you get and by when, from the real end date in Eastern time" do
+    progress = progress_for(@user)
+    assert_equal "Ship 5 hours by Sun, Dec 27 and we send you a limited-edition Battletown sticker.", progress.popup_lead
+    assert_match(/\AOnly hours you ship before the end count/, progress.popup_rule)
+    midnight = @event.tap { |event| event.update!(ends_at: Time.utc(2026, 12, 25, 5, 0, 0)) } # Dec 25, 00:00 in New York: the last day is the 24th
+    assert_equal "Thu, Dec 24", progress_for(@user, event: midnight).ends_on_words
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
+    assert_match(/\AYou shipped 5 hours\. Once a reviewer approves them/, progress_for(@user).popup_lead)
+    assert_match(/approved so far/, progress_for(@user).popup_rule)
+  end
+
   test "time left in words, and nil after the end" do
     assert_equal "6 days left", progress_for(@user, now: EVENT_START + 1.day).time_left_words.then { |words| words }
     assert_equal "1 day left", progress_for(@user, now: EVENT_END - 25.hours).time_left_words
@@ -177,7 +217,9 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
   test "the live payload is a small hash of plain values" do
     make_event_ship(@user, coded: 3600)
     payload = progress_for(@user).live_payload
-    assert_equal({ state: "open", key: "ship_week_1", name: "Ship week", shipped: 3600, approved: 0, goal: 18_000, text: "1h of 5h", label: "1 hour of 5 hours" }, payload.except(:time_left))
+    assert_equal({ state: "open", key: "ship_week_1", name: "Ship week", shipped: 3600, approved: 0, goal: 18_000, text: "1h of 5h", label: "1 hour of 5 hours" }, payload.slice(:state, :key, :name, :shipped, :approved, :goal, :text, :label))
+    assert_equal({ title: "Limited sticker", sub: "1h shipped out of 5h · 5 days left", shipped_text: "1h shipped out of 5h" }, payload.slice(:title, :sub, :shipped_text))
+    assert_match(/shipped out of 5 hours/, payload[:words])
     assert_equal "5 days left", payload[:time_left]
   end
 

@@ -1,0 +1,43 @@
+<%# locals: (progress:, announce: false) -%>
+<%# The ship event's pop-up, the free sticker's item pop-up (dashboard/_sticker_modal) again: the question-mark sticker on its blue stage, the white tag across the seam,
+    the card under it. Open and in review it says what to do, what you get and by when, and shows how far the player is (the bar and "2h 30m shipped out of 5h");
+    earned it is the claim: the address step, as the free sticker has it, and the Claim button (shop/_redeem, event: true), which posts to the real claim
+    (EventStickerClaimsController). With `announce` it opens by itself once per browser session (data-modal-remember-value, the event's key) unless another pop-up
+    already opens by itself (the controller decides that). Every sentence comes from ShipEvents::Progress. Not rendered once claimed. -%>
+<% state = progress.state %>
+<dialog id="ship-event-dialog" class="dialog" data-variant="item" aria-labelledby="ship-event-title" closedby="any"
+        data-controller="modal" <%= tag.attributes(data: { modal_auto_open_value: true, modal_remember_value: "ship-event-#{progress.event.key}" }) if announce %> data-modal-see-through-value="true"
+        data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+  <div class="item-sheet">
+    <div class="item-sheet__stage">
+      <span class="item-sheet__panel" aria-hidden="true"></span>
+      <span class="item-sheet__glow" aria-hidden="true"></span>
+      <%= render "shared/event_sticker_art", prize: progress.prize, image_class: "item-sheet__image" %>
+      <%= render "shared/dialog_close", label: "Close", action: "modal#close", classes: "shop-sheet__close" %>
+    </div>
+    <%= render "shop/item_tag", name: ShipEvents::STICKER_TAG, name_tag: :h2, name_id: "ship-event-title", price_text: "", tag_class: "item-tag--centered item-tag--event" %>
+    <div class="card shop-sheet ship-event-sheet">
+      <p class="ship-event-sheet__lead"><%= progress.popup_lead %></p>
+      <% if progress.prize.art.nil? %><p class="ship-event-sheet__secret"><%= ShipEvents::Progress::POPUP_SECRET %></p><% end %>
+      <% unless state == :earned %>
+        <div class="meter shop-sheet__price">
+          <div class="meter__head">
+            <span class="shop-sheet__coins" id="ship-event-dialog-progress-text"><%= progress.shipped_text %></span>
+            <span class="meter__text"><%= progress.time_left_words %></span>
+          </div>
+          <progress class="progress" data-variant="prize" max="<%= progress.goal_seconds %>" value="<%= [ progress.shipped_seconds, progress.goal_seconds ].min %>" aria-labelledby="ship-event-dialog-progress-text"
+                    aria-valuetext="<%= progress.shipped_words %>"><%= progress.shipped_words %></progress>
+        </div>
+        <p class="ship-event-sheet__rule"><%= progress.popup_rule %></p>
+      <% end %>
+      <div class="shop-sheet__actions sticker-offer__actions">
+        <% if state == :earned %>
+          <%= render "shop/redeem", prize: progress.prize, claim: true, hold: false, event: true %>
+          <button type="button" class="btn" data-variant="ghost" data-width="block" data-action="modal#close">Not now</button>
+        <% else %>
+          <button type="button" class="btn" data-variant="primary" data-width="block" data-action="modal#close">Got it</button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</dialog>
