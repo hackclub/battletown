@@ -30,7 +30,7 @@
     </header>
 
     <% unless sync.configured %>
-      <p class="alert alert--warning" role="status" id="unified-not-configured">
+      <p class="alert" data-variant="warning" role="status" id="unified-not-configured">
         <strong>The submission base is not set up.</strong> Nothing is read or sent until every id is in config/airtable.yml
         (<code>unified_submissions</code>). Still blank: <%= safe_join(sync.blanks.map { |name| tag.code(name) }, ", ") %>.
       </p>
@@ -39,53 +39,53 @@
     <section aria-labelledby="unified-sync" class="admin-nps__panel">
       <h2 id="unified-sync">Push</h2>
       <p class="admin-nps__flags">
-        <%= admin_badge("Push switch (unified_airtable): #{sync.flag_on ? 'on' : 'off'}", sync.flag_on ? "badge--success" : "badge--muted") %>
-        <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "badge--success" : "badge--danger") %>
-        <%= admin_badge("Submission base: #{sync.configured ? 'set' : 'not set up'}", sync.configured ? "badge--success" : "badge--danger") %>
-        <%= admin_badge("Incomplete rows: #{sync.allow_incomplete ? 'sent unticked' : 'never sent'}", sync.allow_incomplete ? "badge--danger" : "badge--muted") %>
-        <%= admin_badge(sync.tick_submit ? "Submit box: ticked when the row is created" : "Submit box: left unticked, a person ticks it in Airtable", "badge--muted") %>
+        <%= admin_badge("Push switch (unified_airtable): #{sync.flag_on ? 'on' : 'off'}", sync.flag_on ? "success" : "muted") %>
+        <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "success" : "destructive") %>
+        <%= admin_badge("Submission base: #{sync.configured ? 'set' : 'not set up'}", sync.configured ? "success" : "destructive") %>
+        <%= admin_badge("Incomplete rows: #{sync.allow_incomplete ? 'sent unticked' : 'never sent'}", sync.allow_incomplete ? "destructive" : "muted") %>
+        <%= admin_badge(sync.tick_submit ? "Submit box: ticked when the row is created" : "Submit box: left unticked, a person ticks it in Airtable", "muted") %>
       </p>
       <% if sync.halt_reason.present? %>
-        <p class="admin-nps__halt" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
+        <p class="alert" data-variant="destructive boxed" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
       <% end %>
       <p class="admin-dashboard__note" id="unified-never-filled">
         <strong>Never filled:</strong> <%= sync.never_filled.map { |field, why| "#{field} (#{why})" }.to_sentence %>.
       </p>
 
       <dl class="admin-stat grid">
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Waiting</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Waiting for the player to sign in</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_signin)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Held until the player is verified and eligible</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_eligibility)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Pushed</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:pushed)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Failed</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Needs a person to look</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Skipped (not sent)</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:skipped)) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Oldest ship waiting</dt>
           <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Last push that worked</dt>
           <dd><%= sync.last_pushed_at ? tag.time(sync.last_pushed_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_pushed_at.utc.iso8601) : "Never" %></dd>
         </div>
@@ -115,7 +115,7 @@
         <h3 id="unified-failed">Failed ships</h3>
         <p class="admin-dashboard__note">Nothing was created for these. Fix the cause first, then retry. Each retry is written to the staff access log.</p>
         <%= table_region("Failed ships") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Failed ships, by outbox number</caption>
             <thead><tr><th scope="col">Outbox</th><th scope="col">Ship</th><th scope="col">Waiting for</th><th scope="col">Tries</th><th scope="col">Code</th></tr></thead>
             <tbody>
@@ -131,7 +131,7 @@
             </tbody>
           </table>
         <% end %>
-        <p class="admin-nps__actions"><%= button_to "Retry failed ships", admin_unified_retry_path, class: "btn btn--sm", form: { data: { turbo: false } } %></p>
+        <p class="admin-nps__actions"><%= button_to "Retry failed ships", admin_unified_retry_path, class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } } %></p>
       <% end %>
 
       <% if sync.review_rows.any? %>
@@ -147,7 +147,7 @@
           it is not there. "It is in Airtable" just marks it done. Neither button changes Airtable.
         </p>
         <%= table_region("Ships that need a person") do %>
-          <table class="table table--zebra admin-table">
+          <table class="table admin-table" data-variant="zebra">
             <caption>Ships that need a person, by outbox number</caption>
             <thead><tr><th scope="col">Outbox</th><th scope="col">Ship</th><th scope="col">Waiting for</th><th scope="col">Code</th><th scope="col">What you found</th></tr></thead>
             <tbody>
@@ -158,14 +158,14 @@
                   <td><%= distance_of_time_in_words(0, row.age) %></td>
                   <td><code><%= row.error_code || "none" %></code></td>
                   <td class="admin-nps__actions">
-                    <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
+                    <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
+                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
                     <% if row.error_code == "possible_double_claim" %>
                       <%= form_with url: admin_unified_send_with_reason_path, method: :post, local: true, class: "admin-unified__reason", data: { turbo: false } do |form| %>
                         <%= form.hidden_field :id, value: row.id, id: nil %>
-                        <%= form.label :reason, "Reason to send anyway", for: "unified-reason-#{row.id}", class: "visually-hidden" %>
+                        <%= form.label :reason, "Reason to send anyway", for: "unified-reason-#{row.id}", class: "label visually-hidden" %>
                         <%= form.text_field :reason, id: "unified-reason-#{row.id}", class: "input", required: true, maxlength: Ships::ApprovalBlockers::REASON_MAX, placeholder: "Reason to send anyway", autocomplete: "off" %>
-                        <%= form.submit "Send with this reason", class: "btn btn--sm", "aria-label": "Outbox #{row.id}: send with this reason", data: { disable_with: false } %>
+                        <%= form.submit "Send with this reason", class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Outbox #{row.id}: send with this reason", data: { disable_with: false } %>
                       <% end %>
                     <% end %>
                   </td>

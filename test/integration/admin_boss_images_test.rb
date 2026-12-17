@@ -102,11 +102,11 @@ class AdminBossImagesTest < ActionDispatch::IntegrationTest
   test "an empty library warns that bosses use the built-in picture; one enabled picture clears the warning" do
     as_admin
     get PATH
-    assert_select ".alert--warning", text: /No picture is switched on/
-    assert_select "p.alert", text: /No pictures yet/
+    assert_select ".alert[data-variant=warning]", text: /No picture is switched on/
+    assert_select "p.empty[data-variant=line]", text: /No pictures yet/
     make_boss_image
     get PATH
-    assert_select ".alert--warning", 0
+    assert_select ".alert[data-variant=warning]", 0
   end
 
   # --- adding many in one step ---

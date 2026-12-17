@@ -1,6 +1,6 @@
 <%# locals: (current:, labels: [ "Connect GitHub", "Pick your repo", "Commit" ]) -%>
 <%# The commit pop-up's progress row: 1 Connect GitHub, 2 Pick your repo, 3 Commit (or, for a player who does not use GitHub, 1 Git link, 2 Commit). The circle is the team invite's own chip (.crew-invite__chip, sky with ink-blue);
-    the step you are on is the pink of .btn--primary, and a finished one is ticked in the success green. -%>
+    the step you are on is the pink of a primary .btn, and a finished one is ticked in the success green. -%>
 <ol class="commit-steps" aria-label="Steps to commit">
   <% labels.each_with_index do |label, index| %>
     <% number = index + 1 %>

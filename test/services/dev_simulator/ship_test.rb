@@ -85,17 +85,13 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
     end
   end
 
-  test "a player never ships on a project that already has a ship, and runs out after their project slots" do
+  test "a player never ships on a project that already has a ship: a new project is made for each ship" do
     players!(1)
     player = DevSimulator.players.first
 
-    Project::MAX_PER_USER.times { ship!(mode: "all", hours_min: 1, hours_max: 1) }
-    assert_equal Project::MAX_PER_USER, ::Ship.where(user: player).count
-    assert_equal Project::MAX_PER_USER, ::Ship.where(user: player).distinct.count(:project_id)
-
-    result = ship!(mode: "all", hours_min: 1, hours_max: 1)
-    assert_equal 0, result.shipped
-    assert_equal({ no_project: 1 }, result.skipped)
+    12.times { ship!(mode: "all", hours_min: 1, hours_max: 1) }
+    assert_equal 12, ::Ship.where(user: player).count
+    assert_equal 12, ::Ship.where(user: player).distinct.count(:project_id)
   end
 
   test "a big ship lands in full: what the capped days cannot hold is written as adjustments, up to 100 hours" do

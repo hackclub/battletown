@@ -9,6 +9,8 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     sign_in_through_alert # the gear is in the corner of the dashboard
+    @user.update!(slack_id: "UMAYA0000001") # Slack linked (signing in leaves it blank): the Join Slack item only shows while it is not, and it would be one more item below
+    visit dashboard_path
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
     # The controller sets aria-expanded when it connects. A key pressed before that opens the <details> natively but never moves focus in,
     # so wait for it before any test presses a key (on a slow CI runner the script can still be starting when the page looks ready).
@@ -20,8 +22,8 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  # The dashboard's gear: its way to the projects page is the project name in the band, so "Projects" is not in the menu.
-  ITEMS = [ "Settings", "Sign out" ].freeze
+  # The dashboard's gear: Projects (where the active project is switched and edited), Settings, Sign out.
+  ITEMS = [ "Projects", "Settings", "Sign out" ].freeze
 
   def button = find("summary[aria-label='Settings and account menu']")
 
@@ -75,6 +77,16 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     ensure
       original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
     end
+  end
+
+  test "Join Hack Club's Slack is an item only while Slack is not linked" do
+    button.click
+    assert_no_selector ".account-menu__panel a", text: "Join Hack Club's Slack"
+    @user.update!(slack_id: nil)
+    visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+    button.click
+    assert_selector ".account-menu__panel a[href='https://slack.hackclub.com'][target=_blank]", text: "Join Hack Club's Slack"
   end
 
   test "a click outside closes it" do

@@ -17,11 +17,11 @@ module ProjectsOverviewHelper
   end
 
   # The row's next step as a link. Only the active project's step is primary (one filled button per view); others are quiet.
-  def overview_step_link(row, class_name:)
+  def overview_step_link(row, variant:)
     step = row.next_step
     return unless step
 
-    link_to step.label, step.path, class: class_name
+    link_to step.label, step.path, class: "btn", "data-variant": variant, "data-size": "sm"
   end
 
   # Whether any of these rows has a picture: only then does their list reserve the trailing picture column (.ov-list--pics), so a list with none is exactly as before.

@@ -206,15 +206,15 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
 
     get "/admin/projects"
-    assert_select ".admin-filter", text: "All (3)"
-    assert_select ".admin-filter", text: "Not marked (1)"
-    assert_select ".admin-filter", text: "Flagged (1)"
-    assert_select ".admin-filter", text: "Reviewed OK (1)"
+    assert_select ".admin-filters a", text: "All (3)"
+    assert_select ".admin-filters a", text: "Not marked (1)"
+    assert_select ".admin-filters a", text: "Flagged (1)"
+    assert_select ".admin-filters a", text: "Reviewed OK (1)"
 
     { "flagged" => [ "Flagged one" ], "ok" => [ "Okay one" ], "unreviewed" => [ "Cow Game" ] }.each do |value, names|
       get "/admin/projects", params: { review: value }
       assert_equal names, queue_names, value
-      assert_select ".admin-filter--current"
+      assert_select ".admin-filters a[aria-current=page]"
     end
     get "/admin/projects", params: { review: "bogus" }
     assert_select "tbody tr", 3
@@ -359,7 +359,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
   test "an empty result says so" do
     sign_in_admin
     get "/admin/projects", params: { q: "zzzzzz" }
-    assert_select ".alert", text: /No projects match/
+    assert_select ".empty[data-variant=line]", text: /No projects match/
   end
 
   test "the queue has a constant number of queries whether there are 5 or 50 projects" do
@@ -521,7 +521,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     post "/admin/projects/#{@project.id}/ok"
     assert_redirected_to "/admin/projects/#{@project.id}"
     follow_redirect!
-    assert_select ".flash", text: /Marked OK/
+    assert_select ".toast", text: /Marked OK/
     assert_select ".badge", text: "Reviewed OK"
     post "/admin/projects/#{@project.id}/ok", params: { note: "Seems real" }
     assert_equal [ "Seems real", nil ], @project.project_reviews.map(&:note)
@@ -543,7 +543,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     post "/admin/projects/#{@project.id}/flag", params: { reason_preset: "Other", details: "" }
     assert_response :unprocessable_content
-    assert_select ".alert--danger", text: /Say a few words about why/
+    assert_select ".alert[data-variant=destructive]", text: /Say a few words about why/
     post "/admin/projects/#{@project.id}/flag", params: { details: "x" * 501 }
     assert_response :unprocessable_content
     assert_select "textarea[name=details]", text: "x" * 501
@@ -555,7 +555,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     post "/admin/projects/#{@project.id}/clear"
     assert_response :unprocessable_content
-    assert_select ".alert--danger", text: /not flagged/
+    assert_select ".alert[data-variant=destructive]", text: /not flagged/
     post "/admin/projects/#{@project.id}/note", params: { note: "too early" }
     assert_response :unprocessable_content
     post "/admin/projects/#{@project.id}/flag", params: { details: "odd" }
@@ -593,7 +593,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     %w[ok flag clear note].each do |action|
       post "/admin/projects/#{mine.id}/#{action}", params: { details: "x", note: "x" }
       assert_response :unprocessable_content, action
-      assert_select ".alert--danger", text: /someone else on the team/
+      assert_select ".alert[data-variant=destructive]", text: /someone else on the team/
     end
     assert_equal 0, ProjectReview.count
   end
@@ -676,7 +676,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     Projects::Review.ok(project: others[1], reviewer: @admin)
     sign_in_admin
     get "/admin"
-    assert_select "a.admin-tile.admin-tile--alert[href=?]", admin_projects_path(review: "flagged"), text: /1\s+Flagged projects/
+    assert_select "a.admin-tile[data-variant~=alert][href=?]", admin_projects_path(review: "flagged"), text: /1\s+Flagged projects/
     assert_no_match(/project.*waiting for review/i, response.body)
     assert_not_includes response.body, "Bulk 0"
   end
@@ -686,7 +686,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get "/admin"
     assert_select "a.admin-tile[href=?]", admin_projects_path(review: "flagged"), text: /0\s+Flagged projects/
-    assert_select "a.admin-tile--alert[href=?]", admin_projects_path(review: "flagged"), count: 0
+    assert_select "a.admin-tile[data-variant~=alert][href=?]", admin_projects_path(review: "flagged"), count: 0
   end
 
   test "the dashboard counts are one aggregate query, not one per project" do

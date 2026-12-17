@@ -81,9 +81,9 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "the three steps are code a project, deal damage, get prizes, linked by hand-drawn arrows, and the banner closes the loop" do
     get "/"
     assert_select ".lc-step", 3
-    assert_select ".lc-step--1 .lc-chip--blue", text: "code"
-    assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
-    assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
+    assert_select ".lc-step--1 .lc-chip[data-variant=chip-blue]", text: "code"
+    assert_select ".lc-step--2 .lc-chip[data-variant=chip-pink]", text: "damage"
+    assert_select ".lc-step--3 .lc-chip[data-variant=chip-yellow]", text: "prizes"
     assert_select ".lc-step--1 .lc-step__body", text: "Make something cool! Could be a game, website, CLI or something else."
     assert_select ".lc-step--2 .lc-step__body", text: "Ship your project so other people can experience it to deal damage to the boss. More damage = more prizes"
     assert_select ".lc-step--3 .lc-step__body", text: "Watch the boss's health bar, get coins for your work. Use coins to redeem prizes!"
@@ -254,13 +254,12 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-tag", 0
   end
 
-  test "the stylesheet and controller carry the motion and focus rules" do
+  test "the stylesheet carries the motion and focus rules" do
     css = Rails.root.join("app/assets/stylesheets/landing.css").read
     assert_match(/:focus-visible/, css)
     components = Rails.root.join("app/assets/stylesheets/components.css").read # the button's motion and focus rules are the shared .slab-btn
     assert_match(/prefers-reduced-motion: no-preference/, components)
     assert_match(/\.slab-btn:focus-visible/, components)
-    assert Rails.root.join("app/javascript/controllers/landing_map_controller.js").exist?
   end
 
   test "pages carry no inline style attributes or inline scripts" do

@@ -353,7 +353,9 @@ export default class extends Controller {
     if (text && force) {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn--sm"
+      button.className = "btn"
+      button.dataset.variant = "cream"
+      button.dataset.size = "sm"
       button.textContent = "Save mine anyway"
       button.addEventListener("click", () => { this.force = true; this.save() })
       this.warningTarget.append(" ", button)

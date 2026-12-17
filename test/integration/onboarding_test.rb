@@ -355,7 +355,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize")
     assert_response :unprocessable_content # the server still refuses an empty prize
     assert_select "form .choice-grid--cards input[type=radio][name='user[prize_key]']", Prize.paid.count
-    assert_select "form button.btn", 0
+    assert_select "form:not(.onboarding-top__signin-form) button.btn", 0
     assert_select "p#onboarding-lead"
 
     finish_through(user, "prize")
@@ -460,7 +460,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select ".site-footer", 0
     assert_select ".onboarding-page .onboarding-top" do
       assert_select "a.onboarding-top__logo[href='#{root_path}'] img[src*='logo']"
-      assert_select ".onboarding-top__side form[action='/auth/hack_club'] button.onboarding-top__signin", "Sign in"
+      assert_select ".onboarding-top__side form[action='/auth/hack_club'] button.btn[data-variant=strip].onboarding-top__signin", "Sign in"
     end
   end
 
@@ -701,7 +701,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_redirected_to root_path
     follow_redirect!
-    assert_select ".flash--alert form[action='/auth/hack_club'] button", "Sign in"
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] button", "Sign in"
     get root_path
     assert_select "form[action='/auth/hack_club']", 0
   end

@@ -152,7 +152,7 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     assert_select "form.ship-form", 0
     assert_select "fieldset.reviewer-notes", 0
     assert_select "h2", text: "This project was rejected"
-    assert_select ".alert--danger", text: /This is not a real project/
+    assert_select ".alert[data-variant=destructive]", text: /This is not a real project/
     assert_no_difference -> { Ship.count } do
       post project_ships_path(@project), params: form
       post project_ships_path(@project), params: form(action: "draft")

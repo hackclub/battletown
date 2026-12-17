@@ -7,29 +7,29 @@
     </header>
 
     <% if @new_token %>
-      <section class="card admin-token-new" aria-labelledby="new-token-heading">
+      <section class="card" aria-labelledby="new-token-heading">
         <h2 id="new-token-heading">Your new token</h2>
         <p>Copy it now: it is shown once. Add the server to Claude Code with:</p>
         <div data-controller="clipboard">
-          <textarea class="input" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
-          <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
+          <textarea class="textarea" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
+          <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
           <span class="small muted" role="status" data-clipboard-target="status"></span>
         </div>
       </section>
     <% end %>
 
     <%= form_with url: admin_tokens_path, method: :post, class: "form-inline" do |form| %>
-      <% if @error %><p class="alert alert--error" role="alert"><%= @error %></p><% end %>
-      <%= form.label :name, "What is it for?" %>
+      <% if @error %><p class="alert" role="alert"><%= @error %></p><% end %>
+      <%= form.label :name, "What is it for?", class: "label" %>
       <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
-      <%= form.submit "Make a token", class: "btn btn--primary" %>
+      <%= form.submit "Make a token", class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @tokens.empty? %>
       <p class="alert">You have no tokens yet.</p>
     <% else %>
       <%= table_region("Your tokens") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>Your tokens</caption>
           <thead>
             <tr>
@@ -47,10 +47,10 @@
                 <td><%= token.last_used_at ? l(token.last_used_at, format: :short) : "Never" %></td>
                 <td>
                   <% if token.revoked? %>
-                    <%= admin_badge("Revoked", "badge--muted") %>
+                    <%= admin_badge("Revoked", "muted") %>
                   <% else %>
-                    <%= admin_badge("Active", "badge--success") %>
-                    <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn btn--sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
+                    <%= admin_badge("Active", "success") %>
+                    <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn", "data-variant": "cream", "data-size": "sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
                   <% end %>
                 </td>
               </tr>

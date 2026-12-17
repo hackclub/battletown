@@ -17,6 +17,9 @@
 # cancelled (before it was sent) and refunded (after it was sent). The allowed moves live in Orders::StateMachine.
 class Order < ApplicationRecord
   KINDS = %w[purchase signup_sticker].freeze
+  # The kinds that are posted as a letter (a sticker fits an envelope), so the team sends them to Theseus in one batch instead of packing them
+  # (Orders::TheseusBatch). Today that is the free signup sticker only; a purchase is packed by hand.
+  LETTER_MAIL_KINDS = %w[signup_sticker].freeze
   STATUSES = %w[requested on_hold shipped fulfilled cancelled refunded].freeze
   # Not finished: the team still has something to do (or is waiting for the parcel to arrive).
   OPEN_STATUSES = %w[requested on_hold shipped].freeze
@@ -48,6 +51,9 @@ class Order < ApplicationRecord
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :unfinished, -> { where(status: OPEN_STATUSES) }
+  # Letter mail the team has not sent yet and can send now: requested (not on hold, not finished) and with a shipping address on file.
+  scope :letter_mail, -> { where(kind: LETTER_MAIL_KINDS) }
+  scope :letter_mail_ready, -> { letter_mail.where(status: "requested").where("EXISTS (SELECT 1 FROM order_addresses WHERE order_addresses.order_id = orders.id)") }
   # What the team has to act on first: requested, then on hold, then shipped, then the finished ones; newest first inside each.
   scope :queue_order, lambda {
     order(Arel.sql("CASE status WHEN 'requested' THEN 0 WHEN 'on_hold' THEN 1 WHEN 'shipped' THEN 2 ELSE 3 END"), created_at: :desc, id: :desc)
@@ -67,6 +73,8 @@ class Order < ApplicationRecord
   end
 
   def signup_sticker? = kind == "signup_sticker"
+
+  def letter_mail? = LETTER_MAIL_KINDS.include?(kind)
 
   # Whether a shipping address was chosen: from the list's EXISTS when the order came from `for_buyer_list`, else from the association.
   def address_on_file? = has_attribute?(:address_on_file) ? self[:address_on_file] : address.present?

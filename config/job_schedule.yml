@@ -6,6 +6,8 @@ jobs:
   # Each YSWS program's ships copy (YswsImport::Sync). A sign-in or boot also starts it when it is older than 45 minutes, so a missing cron line is not fatal.
   crescent:sync: { interval_minutes: 60 }
   terra:sync: { interval_minutes: 60 }
+  # Terra's milestone bonus catch-up (YswsImport::Milestone::PayPending): pays people on Terra's list who reached the line and were missed; the cron job exists only once terra_bonus is on.
+  terra:pay_milestones: { interval_minutes: 15, flag: terra_bonus }
   game:settle: { interval_minutes: 60 }
   hackatime:sync: { interval_minutes: 60 }
   returning:evaluate: { interval_minutes: 60, flag: returning }
@@ -18,6 +20,8 @@ jobs:
   notifications:returning_nudges: { interval_minutes: 1440, flag: returning }
   notifications:prune: { interval_minutes: 1440 }
   nps:prune: { interval_minutes: 1440, flag: nps }
+  # Staged survey timing: opens the "closing" ask in the last days of the program and expires it after. Daily; unflagged, like the asks it follows (they open whether or not nps_stages is on).
+  nps:open_closing: { interval_minutes: 1440 }
   # Every 5 minutes from cron (a job also runs seconds after each answer); flagged on nps_airtable (the nps flag is checked inside the task).
   nps:push_airtable: { interval_minutes: 5, flag: nps_airtable }
   # Every 5 minutes from cron (a job also runs seconds after each approval); the cron job exists only once unified_airtable is on.

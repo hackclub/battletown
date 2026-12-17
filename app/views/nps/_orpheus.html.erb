@@ -27,7 +27,7 @@
         </div>
         <div class="nps-bubble__foot">
           <p class="nps-bubble__ends" id="nps-ends"><span>1 = <%= copy["low_label"] %></span><span>10 = <%= copy["high_label"] %></span></p>
-          <button type="button" class="nps-bubble__skip" data-nps-orpheus-target="skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
+          <button type="button" class="btn nps-bubble__skip" data-variant="text" data-size="sm" data-nps-orpheus-target="skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
         </div>
       </div>
       <p class="nps-bubble__thanks" tabindex="-1" data-nps-orpheus-target="thanks" hidden></p>
@@ -38,36 +38,34 @@
   <%# The pop-up: a real modal. The page behind is inert, focus stays inside, and it goes back to the number that was picked when it closes.
       Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. Only "Send"
       sends, and only with text in at least one box; every way of closing it ("Change", the X, Escape, a click outside) sends nothing. -%>
-  <dialog class="modal nps-sheet" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
+  <dialog class="dialog nps-sheet" data-variant="orpheus" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
           data-action="cancel->nps-orpheus#cancel close->nps-orpheus#closed pointerdown->nps-orpheus#backdropDown click->nps-orpheus#backdrop">
     <div class="nps-sheet__inner">
       <header class="nps-sheet__head">
         <h2 class="nps-sheet__title" id="nps-dialog-title" tabindex="-1" data-nps-orpheus-target="title"><%= copy["dialog_title"] %></h2>
-        <button type="button" class="nps-sheet__close" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
+        <%= render "shared/dialog_close", label: copy["close_label"], action: "nps-orpheus#close", data: { nps_orpheus_target: "close" } %>
       </header>
       <%= form_with url: nps_responses_path, method: :post, class: "nps-sheet__body", data: { turbo: false, nps_orpheus_target: "form", action: "submit->nps-orpheus#send" } do %>
         <%= hidden_field_tag :window, window, id: nil %>
         <div class="nps-sheet__score">
-          <p class="nps-chip"><span class="nps-chip__label"><%= copy["score_label"] %></span> <strong class="nps-chip__num" data-nps-orpheus-target="chip"></strong></p>
-          <button type="button" class="nps-sheet__change" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
+          <p class="badge" data-variant="score"><span><%= copy["score_label"] %></span> <strong class="badge" data-variant="disc" data-nps-orpheus-target="chip"></strong></p>
+          <button type="button" class="btn" data-variant="text" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
         </div>
-        <p class="nps-sheet__error" role="alert" data-nps-orpheus-target="error" hidden></p>
+        <p class="alert nps-sheet__error" data-variant="destructive-outline" role="alert" data-nps-orpheus-target="error" hidden></p>
         <p class="nps-sheet__note" id="nps_orpheus_need"><%= copy["need_text_hint"] %></p>
         <% { doing_well: copy["doing_well_label"], improve: copy["improve_label"] }.each do |field, label| %>
           <div class="nps-sheet__field">
             <div class="nps-sheet__label-row">
-              <label for="nps_orpheus_<%= field %>"><%= label %></label>
+              <label class="label" for="nps_orpheus_<%= field %>"><%= label %></label>
               <span class="nps-sheet__count" id="nps_orpheus_<%= field %>_count" data-nps-orpheus-target="count" data-for="<%= field %>"><%= NpsResponse::TEXT_MAX %> left</span>
             </div>
-            <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
-                              aria: { describedby: "nps_orpheus_need nps_orpheus_#{field}_count" }, data: { nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
+            <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", class: "textarea", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
+                              aria: { describedby: "nps_orpheus_need nps_orpheus_#{field}_count" }, data: { variant: "compact", nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
           </div>
         <% end %>
         <p class="nps-sheet__note"><%= copy["disclosure"] %></p>
         <div class="nps-sheet__actions">
-          <%= button_tag copy["send_label"], type: "submit", class: "btn btn--primary", data: { nps_orpheus_target: "send" } %>
+          <%= button_tag copy["send_label"], type: "submit", class: "btn", "data-variant": "primary", data: { nps_orpheus_target: "send" } %>
         </div>
       <% end %>
     </div>

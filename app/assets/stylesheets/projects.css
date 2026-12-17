@@ -11,11 +11,8 @@
   margin-bottom: 0;
 }
 .projects-header__text, .projects-header > div { flex: 1 1 18rem; display: grid; gap: var(--space-2); min-width: 0; }
-.projects-header > .btn, .projects-limit { flex: none; max-width: 100%; }
-.projects-limit { margin: 0; }
+.projects-header > .btn { flex: none; max-width: 100%; }
 .projects-back { margin: 0; font-weight: 700; }
-.projects-subhead { margin: 0; }
-.projects-empty { margin: 0; }
 
 .projects-back a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
 /* The ship history on a card: the latest ship's status always shows; the short list opens from a native <details>. */
@@ -23,75 +20,39 @@
 .project__ships > * { margin: 0; }
 .project__ships-none, .project__ships-more, .project__ships-hours { color: var(--color-text-muted); }
 .project__ships-latest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.project__ships a, .project__ships-history > summary { display: inline-flex; align-items: center; min-height: var(--tap-size); }
-.project__ships-history > summary { cursor: pointer; color: var(--color-link); font-weight: 700; }
+.project__ships a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
 .project__ships-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .project__ships-reason { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .project__ships-todos { flex-basis: 100%; margin: 0; padding-left: var(--space-5); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .project__ships-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .project__ships-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
-.projects-actions form, .suggestion__actions form, .links__item form { margin: 0; }
+.projects-actions form, .suggestion__actions form { margin: 0; }
 .projects-actions, .suggestion__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-.chip-name {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-/* Hackatime links on the edit page */
-.links { margin: 0; }
-.links__item { gap: var(--space-2) var(--space-4); }
+/* A Hackatime project name that is already linked (the picker rows) */
 .links__name { flex: 1 1 10rem; min-width: 0; }
-.links__how { color: var(--color-text-muted); font-size: var(--text-sm); }
-.link-form { padding-top: var(--space-2); }
 
 /* "Is this yours?": a callout above the list, one white mini card per question. */
-.projects-suggest { margin: 0; padding: var(--space-4) var(--space-6) var(--space-6); border-radius: var(--radius-lg); }
+.projects-suggest { margin: 0; }
 .projects-suggest__lead { margin-bottom: var(--space-4); font-weight: 500; }
 .suggestions { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.suggestion { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font-weight: 500; }
 .suggestion__text { margin-bottom: var(--space-3); }
-.suggestion .chip-name { font-weight: 700; }
 
 /* A card whose title sits right above a form (not a .stack): give the title room. */
-.card > .card__title + form, .card > .card__title + .projects-form { margin-top: var(--space-4); }
+.card > .card-title + form, .card > .card-title + .projects-form { margin-top: var(--space-4); }
 
 /* The searchable multi-select on the short Hackatime link page (app/views/projects/link.html.erb): a native <details> as the
    dropdown, a search box and a scrolling list of checkboxes. Open and usable without JavaScript. */
 .multi__label { display: block; margin-bottom: var(--space-1); font-weight: 700; }
 .multi__box { position: relative; }
-.multi__summary {
-  display: flex;
-  align-items: center;
-  list-style: none;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-}
-.multi__summary::-webkit-details-marker { display: none; }
-.multi__summary::after { content: ""; flex: none; inline-size: 0.6rem; block-size: 0.6rem; border: solid currentcolor; border-width: 0 3px 3px 0; transform: translateY(-0.15rem) rotate(45deg); }
-.multi__box[open] > .multi__summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+/* The closed face of the dropdown (summary.multi__summary) is the field variant data-variant="dropdown" (theme/fields.css), switched-off look included. */
 .multi__panel { margin-top: var(--space-2); padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
 .multi__filter[hidden] { display: none; }
 .multi__options { max-height: 16rem; margin: var(--space-3) 0 0; padding: 0; overflow-y: auto; border: 0; }
-.multi__option { display: flex; gap: var(--space-3); align-items: center; min-height: var(--tap-size); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
 .multi__option[hidden] { display: none; }
-.multi__option:hover { background: var(--color-surface-raised); }
-.multi__check { flex: none; inline-size: 1.4rem; block-size: 1.4rem; accent-color: var(--color-ink-blue); }
 .multi__name { min-width: 0; overflow-wrap: anywhere; }
 .multi__none { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
-/* The same dropdown switched off (Hackatime cannot offer a list): it looks like the dropdown but dimmed, never opens, and the reason is in it and under it. */
-.multi__box--disabled > .multi__summary { background: var(--color-surface-raised); color: var(--color-text-muted); cursor: not-allowed; }
-.multi__box--disabled > .multi__summary::after { opacity: 0.45; transform: translateY(-0.15rem) rotate(45deg); }
+/* The same dropdown switched off (Hackatime cannot offer a list): dimmed by the variant's aria-disabled look, never opens, and the reason is in it and under it. */
 .multi__reason { margin-top: var(--space-1); }
 /* The button that fixes the reason (Connect Hackatime, Try again) sits on its own line, so it never wraps and is an ordinary button to hit. */
 .multi__action { display: block; margin-top: var(--space-2); }
@@ -101,74 +62,25 @@
 /* The inline list (the dashboard's Pick your project card): no dropdown, each project a full-width tappable row on a surface step; a ticked row
    steps up again and goes bold, so the state shows without an outline. */
 .multi--inline .multi__options { display: grid; gap: var(--space-2); margin: 0; }
-.multi--inline .multi__option { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); } /* the card's 28px corner less its 16px padding */
-.multi--inline .multi__option:hover { background: var(--color-cool-ground); }
-.multi--inline .multi__option:has(.multi__check:checked) { background: var(--color-cool-hover); font-weight: 700; }
-.multi--inline .multi__option:has(.multi__check:focus-visible) { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
 /* "Show N more" under the first rows of a long inline list: a quiet row, not a dropdown; a long rest scrolls inside itself. */
 .multi--inline .multi__options { max-height: min(16rem, max(6.5rem, 19dvh)); overflow-y: auto; overscroll-behavior: contain; padding-block: 3px; } /* the one scroll box in the card: heading and button stay in view */
 .multi--inline .multi__more-list--scroll { max-block-size: none; overflow: visible; }
 .multi__more { display: grid; gap: var(--space-2); }
-.multi__more-toggle { display: flex; align-items: center; min-height: var(--tap-size); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); color: var(--color-text-muted); font-weight: 700; cursor: pointer; list-style: none; }
-.multi__more-toggle::-webkit-details-marker { display: none; }
-.multi__more-toggle:hover { background: var(--color-surface-raised); color: var(--color-text); }
-.multi__more-toggle:focus-visible { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
-.multi__more-toggle::after { content: ""; margin-inline-start: var(--space-2); inline-size: 0.5rem; block-size: 0.5rem; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(45deg); }
-.multi__more[open] > .multi__more-toggle::after { transform: translateY(0.1rem) rotate(-135deg); }
 .multi__more[open] > summary.multi__more-toggle { display: none; } /* open: "Show fewer" is at the bottom of the list instead */
-.multi__less { inline-size: 100%; border: 0; background: none; font: inherit; font-weight: 700; text-align: start; }
 .multi__less[hidden] { display: none; }
-.multi__less::after { transform: translateY(0.1rem) rotate(-135deg); }
 .multi__more-list { display: grid; gap: var(--space-2); }
 .multi__more-list--scroll { max-block-size: 16rem; overflow-y: auto; overscroll-behavior: contain; }
 .multi__filter--inline { inline-size: 100%; min-block-size: var(--tap-size); margin-block: var(--space-1) var(--space-3); }
 .multi__more-list--scroll { padding-block: 3px; } /* room for the keyboard focus ring of the first and last row inside the scroll box */
 .multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
-/* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that
-   is almost full width on a phone and 34rem on a desktop, with its own scroll when the Hackatime list is long. */
-.modal {
-  inline-size: min(34rem, calc(100vw - var(--space-4) * 2));
-  max-block-size: calc(100dvh - var(--space-4) * 2);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  border: 3px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-md);
-}
-.modal:focus, .modal:focus-visible { outline: 0; } /* Safari puts focus on the dialog itself: no ring around the whole pop-up */
-.modal::backdrop { background: rgb(16 40 90 / 0.55); }
-.modal__body { display: block; padding: var(--space-6); }
-.modal__body[busy] { opacity: 0.7; }
-.modal__loading { margin: 0; color: var(--color-text-muted); font-weight: 700; }
-.modal__header { display: grid; gap: var(--space-2); margin: 0; }
-.modal__title, .modal__header h1 { margin: 0; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-.modal__header .lead { margin: 0; }
+/* Inside the "Add a project" / "Link a Hackatime project" pop-up (app/views/projects/_modal.html.erb); its frame, header and body are theme/dialog.css. */
 /* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
    far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
-.modal .multi__options { max-block-size: min(14rem, 32dvh); }
-.modal .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
+.dialog .multi__options { max-block-size: min(14rem, 32dvh); }
+.dialog .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
 /* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
-@media (min-height: 44rem) and (min-width: 30.01rem) { .modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
+@media (min-height: 44rem) and (min-width: 30.01rem) { .dialog .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
 @media (max-width: 30rem) {
-  .modal { inline-size: calc(100vw - var(--space-2) * 2); max-block-size: calc(100dvh - var(--space-2) * 2); }
-  .modal__body { padding: var(--space-4); }
-  .modal .projects-actions > .btn, .modal .projects-actions > form { flex: 1 1 100%; }
+  .dialog .projects-actions > .btn, .dialog .projects-actions > form { flex: 1 1 100%; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .modal[open] { animation: modal-in 0.15s ease-out; }
-  @keyframes modal-in { from { opacity: 0; transform: translateY(0.5rem); } }
-}
-.project__details { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
-.project__details a { display: inline-flex; align-items: center; min-height: var(--tap-size); font-weight: 700; }
-
-/* An example in an empty field (the GitHub and demo links) is slanted so it never reads as a value someone already typed. */
-.projects-form :where(input, textarea)::placeholder { font-style: italic; }
-
-/* "Need an idea or a guide? Browse Hack Club Jams": a plain external link; a whole line tall so it is easy to tap. */
-.projects-jams a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
-/* Inside a sentence the link stays inline, so the lines keep the same height as the paragraph above. */
-.empty__text.projects-jams a { display: inline; padding-block: 0; }

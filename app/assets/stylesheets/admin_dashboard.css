@@ -27,16 +27,8 @@
 
 /* Waiting tiles: warm and big while something is in them, quiet at zero. */
 .admin-tiles { --tile-min: 9.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--tile-min), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.admin-tile { display: grid; align-content: start; gap: var(--space-1); block-size: 100%; padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-muted); text-decoration: none; }
-.admin-tile:hover { border-color: var(--color-admin-border); }
-.admin-tile__count { font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight); }
-.admin-tile__label { font-size: var(--text-sm); font-weight: 700; }
-.admin-tile__hint { font-size: var(--text-xs); }
-.admin-tile--hot { border-color: var(--color-yellow-edge); background: var(--color-warning-bg); color: var(--color-warning-ink); }
-.admin-tile--hot .admin-tile__count { font-size: var(--text-3xl); }
-.admin-tile--alert { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
-.admin-tile--alert .admin-tile__count { font-size: var(--text-2xl); }
-.admin-tile--score .admin-tile__count { font-size: var(--text-xl); color: var(--color-text-muted); } /* a score, not a count of problems */
+/* A tile is a card, data-variant="box tile" plus its tone (hot, alert, score): its look is theme/card.css. This only places it. */
+.admin-tile { display: grid; align-content: start; gap: var(--space-1); block-size: 100%; }
 
 /* A section: heading with the small grey time, then its parts. The placeholder holds the place so nothing jumps when it fills in. */
 .admin-section { min-height: 12rem; }
@@ -58,7 +50,8 @@
 
 /* Charts. */
 .admin-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
-.admin-chart, .admin-split { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+/* A chart or split is a card, data-variant="box" (theme/card.css); this places it and its content. */
+.admin-chart, .admin-split { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; }
 .admin-chart figcaption, .admin-split figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .admin-chart__name { font-size: var(--text-sm); font-weight: 700; }
 .admin-chart figcaption strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
@@ -75,6 +68,7 @@
 .admin-chart__sizer { display: block; max-inline-size: none; }
 .admin-chart__values { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
 .admin-chart__value { font-size: 0.75rem; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
+.admin-chart__value--inside { fill: var(--color-surface); stroke: var(--tone); } /* a by-this-time number inside its solid bar: white on the bar's tone */
 .admin-chart__svg { display: block; inline-size: 100%; block-size: 6rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
 .admin-chart__bar { fill: var(--tone, var(--color-admin)); }
 .admin-chart__bar--today { opacity: 0.5; }
@@ -147,16 +141,12 @@
   .admin-river__row-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
   .is-worst .admin-river__row-meta { color: var(--color-danger-ink); }
 }
-.admin-stuck__group:target { outline: 3px solid var(--color-primary); }
-.admin-cohort summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
 .admin-cohort__form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 /* Who is stuck. */
 .admin-stuck { display: grid; gap: var(--space-1); }
-.admin-stuck__group { border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.admin-stuck__group summary { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); cursor: pointer; }
-.admin-stuck__group[data-empty] summary { color: var(--color-text-muted); }
-.admin-stuck__group ul { display: grid; gap: var(--space-1); margin: 0; padding: 0 var(--space-3) var(--space-3); list-style: none; }
+/* The groups are an accordion, data-variant="boxed" (theme/accordion-admin.css); this places what is inside one. */
+.admin-stuck__group ul { display: grid; gap: var(--space-1); margin: 0; list-style: none; }
 .admin-stuck__group small { color: var(--color-text-muted); }
 
 /* The live boss as a meter. */

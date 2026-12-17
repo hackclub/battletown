@@ -69,7 +69,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get shop_path # the Armoury itself no longer shows a balance or a note: those are on the confirm page
       assert_response :success
       assert_select ".shop-balance, #coin-total, #coin-spendable, #shop-verify-note", 0
-      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
@@ -87,7 +87,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :unverified
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
@@ -112,7 +112,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :stale
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
       assert_select "button[type=submit][disabled]", text: /Place order/
@@ -192,8 +192,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       unlock_sticker!(@user)
       get dashboard_path # the offer is a pop-up on the dashboard
-      assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
-      assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0
+      assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
+      assert_select "dialog#sticker-offer-dialog", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
       end

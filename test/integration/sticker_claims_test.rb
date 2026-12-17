@@ -25,7 +25,7 @@ class StickerClaimsTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
     assert_equal "Code for 15 minutes to unlock your free sticker. 15 minutes to go.", flash[:alert]
     follow_redirect!
-    assert_select ".flash", text: /Code for 15 minutes to unlock your free sticker\. 15 minutes to go\./
+    assert_select ".toast", text: /Code for 15 minutes to unlock your free sticker\. 15 minutes to go\./
   end
 
   test "the message counts down: 899 seconds is 1 minute to go" do

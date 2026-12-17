@@ -11,7 +11,7 @@
     <% days.each do |day| %>
       <li class="<%= week_day_classes(day, d.today_date) %>"<%= tag.attributes(aria: { current: "date" }) if day.today %>>
         <button type="button" class="week-day__cell" aria-haspopup="dialog" aria-controls="calendar-dialog" aria-expanded="false" data-calendar-date="<%= day.date.iso8601 %>" data-calendar-panel-target="day" data-action="calendar-panel#toggle">
-          <% if day.today %><span class="week-day__tag" aria-hidden="true">today</span><% end %>
+          <% if day.today %><span class="badge week-day__tag" data-variant="today" aria-hidden="true">today</span><% end %>
           <span class="week-day__dow" aria-hidden="true"><%= week_day_label(day.date) %></span>
           <% if day.state == :future %>
             <b class="week-day__value" aria-hidden="true"><%= day.minutes_text || "–" %></b>

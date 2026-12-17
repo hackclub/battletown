@@ -1,0 +1,4 @@
+/* Basecoat "popover": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+@import "../../../../vendor/basecoat/components/popover.css" layer(basecoat);
+@import "../vega/popover.css" layer(basecoat);
+@import "../theme/popover.css";

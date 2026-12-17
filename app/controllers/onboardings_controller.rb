@@ -320,8 +320,9 @@ class OnboardingsController < ApplicationController
 
   def after_save_path
     return dashboard_path if current_user&.onboarded?
-    # Someone who picked a project from another YSWS (Crescent, Terra) goes from the prize screen to the rules, not through the quiz.
-    standing = YswsImport::Choice.for(current_user) if @step == "prize"
+    # Someone who picked a project from another YSWS (Crescent, Terra) answers the prize, when they code and the daily goal like everyone, then goes
+    # to that program's rules instead of the quiz's signup pledge.
+    standing = YswsImport::Choice.for(current_user) if @step == "schedule"
     return public_send("#{standing.program.key}_rules_path") if standing&.step == :pledge
 
     # The transition plays once, on the page that loads next (it is read and cleared there, so reloading or going back

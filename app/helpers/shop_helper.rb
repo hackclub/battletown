@@ -13,7 +13,7 @@ module ShopHelper
   # screen reader also hears after it when the struck text has no unit of its own ("coins"). `struck_data` marks the struck text for a script
   # that keeps it current (the item page's old total, option_picker_controller.js).
   def sale_was(struck, unit: nil, pill: true, struck_data: nil)
-    safe_join([ (tag.span("Sale", class: "badge badge--primary sale-tag") if pill), (" " if pill), tag.span("#{', ' if pill}was ", class: "visually-hidden"),
+    safe_join([ (tag.span("Sale", class: "badge sale-tag", data: { variant: "primary" }) if pill), (" " if pill), tag.span("#{', ' if pill}was ", class: "visually-hidden"),
                 tag.s(struck, class: "sale-was", data: struck_data), tag.span("#{" #{unit}" if unit}, now ", class: "visually-hidden"), " " ].compact)
   end
 

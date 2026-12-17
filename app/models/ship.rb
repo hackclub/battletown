@@ -218,6 +218,12 @@ class Ship < ApplicationRecord
     lines.merge(earned: lines.values.sum)
   end
 
+  # The Terra milestone coins whose ledger row points at this ship (the approval that took the person to the line, YswsImport::Milestone::Pay), 0 if none.
+  # Kept out of coin_breakdown and coin_lines on purpose: those feed the approval message, and nothing is sent to anyone because of Terra's list.
+  def milestone_coins
+    ledger_rows.sum { |kind, amount| kind == YswsImport::Milestone::KIND ? amount : 0 }
+  end
+
   private
 
   def ledger_rows

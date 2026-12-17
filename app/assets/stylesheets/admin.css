@@ -19,62 +19,16 @@
 .admin-count { margin: 0; font-size: var(--text-lg); }
 .admin-count strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 
-/* Staff-only headings and tables: a hint of the staff tint, so a screenshot of an admin table is never mistaken for a
-   teen-facing page. */
-.admin-page .table thead th { background: var(--color-admin-bg); color: var(--color-admin-ink); }
-.admin-page .card, .admin-page .table-wrap { border-bottom-color: var(--color-admin); color: var(--color-text); }
-.dev-page .table thead th { background: var(--color-dev-bg); color: var(--color-dev-ink); }
-.dev-page .card, .dev-page .table-wrap { border-bottom-color: var(--color-dev); color: var(--color-text); }
+/* The staff tint on cards and tables (admin orange, dev ground) is the "admin" and "dev" grounds of the card and table themes:
+   app/assets/tailwind/theme/card.css and theme/table.css. */
 
-/* Stat tiles (shop item, survey pages). */
+/* Stat tiles (shop item, survey pages): this places the grid; the tile is the card variant "admin-stat" (theme/card.css). */
 .admin-stat { --grid-min: 12rem; }
-.admin-stat__item { display: grid; gap: var(--space-1); margin: 0; }
-.admin-stat dt { font-size: var(--text-sm); font-weight: 700; }
-.admin-stat dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
 .admin-grid { --grid-min: min(100%, 20rem); align-items: start; }
 .admin-grid > * { min-width: 0; }
 
-/* Tables */
-.admin-table td, .admin-table th { overflow-wrap: anywhere; }
-.admin-table tbody th { font-weight: 700; text-align: start; }
-.admin-table td small { color: var(--color-text-muted); }
-.admin-table__nowrap { white-space: nowrap; }
-/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
-.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
-.admin-page .table-wrap, .dev-page .table-wrap { position: relative; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-actions form { margin: 0; }
-/* position: relative keeps the visually hidden column headings inside the scrolling box instead of widening the page.
-   Wide tables scroll inside .table-wrap on a phone; cells keep a single line so nothing squeezes into a letter a line. */
-@media (max-width: 40rem) {
-  .admin-table th, .admin-table td { white-space: nowrap; }
-  .admin-table .card__title, .admin-table caption { white-space: normal; }
-  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
-  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
-  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
-}
-
-/* The ship queue on a phone: one card per ship (the name, then label and value pairs, then the Review button) instead of an 1100px table that hides the
-   status and the button off to the right. Each cell names itself in data-label. The headings stay for screen readers. */
-@media (max-width: 40rem) {
-  .admin-table--cards thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .admin-table--cards, .admin-table--cards tbody { display: block; }
-  .admin-table--cards tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
-  .admin-table--cards tbody tr:last-child { border-bottom: 0; }
-  .admin-table--cards th, .admin-table--cards td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
-  .admin-table--cards.table--zebra tbody tr:nth-child(even) { background: var(--color-bg); }
-  .admin-table--cards.table--zebra tbody tr:nth-child(even) > * { background: transparent; }
-  .admin-table--cards td[data-label]::before { content: attr(data-label); font-weight: 700; }
-  .admin-table--cards td.admin-table__num { text-align: start; }
-  .admin-table--cards .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
-  .admin-table--cards .admin-card__action { justify-content: flex-start; padding-top: var(--space-2); }
-  /* The table is a block here, so its caption is the whole width of it (as a table-caption it shrank to about 100px and wrapped over five lines). */
-  .admin-table--cards caption { display: block; inline-size: 100%; }
-  /* A name with no spaces (up to 60 letters) breaks anywhere instead of running off the card: the row heading's own rule above breaks only at
-     a space, and a grid or flex item never gets narrower than its longest word unless it is told it may. */
-  .admin-table--cards tr > * { min-width: 0; }
-  .admin-table--cards tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
-}
 
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */
 .admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -84,8 +38,6 @@
 .admin-queue__summary { margin: 0; }
 .admin-queue__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .admin-queue__form { display: inline; margin: 0; }
-.admin-queue [aria-disabled="true"] { opacity: 0.5; cursor: default; }
-.admin-queue__keys { flex-basis: 100%; margin: 0; }
 
 /* Review page */
 .admin-dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
@@ -94,14 +46,13 @@
 .admin-text { white-space: pre-line; }
 .admin-panel { align-content: start; }
 .admin-panel > h3 { margin-top: var(--space-6); }
-.admin-panel .table-wrap { margin-top: var(--space-4); }
+.admin-panel .table-container { margin-top: var(--space-4); }
 .admin-warning { margin: 0; }
 /* The tutorial guard on the review page: the declaration, the reviewer's hint and the one-click rejection under it. */
 .admin-tutorial { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
-.admin-tutorial .card__title { margin: 0; }
+.admin-tutorial .card-title { margin: 0; }
 .admin-tutorial .admin-dl { margin: 0; }
 .admin-tutorial form { margin: 0; }
-.admin-tutorial .btn { max-inline-size: 100%; white-space: normal; }
 .admin-warning p + p { font-weight: 500; }
 
 /* One order's history (newest first). */
@@ -122,12 +73,10 @@
 /* Previous / next under a long list. The disabled end is plain muted text in the same size, not a dead link. */
 .admin-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .admin-pager__where { font-weight: 700; }
-.admin-pager__off { background: transparent; border-color: var(--color-border); color: var(--color-text-muted); cursor: default; }
 
 /* Project review: the one-line "flagged project" warning on ship pages. */
 .admin-flagged-chip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-weight: 700; }
 .admin-flagged-chip a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
-.admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }
 
 /* Person page: ships listed inside a project row, and the private notes. */
 .admin-inline-list, .admin-notes { margin: 0; padding: 0; list-style: none; }
@@ -147,7 +96,6 @@
 
 /* /admin/bosses (the boss chain, its pictures and its names). The three pages share a row of tab links; the chain page has the live boss as a
    card, the library is a grid of pictures, and the names are one wide text box. The boss art is a cut-out, so it sits on the card colour. */
-.admin-boss-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-boss-card { display: grid; gap: var(--space-4); align-items: start; }
 @media (min-width: 40rem) { .admin-boss-card { grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); } }
 .admin-boss-card > * { min-width: 0; }
@@ -166,12 +114,12 @@
 .admin-boss-pick { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .admin-boss-pick li { display: grid; justify-items: center; gap: var(--space-1); max-inline-size: 7rem; font-size: var(--text-sm); text-align: center; overflow-wrap: anywhere; }
 .admin-boss-pick__thumb { display: block; width: auto; height: 4.5rem; max-width: 7rem; object-fit: contain; }
-.admin-names-text { font-family: var(--font-mono); width: 100%; min-height: 12rem; }
+.admin-names-text { width: 100%; min-height: 12rem; }
 .admin-boss-pick[hidden] { display: none; }
 
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-check { min-width: 0; background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
+.review-check { min-width: 0; } /* the look is the card variant "box thin" (data-size sm) */
 .review-check__open { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .review-check__open[hidden], .review-check__done[hidden] { display: none; }
 .review-check__q { margin: 0; }
@@ -180,7 +128,6 @@
 .review-check__name { font-size: var(--text-lg); font-weight: 700; }
 .review-check__shot { max-width: min(100%, 28rem); height: auto; border-radius: var(--radius-sm, 0.25rem); }
 .review-check__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.review-check__buttons .btn { min-width: 8rem; }
 .review-check__done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
 .review-check__label { flex: 1 1 auto; }
 /* The (Claude: reason), (auto) and (from ship N) tags wrap inside their own box, so a long reason never pushes Change onto a line of its own. */
@@ -191,12 +138,11 @@
 .review-check[data-state="no"] .review-check__mark::before { content: ""; display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='m12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* The floating review bar: always at the bottom of the screen while the checklist is on the page. */
-.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad) - 1px); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
+.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-border: 1px; --bar-inner: max(calc(var(--bar-r) - var(--bar-pad) - var(--bar-border)), 0.25rem); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: var(--bar-border) solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 4px 0 rgb(0 0 0 / 0.22); }
 .review-bar__panel { display: grid; gap: var(--space-2); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__panel[hidden] { display: none; }
 .review-bar { overflow: visible; }
 .review-bar__panel { max-height: calc(80vh - 6rem); overflow-y: auto; overflow-x: hidden; }
-.review-bar__label { font-weight: 700; }
 .review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__status { margin: 0; font-weight: 700; }
 .review-checklist { padding-bottom: 9rem; }
@@ -205,20 +151,9 @@
 .review-check__pair .review-check__shot { max-width: min(100%, 20rem); }
 .review-final { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .review-final[hidden] { display: none; }
-.review-final__ready { margin: 0; padding-left: var(--space-5); }
 
 /* Review page tabs and the ship history list. */
-.review-tabs { isolation: isolate; --tab-pad: 0.25rem; --tab-radius: 1.25rem; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; margin: 0 auto var(--space-4); padding: var(--tab-pad); gap: 0; border-radius: var(--tab-radius); background: var(--color-surface, #fffdf0); border: 1px solid var(--color-border, transparent); }
-.review-tabs::before { content: ""; z-index: 0; position: absolute; top: var(--tab-pad); bottom: var(--tab-pad); left: var(--tab-pad); width: calc((100% - 2 * var(--tab-pad)) / var(--tab-n, 2)); transform: translateX(calc(var(--tab-i, 0) * 100%)); border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: var(--color-primary, #ec5a97); opacity: 0; }
-.review-tabs::before { transition: none; }
-.review-tabs--ready::before { opacity: 1; transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1); }
-.review-tabs .review-tab { position: relative; z-index: 1; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s; }
-.review-tabs .review-tab[aria-selected="true"] { color: #fff; }
-.review-tabs .review-tab:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
-@media (prefers-reduced-motion: reduce) { .review-tabs--ready::before, .review-tab { transition: none; } }
 .review-panel[hidden] { display: none; }
-.review-history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-history__item { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-3) var(--space-4); }
 .review-timeline { width: 0; min-width: 100%; }
 .commit-scroller { overflow-x: auto; }
 .commit-zoom { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
@@ -242,27 +177,15 @@
 .commit-line__body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.75; }
 /* The bar's one send button with its outcome menu. */
 .review-split { position: relative; display: inline-flex; gap: 0; }
-.review-split__send { border-top-right-radius: 0; border-bottom-right-radius: 0; white-space: nowrap; flex: none; }
-.review-split__toggle { border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none; cursor: pointer; }
-.review-split__toggle::-webkit-details-marker { display: none; }
-.review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+.review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 3px 0 rgb(0 0 0 / 0.2); }
 .review-split__list [aria-checked="true"]::before { content: ""; display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath fill='%23000' d='M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* The send button takes its colour from the outcome (white text is AA on each); the caret half is a darker shade of the same colour. */
-.review-split { --send: #15803d; --send-dark: #0f5c2b; }
-.review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
-.review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
-.review-split__send { --btn-bg: var(--send); --btn-fg: #fff; background: var(--send); color: #fff; border-color: var(--send); }
-.review-split__toggle { --btn-bg: var(--send-dark); --btn-fg: #fff; background: var(--send-dark); color: #fff; border-color: var(--send-dark); border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; }
-.review-split__send:disabled { opacity: 0.6; }
-.review-split__toggle span { color: #fff; }
-.review-split__toggle:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 
 /* The Snapshot tab: the player, then one card per ship with screenshots, description, links and quests; the current ship edits in place. */
 .snapshot { display: grid; gap: var(--space-4); }
 .snapshot__player { display: flex; align-items: center; gap: var(--space-3); }
 .snapshot__player p { margin: 0; }
-.snapshot__username { font-size: var(--text-sm); opacity: 0.75; }
 .snapshot__realname { font-size: var(--text-lg, 1.25rem); font-weight: 700; }
 .snapshot__status { margin-left: auto !important; }
 .snapshot-card { display: grid; gap: var(--space-3); padding: var(--space-4); }
@@ -270,29 +193,10 @@
 .snapshot-card__title { margin: 0; font-size: var(--text-lg, 1.25rem); }
 .snapshot-card__meta { font-weight: 500; opacity: 0.8; }
 .snapshot-card__icons { margin-left: auto; display: inline-flex; gap: var(--space-3); }
-.snapshot-icon { display: inline-flex; padding: var(--space-1); color: inherit; border-radius: var(--radius-sm, 0.25rem); }
-.snapshot-icon:hover, .snapshot-icon:focus-visible { outline: 2px solid currentColor; }
 .snapshot-shots { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-3); align-items: stretch; }
-.snapshot-shots:has(.snapshot-shots__more:only-child) { grid-template-columns: 1fr; }
-.snapshot-shots__primary, .snapshot-shots__more { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-2); }
-.snapshot-shots__primary { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; align-content: flex-start; min-height: 12rem; }
-.snapshot-shots__primary > a { flex: 1 0 100%; }
-.snapshot-shots__primary img { width: 100%; max-height: 24rem; object-fit: contain; display: block; }
 .snapshot-shots__empty { margin: auto; opacity: 0.6; }
-.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; align-items: flex-start; }
-.snapshot-shots__item { flex: 0 0 70%; display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.snapshot-shots__item > a { flex: 1 0 100%; }
-.snapshot-shots__item img { width: 100%; max-height: 18rem; object-fit: contain; display: block; }
-.snapshot-shots__remove { display: inline; }
-.snapshot-shots__add { flex: 0 0 auto; align-self: center; }
 .snapshot-section { display: grid; gap: var(--space-1); }
 .snapshot-section__label { margin: 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
-.snapshot-inline { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm, 0.25rem); padding: var(--space-1) var(--space-2); }
-.snapshot-inline:hover { border-color: var(--color-border, currentColor); }
-.snapshot-inline:focus { border-color: currentColor; outline: none; background: var(--color-surface, Canvas); }
-.snapshot-inline[aria-invalid="true"] { border-color: var(--color-danger); }
-.snapshot-inline--area { resize: vertical; }
-.snapshot-links__row { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: var(--space-2); }
 .snapshot-quests { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
 @media (max-width: 40rem) { .snapshot-shots { grid-template-columns: 1fr; } }
 
@@ -301,9 +205,7 @@
 .review-queue__cards { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 0; padding: var(--space-3) var(--space-3) var(--space-2); list-style: none; overflow-x: auto; }
 .review-queue__item { flex: 0 0 auto; }
 /* Concentric corners: the thumbnail's radius is the card's radius minus the padding and the border, so the three always share one centre. Change --q-r / --q-pad here, never the thumbnail's own numbers. */
-.review-queue__card { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 16rem; height: 5.25rem; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
-.review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
-.review-queue__card--current { --q-border: 2px; border-width: var(--q-border); border-color: currentColor; font-weight: 600; }
+.review-queue__card { position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 16rem; height: 5.25rem; } /* the look is the card variant "queue" */
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
 .review-queue__project, .review-queue__player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-queue__player, .review-queue__wait { font-size: var(--text-sm); opacity: 0.85; }
@@ -321,28 +223,21 @@
 .snapshot-hackatime + .snapshot-card__icons, .snapshot-telescreen + .snapshot-card__icons { margin-left: 0; }
 .snapshot-telescreen { display: inline-flex; align-items: center; color: inherit; opacity: 0.85; }
 .snapshot-telescreen:hover { opacity: 1; }
-.snapshot-icon--empty { background: none; border: 1px dashed currentColor; opacity: 0.55; cursor: pointer; color: inherit; }
 .snapshot-shots { align-items: start; }
-.snapshot-shots--solo { grid-template-columns: 1fr; }
-.snapshot-shots__primary, .snapshot-shots__more { border: 0; padding: 0; border-radius: 0; min-height: 0; }
-.snapshot-shots__primary { display: block; }
-.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; }
 .snapshot-tile { position: relative; margin: 0; flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-md, 0.5rem); scroll-snap-align: start; background: color-mix(in srgb, currentColor 6%, transparent); }
-.snapshot-shots__more .snapshot-tile { width: 70%; }
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
 .snapshot-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .snapshot-tile[draggable="true"] { cursor: grab; }
 .snapshot-tile.is-dragging { opacity: 0.4; }
 .snapshot-tile.is-over { outline: 3px solid currentColor; outline-offset: -3px; }
-.snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; padding: 0.1rem 0.5rem; border-radius: var(--radius-full, 999px); background: rgb(0 0 0 / 0.72); color: #fff; font-size: var(--text-sm); }
+.snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; } /* the look is the badge variant "scrim" */
 .snapshot-tile__remove-form { position: absolute; top: var(--space-2); right: var(--space-2); margin: 0; }
-.snapshot-tile__remove { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.72); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0; }
+.snapshot-tile__remove { opacity: 0; } /* the look is the button variant "scrim"; it shows on hover or focus (next rule) */
 .snapshot-tile:hover .snapshot-tile__remove, .snapshot-tile:focus-within .snapshot-tile__remove { opacity: 1; }
 .snapshot-tile--drop { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); background: transparent; cursor: pointer; font-size: var(--text-sm); opacity: 0.8; }
-.snapshot-shots__more .snapshot-tile--drop { width: 70%; font-size: 2rem; }
 .snapshot-tile--drop:hover, .snapshot-tile--drop.is-over { border-color: currentColor; opacity: 1; }
 .snapshot-idea { margin: 0; }
-.snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }
+.snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); }
 .snapshot-quest { display: grid; gap: var(--space-1); }
 .snapshot-quest__title, .snapshot-quest__ask { margin: 0; }
 .snapshot-quest__ask { font-size: var(--text-sm); opacity: 0.8; }
@@ -356,11 +251,8 @@
 .hours-graph__bar { position: absolute; inset: auto 0 0 0; display: block; height: calc(7rem * var(--share, 0)); background: var(--color-primary, #cc0052); border-radius: var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0 0; }
 .hours-graph__ship { display: flex; justify-content: space-between; grid-row: 4; grid-column: 1 / -1; margin-top: var(--space-2); padding-top: 0.15rem; border-top: 2px solid currentColor; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 .hours-graph__date { grid-row: 5; text-align: center; }
-.hours-graph__marker { grid-row: 6; text-align: center; }
 .hours-graph__value, .hours-graph__date { font-size: var(--text-sm); white-space: nowrap; }
 .hours-graph__date { opacity: 0.75; }
-.hours-graph__day--submitted .hours-graph__date { font-weight: 700; }
-.hours-graph__marker { font-size: 0.75rem; opacity: 0.8; white-space: nowrap; }
 .hours-graph__note { margin-top: var(--space-2); font-size: var(--text-sm); opacity: 0.85; }
 
 /* The review page has no staff frame (the dashed box): the queue cards and the tabs sit centred, the page title is only for screen readers. */
@@ -371,65 +263,40 @@
 .review-queue__scroller { position: relative; }
 .review-queue__scroller[data-fade="on"] { padding-inline: 2.75rem; } /* the arrows sit in these margins, never over a card */
 .review-queue__scroller[data-fade="on"] .review-queue__cards { -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
-.review-queue__arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 2.25rem; height: 2.25rem; border-radius: 999px; border: 1px solid var(--color-border, transparent); background: var(--color-surface, #fffdf0); color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / 0.15); }
+.review-queue__arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; } /* the look is the button variant "round" */
 .review-queue__arrow[hidden] { display: none; }
 .review-queue__arrow--back { left: 0; }
 .review-queue__arrow--next { right: 0; }
-.review-back { text-align: center; margin: 0; font-size: var(--text-sm); }
-.review-queue__all { align-self: center; }
-.review-queue__back { font-size: var(--text-sm); white-space: nowrap; }
 
 .review-queue__thumb { flex: 0 0 auto; align-self: stretch; width: auto; aspect-ratio: 1; height: 100%; object-fit: cover; border-radius: calc(var(--q-r) - var(--q-pad) - var(--q-border)); background: color-mix(in srgb, currentColor 10%, transparent); }
 .review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }
 .review-queue__text { padding: 0 0 0 var(--space-1); }
 .review-page { position: relative; }
-.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; background: var(--color-surface, #fffdf0); color: inherit; border: 1px solid var(--color-border, transparent); box-shadow: none; text-decoration: none; }
-.review-backbtn:hover { background: var(--color-primary, #ec5a97); color: #fff; }
-.review-backbtn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
-/* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding. */
-.review-bar .textarea { border-radius: var(--bar-inner); }
-.review-bar .review-split__send { border-radius: var(--bar-inner) 0 0 var(--bar-inner); }
-.review-bar .review-split__toggle { border-radius: 0 var(--bar-inner) var(--bar-inner) 0; }
-.review-bar .review-bar__panel .input { border-radius: var(--bar-inner); }
+.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; } /* the look is the button variant "back" */
+/* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding and border (--bar-inner), and the inset must be the same above and beside it.
+   The message textarea's wrapper stays in the panel's grid while the to-do rows stand in for the textarea; its empty slot added a row gap above the first row. */
+.review-bar__panel .limit-field:has(> textarea[hidden]) { display: none; }
 /* The screenshot link fills its tile, so the picture fills the frame (no grey gap under it). */
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
 /* Text areas grow with their text; no drag handle. */
-.review-page textarea, .review-bar textarea { resize: none; field-sizing: content; min-height: calc(5lh + 1.5rem); max-height: 16rem; overflow-y: auto; }
 .hours-graph__sent { cursor: help; font-size: 0.7rem; }
 .review-queue { margin-inline: 4.5rem; }
 
-/* Flat panels in the review UI: no heavy bottom edge on cards, alerts or tables. */
-.review-page :is(.card, .alert, .table-wrap, .panel) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
-.review-page .alert { border-bottom-color: var(--alert-edge); }
-
 /* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
 .review-split__list { --list-pad: var(--space-2); }
-.review-split__list > .btn { --o-ink: #0f5c2b; --o-tint: #e3f4e8; --o-mid: #c4e8cd; --o-strong: #9ad5aa; justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; background: var(--o-tint); color: var(--o-ink); border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad)); }
-.review-split__list > .btn:hover, .review-split__list > .btn:focus-visible { background: var(--o-mid); }
-.review-split__list > .btn[aria-checked="true"] { background: var(--o-ink); color: #fff; }
-.review-split__list > .btn[aria-checked="true"]:hover { background: var(--o-ink); }
-.review-split__list > [data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; --o-mid: #f9d3a3; --o-strong: #f4b56a; }
-.review-split__list > [data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; --o-mid: #f9c2cd; --o-strong: #f39aab; }
 
 /* Approved hours slider. */
 
 .limit-field { position: relative; }
 .limit-field > :is(.input, .textarea) { width: 100%; box-sizing: border-box; }
 .limit-field__count { position: absolute; right: 0.7rem; bottom: 0.45rem; font-size: 0.75rem; color: var(--color-text-muted, #666); pointer-events: none; font-variant-numeric: tabular-nums; }
-.limit-field__count:not([hidden]) ~ * { }
-.limit-field:has(.limit-field__count:not([hidden])) > :is(.input, .textarea) { padding-right: 4rem; }
 .btn[hidden], .review-page [hidden] { display: none !important; }
-.review-page :is(.input, .textarea, select, input, textarea) { box-shadow: none; }
 .snapshot-shots .snapshot-tile img { max-height: none; width: 100%; height: 100%; object-fit: cover; }
-.review-page .snapshot-inline--area { min-height: 0; }
 .review-bar__status { margin: 0; padding-inline: 0.5rem; }
 
 /* AI coding: the note under the slider, the override disclosure, and the graph caption */
 .hours-slider__ai { margin: 0; color: var(--color-text-muted, #555); }
-.ai-override summary { cursor: pointer; font-size: 0.85rem; color: var(--color-text-muted, #555); }
-.ai-override__form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .hours-graph__ai { font-weight: 400; opacity: 0.8; }
-.snapshot-telescreen span { margin-left: 0.35rem; }
 
 /* The approved-hours bar (sketch): one thick bar, coloured by what it holds. Orange = AI, green = art, blue = approved, white = the rest. */
 .hours-slider { --h-ai: #d2712f; --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --h-bar: 3rem; --tw: 0.9rem; /* the handle's width: its centre runs from half of it to the bar's width less half of it */ }
@@ -463,11 +330,8 @@
 .hours-slider__tick--end b { left: auto; right: -0.25rem; transform: none; text-align: right; }
 
 /* A blocked outcome is unmistakable: struck through, a lock, a not-allowed cursor, on a flat grey that no pastel is mistaken for. The reason is its tooltip. */
-.review-split__list > .btn:disabled { background: #ececec; color: #6b6b6b; text-decoration: line-through; cursor: not-allowed; opacity: 1; }
-.review-split__list > .btn:disabled:hover { background: #ececec; }
-.review-split__list > .btn:disabled::after { content: ""; margin-left: auto; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='none'%3E%3Cpath fill='%23000' d='M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; display: inline-block; }
 /* Boxes inside the floating bar are concentric with it, like its inputs and buttons: radius = the bar's less the padding, no extra margin so the gap is the bar's own. */
-.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; border-radius: var(--bar-inner); }
+.review-bar .review-bar__panel .alert, .review-bar .review-final .alert { margin: 0; --alert-radius: var(--bar-inner); } /* the alert reads its corner from --alert-radius (theme/alert.css) */
 .review-bar .review-final { margin-top: 0; }
 
 /* Screenshots: every picture, primary or not, is the same size in one horizontal scroller, with the dashed drop tile at the end the same size too. */
@@ -476,7 +340,7 @@
 .snapshot-shots .snapshot-tile--drop { box-sizing: border-box; font-size: 1.1rem; }
 .snapshot-shots .snapshot-tile:not(:first-child) .snapshot-tile__tag { display: none; }
 .snapshot-shots .snapshot-tile.is-ghost { opacity: 0.35; }
-.snapshot-shots .snapshot-tile.is-dragging { opacity: 0.95; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); cursor: grabbing; }
+.snapshot-shots .snapshot-tile.is-dragging { opacity: 0.95; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); cursor: grabbing; }
 .snapshot-shots .snapshot-tile[data-position]:not(.snapshot-tile--drop) { cursor: grab; }
 .snapshot-shots__empty { margin: 0; opacity: 0.6; }
 
@@ -487,9 +351,7 @@
 .ship-queue__filters .admin-filters { justify-content: center; }
 .ship-queue__empty { text-align: center; opacity: 0.75; }
 .ship-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
-.ship-card:hover, .ship-card:focus-visible { outline: 2px solid currentColor; }
-.ship-card--late .badge { font-weight: 700; }
+.ship-card { position: relative; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; min-height: 7.5rem; } /* the look is the card variant "ship" */
 .ship-card__thumb { flex: 0 0 auto; align-self: stretch; width: 11rem; height: auto; object-fit: cover; background: color-mix(in srgb, currentColor 10%, transparent); }
 .ship-card__body { display: grid; min-width: 0; flex: 1 1 auto; gap: 0.2rem; padding: var(--space-3) 0; }
 .ship-card__project { overflow: hidden; font-size: var(--text-lg, 1.15rem); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -530,12 +392,10 @@
 .hours-slider__range { z-index: 3; pointer-events: none; }
 .hours-slider__value { z-index: 4; }
 .hours-slider__value[hidden] { display: none; }
-.snapshot-tile__remove { display: grid; place-items: center; }
 
 /* The quest confirmations are driven by the checklist's quest checks (review_checklist_controller); the fieldset only shows what the checklist cannot. */
 .quest-checks:not(:has(.quest-checks__item:not([hidden]))) { display: none; }
 
-.review-bar__collapse { padding: 0.375rem; }
 .review-bar__collapse svg { transition: transform 0.15s; }
 .review-bar--collapsed .review-bar__collapse svg { transform: rotate(180deg); }
 .review-bar--collapsed .review-bar__panel { display: none; }
@@ -567,14 +427,13 @@
 /* Changes needed: the to-do list the reviewer writes (controllers/todo_list_controller). The square is the box the teen will tick. */
 .todo-list { display: grid; gap: var(--space-2); justify-items: start; }
 .todo-list__rows { display: grid; gap: var(--space-2); width: 100%; }
+.todo-list__remove { flex: none; margin-block: calc((var(--tap-size) - 2.25rem) / 2); opacity: 0; } /* the look is the button variant "quiet-icon"; it shows on row hover or focus (below) */
 .todo-list__row { display: flex; align-items: flex-start; gap: var(--space-2); }
 /* A row is a textarea that wraps and grows with its text (field-sizing, and controllers/autogrow_controller.js where it is missing). With one line it is the
    .input it replaced: the same height, and the line centered in it as an input centers it. */
-.todo-list__row .input { flex: 1 1 auto; min-width: 0; display: block; resize: none; overflow: hidden; field-sizing: content; min-height: var(--tap-size); max-height: none; line-height: 1.4; padding-block: max(0.5em, calc((var(--tap-size) - 1lh - 4px) / 2)); }
+.todo-list__row :is(.input, .textarea) { flex: 1 1 auto; min-width: 0; } /* the look is the textarea variant "row" */
 /* The remove button stays level with the first line, however tall the row grows. */
-.todo-list__remove { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-block: calc((var(--tap-size) - 2.25rem) / 2); padding: 0; border: 0; border-radius: 0.25rem; background: transparent; color: var(--color-text-muted); cursor: pointer; opacity: 0; }
 .todo-list__row:hover .todo-list__remove, .todo-list__row:focus-within .todo-list__remove, .todo-list__remove:focus-visible { opacity: 1; }
-.todo-list__remove:hover { background: var(--color-surface-raised); color: var(--color-text); }
 @media (hover: none) { .todo-list__remove { opacity: 1; } }
 .todo-list__add { margin-inline-start: 0; }
 .todo-list[hidden] { display: none; }
@@ -583,13 +442,12 @@
 .review-checklist__group { list-style: none; margin: var(--space-2) 0 0; }
 .review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }
 
-/* The README inline in the review checklist: a scrollable, collapsible box so a long one never pushes the checks away. */
-.readme-inline { min-width: 0; margin-top: var(--space-2); border: 1px solid var(--border, #d9d2c3); border-radius: var(--radius-sm, 8px); background: #fff; }
-.readme-inline > summary { cursor: pointer; padding: var(--space-2) var(--space-3); font-weight: 700; }
+/* The README inline in the review checklist: an accordion (data-variant="plain readme", theme/accordion-admin.css) holding a scrollable body, so a long README never pushes the checks away. */
+.readme-inline { min-width: 0; margin-top: var(--space-2); } /* the box's edge and code ground are tokens, read by the accordion variant (theme/accordion-admin.css) */
 .readme-inline__body { max-height: 24rem; overflow: auto; padding: var(--space-2) var(--space-3) var(--space-3); overflow-wrap: anywhere; line-height: 1.5; }
 .readme-inline__body img { max-width: 100%; height: auto; }
-.readme-inline__body pre { overflow: auto; padding: var(--space-2); background: #f6f3ec; border-radius: 6px; }
+.readme-inline__body pre { overflow: auto; padding: var(--space-2); border-radius: 6px; }
 .readme-inline__body table { border-collapse: collapse; display: block; overflow: auto; }
-.readme-inline__body th, .readme-inline__body td { border: 1px solid #d9d2c3; padding: 0.25rem 0.5rem; }
+.readme-inline__body th, .readme-inline__body td { border: 1px solid var(--color-readme-edge); padding: 0.25rem 0.5rem; }
 .readme-inline__body h1, .readme-inline__body h2, .readme-inline__body h3 { font-size: 1.1em; margin: 0.8em 0 0.3em; }
 .readme-inline__body h1:first-child { margin-top: 0; }

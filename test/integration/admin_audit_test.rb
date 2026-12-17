@@ -66,7 +66,7 @@ class AdminAuditTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 1, "the end date is a whole day"
     get admin_audit_path(from: "2026-12-01")
     assert_select "tbody tr", 0
-    assert_select ".alert", "No events match."
+    assert_select ".empty[data-variant=line]", "No events match."
 
     [ "'; DROP TABLE users; --", "x" * 5000, "../../etc", "%00" ].each do |junk|
       get admin_audit_path(event: junk, actor_id: junk, from: junk, to: junk, page: junk)

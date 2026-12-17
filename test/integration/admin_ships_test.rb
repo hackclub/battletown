@@ -113,23 +113,23 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-card__player", text: "Casey Teen"
     assert_equal [ "Website", "Cow Game" ], css_select(".ship-card__project").map(&:text)
     assert_select "a.ship-card[href=?]", "/admin/ships/#{older.id}"
-    assert_select ".admin-filter--current", text: "Waiting (2)"
-    assert_select ".admin-filter", text: "All (3)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
+    assert_select "nav.admin-filters a", text: "All (3)"
     assert_select ".ship-card__badges .badge", text: "Waiting 3 days"
-    assert_select ".ship-card__badges .badge.badge--warning", text: "Waiting 24 h"
+    assert_select ".ship-card__badges .badge[data-variant=warning]", text: "Waiting 24 h"
     assert_not_includes response.body, "casey@example.com"
     assert_not_includes response.body, "U0CASEY"
 
     get "/admin/ships", params: { status: "all" }
     assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select(".ship-card__project").map(&:text)
     assert_select "a.ship-card[href=?]", "/admin/ships/#{done.id}"
-    assert_select ".admin-filter--current", text: "All (3)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "All (3)"
     get "/admin/ships", params: { status: "rejected" }
     assert_select ".ship-card", 1
-    assert_select ".admin-filter--current", text: "Rejected (1)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Rejected (1)"
     get "/admin/ships", params: { status: "bogus" }
     assert_select ".ship-card", 2
-    assert_select ".admin-filter--current", text: "Waiting (2)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
   end
 
   def count_queries
@@ -180,8 +180,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".admin-only h1", "Review: Cow Game"
     assert_select ".snapshot__realname", text: /Casey Teen/
     assert_select ".snapshot-warn[title*='Needs submission'][title*='Coins stay locked until verified']"
-    assert_select ".snapshot-icon[href=?]", REPO
-    assert_select ".snapshot-icon[href=?]", "https://play.example.com/cows"
+    assert_select ".btn[data-variant~=icon-link][href=?]", REPO
+    assert_select ".btn[data-variant~=icon-link][href=?]", "https://play.example.com/cows"
     assert_select ".snapshot-hackatime", text: /space-farm/
     assert_select ".hours-graph__title", text: /3 h coded/
     assert_select ".hours-graph__bar", 3
@@ -213,7 +213,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships"
       follow_redirect!
     end
-    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
+    assert_select ".toast[data-category='notice']", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
     @ship.reload
     assert_equal "approved", @ship.status
     assert_equal 3 * HOUR, @ship.approved_seconds
@@ -301,7 +301,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships/#{@ship.id}"
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal 2, CoinTransaction.where(user_id: @teen.id).count
     assert_equal 31, Coins::Balance.total(@teen)
   end
@@ -314,14 +314,14 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
         assert_response :unprocessable_content
         assert_select "input[name=approved_hours][value='#{text}']" if text == "lots" || text == "3.5"
       end
-      assert_select ".flash--alert", minimum: 1
+      assert_select ".toast[data-category='error']", minimum: 1
       assert_equal "submitted", @ship.reload.status, text
     end
     assert_equal 0, CoinTransaction.count
 
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75" } }
     assert_equal "submitted", @ship.reload.status
-    assert_select ".flash--alert", text: /why/
+    assert_select ".toast[data-category='error']", text: /why/
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75", approved_hours_reason: "Idle time" } }
     assert_equal 6300, @ship.reload.approved_seconds
     assert_equal "Idle time", @ship.approved_hours_reason
@@ -359,10 +359,10 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
     patch "/admin/ships/#{@ship.id}/approve"
     assert_response :unprocessable_content
-    assert_select ".flash", /You can't review your own ship/
+    assert_select ".toast", /You can't review your own ship/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "Nope" }
     assert_response :unprocessable_content
-    assert_select ".flash", /You can't review your own ship/
+    assert_select ".toast", /You can't review your own ship/
 
     assert_equal "submitted", @ship.reload.status
     assert_equal 0, CoinTransaction.count
@@ -375,7 +375,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal "withdrawn", @ship.reload.status
     assert_equal 0, CoinTransaction.count
   end
@@ -392,17 +392,17 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CoinTransaction.count
 
     follow_redirect!
-    assert_select ".flash--notice", text: /rejected/
+    assert_select ".toast[data-category='notice']", text: /rejected/
   end
 
   test "a rejection without a reason, or with one that is too long, is refused" do
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: "", reason_note: "  " }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /Give a reason/
+    assert_select ".toast[data-category='error']", text: /Give a reason/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 1001 }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /up to 1000 characters/
+    assert_select ".toast[data-category='error']", text: /up to 1000 characters/
     assert_select "textarea[name=reason_note]", text: /\Ax{1001}\z/
     assert_equal "submitted", @ship.reload.status
   end

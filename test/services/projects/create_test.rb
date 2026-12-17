@@ -59,11 +59,11 @@ class Projects::CreateTest < ActiveSupport::TestCase
     assert_empty result.project.errors
   end
 
-  test "the project limit holds" do
-    Project::MAX_PER_USER.times { |i| Project.create!(user: @user, name: "P#{i}") }
+  test "there is no limit on how many projects a person has" do
+    11.times { |i| Project.create!(user: @user, name: "P#{i}") }
     result = create
-    assert_not result.ok?
-    assert_match(/up to 10 projects/, result.project.errors.full_messages.to_sentence)
+    assert result.ok?, result.project.errors.full_messages.to_sentence
+    assert_equal 12, @user.projects.count
   end
 
   test "a second project does not take the active flag" do

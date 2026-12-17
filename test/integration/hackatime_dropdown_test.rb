@@ -106,7 +106,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       hackatime_is(state)
       patch link_project_path(@project), params: { project: { name: "Space Farm" } }
       assert_response :unprocessable_content
-      assert_select ".alert--danger", /Add at least one Hackatime project/
+      assert_select ".alert[data-variant=destructive]", /Add at least one Hackatime project/
       assert_dropdown_off(state)
       assert_equal 0, @project.hackatime_links.count
     end
@@ -224,6 +224,50 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     assert_dropdown_off(:not_connected)
   end
 
+  # --- the note "One you already linked to another of your projects isn't listed." ---
+
+  NOTE = "One you already linked to another of your projects isn't listed."
+  NOTE_PAGES = {
+    "link page" => -> { link_projects_path },
+    "link page for a project" => -> { link_project_path(@project) },
+    "new project page" => -> { new_project_path },
+    "ship page details form" => -> { new_project_ship_path(@project) }
+  }.freeze
+
+  NOTE_PAGES.each do |label, path|
+    test "#{label}: no note for a player with one project and no other links" do
+      hackatime_is(:ready, names: [ "alpha", "beta" ])
+      get instance_exec(&path)
+      assert_response :success
+      assert_dropdown_on
+      assert_select "#hackatime-rules-hint li", text: NOTE, count: 0
+    end
+
+    test "#{label}: the note shows when another project holds a Hackatime project the list left out" do
+      make_project(@user, name: "Other", hackatime: "alpha")
+      hackatime_is(:ready, names: [ "alpha", "beta" ])
+      get instance_exec(&path)
+      assert_response :success
+      assert_dropdown_on
+      assert_select "#hackatime-rules-hint li", text: NOTE, count: 1
+    end
+
+    test "#{label}: no note when the other project's link is not something Hackatime lists" do
+      make_project(@user, name: "Other", hackatime: "gone")
+      hackatime_is(:ready, names: [ "alpha", "beta" ])
+      get instance_exec(&path)
+      assert_response :success
+      assert_select "#hackatime-rules-hint li", text: NOTE, count: 0
+    end
+  end
+
+  test "edit page row hides the rules, and so the note, even when a name is left out" do
+    make_project(@user, name: "Other", hackatime: "alpha")
+    hackatime_is(:ready, names: [ "alpha", "beta" ])
+    get edit_project_field_path(@project, "hackatime"), headers: { "Turbo-Frame" => "field_hackatime" }
+    assert_select "#hackatime-rules-hint", 0
+  end
+
   # --- the server still takes the old typed param ---
 
   test "an old form's typed hackatime_link[hackatime_project] still links on link and ship details" do
@@ -242,6 +286,6 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "no copy tells anyone to type a Hackatime project name" do
     post project_hackatime_links_path(@project), params: { hackatime_link: { hackatime_project: "" } }
     follow_redirect!
-    assert_select ".flash--alert", "Pick a Hackatime project from the list."
+    assert_select ".toast[data-category='error']", "Pick a Hackatime project from the list."
   end
 end

@@ -57,8 +57,7 @@ module BossesHelper
     Ship.create!(attrs)
   end
 
-  # A spare project for ship_damage that is not the user's active one. Skips validation so a test can make more than
-  # Project::MAX_PER_USER of them.
+  # A spare project for ship_damage that is not the user's active one.
   def damage_project(user)
     Project.new(user: user, name: "Damage #{SecureRandom.hex(4)}", kind: "game", active: false).tap { |project| project.save!(validate: false) }
   end
