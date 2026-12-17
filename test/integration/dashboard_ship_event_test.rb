@@ -151,6 +151,8 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
   test "it yields to the pop-ups that open by themselves: the orders pop-up, the free sticker offer, the guide question" do
     dashboard(orders: 1)
     assert_select "dialog#ship-event-dialog[data-modal-auto-open-value]", 0
+    get dashboard_path(commit: 1)
+    assert_select "dialog#ship-event-dialog[data-modal-auto-open-value]", 0
     @user.update_columns(guide_choice: nil, coding_experience: "never")
     get dashboard_path
     assert_select "dialog#ship-event-dialog[data-modal-auto-open-value]", 0
