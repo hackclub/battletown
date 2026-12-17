@@ -35,7 +35,7 @@ class AdminShipsFraudTest < ActionDispatch::IntegrationTest
       assert_equal true, body["pending"]
       assert_equal [ { "project" => "space-farm", "url" => "https://fraudy.hackclub.com/?u=4321&project=space-farm", "state" => "pending" } ], body["checks"]
 
-      Ships::FraudCheck.run(ship, client: FakeClient.new(scored))
+      Ships::FraudCheck.run(ship, client: FakeClient.new(scored), lookup: ->(_) { nil })
       get fraud_admin_ship_path(ship), as: :json
       row = response.parsed_body["checks"].first
       assert_equal false, response.parsed_body["pending"]
@@ -78,7 +78,7 @@ class AdminShipsFraudTest < ActionDispatch::IntegrationTest
     with_feature(:fraud_check) do
       as_admin
       Ships::FraudCheck.request(ship)
-      Ships::FraudCheck.run(ship, client: FakeClient.new(scored))
+      Ships::FraudCheck.run(ship, client: FakeClient.new(scored), lookup: ->(_) { nil })
       clear_enqueued_jobs
       assert_enqueued_jobs 1, only: FraudCheckJob do
         post recheck_fraud_admin_ship_path(ship), as: :json

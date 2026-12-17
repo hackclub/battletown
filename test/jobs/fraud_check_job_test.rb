@@ -17,7 +17,7 @@ class FraudCheckJobTest < ActiveJob::TestCase
     with_feature(:fraud_check) do
       Ships::FraudCheck.request(@ship)
       client = FakeClient.new(scored)
-      stub_method(Fraudy::Client, :check_fraud, ->(**args) { client.check_fraud(**args) }) { FraudCheckJob.perform_now(@ship.id) }
+      stub_method(Github::Repos, :canonical_name, ->(*) { nil }) { stub_method(Fraudy::Client, :check_fraud, ->(**args) { client.check_fraud(**args) }) { FraudCheckJob.perform_now(@ship.id) } }
       assert_equal %w[scored], Ships::FraudCheck.status(@ship).map { |row| row[:state] }
     end
   end
@@ -39,7 +39,7 @@ class FraudCheckJobTest < ActiveJob::TestCase
   test "it does nothing with the flag off" do
     without_feature(:fraud_check) do
       client = FakeClient.new(scored)
-      stub_method(Fraudy::Client, :check_fraud, ->(**args) { client.check_fraud(**args) }) { FraudCheckJob.perform_now(@ship.id) }
+      stub_method(Github::Repos, :canonical_name, ->(*) { nil }) { stub_method(Fraudy::Client, :check_fraud, ->(**args) { client.check_fraud(**args) }) { FraudCheckJob.perform_now(@ship.id) } }
       assert_empty client.calls
     end
   end

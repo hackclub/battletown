@@ -25,12 +25,23 @@ module Fraudy
     # (uri, headers:, body:) -> [status, body], [nil, nil] when nothing answered; tests pass their own.
     def check_fraud(hackatime_id:, project:, github_repo:, http: method(:post))
       body = { hackatime_id: Integer(hackatime_id.to_s, 10), project: project.to_s }
-      body[:github_repo] = Projects::RepoUrl.normalize(github_repo) || github_repo.to_s
+      body[:github_repo] = repo_for_fraudy(github_repo)
       headers = { "Authorization" => "Bearer #{Fraudy.token}", "Content-Type" => "application/json", "Accept" => "application/json" }
       code, text = http.call(URI("#{Fraudy.base_url}/api/v1/check-fraud"), headers: headers, body: JSON.generate(body))
       interpret(code, text)
     rescue StandardError
       Result.error("unavailable", BUSY)
+    end
+
+    CASED_GITHUB = Regexp.new(Projects::RepoUrl::PATTERN.source, Regexp::IGNORECASE)
+
+    # Fraudy compares the repository case-sensitively, so a valid GitHub URL keeps the case it came in: scheme, "www.", ".git" and trailing slashes are still
+    # tidied ("HTTP://www.GitHub.com/Octo/Cat.git/" -> "https://github.com/Octo/Cat"), but the owner and repo letters are sent as given. Anything else is as
+    # before: its normalized form, or the text itself when it is no repository URL.
+    def repo_for_fraudy(value)
+      normalized = Projects::RepoUrl.normalize(value)
+      match = CASED_GITHUB.match(value.to_s.strip) if normalized && Projects::RepoUrl.github?(normalized)
+      match ? "https://github.com/#{match[:owner]}/#{match[:repo]}" : (normalized || value.to_s)
     end
 
     def post(uri, headers:, body:)

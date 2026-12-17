@@ -14,7 +14,7 @@ module Ships
   #
   # Never asks for a ship whose repository link is blank or not on GitHub. Inert (nothing cached, nothing enqueued, nothing asked) unless the flag `fraud_check` is on AND ENV["FRAUDY_TOKEN"] is set.
   module FraudCheck
-    CACHE_VERSION = "v1".freeze
+    CACHE_VERSION = "v2".freeze
     PENDING_FOR = 15.minutes
     DONE_FOR = 12.hours
     ERROR_FOR = 2.minutes
@@ -53,20 +53,34 @@ module Ships
       nil
     end
 
-    def run(ship, client: Fraudy::Client)
+    # `lookup` is a callable (owner/repo) -> GitHub's own spelling or nil (Github::Repos.canonical_name); tests pass their own.
+    def run(ship, client: Fraudy::Client, lookup: Github::Repos.method(:canonical_name))
       return unless enabled?
 
       id = Telescreen.hackatime_id(ship.user)
       return if id.nil? || !github?(ship)
 
+      repo = nil
       projects_of(ship).each do |project|
         key = cache_key(ship, id, project)
         entry = Rails.cache.read(key)
         next unless entry.nil? || entry["state"] == "pending"
 
-        store(key, ask(client, id, project, ship))
+        repo ||= repo_to_send(ship, lookup)
+        store(key, ask(client, id, project, repo))
       end
       nil
+    end
+
+    # Fraudy compares the repository case-sensitively and Battletown stores links lowercased, so it is sent GitHub's own spelling when GitHub gives it,
+    # and the stored link otherwise. Only here, in the job: never in a web request.
+    def repo_to_send(ship, lookup)
+      stored = ship.snapshot_value(:repo_url)
+      path = Projects::RepoUrl.normalize(stored).to_s.delete_prefix("https://github.com/")
+      name = lookup.call(path)
+      name.present? && name.downcase == path ? "https://github.com/#{name}" : stored
+    rescue StandardError
+      stored
     end
 
     # One row per project for the review page. States: pending, scored, no_heartbeats, error, none (nothing cached yet),
@@ -86,8 +100,8 @@ module Ships
 
     def projects_of(ship) = Array(ship.hackatime_projects).map { |name| name.to_s.strip }.compact_blank.uniq
 
-    def ask(client, id, project, ship)
-      client.check_fraud(hackatime_id: id, project: project, github_repo: ship.snapshot_value(:repo_url))
+    def ask(client, id, project, repo)
+      client.check_fraud(hackatime_id: id, project: project, github_repo: repo)
     rescue StandardError
       Fraudy::Result.error("unavailable", Fraudy::Client::BUSY)
     end
