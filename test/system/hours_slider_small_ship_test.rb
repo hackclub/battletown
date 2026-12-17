@@ -151,13 +151,13 @@ class HoursSliderSmallShipTest < ApplicationSystemTestCase
 
   test "handles sitting together: the first movement picks the one to drag, and a bare press saves nothing" do
     open_long_ship
-    assert_equal [0, 0], figures
+    assert_equal [ 0, 0 ], figures
 
     # A bare press on the two handles (AI 0, art 0, both at the left end) changes nothing and sends nothing.
     press_without_moving(centre_of("art"))
     sleep 0.3
     assert_equal [], page.evaluate_script("window.saves")
-    assert_equal [0, 0], figures
+    assert_equal [ 0, 0 ], figures
 
     # Moving right takes the art handle: art rises, AI stays at Hackatime's figure.
     drag_handle(centre_of("art"), bar_left + bar_width * 0.3)
@@ -169,7 +169,7 @@ class HoursSliderSmallShipTest < ApplicationSystemTestCase
     # Art back to 0: the green handle is apart from the orange one now, so it is grabbed directly.
     drag_handle(centre_of("art"), bar_left + 1)
     wait_for_saves(2)
-    assert_equal [0, 0], figures
+    assert_equal [ 0, 0 ], figures
 
     # AI to everything, as the reviewer did: lift art first so the orange handle is apart from the green one, then drag the orange one to the far right (art is squeezed to 0).
     drag_handle(centre_of("art"), bar_left + bar_width * 0.3)
