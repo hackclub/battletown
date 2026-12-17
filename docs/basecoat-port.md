@@ -429,6 +429,7 @@ Custom parts that stay (no Basecoat part fits): Orpheus mascot, speech bubble, c
 - Streak chip, gear and quests opener skins, week day tiles, prize cell, calendar day cells, sticker plates: the game's cream tile and corner family (a button or card part would lose the tilt, lift and states). Open pick: one tile variant would need the lifts and radii unified (not pre-approved).
 - The quests count (`.stage__quests-count`, a green number on the corner of the quest opener): part of the quest button, which is custom by ruling; its look lives in quests.css with the button.
 - The calendar panel: a non-modal `section[role=dialog]` (open pick: do not make it modal); its shadow is now hard.
+- The held-coins tag (`.held-coins`, shared/_held_coins, coin-hold flag): a `badge` with `data-variant="muted"`. The page rules in components.css only place it (hang it under the coin plate, shorten the words) and set its text color on the map; the look is the badge's.
 - The coin tag (`.stage__coins`, dashboard_v2.css): the painted coin tag shared with the Armoury (a painted image with a number on it, not a badge).
 - The calendar grid (`table.cal-grid`, dashboard_v2.css): a month grid of tappable day cells with tilt and states; Basecoat's table part is rows of text data, so it would lose the cell look (inventory TB1: custom keep).
 - The invite slot "+" (`.stage__slot`, dashboard.css): a dashed empty-seat tile in the team strip, drawn like the seats around it; not a button look.

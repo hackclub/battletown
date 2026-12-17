@@ -64,7 +64,7 @@ class CoinHoldScreensTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=held-coins][aria-label='31 coins arrive when Gary is defeated'][title='31 coins arrive when Gary is defeated']", text: /\A\+31\s+when the boss is defeated\s+waiting\z/ # the long text, and the short one the compact form shows
     assert_select "[data-testid=held-coins] .held-coins__rest", text: /when the boss is defeated/
     assert_select "[data-testid=held-coins] .held-coins__short", text: /waiting/
-    assert_select "[data-testid=held-coins].badge.badge--muted"
+    assert_select "[data-testid=held-coins].badge[data-variant=muted]"
     get shop_path
     assert_select "[data-testid=held-coins]", text: /\+31\s+when the boss is defeated/
   end
