@@ -1,6 +1,8 @@
 # GitHub account linking for the dashboard's commit marks. Additive to Hack Club Auth like HackatimeConnectionsController: the visitor must already be
-# signed in and onboarded, and nothing here creates a user or a session. Both ends go back to the dashboard with the commit pop-up open.
+# signed in and onboarded, and nothing here creates a user or a session. Both ends go back to the dashboard with the commit pop-up open; Disconnect lives in Settings and goes back there.
 class GithubConnectionsController < ApplicationController
+  include SettingsPage
+
   ALREADY_LINKED = "That GitHub account is already used by another Battletown account.".freeze
 
   before_action :require_login
@@ -41,9 +43,16 @@ class GithubConnectionsController < ApplicationController
     if connection
       token = connection.access_token
       connection.destroy!
+      current_user.association(:github_connection).reset
       Github::Api.revoke_grant(token: token) unless Github::DevFake.token?(token)
     end
-    redirect_to dashboard_path(commit: 1), status: :see_other
+    return redirect_to dashboard_path(commit: 1), status: :see_other unless params[:from] == "settings"
+
+    # From Settings: stay in Settings (the pop-up draws its sections again with a note; the page goes back to its GitHub section).
+    message = "GitHub disconnected."
+    return render_settings_frame(saved: "github", message: message) if settings_frame?
+
+    redirect_to settings_path(anchor: "github"), notice: message, status: :see_other
   end
 
   private

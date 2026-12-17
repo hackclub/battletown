@@ -41,3 +41,14 @@ turbo-frame[id^="settings_"] { display: block; }
 .orders-frame__result:focus-visible, .orders-dialog__note:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 /* A message the redirect brought with it (orders/_dialog), above the list. */
 .orders-dialog__note { margin: 0 0 var(--space-6); }
+
+/* Settings' GitHub row (settings/_github): "Connected as … · Disconnect", the confirm step opening on the next line. */
+.gh-account { margin: 0; font-size: var(--text-sm); }
+.gh-account summary { list-style: none; cursor: pointer; }
+.gh-account summary::-webkit-details-marker { display: none; }
+.gh-account form { margin: 0; display: inline-flex; }
+.gh-account p { margin: 0; }
+.gh-account .gh-account__link { text-decoration: underline; text-underline-offset: 0.2em; color: var(--color-ink-blue); }
+.gh-account .gh-account__when-open, .gh-account details[open] .gh-account__when-closed { display: none; }
+.gh-account details[open] .gh-account__when-open { display: inline; }
+.gh-account .gh-account__confirm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-2); }

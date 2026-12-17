@@ -1,0 +1,22 @@
+<%# locals: () -%>
+<%# The GitHub section of Settings (only while commit marks run, see settings/_sections): shows the connected account with a Disconnect control that asks first, and
+    otherwise says nothing is connected. Connecting happens from the dashboard's commit pop-up. Disconnect is GithubConnectionsController#destroy: only the
+    connection goes, hours, ships and projects stay. The confirm step is a plain <details>, so it needs no script. -%>
+<% connection = current_user.github_connection %>
+<h2 id="github-heading">GitHub</h2>
+<div class="card gh-account stack" data-testid="github-settings">
+  <% if connection && !connection.needs_reconnect? %>
+    <details class="gh-account__details">
+      <summary>Connected as <strong><%= connection.login %></strong> &middot; <span class="gh-account__link"><span class="gh-account__when-closed">Disconnect</span><span class="gh-account__when-open">Cancel</span></span></summary>
+      <div class="gh-account__confirm">
+        <span>Disconnect GitHub? Your hours and ships stay, and you can connect again any time.</span>
+        <%= button_to "Yes, disconnect", disconnect_github_path(from: "settings"), method: :delete, class: "btn", data: { variant: "ghost", size: "sm" }, form: { data: settings_form_data } %>
+      </div>
+    </details>
+  <% elsif connection %>
+    <p>GitHub needs connecting again. Do that from the Commit step on your dashboard.</p>
+  <% else %>
+    <p>Not connected. Battletown uses GitHub to see your commits. You can connect it from the Commit step on your dashboard.</p>
+  <% end %>
+  <%= render "settings/saved", section: "github" %>
+</div>

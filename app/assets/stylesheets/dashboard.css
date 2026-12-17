@@ -961,22 +961,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 /* "Repo not in the list? Paste its link" under the repository step: a native <details>, the form opens beneath its summary. */
 .boosts__paste > summary { cursor: pointer; font-size: var(--text-sm); text-decoration: underline; }
 .boosts__paste[open] > summary { margin-block-end: var(--space-2); }
-/* The pop-up's Disconnect GitHub control (dashboard/_commit_github_account), three looks under comparison. Buttons are the site's own .btn; ghost ones borrow the pop-up's ink-blue. */
-.gh-account { margin: 0; font-size: var(--text-sm); }
-.gh-account summary { list-style: none; cursor: pointer; }
-.gh-account summary::-webkit-details-marker { display: none; }
-.gh-account .btn--ghost { --btn-fg: var(--color-ink-blue); }
-.gh-account form { margin: 0; display: inline-flex; }
-.gh-account--a { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-1); }
-.gh-account--a .btn--ghost { --btn-px: 0.5em; }
-.gh-account .gh-account__when-open, .gh-account[open] .gh-account__when-closed { display: none; }
-.gh-account[open] .gh-account__when-open { display: inline; }
-.gh-account--b { border: 2px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
-.gh-account--b > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.gh-account--b .gh-account__confirm { display: grid; gap: var(--space-2); margin-block-start: var(--space-2); }
-.gh-account--b .gh-account__confirm p { margin: 0; }
-.gh-account--c .gh-account__link { text-decoration: underline; text-underline-offset: 0.2em; color: var(--color-ink-blue); }
-.gh-account--c .gh-account__confirm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-1); }
 /* "Changes from your reviewer": the to-dos above the next step, plain tick boxes (the same look as the ship form's reviewer notes). */
 .changes-todos { inline-size: 100%; margin-block-start: var(--space-3); }
 .changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); text-align: start; min-inline-size: 0; }

@@ -90,21 +90,51 @@ class GithubDisconnectTest < ActionDispatch::IntegrationTest
     stub_method(Github::Api, :revoke_grant, ->(token:) { true }) { delete disconnect_github_path }
     get dashboard_path(commit: 1)
     assert_response :success
-    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
-    assert_select "dialog#commit-dialog [data-testid=github-account]", 0
+    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn[data-variant=primary]", "Connect GitHub"
   end
 
-  test "while connected the pop-up shows the disconnect control, in each of the three looks" do
+  test "from Settings it goes back to Settings, not to the commit pop-up" do
+    connect(@user, uid: "5150", login: "octo")
+    sign_in_as @user
+    stub_method(Github::Api, :revoke_grant, ->(token:) { true }) { delete disconnect_github_path(from: "settings") }
+    assert_redirected_to settings_path(anchor: "github")
+    assert_equal "GitHub disconnected.", flash[:notice]
+    assert_nil @user.reload.github_connection
+  end
+
+  test "inside the Settings pop-up the sections are drawn again with a note and no redirect" do
+    connect(@user, uid: "5150", login: "octo")
+    sign_in_as @user
+    stub_method(Github::Api, :revoke_grant, ->(token:) { true }) do
+      delete disconnect_github_path(from: "settings"), headers: { "Turbo-Frame" => "settings_github" }
+    end
+    assert_response :success
+    assert_select "section#github .settings-saved", /GitHub disconnected\./
+    assert_select "section#github", /Not connected/
+  end
+
+  test "Settings shows the connected account with a confirm step, and Not connected otherwise" do
+    sign_in_as @user
+    get settings_path
+    assert_select "section#github", /Not connected/
+    assert_select "section#github form", 0
+    connect(@user, uid: "5150", login: "octo")
+    get settings_path
+    assert_select "section#github", /Connected as\s*octo/
+    assert_select "section#github details form[action^='#{disconnect_github_path}'] input[name=_method][value=delete]", 1
+    get settings_path, headers: { "Turbo-Frame" => "settings" }
+    assert_select "turbo-frame#settings_github section#github", 1
+  end
+
+  test "the commit pop-up has no disconnect control" do
     connect(@user, uid: "5150", login: "octo")
     sign_in_as @user
     result = Github::Result.new(status: :no_repo, commits: [], repo: nil)
     stub_method(Github::Commits, :since, ->(**) { result }) do
       stub_method(Github::Commits, :today, ->(**) { result }) do
         stub_method(Github::Api, :get, ->(*, **) { [ 200, "[]" ] }) do
-          %w[a b c].each do |ui|
-            get dashboard_path(commit: 1, disconnect_ui: ui)
-            assert_select "dialog#commit-dialog [data-testid=github-account][data-disconnect-ui=#{ui}] form[action='#{disconnect_github_path}'] input[name=_method][value=delete]", 1
-          end
+          get dashboard_path(commit: 1)
+          assert_select "dialog#commit-dialog form[action^='#{disconnect_github_path}']", 0
         end
       end
     end
