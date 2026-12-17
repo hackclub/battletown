@@ -1,6 +1,6 @@
 <%# locals: (item:, url:, creating: false) -%>
 <% picture = ShopItems::Config.current %>
-<% free = item.free_signup? %>
+<% free = item.coinless? %>
 <% if item.errors.any? %>
   <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: item.errors.full_messages.map { |message| [ message, nil ] } %>
 <% end %>
@@ -26,7 +26,7 @@
       <% else %>
         <div class="field">
           <span class="field__label">Key</span>
-          <p class="admin-form__readonly"><code><%= item.key %></code> <%= admin_badge("Free signup", "info") if free %></p>
+          <p class="admin-form__readonly"><code><%= item.key %></code> <%= admin_badge("Free signup", "info") if item.free_signup? %><%= admin_badge("Event prize", "info") if item.event? %></p>
           <span class="field__hint admin-form__hint">The key and kind are fixed: orders and people's picks use them.</span>
         </div>
       <% end %>
@@ -47,7 +47,7 @@
       <div class="field">
         <% if free %>
           <span class="field__label">Price</span>
-          <p class="admin-form__readonly">Free: the free signup item costs no coins.</p>
+          <p class="admin-form__readonly"><%= item.event? ? "Free: an event prize costs no coins." : "Free: the free signup item costs no coins." %></p>
         <% else %>
           <%= form.label :coins, "Price (coins)", class: "label" %>
           <%= form.number_field :coins, class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1, required: true, "aria-describedby": "item-coins-hint",

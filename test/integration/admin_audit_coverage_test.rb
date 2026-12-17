@@ -5,6 +5,7 @@ require_relative "../support/shop_helper"
 require_relative "../support/shop_options_helper"
 require_relative "../support/bosses_helper"
 require_relative "../support/weekless_claims_helper"
+require_relative "../support/ship_events_helper"
 
 # Every staff action that changes something writes one row in the audit trail (AdminAudit). This reads the router, so a new
 # staff write route fails here until it is either listed below with the audit action it must write, or listed as NOT_AUDITED
@@ -17,6 +18,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   include ShopOptionsHelper
   include BossesHelper
   include WeeklessClaimsHelper
+  include ShipEventsHelper
 
   WRITE_VERBS = %w[POST PATCH PUT DELETE].freeze
 
@@ -150,6 +152,9 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/ship_event" => [ "ship_event_saved", -> { ensure_event_prize!; post "/admin/ship_event", params: { ship_event: { key: "audit_post", name: "Audit week", starts_at: "2027-06-01T12:00", ends_at: "2027-06-08T12:00", goal_hours: "5", prize_key: "event_sticker" } } } ],
+      "PATCH /admin/ship_event" => [ "ship_event_saved", -> { event = make_audit_ship_event; patch "/admin/ship_event", params: { ship_event: { key: event.key, name: "Audit week two", starts_at: "2027-03-01T12:00", ends_at: "2027-03-08T12:00", goal_hours: "6", prize_key: "event_sticker" } } } ],
+      "POST /admin/ship_event/grants" => [ "ship_event_granted", -> { event = make_audit_ship_event; post "/admin/ship_event/grants", params: { event_key: event.key, person: users(:new_user).email } } ],
       "POST /admin/terra/participants" => [ "ysws_participants_loaded", -> { post "/admin/terra/participants", params: { list_emails: "audit.one@example.com\naudit.two@example.com", mode: "add" } } ],
       "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
       "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
@@ -211,11 +216,15 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   # A daily quest that has not gone live (a week ahead, in any time zone).
   def a_future_quest = Quest.create!(starts_on: Date.current + 7, title: "Future duck", description: "Ducks.")
 
+  # An event whose window is in 2027, away from every other date in these tests.
+  def make_audit_ship_event = ShipEvent.find_by(key: "audit_week") || make_event(key: "audit_week", starts_at: Time.utc(2027, 3, 1, 12), ends_at: Time.utc(2027, 3, 8, 12))
+
   # The PUT twins of PATCH routes share the action.
   PUT_TWINS = {
     "PUT /admin/bosses/images/:id" => "PATCH /admin/bosses/images/:id", "PUT /admin/bosses/names" => "PATCH /admin/bosses/names",
     "PUT /admin/bosses/settings" => "PATCH /admin/bosses/settings", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id",
-    "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id", "PUT /admin/messages/:id" => "PATCH /admin/messages/:id"
+    "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id", "PUT /admin/messages/:id" => "PATCH /admin/messages/:id",
+    "PUT /admin/ship_event" => "PATCH /admin/ship_event"
   }.freeze
 
   # A claim on a different week of the event each time (one claim per person per week).

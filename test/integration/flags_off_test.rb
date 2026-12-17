@@ -43,6 +43,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
     fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
+    ship_event: [], # the ship event: its claim routes sit outside a flag constraint (that one asks about nobody, so it would hide them from staff who see the flag through the admins group); the controller answers 404 and the services return nothing while it is off; /admin/ship_event works either way
     r2_storage: [] # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
   }.freeze
 
@@ -56,7 +57,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
   FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests active_quests teams team_memberships team_payouts team_cooldowns
-                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes].freeze
+                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes ship_events ship_event_grants].freeze
 
   setup do
     OmniAuth.config.test_mode = true

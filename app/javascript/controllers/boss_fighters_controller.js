@@ -48,7 +48,7 @@ const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // ho
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote", "eventLine", "eventTitle", "eventSub", "eventBar"]
   static values = { url: String, crewUrl: String, crewKeys: Array }
 
   connect() {
@@ -400,6 +400,7 @@ export default class extends Controller {
     this.setBar(data)
     this.setPreview(data, swapped)
     this.drawSticker(data)
+    this.drawEvent(data)
     this.setText(this.hasHealthTextTarget && this.healthTextTarget, data.health_text)
     this.setText(this.hasSummaryTarget && this.summaryTarget, this.summaryWords(data))
     this.setText(this.hasPlateTarget && this.plateTarget, data.health_text)
@@ -441,6 +442,27 @@ export default class extends Controller {
       this.stickerClaimTarget.hidden = !unlocked
       if (unlocked && wasHidden && this.hasStickerNoteTarget) this.stickerNoteTarget.textContent = "Your free sticker is ready to claim."
     }
+  }
+
+  // The ship event's line in the Quests card (dashboard/ship_event/_line; once in the card and once in the phone sheet): the words the server wrote, the bar, the pink when earned.
+  // Only a poll carries it. A line that is not on the page (the flag is off, no event) is left alone, and so is its kind (a claimed line is a link and comes with a reload).
+  drawEvent(data) {
+    const event = data.ship_event
+    if (!event || typeof event !== "object" || !this.hasEventLineTarget) return
+    const earned = event.state === "earned"
+    this.eventTitleTargets.forEach((element) => this.setText(element, event.title))
+    this.eventSubTargets.forEach((element) => this.setText(element, event.sub))
+    this.eventLineTargets.forEach((element) => {
+      if (typeof event.words === "string") element.setAttribute("aria-label", event.words)
+      element.classList.toggle("ship-event-line--earned", earned)
+    })
+    this.eventBarTargets.forEach((element) => {
+      if (Number.isFinite(event.goal) && event.goal > 0 && Number.isFinite(event.shipped)) {
+        element.max = event.goal
+        element.value = Math.min(event.goal, Math.max(0, event.shipped))
+      }
+      element.hidden = earned || event.state === "claimed"
+    })
   }
 
   // The stage's state class (stage--in-progress, stage--none). An unknown or missing state leaves the page as it is.

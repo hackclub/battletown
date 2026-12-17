@@ -16,10 +16,10 @@
 # Statuses: requested (waiting for the team), on_hold (parked by staff; the buyer still sees "Requested"), shipped, fulfilled,
 # cancelled (before it was sent) and refunded (after it was sent). The allowed moves live in Orders::StateMachine.
 class Order < ApplicationRecord
-  KINDS = %w[purchase signup_sticker].freeze
+  KINDS = %w[purchase signup_sticker event_sticker].freeze
   # The kinds that are posted as a letter (a sticker fits an envelope), so the team sends them to Theseus in one batch instead of packing them
-  # (Orders::TheseusBatch). Today that is the free signup sticker only; a purchase is packed by hand.
-  LETTER_MAIL_KINDS = %w[signup_sticker].freeze
+  # (Orders::TheseusBatch). Today that is the free signup sticker and an event's limited sticker; a purchase is packed by hand.
+  LETTER_MAIL_KINDS = %w[signup_sticker event_sticker].freeze
   STATUSES = %w[requested on_hold shipped fulfilled cancelled refunded].freeze
   # Not finished: the team still has something to do (or is waiting for the parcel to arrive).
   OPEN_STATUSES = %w[requested on_hold shipped].freeze
@@ -73,6 +73,11 @@ class Order < ApplicationRecord
   end
 
   def signup_sticker? = kind == "signup_sticker"
+
+  def event_sticker? = kind == "event_sticker"
+
+  # A sticker the person claimed for nothing (the signup one or an event's): no choices to change, and the buyer does not cancel it.
+  def free_claim? = signup_sticker? || event_sticker?
 
   def letter_mail? = LETTER_MAIL_KINDS.include?(kind)
 
@@ -140,7 +145,7 @@ class Order < ApplicationRecord
   # Can this actor still change the choices? The rule is one pure function, Orders::StateMachine.options_changeable?(status, actor); the
   # free sticker has no choices to change.
   def options_changeable_by?(actor)
-    return false if signup_sticker?
+    return false if free_claim?
 
     Orders::StateMachine.options_changeable?(status, actor)
   end
@@ -156,7 +161,7 @@ class Order < ApplicationRecord
   def price_matches_kind
     return if coins.nil?
 
-    errors.add(:coins, "must be 0 for the signup sticker") if signup_sticker? && coins.positive?
+    errors.add(:coins, "must be 0 for a sticker claim") if free_claim? && coins.positive?
     errors.add(:coins, "must be more than 0 for a purchase") if kind == "purchase" && coins.zero?
   end
 

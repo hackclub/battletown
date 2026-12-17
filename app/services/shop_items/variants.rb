@@ -140,7 +140,7 @@ module ShopItems
     def merge_problems(merge, items, context)
       into = items[merge[:into]]
       return [ "not in the shop (no item has this key)" ] if into.nil?
-      return [ "is the free signup item, which has no choices" ] if into.free_signup?
+      return [ "is the free signup item, which has no choices" ] if into.coinless?
       return [ "is archived" ] unless into.active
 
       found = text_problems(merge) + option_list_problems(merge)
@@ -222,7 +222,7 @@ module ShopItems
     def variant_problems(key, variant, into, existing, context)
       return [ "#{key} is not in the shop (no item has this key)" ] if variant.nil?
       return [ "#{key} is the kept item: its own choice has `from_item: null`" ] if variant.id == into.id
-      return [ "#{key} is the free signup item" ] if variant.free_signup?
+      return [ "#{key} is the free signup item" ] if variant.coinless?
 
       found = []
       different = %i[requires_shipping ships_to blocked_countries higher_value tier].reject { |field| Array(variant.public_send(field)) == Array(into.public_send(field)) }
