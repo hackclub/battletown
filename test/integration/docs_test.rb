@@ -48,7 +48,7 @@ class DocsTest < ActionDispatch::IntegrationTest
     assert_equal "/docs/coding-time", coding_time_docs_path
     get coding_time_docs_path
     assert_select "h1", "What counts as coding time"
-    assert_select "a[href=?]", projects_path, text: "here"
+    assert_select "a[href=?]", link_projects_path, text: "here"
   end
 
   test "the pages quote the game's own numbers" do

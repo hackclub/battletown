@@ -15,7 +15,7 @@
 
   <% if choices.size > 1 %>
     <%# Its own GET form, outside the one that saves: choosing another project asks for this pop-up again, for that project. -%>
-    <%= form_with url: link_projects_path, method: :get, id: "link-project-form", class: "field link-project", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
+    <%= form_with url: link_projects_path, method: :get, id: "link-project-form", class: "field", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
       <%= label_tag "link-project-select", "Project", class: "label" %>
       <%= select_tag :project, options_for_select(choices, @project.id), id: "link-project-select", class: "select", data: { variant: "dropdown" } %>
       <noscript><button type="submit" class="btn" data-variant="cream" data-size="sm">Show this project</button></noscript>

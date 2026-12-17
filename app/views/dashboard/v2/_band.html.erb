@@ -18,7 +18,7 @@
 <section class="stage__next stage__next--v2" aria-label="Your ship" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
+  <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Link Hackatime projects", "Add a project" and "Edit this project". -%>
   <% if project %>
     <%= render "dashboard/project_entries/menu", project: project, note: true %>
   <% end %>
