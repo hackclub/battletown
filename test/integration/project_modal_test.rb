@@ -43,7 +43,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select ".project-switch__panel a[href=?][data-turbo-frame=new_project]", new_project_path, text: "Add a project"
     assert_select ".project-switch__panel a[href=?][data-turbo-frame=new_project]", link_project_path(project), text: "Link Hackatime projects"
     assert_select ".project-switch__panel a[href=?]", edit_project_path(project), text: "Edit this project"
-    assert_select "dialog.modal turbo-frame#new_project", 1
+    assert_select "dialog.dialog turbo-frame#new_project", 1
     assert_no_difference -> { @user.projects.count } do
       post projects_path
     end

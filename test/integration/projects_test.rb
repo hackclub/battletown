@@ -56,7 +56,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
     patch activate_project_path(@mine)
     follow_redirect!
-    assert_select ".flash", /Space Farm is now your active project/
+    assert_select ".toast", /Space Farm is now your active project/
   end
 
   test "/projects/:id has no page of its own and the catch-all does not swallow it" do

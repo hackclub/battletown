@@ -42,7 +42,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
   test "the page is the picker only: no name field, no typed field, no editor setup" do
     serve_projects([ "space-farm" ])
     get link_project_path(@project), headers: FRAME
-    assert_select "h2.modal__title", "Link Hackatime projects"
+    assert_select "h2.dialog__title", "Link Hackatime projects"
     assert_select "form[action=?]", link_project_path(@project)
     assert_select "input[name='project[name]']", 0
     assert_select "input#hackatime_project", 0

@@ -71,7 +71,7 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     delete project_path(@active)
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash--alert", /can't be deleted/
+    assert_select ".toast[data-category='error']", /can't be deleted/
     assert Project.exists?(@active.id)
   end
 
@@ -79,6 +79,6 @@ class ProjectsPageTest < ActionDispatch::IntegrationTest
     patch activate_project_path(@bare)
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash", /Weather Bot is now your active project/
+    assert_select ".toast", /Weather Bot is now your active project/
   end
 end
