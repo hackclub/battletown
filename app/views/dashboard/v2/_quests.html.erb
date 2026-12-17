@@ -5,11 +5,15 @@
     controller the marker and the sheet share. Styles: quests.css and dashboard_v2.css. -%>
 <% config = Quests::Config.current %>
 <% heading = items.any? ? "Quests" : "Limited offer" # MOCK: with no quests the event row stands alone under its own heading %>
-<% if items.any? || ship_event %>
+<% line = ship_event&.ui == :d %>
+<% row = ship_event if ship_event&.ui == :b %>
+<% if items.any? || row || line %>
   <div class="stage__quests">
     <section class="stage__quest-rows" aria-labelledby="stage-quests-title">
-      <h2 id="stage-quests-title" class="stage__quests-title"><%= heading %></h2>
-      <ul class="quest-list"><%= render "dashboard/ship_event/quest_row", event: ship_event if ship_event %><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+      <% if ship_event&.ui == :e %><div class="stage__quests-head"><h2 id="stage-quests-title" class="stage__quests-title"><%= heading %></h2><span class="ship-event-chip-slot"><%= render "dashboard/ship_event/chip", event: ship_event %></span></div>
+      <% else %><h2 id="stage-quests-title" class="stage__quests-title"><%= heading %></h2><% end %>
+      <% if line %><div class="ship-event-line-slot"><%= render "dashboard/ship_event/slim_line", event: ship_event %></div><% end %>
+      <ul class="quest-list"><%= render "dashboard/ship_event/quest_row", event: row if row %><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
     </section>
     <dialog class="dialog modal--quests on-light" data-variant="goal quests" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
       <div class="settings-sheet">
@@ -18,7 +22,8 @@
           <%= render "shared/dialog_close", label: "Close quests", action: "quest-sheet#close" %>
         </header>
         <div class="settings-sheet__body">
-          <% if ship_event %><ul class="quest-list ship-event-sheet-list"><%= render "dashboard/ship_event/quest_row", event: ship_event %></ul><% end %>
+          <% if row %><ul class="quest-list ship-event-sheet-list"><%= render "dashboard/ship_event/quest_row", event: row %></ul><% end %>
+          <% if line %><div class="ship-event-line-slot ship-event-sheet-list"><%= render "dashboard/ship_event/slim_line", event: ship_event %></div><% end %>
           <% if items.any? %><p class="quest-sheet__lead">Set one of each difficulty active. They stay yours until you ship them or unselect them, they are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
           <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul><% end %>
         </div>

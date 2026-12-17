@@ -1,0 +1,8 @@
+<%# locals: (event:) -%>
+<%# MOCK, option E: one small chip, the site's cream badge part (badge, data-variant plain, size sm) holding the mystery sticker and a few words. On the Quests heading's line from 64rem (inside the card), and under the top row on narrower windows and when there are no quests. Opens the pop-up; the days left are in the pop-up. -%>
+<% earned = event.state == :earned %>
+<button type="button" class="badge ship-event-chip<%= " ship-event-chip--earned" if earned %>" data-variant="plain" data-size="sm" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
+        aria-label="Limited sticker: <%= earned ? "ready to claim" : event.state == :in_review ? "your hours are in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details.">
+  <span class="ship-event-chip__art" aria-hidden="true"><%= render "dashboard/ship_event/mystery" %></span>
+  <span aria-hidden="true"><%= earned ? "Sticker ready · Claim" : event.state == :in_review ? "Limited sticker · in review" : "Limited sticker · #{event.progress_text}" %></span>
+</button>

@@ -1,0 +1,12 @@
+<%# locals: (event:) -%>
+<%# MOCK, option D: a slim line at the top of the Quests card (and first in the phone sheet): the mystery sticker, what you get and what to do on the first line, the progress and the days left under it, a thin bar. No button: the whole line is the one tap target, and opens the pop-up (earned: the claim). Reuses the progress bar's slim variant and the quest row's cream plate colors. -%>
+<% earned = event.state == :earned %>
+<button type="button" class="ship-event-line<%= " ship-event-line--earned" if earned %>" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
+        aria-label="Limited sticker: <%= earned ? "ready to claim" : "ship 5 hours this week, #{event.state == :in_review ? "your hours are in review" : "#{event.progress_words} shipped"}, #{event.time_left_words}" %>. Open details.">
+  <span class="ship-event-line__art"><%= render "dashboard/ship_event/mystery" %></span>
+  <span class="ship-event-line__text" aria-hidden="true">
+    <b class="ship-event-line__title"><%= earned ? "Your limited sticker is ready" : "Limited sticker: ship 5 hours this week" %></b>
+    <span class="ship-event-line__sub"><%= earned ? "Tap to claim it" : event.status_text %></span>
+  </span>
+  <% unless earned %><progress class="progress ship-event-line__bar" data-variant="slim" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>" aria-hidden="true"><%= event.progress_words %></progress><% end %>
+</button>

@@ -13,12 +13,12 @@
     <span class="ship-event-row__thumb"><%= render "dashboard/ship_event/thumb", event: event %></span>
   </div>
   <div class="quest-row__text">
-    <h3 class="quest-row__title">Ship 5 hours</h3>
-    <p class="quest-row__desc ship-event-row__line"><%= earned ? "Approved. Your sticker is ready." : "#{review ? "In review" : event.progress_text} · #{event.time_left_words}" %></p>
+    <h3 class="quest-row__title">Limited sticker</h3>
+    <p class="quest-row__desc ship-event-row__line"><%= earned ? "Your limited sticker is ready" : review ? event.status_text : tag.span("Ship 5 hours this week", class: "ship-event-row__chunk") + " " + tag.span(event.status_text, class: "ship-event-row__chunk") %></p>
     <% unless earned %><progress class="progress ship-event-row__bar" data-variant="slim" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>" aria-hidden="true"><%= event.progress_words %></progress><% end %>
   </div>
   <div class="quest-row__action">
     <button type="button" class="quest-row__btn" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
-            aria-label="Limited sticker, ship 5 hours: <%= earned ? "ready to claim" : review ? "in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details."><%= earned ? "Claim" : "Details" %></button>
+            aria-label="Limited sticker, ship 5 hours this week: <%= earned ? "ready to claim" : review ? "in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details."><%= earned ? "Claim" : "See offer" %></button>
   </div>
 </li>

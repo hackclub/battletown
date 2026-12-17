@@ -6,7 +6,7 @@ module ShipEventMock
   Event = Struct.new(:name, keyword_init: true)
 
   class Stub
-    UIS = %w[a b c].freeze
+    UIS = %w[a b c d e].freeze
     STATES = %i[open in_review earned].freeze
 
     attr_reader :no_quests, :ui, :state, :goal_seconds, :shipped_seconds, :approved_seconds, :ends_at, :prize, :event
@@ -39,6 +39,14 @@ module ShipEventMock
     def time_left_words
       days = (ends_at.to_date - @now.to_date).to_i + 1 # today counts, so Thu to Sun is 4 days and agrees with the date shown
       "#{days} #{'day'.pluralize(days)} left"
+    end
+
+    # The words a player sees without tapping: what is going on, in plain words (days left leave out when with_days is false).
+    def status_text(with_days: true)
+      return "Your limited sticker is ready" if state == :earned
+
+      core = state == :in_review ? "#{hm(shipped_seconds)} shipped, waiting for review" : progress_text
+      with_days ? "#{core} · #{time_left_words}" : core
     end
 
     def progress_text = "#{hm(shipped_seconds)} of #{hm(goal_seconds)}"

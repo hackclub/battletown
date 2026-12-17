@@ -20,7 +20,7 @@
 
 /* ---- Option B: a pinned row in the Quests card (dashboard/ship_event/_quest_row) ---- */
 .quest-row--event .ship-event-row__thumb { display: block; position: relative; inline-size: 3rem; }
-.quest-row--event .quest-row__desc { -webkit-line-clamp: 1; line-clamp: 1; }
+.quest-row--event .quest-row__desc { -webkit-line-clamp: 2; line-clamp: 2; }
 .quest-row--event .ship-event-row__bar { --progress-height: 0.5rem; --progress-radius: var(--radius-full); margin-block-start: 0.2rem; }
 .quest-row--event-earned .quest-row__btn { --btn-face: var(--color-pink); --btn-ring: var(--color-pink); --btn-edge: var(--color-pink-edge); --btn-outline: var(--color-pink-edge); }
 
@@ -40,3 +40,42 @@
 
 /* The event row alone above the quests sheet's intro: room under it, so the intro describes only the quests under it. */
 .ship-event-sheet-list:not(:last-child) { margin-block-end: var(--space-4); }
+
+/* ---- Shared: the pop-up's tag without the coin. The plate's left edge started after the coin's room (--coin), so the name hung off the left; with no coin the plate starts at the edge and the text has the same room both sides, centered. ---- */
+.item-sheet > .ship-event-tag { --coin: 0rem; padding-inline: var(--space-8); }
+.item-sheet > .ship-event-tag .item-tag__text { text-align: center; }
+
+/* ---- Option D: a slim line at the top of the Quests card (dashboard/ship_event/_slim_line) ---- */
+.ship-event-line-slot { margin-block-end: var(--space-3); }
+.ship-event-line { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); inline-size: 100%; padding: 0.375rem var(--space-3) 0.5rem 0.5rem; border: 0; border-radius: var(--radius-md); background: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-cream-edge); color: var(--color-ink-blue); font: inherit; text-align: start; cursor: pointer; }
+.ship-event-line::after { content: ""; position: absolute; inset: -0.25rem 0; } /* a taller tap area than the line looks */
+.ship-event-line:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
+.ship-event-line__art { display: block; inline-size: 1.75rem; }
+.ship-event-line__text { display: grid; min-inline-size: 0; }
+.ship-event-line__title { font: 700 var(--text-sm)/1.25 var(--font-body); }
+.ship-event-line__sub { font: 600 var(--text-xs)/1.25 var(--font-body); color: color-mix(in srgb, var(--color-ink-blue) 78%, transparent); }
+.ship-event-line__bar { grid-column: 1 / -1; --progress-height: 0.25rem; --progress-radius: var(--radius-full); margin-block-start: 0.25rem; }
+.ship-event-line--earned { background: var(--color-pink); color: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-pink-edge); }
+.ship-event-line--earned .ship-event-line__sub { color: inherit; }
+
+/* ---- Option E: a chip by the Quests heading (dashboard/ship_event/_chip, _chip_flow) ---- */
+.stage--v2 .stage__quests-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-2); }
+.stage--v2 .stage__quests-head .stage__quests-title { margin: 0; }
+.ship-event-chip { position: relative; border: 0; font-family: var(--font-body); white-space: nowrap; box-shadow: 0 0.15rem 0 var(--color-cream-edge); padding-inline: 0.375rem 0.75rem; cursor: pointer; }
+.ship-event-chip::after { content: ""; position: absolute; inset: -0.5rem -0.25rem; }
+.ship-event-chip:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
+.ship-event-chip__art { display: block; flex: none; inline-size: 1.375rem; }
+.ship-event-chip--earned { --badge-bg: var(--color-pink); --badge-fg: var(--color-bg); box-shadow: 0 0.15rem 0 var(--color-pink-edge); }
+.ship-event-chip-flow { display: flex; justify-content: flex-end; margin-block-start: var(--space-2); }
+@media (max-width: 63.99rem) { .stage--v2 .stage__gear-bar:has(.stage__quests-open) ~ .stage__gear-flow .ship-event-chip-flow { margin-block-start: 1.375rem; } }
+@media (min-width: 64rem) { .stage--v2 .stage__gear:has(.stage__quests-head) .ship-event-chip-flow { display: none; } }
+
+/* ---- Option C, clearer words: the label, the shipped hours with a slim bar, and the days left under the hanging sticker ---- */
+.stage--v2 .ship-event-cell__left { position: absolute; inset-block-start: calc(100% + var(--prize-cell) * 0.9 - 0.25rem); inset-inline-start: 50%; translate: -50% 0; z-index: 1; white-space: nowrap; font: 700 var(--text-xs)/1 var(--font-body); color: var(--color-bg); text-shadow: 0 0.0625rem 0 var(--color-ink-blue); pointer-events: none; }
+
+.ship-event-row__chunk { white-space: nowrap; } /* the row's words break between ideas, not inside one */
+/* A small phone: the cell's words one size smaller, so the day cells beside it keep their own room. */
+@media (max-width: 23.74rem) {
+  .stage--v2 .ship-event-cell { padding-inline: 0.25rem; }
+  .stage--v2 .ship-event-cell__progress, .stage--v2 .ship-event-cell .stage__prize-date { font-size: 0.625rem; }
+}

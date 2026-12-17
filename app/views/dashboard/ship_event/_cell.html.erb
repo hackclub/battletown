@@ -6,8 +6,9 @@
 <% days = event.time_left_words.delete_suffix(" left") %>
 <button type="button" class="stage__prize stage__prize--cell ship-event-cell<%= " ship-event-cell--earned" if earned %>" data-controller="shop-item" data-action="shop-item#open" data-shop-item-dialog-param="ship-event-dialog"
         aria-label="Limited sticker: <%= earned ? "ready to claim" : review ? "your hours are in review" : "#{event.progress_words} shipped" %>, <%= event.time_left_words %>. Open details.">
-  <span class="stage__prize-date" aria-hidden="true"><%= earned ? "Claim" : days %></span>
-  <span class="ship-event-cell__progress" aria-hidden="true"><%= review ? "In review" : "#{hours}h shipped" %></span>
+  <span class="stage__prize-date" aria-hidden="true">Sticker</span>
+  <span class="ship-event-cell__progress" aria-hidden="true"><%= earned ? "Ready" : review ? "#{hours}h shipped" : "#{hours}h shipped" %></span>
   <% unless earned %><progress class="progress ship-event-cell__bar" data-variant="slim" max="<%= event.goal_seconds %>" value="<%= [ event.shipped_seconds, event.goal_seconds ].min %>" aria-hidden="true"></progress><% end %>
   <span class="ship-event-cell__art" aria-hidden="true"><%= render "dashboard/ship_event/thumb", event: event %></span>
+  <span class="ship-event-cell__left" aria-hidden="true"><%= earned ? "Tap to claim" : review ? "waiting for review" : days + " left" %></span>
 </button>
