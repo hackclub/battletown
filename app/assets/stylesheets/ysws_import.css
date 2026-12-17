@@ -39,7 +39,7 @@
 .item-tag.item-tag--bare::before, .item-tag.item-tag--bare::after { content: none; }
 .ysws-bonus .item-tag--bare { padding-inline-end: 0; }
 
-/* The dashboard's one-time offer (ysws_imports/_offer): a plain line, centered, with two small buttons under it. The buttons are the site's own (.btn--sm, .btn--ghost). */
+/* The dashboard's one-time offer (ysws_imports/_offer): a plain line, centered, with two small buttons under it. The buttons are the site's own (.btn with data-size="sm"; data-variant cream and ghost). */
 .ysws-offer { display: grid; justify-items: center; gap: var(--space-2); }
 .ysws-offer .next-step__note { text-align: center; }
 .ysws-offer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }

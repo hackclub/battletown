@@ -157,13 +157,13 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     assert_no_match(/--primary-foreground:\s*var\(--color-primary-contrast\)/, css, "cream text on pink; the owner wants white")
     assert_no_match(/gradient\(/, css)
     # every box-shadow is hard: an inset fill, none, or offsets with a zero blur
-    # Two named exceptions keep the site's soft --shadow-md for pixel parity, both logged as open picks: the alert variant "notice" (the dashboard's Slack
-    # notice) and the card variant "plate" (the feedback page sheet over a painted scene). No other rule may use it.
-    soft_ok = [ '.alert[data-variant="notice"]', '.card[data-variant="plate"]' ]
+    # One named exception keeps the site's soft --shadow-md for pixel parity, logged as an open pick: the card variant "plate" (the feedback page sheet
+    # over a painted scene). No other rule may use it.
+    soft_ok = [ '.card[data-variant="plate"]' ]
     soft = "box-shadow: var(--shadow-md)"
     css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
       next unless body.include?(soft)
-      assert soft_ok.any? { |ok| selector.include?(ok) }, "only the notice alert and the plate card may keep the soft --shadow-md: #{selector.strip}"
+      assert soft_ok.any? { |ok| selector.include?(ok) }, "only the plate card may keep the soft --shadow-md: #{selector.strip}"
     end
     css.scan(/([^{}]+)\{([^}]*)\}/).each do |selector, body|
       body = body.sub(soft, "") if soft_ok.any? { |ok| selector.include?(ok) }
