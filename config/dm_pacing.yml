@@ -16,6 +16,9 @@ shared:
   snooze_hours: 2
   # A ship message a local day: one, except that the last call may still follow that day's heads-up (so two at most). The cost step never repeats on one day.
   ship_per_day: 2
+  # A player whose last this-many ship-ladder messages were all ignored (no tap, click, action or ship before ignore_after) gets at most ONE ship message a cycle
+  # (the highest step due: the last call or the cost step, never the heads-up). Acting on one, or shipping, ends it.
+  ship_backoff_ignored: 2
   # The return trigger (a new session after an away gap sends the best step again) may fire this many times per ship cycle.
   ship_returns_per_cycle: 1
   # A commit button joins the ship message when this much coding is uncommitted and GitHub is not tracking commits.

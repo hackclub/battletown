@@ -11,6 +11,7 @@ module Dms
     #        every message but a ship step: at most `other_per_day` (1) a local day, the engine's and the old reminders together (DailyCap; the intro and results the
     #          player caused never count). Ship steps are never held by it: they keep their own limit of `ship_per_day` (2) in the ladder, so a day is 3 at most.
     #          A message waiting in the queue counts like a sent one, so two runs a minute apart cannot both send.
+    #        a ship step is held while the player is on the site (a visit within `dashboard_visit`, 15 minutes): the next run sends it once they have left
     #        critical: no comfort budget; at least 45 minutes after the last DM, except a ship step that replaces the live card of a DIFFERENT message (the
     #          heads-up becoming the last call); the same message never goes again inside the gap
     #        comfort / delight: at least 3 hours after any DM but the intro, a budget of 2 a local day (3 a week at the Quiet level), a delight only with what helpful left
@@ -24,7 +25,7 @@ module Dms
       Result = Data.define(:send, :decision, :candidates)
 
       # Reasons a critical candidate may go unsent without it being a bug: it is a deferral or the player's own choice, and the need is still there next run.
-      ALLOWED = "quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending daily_cap ship_day_cap".split.freeze
+      ALLOWED = "quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending daily_cap ship_day_cap ship_backoff on_site".split.freeze
 
       def self.call(user, now: Time.current, trigger: :sync, enabled: nil)
         new(user, now: now, trigger: trigger).call(enabled: enabled)
@@ -181,6 +182,7 @@ module Dms
       def gate(candidate)
         state = @state
         config = state.config
+        return :on_site if candidate.need == :ship && state.visited_within?(config.dashboard_visit)
         return :daily_cap if candidate.need != :ship && daily_cap_reached?
         return :session_active if state.active? && (candidate.idle_only || candidate.need == :streak)
         return :away if state.away? && (candidate.need == :commit || (candidate.need == :ship && candidate.step.to_i < 3 && !candidate.meta["pre_quiet"]))

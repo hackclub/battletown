@@ -73,6 +73,7 @@ class Dms::Pacing::DailyLimitsTest < ActiveSupport::TestCase
   test "the return trigger may fire once per cycle" do
     long_then_new_session
     decide_at(@user, at(10, 5)) # step 1
+    DmSend.update_all(retired_at: at(11)) # no live card: the return sends
     code_until(at(32), 10)
     assert_match(/:r\d+\z/, decide_at(@user, at(32, 5)).subject_key) # the first return, the next morning
     code_until(at(36), 5)
