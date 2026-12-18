@@ -22,7 +22,7 @@ module Dashboard
   #     "I don't use GitHub", GitHub 404 or not answering). `connect_step` then says what would let them be seen: :connect_github (not connected) or :pick_repo (connected, no repository).
   #   * The ship mark sits at max(4h 30m - `earlier`, 0) of today, `earlier` being the window's time before today: 2h 30m earlier puts it at 2h; 4h 30m or more earlier, at the start
   #     and :due. Its sub line is the time of today it stands at. Past the goal's end it is not drawn (the Ship step still comes from NextStep).
-  #   * Every mark that falls on the bar stays. Marks whose places are less than CLEARANCE apart would have labels that touch, so they become one mark with a joined label ("Ship · Commit",
+  #   * Every mark that falls on the bar stays. Marks whose places on the bar are less than JOIN_PERCENT of its width apart (a distance on the screen, not in minutes: a 1h goal bar is short) would have labels that touch, so they become one mark with a joined label ("Ship · Commit",
   #     "Commit · Daily goal"), kept at the place of the most important of them (the goal's end, then the ship, then a commit, then the streak); its words for assistive tech still say each part.
   #
   # GitHub is asked once, for the commits since the start of the window's first day (a start that stays put, so Github::Commits' one-minute cache is hit across page loads), and the
@@ -36,8 +36,9 @@ module Dashboard
       def align = percent >= 85 ? :end : (percent <= 15 ? :start : :center)
     end
 
-    # Marks nearer than this to each other would have labels that touch: they are joined into one mark.
-    CLEARANCE = 45 * 60
+    # Marks nearer than this share of the bar's width would have labels that touch (measured: a plain label is about 6% of the bar at 1100px, a joined one up to 14%; a phone's
+    # bar is a third as wide, so 12% leaves its short labels clear): they are joined into one mark.
+    JOIN_PERCENT = 12.0
     PRIORITY = %i[goal ship commit streak].freeze
     LABEL_ORDER = %i[streak ship commit goal].freeze # the order of joined labels at one place: "Ship · Commit", "Commit · Daily goal"
 
@@ -48,7 +49,7 @@ module Dashboard
       project = presenter.project
       return unless project
 
-      goal = presenter.today.goal_minutes * 60
+      goal = goal_seconds(presenter)
       seconds = project.window_today_seconds
       status, commits = commits_for(presenter, project)
       known = status == :ok
@@ -59,6 +60,12 @@ module Dashboard
 
     # "15m", "1h", "4h 30m", "2h 05m": whole minutes, rounded down.
     def self.duration_text(seconds) = Dashboard::Duration.compact(seconds, pad: true)
+
+    # Today's goal in seconds. Never zero (it divides the bar): with no usable goal, the game's own.
+    def self.goal_seconds(presenter)
+      goal = presenter.today.goal_minutes.to_i * 60
+      goal.positive? ? goal : [ Game::Config.current.goal_seconds, HOUR ].find(&:positive?)
+    end
 
     def self.percent(part, whole) = [ part * 100.0 / whole, 100.0 ].min.round(2)
 
@@ -119,9 +126,9 @@ module Dashboard
       join_close(all.select { |mark| mark.at_seconds <= goal }.sort_by { |mark| [ mark.at_seconds, LABEL_ORDER.index(mark.key) ] }, goal)
     end
 
-    # Marks less than CLEARANCE apart (chained) become one: the most important part's key, place and sub, the parts' labels in order of place, :due if any part is, else the state of the most important part.
+    # Marks less than JOIN_PERCENT apart on the bar (chained) become one: the most important part's key, place and sub, the parts' labels in order of place, :due if any part is, else the state of the most important part.
     def self.join_close(sorted, goal)
-      sorted.slice_when { |before, after| after.at_seconds - before.at_seconds >= CLEARANCE }.map do |group|
+      sorted.slice_when { |before, after| after.percent - before.percent >= JOIN_PERCENT }.map do |group|
         next group.first if group.one?
 
         lead = group.min_by { |mark| PRIORITY.index(mark.key) }

@@ -157,6 +157,34 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     ship = marks(result, :ship).first
     assert_equal [ 0.0, "now", 0, :due, :start ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
     assert_equal :goal, result.marks.last.key
+    assert_equal %w[Ship Streak Commit\ ·\ Daily\ goal], result.marks.map(&:label), "on a 1h bar the streak (25% along) is not at the ship mark's place (0%): it stays its own mark, never joined as Ship · Streak"
+    assert_equal [ 0.0, 25.0, 100.0 ], result.marks.map(&:percent)
+  end
+
+  test "marks are joined by their distance on the bar, not in minutes" do
+    @user.update_columns(pace_minutes: 60)
+    assert_equal [ "Streak", "Commit · Daily goal" ], bar.marks.map(&:label) # 25% apart: separate
+    @user.update_columns(pace_minutes: 300)
+    credit_earlier(4 * 3600 + 15 * 60) # ship at 15m: 5% from the streak (15m) too: same place, joined
+    assert_equal "Streak · Ship", bar.marks.first.label
+  end
+
+  test "an empty or missing goal never divides the bar by zero, and a long goal keeps the ship mark where the window puts it" do
+    credit(1800, 11)
+    [ nil, 0 ].each do |minutes|
+      presenter = Struct.new(:today).new(Struct.new(:goal_minutes).new(minutes))
+      assert_operator Dashboard::ShipBar.goal_seconds(presenter), :>, 0, "#{minutes.inspect} minutes never divides the bar by zero"
+    end
+    @user.update_columns(pace_minutes: nil) # no pace chosen: the game's own goal
+    assert_operator bar.goal_seconds, :>, 0
+    assert_equal 100.0, bar.marks.last.percent
+    stub_method(Dashboard::ShipBar, :goal_seconds, ->(_) { 8 * 3600 }) do
+      result = bar
+      assert_equal 8 * 3600, result.goal_seconds
+      ship = marks(result, :ship).first
+      assert_equal [ 56.25, "4h 30m" ], [ ship.percent, ship.sub ], "8h goal, nothing earlier: the ship mark at 4h 30m of 8h"
+      assert_equal 6.25, result.fill_percent
+    end
   end
 
   test "past the mark the fill stops at the end and the time keeps counting, and the ship mark is due" do
