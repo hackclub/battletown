@@ -160,6 +160,9 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     parts = band.element_children.map { |node| node["class"].to_s.split.first.presence || node["id"] }
     assert_equal %w[account-menu ship-bar ship-spot], parts.first(3) # the project name is the menu button
     assert_select "section.stage__next--v2 #ship-spot a.next-step__row[href='#{new_project_ship_path(project.id)}']", 1
+    # 5h before today is the ship due now: its mark stands at the start, and the streak mark (25% along a 1h goal) stays its own mark.
+    assert_select ".ship-mark--ship.ship-mark--align-start", 1
+    assert_select ".ship-mark--streak", 1
     assert_select ".ship-mark--streak .ship-mark__label small .ship-mark__long", text: /\A\s*\d+m ·\s*\z/
     # The same words as before for everyone: the long form is the short one with its length in front.
     assert_match(/\A\d+m · \+[\d.]+%\z/, css_select(".ship-mark--streak small").first.text.strip) if css_select(".ship-mark--streak .ship-mark__long").any?
