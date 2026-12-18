@@ -1,7 +1,7 @@
 <%# locals: (bar:) -%>
 <%# The bar of the v2 band (Dashboard::ShipBar): the coding on the active project today, against the daily goal, with marks along it: the streak's
     (gold once today counts), a commit mark at 1h, 2h and 3h (gold when a commit was found for it, pink "due" when its time has passed with none and it is the latest mark passed, a quiet grey "missed" when a later
-    mark has been reached with it still empty, neutral while it is still ahead or while commits cannot be seen), and the ship mark at the end (pink once reached). One native <progress> carries the number (label, text and a description in words, so it works
+    mark has been reached with it still empty, neutral while it is still ahead or while commits cannot be seen), the ship mark where 4h 30m since the last ship lands today (pink once reached), and the daily goal at the end. One native <progress> carries the number (label, text and a description in words, so it works
     with no script); the marks are drawn on it, placed by the goal-mark controller (a custom property, no style attribute), and "now" says the time. Styles: dashboard_v2.css. -%>
 <div class="ship-bar">
   <div class="meter meter--ship ship-bar__meter">
