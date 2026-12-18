@@ -9,7 +9,9 @@ module Dms
     #   3 it's costing the clock is past the line and unshipped            "ship_costing" (step one's message while that one is off)
     #
     # Only the highest due step is sent; the ones below it are skipped, never queued. A step has one message per ship cycle (the subject names the step). A new session
-    # after an away gap sends the best step again (the return trigger). Four messages a cycle at most. "I'll ship later" snoozes that step for 2 hours and brings it
+    # after an away gap sends the best step again (the return trigger), but only if the step's own message went out BEFORE that session began, and only once per cycle.
+    # Four messages a cycle at most, and at most one a local day, except that the last call may still follow that day's heads-up (two a day at most); the cost step
+    # never goes twice on one day. "I'll ship later" snoozes that step for 2 hours and brings it
     # back once; "Stop reminding me" ends the cycle's messages. A tired player (three ignored critical messages and two late ships) gets one message, the last call.
     # The pre-quiet catch (21:45) sends step one early to a night coder who will probably pass the line tonight.
     module ShipLadder
@@ -39,7 +41,7 @@ module Dms
         returning = false
         if offered?(state.user, key, subject)
           snoozed = snooze_return(state, step)
-          returning = snoozed.nil? && state.new_session? && state.ship_due?
+          returning = snoozed.nil? && return_due?(state, key, subject)
           return nil unless snoozed || returning
 
           subject = snoozed ? "#{prefix}:z#{snoozed.id}" : "#{prefix}:r#{state.session_start.to_i}"
@@ -47,6 +49,18 @@ module Dms
         end
 
         build(state, step, key, subject, returning: returning || snoozed.present?, quiet_catch: quiet_catch)
+      end
+
+      # The return trigger: a new session began after an away gap, this step's message went out before that session (not the one that triggered it), and the
+      # cycle has not used its return yet.
+      def return_due?(state, key, subject)
+        return false unless state.new_session? && state.ship_due?
+
+        sends = cycle_sends(state)
+        return false if sends.count { |send| send.subject_key.split(":")[3].to_s.start_with?("r") } >= state.config.ship_returns_per_cycle
+
+        previous = DmSend.counted.where(user_id: state.user.id, subject_key: subject, dm_message_id: DmMessage.where(key: key).select(:id)).maximum(Arel.sql(DmSend::STAMP))
+        previous.nil? || previous < state.session_start
       end
 
       # The step due now (1 to 3), or nil.
@@ -102,9 +116,23 @@ module Dms
         sends = cycle_sends(state)
         return :cycle_stopped if sends.any? { |send| send.action == STOP }
         return :cycle_cap if sends.size >= state.config.ship_cycle_cap
+        return :ship_day_cap if day_blocked?(state, candidate)
         return :critical_tired if tired?(state) && candidate.step != 2
 
         nil
+      end
+
+      # One ship message a local day, except the last call after that day's heads-up; the cost step never twice on one day (any ship message of the cycle's
+      # project counts: the day is the player's local day).
+      def day_blocked?(state, candidate)
+        window = DailyCap.day(state.user, state.now)
+        ids = DmMessage.where(key: KEYS.values).select(:id)
+        today = DmSend.counted.where(user_id: state.user.id, dm_message_id: ids, host_send_id: nil).where("#{DmSend::STAMP} >= ? AND #{DmSend::STAMP} < ?", window.begin, window.end).to_a
+        return false if today.empty? || candidate.subject_key.include?(":z") # a snooze the player asked for is theirs to have back
+        return true if candidate.step == 3 && today.any? { |send| step_of(send) == 3 }
+        return true if today.size >= state.config.ship_per_day
+
+        !(candidate.step == 2 && today.all? { |send| step_of(send) == 1 })
       end
 
       # A step the player snoozed ("I'll ship later") that is due to come back: it waits `snooze` and returns once, inside the next 45 minutes (a return that

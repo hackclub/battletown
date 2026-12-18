@@ -190,8 +190,8 @@ class Dms::Pacing::ShipLadderTest < ActiveSupport::TestCase
   test "the return trigger: a new session after an away gap sends the best step again" do
     code_until(at(10), 285)
     decide_at(@user, at(10, 30)) # step 1
-    code_until(at(18), 10) # back after seven hours away
-    send = decide_at(@user, at(18, 5))
+    code_until(at(32), 10) # back the next morning (08:00), after a night away
+    send = decide_at(@user, at(32, 5))
     assert send, "the new session sends a step again (the return)"
     assert_match(/:r\d+\z/, send.subject_key)
   end
