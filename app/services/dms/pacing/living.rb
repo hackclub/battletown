@@ -55,6 +55,7 @@ module Dms
 
       # Same need, more true: the commit card says the new amount, at most every `edit_throttle`.
       def refresh(card, state)
+        return refresh_ship(card, state) if ShipLadder::KEYS.value?(card.dm_message.key)
         return unless card.dm_message.key == Dms::CommitShipReminder::COMMIT_KEY
 
         project = state.project
@@ -64,6 +65,20 @@ module Dms
         fresh = Dms::CommitShipReminder.vars(state.user, project, result).deep_stringify_keys
         return if fresh["uncommitted_text"] == card.vars["uncommitted_text"]
         return if card.last_edited_at && state.now - card.last_edited_at < state.config.edit_throttle
+
+        card.update!(vars: card.vars.merge(fresh), last_edited_at: state.now)
+        content = Content.for_send(card)
+        edit(card, text: content.text, blocks: content.blocks) if content
+      end
+
+      # A ship card says the clock and what is left: on every run it is edited with the true numbers (no buzz), at most every `edit_throttle`. This is what a return
+      # does instead of a new message while the card is live.
+      def refresh_ship(card, state)
+        return unless state.project && state.next_step.certain?
+        return if card.last_edited_at && state.now - card.last_edited_at < state.config.edit_throttle
+
+        fresh = ShipLadder.refresh_vars(state, card.vars["step"].to_i).deep_stringify_keys.slice("ready_text", "left_text", "coins_text", "window_text", "line_passed")
+        return if fresh.all? { |key, value| card.vars[key] == value }
 
         card.update!(vars: card.vars.merge(fresh), last_edited_at: state.now)
         content = Content.for_send(card)

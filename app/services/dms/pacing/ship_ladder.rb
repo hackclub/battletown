@@ -10,7 +10,10 @@ module Dms
     #
     # Only the highest due step is sent; the ones below it are skipped, never queued. A step has one message per ship cycle (the subject names the step). A new session
     # after an away gap sends the best step again (the return trigger), but only if the step's own message went out BEFORE that session began, and only once per cycle.
-    # Four messages a cycle at most, and at most one a local day, except that the last call may still follow that day's heads-up (two a day at most); the cost step
+    # One message per thing: when a new session begins and the step's card is still live in Slack, the card is edited in place with the new numbers (Living.refresh,
+    # every run of the decider, no notification) and nothing new is sent; only when no live card is left does the return send a new message (counted like any ship
+    # message). A player who ignored their last two ship messages (Fatigue.ship_backed_off?) gets one ship message a cycle: the highest step due, never the heads-up.
+    # A ship step is never sent while the player is on the site (Decider, :on_site). Four messages a cycle at most, and at most one a local day, except that the last call may still follow that day's heads-up (two a day at most); the cost step
     # never goes twice on one day. "I'll ship later" snoozes that step for 2 hours and brings it
     # back once; "Stop reminding me" ends the cycle's messages. A tired player (three ignored critical messages and two late ships) gets one message, the last call.
     # The pre-quiet catch (21:45) sends step one early to a night coder who will probably pass the line tonight.
@@ -55,12 +58,20 @@ module Dms
       # cycle has not used its return yet.
       def return_due?(state, key, subject)
         return false unless state.new_session? && state.ship_due?
+        return false if live_card(state) # the card is edited in place instead (Living.refresh)
 
         sends = cycle_sends(state)
         return false if sends.count { |send| send.subject_key.split(":")[3].to_s.start_with?("r") } >= state.config.ship_returns_per_cycle
 
         previous = DmSend.counted.where(user_id: state.user.id, subject_key: subject, dm_message_id: DmMessage.where(key: key).select(:id)).maximum(Arel.sql(DmSend::STAMP))
         previous.nil? || previous < state.session_start
+      end
+
+      # The cycle's ship card that still has live buttons, or nil.
+      def live_card(state)
+        Living.live_cards(state.user, now: state.now, config: state.config).find do |card|
+          KEYS.value?(card.dm_message.key) && card.subject_key.start_with?("#{cycle_prefix(state)}:")
+        end
       end
 
       # The step due now (1 to 3), or nil.
@@ -118,6 +129,7 @@ module Dms
         return :cycle_cap if sends.size >= state.config.ship_cycle_cap
         return :ship_day_cap if day_blocked?(state, candidate)
         return :critical_tired if tired?(state) && candidate.step != 2
+        return :ship_backoff if Fatigue.ship_backed_off?(state.user, now: state.now, config: state.config) && (candidate.step == 1 || sends.any?)
 
         nil
       end
@@ -184,6 +196,9 @@ module Dms
         ).tap { |hash| hash[:window_text] = Dashboard::Duration.human(clock) }
       end
       private_class_method :vars
+
+      # The numbers a live ship card is refreshed with (Living.refresh).
+      def refresh_vars(state, step) = vars(state, step)
 
       # "4h 36m", "30m".
       def short_time(seconds)
