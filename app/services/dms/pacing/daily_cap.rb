@@ -33,6 +33,22 @@ module Dms
 
       def reached?(user, now:, config: Config.current, held_out: true) = count(user, now: now, held_out: held_out) >= config.other_per_day
 
+      # Send time, for a queued engine DM about to go: would sending it break the cap? Counts what has actually been SENT today from both systems (the engine's sent
+      # DMs and the old kinds), leaving out the DM itself. A run of the decider can take minutes, so a message it queues may follow one the other system sent after the
+      # decider looked. Messages merely queued do not count here, or two queued DMs would cancel each other; each is checked on its own turn. Never true for a
+      # ship-ladder step, the intro or a transactional message.
+      def breaks_at_send?(send, now:, config: Config.current)
+        key = send.dm_message.key
+        return false if exempt_message_ids.exists?(id: send.dm_message_id) || TRANSACTIONAL.include?(key)
+
+        user = send.user
+        window = day(user, now)
+        engine = DmSend.where(user_id: user.id, test: false, status: "sent", host_send_id: nil).where.not(id: send.id).where.not(dm_message_id: exempt_message_ids)
+                       .where("#{DmSend::STAMP} >= ? AND #{DmSend::STAMP} < ?", window.begin, window.end).count
+        old = Notification.where(user_id: user.id, channel: Notifications::Preferences::SLACK, kind: CAPPED_OLD_KINDS, status: "sent", sent_at: window).count
+        engine + old >= config.other_per_day
+      end
+
       # An engine DM was queued or sent to this person today: the old daily reminder is redundant with it and does not go.
       def engine_dm_today?(user, now)
         window = day(user, now)
