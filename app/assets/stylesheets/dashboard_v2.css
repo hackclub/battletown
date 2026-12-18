@@ -183,6 +183,7 @@
 .stage--v2 .ship-mark__flame--off { color: var(--flame-off); }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.1875rem; justify-items: start; }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) small { grid-column: 1 / -1; }
+.stage--v2 .ship-mark__join { margin-inline: 0.3125rem; } /* the label is a flex row, which drops the spaces around the dot */
 .stage--v2 .ship-mark__due { margin-inline-start: 0.3125rem; } /* the badge ("due", "missed") sits just after the step name */
 /* A laptop window: the dashboard is one screen that does not scroll (Armand, 2026-12-17). The arena is the part that gives: it is the row that takes what the window leaves
    (minmax(--arena-min, 1fr)), and the boss and the circles are sized from its height, so the rest only gives back air: the gaps between the rows, the padding under the band's
@@ -279,6 +280,7 @@
   .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
   .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
   .stage--v2 .ship-mark--streak .ship-mark__label { translate: -50% 0; } /* centred on its mark, as in the frame: pulled left by a quarter, the flame and "Streak" ran into the 1h Commit label */
+  .stage--v2 .ship-mark__join, .stage--v2 .ship-mark__part:not(.ship-mark__part--lead) { display: none; } /* a joined label keeps its main word on a phone (the others are in the words for assistive tech): the bar is too narrow for the long one */
   .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" and "missed" stay in the mark's colour and in the words for assistive tech */
   .stage--v2 .ship-now { font-size: 0.6875rem; }
   /* The one button: the band's width, a column with its note under it. */

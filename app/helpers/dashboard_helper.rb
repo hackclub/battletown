@@ -57,13 +57,16 @@ module DashboardHelper
 
   # What a mark on the ship bar says in words (never colour alone): the streak's and the commits' states, and the ship mark.
   def ship_mark_words(mark)
+    return mark.parts.map { |part| ship_mark_words(part) }.join(" ") if mark.parts
+
     case mark.key
     when :streak then mark.state == :done ? "Streak mark, #{mark.sub.split(' · ').first}: reached." : "Streak mark, #{mark.sub.split(' · ').first}: not yet."
     when :commit then "Commit mark, #{mark.sub}: #{{ done: "commit found", due: "due, no commit found yet", missed: "missed, no commit found", pending: "not yet" }.fetch(mark.state)}."
+    when :goal then "Daily goal mark, #{mark.sub}: #{mark.state == :done ? "reached" : "not yet"}."
     else
       long = Dashboard::ShipBar.duration_text(Dashboard::NextStep::LONG_WINDOW)
-      where = if mark.at_seconds >= Dashboard::NextStep::LONG_WINDOW then long
-      elsif mark.at_seconds.zero? then "now (#{long} since your last ship)"
+      where = if mark.at_seconds.zero? then "now (#{long} since your last ship)"
+      elsif mark.at_seconds >= Dashboard::NextStep::LONG_WINDOW then long
       else "#{mark.sub} today (#{long} since your last ship)"
       end
       "Ship mark, #{where}: #{mark.state == :due ? "reached, time to ship" : "not yet"}."

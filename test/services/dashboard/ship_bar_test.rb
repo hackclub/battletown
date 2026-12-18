@@ -12,7 +12,7 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
 
   setup do
     @user = users(:onboarded)
-    @user.update_columns(signed_up_on: TODAY - 30, created_at: (TODAY - 30).in_time_zone("UTC"), pace_minutes: 60)
+    @user.update_columns(signed_up_on: TODAY - 30, created_at: (TODAY - 30).in_time_zone("UTC"), pace_minutes: 300)
     @project = make_project(@user)
     Flipper.enable(:dashboard_v2)
   end
@@ -50,19 +50,34 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_nil Dashboard::Presenter.new(user: @user.reload, now: NOW).ship_bar
   end
 
-  test "the scale ends at the ship mark, the one NextStep constant, with the real time said in words" do
+  test "the scale ends at the daily goal, with the real time said in words" do
     credit(2 * 3600 + 5 * 60, 11)
     result = bar
-    assert_equal Dashboard::NextStep::LONG_WINDOW, result.ship_at_seconds
+    assert_equal 5 * 3600, result.goal_seconds
     assert_equal 7500, result.seconds
-    assert_equal 46.3, result.fill_percent
+    assert_equal 41.67, result.fill_percent
     assert_equal "2h 05m", result.now_text
     assert_equal "Space Farm", result.project_name
-    assert_equal %i[streak commit commit commit ship], result.marks.map(&:key)
-    assert_equal [ 5.56, 22.22, 44.44, 66.67, 100.0 ], result.marks.map(&:percent)
-    assert_equal [ "Streak", "Commit", "Commit", "Commit", "Ship" ], result.marks.map(&:label)
+    assert_equal %i[streak commit commit commit goal], result.marks.map(&:key), "5h goal: the ship mark (4h 30m) is 30m from the end, so they are joined"
+    assert_equal [ 5.0, 20.0, 40.0, 60.0, 100.0 ], result.marks.map(&:percent)
+    assert_equal [ "Streak", "Commit", "Commit", "Commit" ], result.marks.first(4).map(&:label)
     assert_equal [ "1h", "2h", "3h" ], marks(result, :commit).map(&:sub)
-    assert_equal "4h 30m", marks(result, :ship).first.sub
+  end
+
+  test "a short goal ends the bar sooner: 1h goal, the fill clamps at the end, the goal mark turns done and the ship mark is not drawn" do
+    @user.update_columns(pace_minutes: 60)
+    credit(30 * 60, 11)
+    result = bar
+    assert_equal 3600, result.goal_seconds
+    assert_equal 50.0, result.fill_percent
+    assert_equal %i[streak goal], result.marks.map(&:key), "the 1h commit mark falls on the goal's end and is joined to it"
+    goal = marks(result, :goal).first
+    assert_equal [ "Commit · Daily goal", "1h", 100.0, :pending, :end ], [ goal.label, goal.sub, goal.percent, goal.state, goal.align ]
+    credit(50 * 60, 12)
+    result = bar
+    assert_equal 100.0, result.fill_percent
+    assert_equal "1h 20m", result.now_text
+    assert_equal :done, marks(result, :goal).first.state
   end
 
   test "the bar counts only today's coding: time from earlier days of the window never fills it" do
@@ -95,46 +110,61 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal 0.0, marks(result, :ship).first.percent
   end
 
-  test "the ship mark stands where the window reaches 4h 30m on today's bar: unchanged with nothing earlier" do
+  test "the ship mark stands where the window reaches 4h 30m on today's bar, and is not drawn past the goal" do
     ship = marks(bar, :ship).first
-    assert_equal [ 100.0, "4h 30m", Dashboard::NextStep::LONG_WINDOW.to_i, :pending, :end ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
-    assert_equal %i[streak commit commit commit ship], bar.marks.map(&:key)
+    assert_nil ship, "5h goal, nothing earlier: 4h 30m is 30m from the end, joined to the goal"
+    assert_equal "Ship · Daily goal", marks(bar, :goal).first.label
+    @user.update_columns(pace_minutes: 240)
+    assert_empty marks(bar, :ship), "4h goal and a ship point at 4h 30m: off the bar"
+    assert_equal "Daily goal", marks(bar, :goal).first.label
   end
 
-  test "with 2h 30m coded before today the ship mark is at 2h of today, and the commit marks at or past it are left out" do
+  test "with 2h 30m coded before today and a 3h goal the ship mark is at 2h of today on a 3h bar, and every commit mark on the bar stays" do
+    @user.update_columns(pace_minutes: 180)
     credit_earlier(2 * 3600 + 30 * 60)
     result = bar
     ship = marks(result, :ship).first
-    assert_equal [ 44.44, "2h", 7200, :pending, :center ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
-    assert_equal 0.0, result.fill_percent
-    assert_equal 16_200, result.ship_at_seconds, "the bar's scale is unchanged"
-    assert_equal %i[streak commit ship], result.marks.map(&:key), "the 2h and 3h commit marks are past the ship point, the 1h one is 1h clear of it"
-    assert_equal [ 3600 ], marks(result, :commit).map(&:at_seconds)
+    assert_equal [ 66.67, "2h", 7200, :pending, :center ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
+    assert_equal 10_800, result.goal_seconds
+    assert_equal [ "Streak", "Commit", "Ship · Commit", "Commit · Daily goal" ], result.marks.map(&:label), "the 2h commit sits on the ship, the 3h one on the goal's end: joined, never dropped"
+    assert_equal %i[streak commit ship goal], result.marks.map(&:key)
+    assert_equal %i[commit commit commit], result.marks.flat_map { |mark| mark.parts ? mark.parts.select { |part| part.key == :commit }.map(&:key) : (mark.key == :commit ? [ :commit ] : []) }
     credit(2 * 3600, 11)
     assert_equal :due, marks(bar, :ship).first.state, "2h 30m earlier and 2h today is 4h 30m: the ship button's test"
   end
 
-  test "a commit or streak mark nearer than the clearance to the ship mark is left out too" do
-    credit_earlier(3 * 3600 + 55 * 60) # ship at 35m: the streak (15m) is 20m before it, the 1h commit is past it
-    assert_equal %i[ship], bar.marks.map(&:key)
-    assert_equal :start, marks(bar, :ship).first.align
-    assert_equal "35m", marks(bar, :ship).first.sub
+  test "a 4h goal with 2h 30m earlier shows the commit at 3h past the ship mark at 2h, and the 2h commit joined to the ship" do
+    @user.update_columns(pace_minutes: 240)
+    credit_earlier(2 * 3600 + 30 * 60)
+    result = bar
+    assert_equal [ "Streak", "Commit", "Ship · Commit", "Commit", "Daily goal" ], result.marks.map(&:label)
+    assert_equal [ 900, 3600, 7200, 10_800, 14_400 ], result.marks.map(&:at_seconds)
   end
 
-  test "with 4h 30m or more coded before today the ship mark is at the start and due, with only itself on the bar" do
+  test "marks nearer than the clearance are joined, the streak included" do
+    @user.update_columns(pace_minutes: 180)
+    credit_earlier(3 * 3600 + 55 * 60) # ship at 35m: the streak (15m) is 20m before it
+    result = bar
+    assert_equal :ship, result.marks.first.key
+    assert_equal "35m", result.marks.first.sub
+    assert_includes result.marks.first.label, "Streak"
+  end
+
+  test "with 4h 30m or more coded before today the ship mark is at the start and due" do
+    @user.update_columns(pace_minutes: 60)
     credit_earlier(4 * 3600 + 40 * 60)
     result = bar
-    assert_equal %i[ship], result.marks.map(&:key)
-    ship = result.marks.first
+    ship = marks(result, :ship).first
     assert_equal [ 0.0, "now", 0, :due, :start ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
+    assert_equal :goal, result.marks.last.key
   end
 
   test "past the mark the fill stops at the end and the time keeps counting, and the ship mark is due" do
-    credit(4 * 3600 + 35 * 60, 11)
+    credit(5 * 3600 + 5 * 60, 11)
     result = bar
     assert_equal 100.0, result.fill_percent
-    assert_equal "4h 35m", result.now_text
-    assert_equal :due, marks(result, :ship).first.state
+    assert_equal "5h 05m", result.now_text
+    assert_equal :due, result.marks.last.state, "the ship mark is joined to the goal's end and due"
   end
 
   test "the streak mark carries the bonus and is done once today's streak day counts" do
