@@ -201,4 +201,54 @@ class Dms::Pacing::DailyLimitsTest < ActiveSupport::TestCase
     connect_hackatime(quiet)
     assert_nil decide_at(quiet, at(23), trigger: :tick), "not in quiet hours"
   end
+
+  # Player 139, 2026-12-18: the decider looked at 21:01:06 (nothing sent yet), the old reminder went at 21:01:08, and the decider's streak saver was queued at 21:05 and
+  # sent at 21:06, after the cap had been taken. The queued DM is checked again when it is about to go.
+  def queued_engine_dm!(key, user: @user, due: at(13), subject: SecureRandom.hex(3), vars: {})
+    message = DmMessage.find_by!(key: key)
+    send = DmSend.create!(user: user, dm_message: message, dm_variant: message.variants.first, subject_key: subject, status: "queued", vars: vars)
+    row = Notifications::Outbox.enqueue(user: user, kind: "dm", subject_id: send.id, key: "dm:#{send.id}", now: due)
+    send.update!(notification_id: row.id)
+    [ send, row ]
+  end
+
+  # The message's own "still true?" check is not what these tests are about.
+  def still_true(&block) = stub_method(Dms::Pacing::Recheck, :verdict, ->(*) { Dms::Pacing::Recheck::Verdict.new(true, nil) }, &block)
+
+  def run_dispatcher(now)
+    adapter = NotificationsHelper::FakeAdapter.new
+    with_env("NOTIFICATIONS_ENABLED" => "true") { Notifications::Dispatcher.run(now: now, adapter: adapter) }
+    adapter
+  end
+
+  test "a queued engine DM is cancelled at send time when the old reminder went after the decider chose it (the player 139 sequence)" do
+    @user.update_columns(coding_days: 127, coding_time: "13:00")
+    old_notification!("daily_reminder", at(13, 1)) # sent after the decider ran, before the DM was queued
+    send, row = queued_engine_dm!("commit_reminder", due: at(13, 5))
+    adapter = run_dispatcher(at(13, 6))
+    assert_empty adapter.calls
+    assert_equal "cancelled", row.reload.status
+    assert_equal "daily_cap", row.last_error_code
+    assert_equal "skipped", send.reload.status
+  end
+
+  test "a queued engine DM is not held when nothing else was sent today, and a ship step is never held by the cap" do
+    send, row = queued_engine_dm!("commit_reminder", due: at(13, 5))
+    still_true { run_dispatcher(at(13, 6)) }
+    assert_not_equal "daily_cap", row.reload.last_error_code
+    old_notification!("daily_reminder", at(14))
+    ship, ship_row = queued_engine_dm!("ship_reminder_dm", due: at(14, 5), subject: "ship:x:0:s1", vars: { "step" => 1 })
+    still_true do
+      assert_not Dms::Pacing::DailyCap.breaks_at_send?(ship, now: at(14, 6))
+    end
+  end
+
+  test "two queued engine DMs do not cancel each other: only what was sent counts at send time" do
+    _a, row_a = queued_engine_dm!("commit_reminder", due: at(13, 5), subject: "a")
+    _b, row_b = queued_engine_dm!("streak_saver", due: at(13, 5), subject: "b", vars: { "date" => at(13).to_date.iso8601 })
+    still_true { run_dispatcher(at(13, 6)) }
+    row_a.reload
+    row_b.reload
+    assert_not_includes [ row_a.last_error_code, row_b.last_error_code ], "daily_cap"
+  end
 end
