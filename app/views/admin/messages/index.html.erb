@@ -14,6 +14,8 @@
       <small>A critical need (ship step, streak saver) left unsent for a reason other than quiet hours, the player's own choice or a cap. It should always be zero.</small>
     </p>
 
+    <%= render "health", health: @health.value, computed_at: @health.computed_at %>
+
     <p><%= link_to "New message", new_admin_message_path, class: "btn", "data-variant": "primary" %></p>
 
     <% if @messages.empty? %>

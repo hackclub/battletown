@@ -127,3 +127,8 @@ td .dm-thumb { width: 3rem; height: 2.25rem; }
 .slack-rich__chip { padding: 0 0.125rem; border-radius: 0.25rem; background: #e8f5fa; color: var(--slack-link); }
 .slack-block__other { color: var(--slack-muted); font-size: 0.8125rem; font-style: italic; }
 .dm-preview__builder { margin: 0; }
+
+/* DM health (admin/messages/_health): the three numbers above the message list. The charts are the dashboard's own. */
+.admin-dm-health { display: grid; gap: var(--space-3); margin-block: var(--space-5); }
+.admin-dm-health > * { margin: 0; }
+.admin-dm-health .admin-subhead { margin-block-start: var(--space-3); }
