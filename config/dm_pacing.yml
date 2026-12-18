@@ -14,10 +14,18 @@ shared:
   ship_cycle_cap: 4
   # "I'll ship later" returns once, this long after.
   snooze_hours: 2
+  # A ship message a local day: one, except that the last call may still follow that day's heads-up (so two at most). The cost step never repeats on one day.
+  ship_per_day: 2
+  # The return trigger (a new session after an away gap sends the best step again) may fire this many times per ship cycle.
+  ship_returns_per_cycle: 1
   # A commit button joins the ship message when this much coding is uncommitted and GitHub is not tracking commits.
   commit_with_ship_minutes: 30
 
   # --- spacing ---
+  # Every message that is NOT a ship-ladder step, from BOTH systems together (the old daily reminder and nudges, the commit reminder, the streak saver, comfort and
+  # delight), at most this many per local day. The intro is outside it. Ship-ladder messages are never held by it (they keep ship_per_day), so the worst day is
+  # ship_per_day + this = 3. Results the player caused (ship approved, changes needed, rejected, team join requests, order updates) are outside every cap.
+  other_per_day: 1
   gap_minutes: 45               # any two DMs
   comfort_gap_hours: 3          # a comfort message, after any DM except the intro
   comfort_per_day: 2            # comfort and delight share this, per local day
