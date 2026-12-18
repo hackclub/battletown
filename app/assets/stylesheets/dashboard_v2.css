@@ -175,7 +175,9 @@
 .stage--v2 .ship-mark__label small { font: 700 var(--text-xs)/1.1 var(--font-body); opacity: 0.9; }
 .stage--v2 .ship-mark.is-done .ship-mark__label small { opacity: 1; } /* a done mark keeps the cream label (yellow on the stone is under 4.5:1 for small print); its gold tick and its words say it is done */
 .stage--v2 .ship-mark--streak .ship-mark__label { translate: -25% 0; justify-items: start; text-align: start; } /* the first label never runs off the bar's left end */
-.stage--v2 .ship-mark--ship .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; } /* and the last one ends with the bar */
+/* The ship mark moves along today's bar (where the window reaches 4h 30m), so its label stays inside the bar wherever it stands: it ends at the mark near the right end, starts at it near the left, else is centred. */
+.stage--v2 .ship-mark--align-end .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; }
+.stage--v2 .ship-mark--align-start .ship-mark__label { translate: -0.15625rem 0; justify-items: start; text-align: start; }
 .stage--v2 .ship-mark__flame { flex: none; min-inline-size: 0.875rem; inline-size: 0.875rem; block-size: 0.875rem; margin-inline-end: 0.1875rem; vertical-align: -0.125rem; }
 .stage--v2 .ship-mark__flame--on { color: var(--flame); }
 .stage--v2 .ship-mark__flame--off { color: var(--flame-off); }

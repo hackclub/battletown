@@ -395,6 +395,24 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select ".stage__next [style]", 0
   end
 
+  test "the ship mark moves left by the time coded before today: 2h 30m earlier puts it at 2h, and its words say both" do
+    coding(0)
+    code(@user, @today - 1, 2 * 3600 + 30 * 60)
+    v2_dashboard
+    assert_equal %w[streak commit ship], css_select("ol.ship-marks > li.ship-mark").map { |li| li["class"][/ship-mark--(\w+)/, 1] }
+    assert_select "li.ship-mark--ship.ship-mark--align-center[data-goal-mark-percent-value='44.44'] small", text: "2h"
+    assert_select "p#ship-marks-words", text: /Ship mark, 2h today \(4h 30m since your last ship\): not yet\./
+    assert_select "progress#ship-progress[max='16200']", 1
+  end
+
+  test "with 4h 30m coded before today the ship mark is at the start, pink, and its label starts there" do
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i + 300)
+    v2_dashboard
+    assert_select "ol.ship-marks > li.ship-mark", 1
+    assert_select "li.ship-mark--ship.ship-mark--align-start.is-due[data-goal-mark-percent-value='0.0']", 1
+    assert_select "p#ship-marks-words", text: /Ship mark, now \(4h 30m since your last ship\): reached, time to ship\./
+  end
+
   test "the commit marks: gold for a commit found for them, pink due for the latest passed with none, grey missed for an earlier one, neutral while GitHub cannot be seen" do
     Rails.configuration.x.github.client_id = "test-client"
     coding(0)

@@ -92,6 +92,41 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     result = bar
     assert_equal 600, result.seconds
     assert_equal :due, marks(result, :ship).first.state
+    assert_equal 0.0, marks(result, :ship).first.percent
+  end
+
+  test "the ship mark stands where the window reaches 4h 30m on today's bar: unchanged with nothing earlier" do
+    ship = marks(bar, :ship).first
+    assert_equal [ 100.0, "4h 30m", Dashboard::NextStep::LONG_WINDOW.to_i, :pending, :end ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
+    assert_equal %i[streak commit commit commit ship], bar.marks.map(&:key)
+  end
+
+  test "with 2h 30m coded before today the ship mark is at 2h of today, and the commit marks at or past it are left out" do
+    credit_earlier(2 * 3600 + 30 * 60)
+    result = bar
+    ship = marks(result, :ship).first
+    assert_equal [ 44.44, "2h", 7200, :pending, :center ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
+    assert_equal 0.0, result.fill_percent
+    assert_equal 16_200, result.ship_at_seconds, "the bar's scale is unchanged"
+    assert_equal %i[streak commit ship], result.marks.map(&:key), "the 2h and 3h commit marks are past the ship point, the 1h one is 1h clear of it"
+    assert_equal [ 3600 ], marks(result, :commit).map(&:at_seconds)
+    credit(2 * 3600, 11)
+    assert_equal :due, marks(bar, :ship).first.state, "2h 30m earlier and 2h today is 4h 30m: the ship button's test"
+  end
+
+  test "a commit or streak mark nearer than the clearance to the ship mark is left out too" do
+    credit_earlier(3 * 3600 + 55 * 60) # ship at 35m: the streak (15m) is 20m before it, the 1h commit is past it
+    assert_equal %i[ship], bar.marks.map(&:key)
+    assert_equal :start, marks(bar, :ship).first.align
+    assert_equal "35m", marks(bar, :ship).first.sub
+  end
+
+  test "with 4h 30m or more coded before today the ship mark is at the start and due, with only itself on the bar" do
+    credit_earlier(4 * 3600 + 40 * 60)
+    result = bar
+    assert_equal %i[ship], result.marks.map(&:key)
+    ship = result.marks.first
+    assert_equal [ 0.0, "now", 0, :due, :start ], [ ship.percent, ship.sub, ship.at_seconds, ship.state, ship.align ]
   end
 
   test "past the mark the fill stops at the end and the time keeps counting, and the ship mark is due" do
@@ -175,9 +210,10 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     credit_earlier(3600)
     credit(1800, 11)
     result = bar(commits: [ Time.utc(2026, 12, 9, 15, 30), Time.utc(2026, 12, 10, 11, 30) ])
-    assert_equal %i[done pending pending], marks(result, :commit).map(&:state)
+    # (1h earlier puts the ship mark at 3h 30m of today, so the 3h commit mark, 30m before it, is left out)
+    assert_equal %i[done pending], marks(result, :commit).map(&:state)
     result = bar(commits: [ Time.utc(2026, 12, 9, 15, 30) ])
-    assert_equal %i[pending pending pending], marks(result, :commit).map(&:state)
+    assert_equal %i[pending pending], marks(result, :commit).map(&:state)
   end
 
   test "a commit while the hour is still running is gold at once" do

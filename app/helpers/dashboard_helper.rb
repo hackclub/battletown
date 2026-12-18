@@ -60,7 +60,13 @@ module DashboardHelper
     case mark.key
     when :streak then mark.state == :done ? "Streak mark, #{mark.sub.split(' · ').first}: reached." : "Streak mark, #{mark.sub.split(' · ').first}: not yet."
     when :commit then "Commit mark, #{mark.sub}: #{{ done: "commit found", due: "due, no commit found yet", missed: "missed, no commit found", pending: "not yet" }.fetch(mark.state)}."
-    else "Ship mark, #{mark.sub}: #{mark.state == :due ? "reached, time to ship" : "not yet"}."
+    else
+      long = Dashboard::ShipBar.duration_text(Dashboard::NextStep::LONG_WINDOW)
+      where = if mark.at_seconds >= Dashboard::NextStep::LONG_WINDOW then long
+      elsif mark.at_seconds.zero? then "now (#{long} since your last ship)"
+      else "#{mark.sub} today (#{long} since your last ship)"
+      end
+      "Ship mark, #{where}: #{mark.state == :due ? "reached, time to ship" : "not yet"}."
     end
   end
 

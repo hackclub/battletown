@@ -19,13 +19,22 @@ module Dashboard
   #       - Else :pending. One commit fills one mark.
   #   * The marks are all :pending, never :due, while the commits cannot be seen (`commits_state` is :unknown: the ship needs changes (GitHub is not asked), no GitHub app, not connected, no repository, another git host,
   #     "I don't use GitHub", GitHub 404 or not answering). `connect_step` then says what would let them be seen: :connect_github (not connected) or :pick_repo (connected, no repository).
-  #   * The ship mark is :due once the window has reached it.
+  #   * The ship mark sits where the WINDOW reaches 4h 30m, on today's bar: the time already coded before today (`earlier`) is taken off, so a player with 2h 30m from earlier days
+  #     sees it at 2h of today. With nothing earlier it is at the end (4h 30m), as before; with 4h 30m or more earlier it is at the start and :due. Its sub line is the time
+  #     of today it stands at. The streak and commit marks that are less than CLEARANCE before it, or past it, are left out. It is :due once the window has reached 4h 30m.
   #
   # GitHub is asked once, for the commits since the start of the window's first day (a start that stays put, so Github::Commits' one-minute cache is hit across page loads), and the
   # ledger once more when there are commits. Neither grows with the number of days or ships.
   class ShipBar < Data.define(:project_name, :seconds, :ship_at_seconds, :fill_percent, :now_text, :marks, :commits_state, :commits_status, :connect_step)
     # `key` is :streak, :commit or :ship, `state` :pending, :done, :due or :missed (a commit mark whose hour passed with no commit, and a later mark has been reached), `percent` the place on the bar (0 to 100), `sub` the small line under the label ("1h", "15m · +6.7%").
-    Mark = Data.define(:key, :at_seconds, :percent, :label, :sub, :state)
+    Mark = Data.define(:key, :at_seconds, :percent, :label, :sub, :state) do
+      # Where the label stands against its tick, so it stays inside the bar wherever the ship mark is: :start near the left end, :end near the right, else :center.
+      def align = percent >= 85 ? :end : (percent <= 15 ? :start : :center)
+    end
+
+    # A mark needs this much room before the ship mark to keep its own label: nearer than that the labels would touch, so the mark is left out (the ship includes
+    # the commit; the streak has its chip and the day's strip).
+    CLEARANCE = 45 * 60
 
     COMMIT_HOURS = [ 1, 2, 3 ].freeze
     HOUR = 3600
@@ -96,8 +105,12 @@ module Dashboard
         end
         Mark.new(key: :commit, at_seconds: hour * HOUR, percent: percent(hour * HOUR, ship_at), label: "Commit", sub: duration_text(hour * HOUR), state: state)
       end
-      ship = Mark.new(key: :ship, at_seconds: ship_at, percent: 100.0, label: "Ship", sub: duration_text(ship_at), state: project.window_seconds >= ship_at ? :due : :pending)
-      [ streak, *commits, ship ]
+      earlier = [ project.window_seconds - project.window_today_seconds, 0 ].max
+      ship_point = [ ship_at - earlier, 0 ].max
+      ship = Mark.new(key: :ship, at_seconds: ship_point, percent: percent(ship_point, ship_at), label: "Ship", sub: ship_point.zero? ? "now" : duration_text(ship_point),
+                      state: project.window_seconds >= ship_at ? :due : :pending)
+      # Nothing stands on or near the ship mark: with no earlier time (ship_point = ship_at) the commit at 4h would be none, and the 3h one is 90 minutes clear, so the usual bar is unchanged.
+      [ streak, *commits, ship ].select { |mark| mark.key == :ship || mark.at_seconds <= ship_point - CLEARANCE }
     end
 
     private_class_method :commits_for, :commit_hours_with_commit, :marks
