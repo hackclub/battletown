@@ -607,4 +607,47 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_equal 0, ShipImage.count
     end
   end
+  # --- the form warns when the screenshot is the same as the last ship's (same check as the review page's "new screenshot" question) ---
+
+  def autosave_form(images) = { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", autosave: "1", images: images }
+
+  SAME_SHOT_WARNING = "This is the same screenshot as your last ship."
+
+  test "flag on: a draft whose screenshot is the same as the last ship's is warned, on the page and in the autosave answer" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(30, 20))), headers: { "Accept" => "application/json" }
+      get edit_ship_path(Ship.find(response.parsed_body["ship_id"]))
+      assert_select "p.ship-shots__same:not([hidden])", text: /#{SAME_SHOT_WARNING}/
+    end
+  end
+
+  test "flag on: a draft with a different screenshot is not warned" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(77, 44))), headers: { "Accept" => "application/json" }
+      get edit_ship_path(Ship.find(response.parsed_body["ship_id"]))
+      assert_select "p.ship-shots__same[hidden]"
+      assert_select "p.ship-shots__same:not([hidden])", 0
+    end
+  end
+
+  test "flag on: the autosave answer says whether the screenshot is the same as the last ship's" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(30, 20))), headers: { "Accept" => "application/json" }
+      assert_equal true, response.parsed_body["same_shot"]
+    end
+    Ship.where(status: "draft").destroy_all
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(77, 44))), headers: { "Accept" => "application/json" }
+      assert_equal false, response.parsed_body["same_shot"]
+    end
+  end
 end
