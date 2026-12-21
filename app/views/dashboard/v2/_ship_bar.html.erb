@@ -1,19 +1,19 @@
 <%# locals: (bar:) -%>
-<%# The bar of the v2 band (Dashboard::ShipBar): the coding on the active project today, against the ship mark (4h 30m), with marks along it: the streak's
+<%# The bar of the v2 band (Dashboard::ShipBar): the coding on the active project today, against the daily goal, with marks along it: the streak's
     (gold once today counts), a commit mark at 1h, 2h and 3h (gold when a commit was found for it, pink "due" when its time has passed with none and it is the latest mark passed, a quiet grey "missed" when a later
-    mark has been reached with it still empty, neutral while it is still ahead or while commits cannot be seen), and the ship mark at the end (pink once reached). One native <progress> carries the number (label, text and a description in words, so it works
+    mark has been reached with it still empty, neutral while it is still ahead or while commits cannot be seen), the ship mark where 4h 30m since the last ship lands today (pink once reached), and the daily goal at the end. One native <progress> carries the number (label, text and a description in words, so it works
     with no script); the marks are drawn on it, placed by the goal-mark controller (a custom property, no style attribute), and "now" says the time. Styles: dashboard_v2.css. -%>
 <div class="ship-bar">
   <div class="meter meter--ship ship-bar__meter">
     <label for="ship-progress" class="label visually-hidden">Coding on <%= bar.project_name %> today</label>
     <div class="ship-bar__track">
-      <progress id="ship-progress" class="meter__bar" max="<%= bar.ship_at_seconds %>" value="<%= [ bar.seconds, bar.ship_at_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> today, of <%= Dashboard::ShipBar.duration_text(bar.ship_at_seconds) %> to ship</progress>
+      <progress id="ship-progress" class="meter__bar" max="<%= bar.goal_seconds %>" value="<%= [ bar.seconds, bar.goal_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> today, of <%= Dashboard::ShipBar.duration_text(bar.goal_seconds) %> daily goal</progress>
       <ol class="ship-marks" aria-hidden="true">
         <% bar.marks.each do |mark| %>
-          <li class="<%= class_names("ship-mark", "ship-mark--#{mark.key}", "is-done": mark.state == :done, "is-due": mark.state == :due, "is-missed": mark.state == :missed) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= mark.percent %>">
+          <li class="<%= class_names("ship-mark", "ship-mark--#{mark.key}", ("ship-mark--align-#{mark.align}" if %i[ship goal].include?(mark.key)), "is-done": mark.state == :done, "is-due": mark.state == :due, "is-missed": mark.state == :missed) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= mark.percent %>">
             <span class="ship-mark__label">
               <% if mark.key == :streak %><%= render "shared/flame", filled: mark.state == :done, css: "ship-mark__flame" %><% end %>
-              <b><%= mark.label %><% if mark.key != :streak && mark.state == :due %><span class="badge ship-mark__due" data-variant="due">due</span><% elsif mark.key == :commit && mark.state == :missed %><span class="badge ship-mark__due ship-mark__due--missed" data-variant="missed">missed</span><% end %></b>
+              <b><% if mark.parts %><% lead = { streak: "Streak", commit: "Commit", ship: "Ship", goal: "Daily goal" }.fetch(mark.key) %><% mark.label.split(" · ").each_with_index do |part, index| %><% if index.positive? %><span class="ship-mark__join" aria-hidden="true"> · </span><% end %><span class="<%= class_names("ship-mark__part", "ship-mark__part--lead": part == lead) %>"><%= part %></span><% end %><% else %><%= mark.label %><% end %><% if mark.key != :streak && mark.state == :due %><span class="badge ship-mark__due" data-variant="due">due</span><% elsif mark.key == :commit && mark.state == :missed %><span class="badge ship-mark__due ship-mark__due--missed" data-variant="missed">missed</span><% end %></b>
               <%# The streak's line is "15m · +6.7%": a phone keeps the bonus only (the part before it is .ship-mark__long). -%>
               <% length, bonus = mark.sub.split(" · ", 2) if mark.key == :streak %>
               <small><% if bonus %><span class="ship-mark__long"><%= length %> · </span><%= bonus %><% else %><%= mark.sub %><% end %></small>

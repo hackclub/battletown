@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -775,6 +775,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_orders_on_user_id_and_idempotency_key", unique: true
     t.index ["user_id"], name: "index_orders_one_signup_sticker_per_user", unique: true, where: "((kind)::text = 'signup_sticker'::text)"
+    t.check_constraint "(kind::text = ANY (ARRAY['signup_sticker'::character varying::text, 'event_sticker'::character varying::text])) AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "(status::text <> 'fulfilled'::text OR fulfilled_at IS NOT NULL) AND (fulfilled_at IS NULL OR (status::text = ANY (ARRAY['fulfilled'::character varying::text, 'refunded'::character varying::text])))", name: "orders_fulfilled_at_check"
     t.check_constraint "(status::text = 'cancelled'::text) = (cancelled_at IS NOT NULL)", name: "orders_cancelled_at_check"
     t.check_constraint "(status::text = 'refunded'::text) = (refunded_at IS NOT NULL)", name: "orders_refunded_at_check"
@@ -786,8 +787,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.check_constraint "cost_cents IS NOT NULL OR cost_region IS NULL AND NOT cost_estimated", name: "orders_cost_pair_check"
     t.check_constraint "cost_cents IS NULL OR cost_cents >= 1 AND cost_cents <= 1000000", name: "orders_cost_cents_check"
     t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text]))", name: "orders_cost_region_check"
-    t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
-    t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text, 'event_sticker'::character varying::text])", name: "orders_kind_check"
     t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
     t.check_constraint "paid_cents IS NULL OR paid_cents >= 0 AND paid_cents <= 1000000", name: "orders_paid_cents_check"
     t.check_constraint "shipped_at IS NULL OR (status::text = ANY (ARRAY['shipped'::character varying::text, 'fulfilled'::character varying::text, 'refunded'::character varying::text]))", name: "orders_shipped_at_status_check"
@@ -937,6 +937,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.index ["object_key"], name: "index_r2_deletions_pending_on_object_key", unique: true, where: "(deleted_at IS NULL)"
     t.check_constraint "attempts >= 0", name: "r2_deletions_attempts_check"
     t.check_constraint "object_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text", name: "r2_deletions_object_key_check"
+  end
+
+  create_table "ship_event_grants", force: :cascade do |t|
+    t.bigint "ship_event_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "granted_by_id"
+    t.string "note", limit: 200
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["granted_by_id"], name: "index_ship_event_grants_on_granted_by_id"
+    t.index ["ship_event_id", "user_id"], name: "index_ship_event_grants_on_ship_event_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_ship_event_grants_on_user_id"
+  end
+
+  create_table "ship_events", force: :cascade do |t|
+    t.string "key", limit: 40, null: false
+    t.string "name", limit: 80, null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.integer "goal_seconds", default: 18000, null: false
+    t.string "prize_key", limit: 60, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_ship_events_on_key", unique: true
+    t.check_constraint "ends_at > starts_at", name: "ship_events_window_check"
+    t.check_constraint "goal_seconds > 0 AND goal_seconds <= 3600000", name: "ship_events_goal_check"
+    t.check_constraint "key::text ~ '^[a-z0-9_]{1,40}$'::text", name: "ship_events_key_check"
   end
 
   create_table "ship_images", force: :cascade do |t|
@@ -1119,6 +1146,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.index ["key"], name: "index_shop_items_on_key", unique: true
     t.index ["kind"], name: "index_shop_items_one_free_signup", unique: true, where: "((kind)::text = 'free_signup'::text)"
     t.check_constraint "(image_storage_key IS NULL) = (image_storage_content_type IS NULL) AND (image_storage_key IS NULL OR image_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND image_storage_content_type::text = 'image/webp'::text)", name: "shop_items_image_storage_key_check"
+    t.check_constraint "(kind::text = ANY (ARRAY['free_signup'::character varying::text, 'event'::character varying::text])) AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "\"position\" >= 0", name: "shop_items_position_check"
     t.check_constraint "blocked_countries IS NULL OR array_to_string(blocked_countries, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_blocked_countries_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "shop_items_name_check"
@@ -1127,8 +1155,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.check_constraint "emoji IS NULL OR char_length(emoji::text) >= 1 AND char_length(emoji::text) <= 8", name: "shop_items_emoji_check"
     t.check_constraint "image_content IS NULL AND image_storage_key IS NULL AND image_width IS NULL AND image_height IS NULL AND image_byte_size IS NULL AND image_sha256 IS NULL OR (image_content IS NOT NULL OR image_storage_key IS NOT NULL) AND image_width > 0 AND image_height > 0 AND image_byte_size >= 1 AND image_byte_size <= 5000000 AND image_sha256::text ~ '^[0-9a-f]{64}$'::text AND (image_content IS NULL OR octet_length(image_content) = image_byte_size AND SUBSTRING(image_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(image_content FROM 9 FOR 4) = '\\x57454250'::bytea)", name: "shop_items_image_check"
     t.check_constraint "key::text ~ '^[a-z0-9_]{1,60}$'::text", name: "shop_items_key_check"
-    t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
-    t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text, 'event'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
     t.check_constraint "was_coins IS NULL OR kind::text = 'regular'::text AND was_coins > coins", name: "shop_items_was_coins_check"
@@ -1513,6 +1540,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
   add_foreign_key "quest_completions", "coin_transactions", on_delete: :cascade
   add_foreign_key "quest_completions", "quests", on_delete: :cascade
   add_foreign_key "quest_completions", "users", on_delete: :cascade
+  add_foreign_key "ship_event_grants", "ship_events", on_delete: :cascade
+  add_foreign_key "ship_event_grants", "users", column: "granted_by_id", on_delete: :nullify
+  add_foreign_key "ship_event_grants", "users", on_delete: :cascade
   add_foreign_key "ship_images", "ships", on_delete: :cascade
   add_foreign_key "ship_images", "users", on_delete: :cascade
   add_foreign_key "ship_quests", "coin_transactions", on_delete: :cascade

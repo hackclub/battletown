@@ -160,7 +160,7 @@ module ShopItems
     def start_problem(row, item, duplicate:)
       return "listed more than once" if duplicate
       return "not in the shop (no item has this key)" if item.nil?
-      return "is the free signup item, which is never on sale" if item.free_signup?
+      return "is the free signup item, which is never on sale" if item.coinless?
       return "is archived" unless item.active
       return if options_only?(row)
       return "`from` and `to` must be whole numbers of coins" unless row[:from].is_a?(Integer) && row[:to].is_a?(Integer)

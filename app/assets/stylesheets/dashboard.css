@@ -330,8 +330,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
 .stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
 @media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
-/* Where the quest rows stand on the stage (quests.css), between 64rem and 80rem the boss and its fighters stand a little left of the middle so the rows stay clear of them. */
-@media (min-width: 64rem) and (max-width: 79.99rem) { .stage:has(.stage__quest-rows) .stage__arena { padding-inline-end: 13rem; } }
+/* Where the quest rows stand on the stage (quests.css), between 90rem and 105rem (20 people need room on each side of the boss, and the rows take the right) the boss and its fighters stand a little left of the middle so the rows stay clear of them. */
+@media (min-width: 90rem) and (max-width: 104.99rem) { .stage:has(.stage__quest-rows) .stage__arena { padding-inline-end: 13rem; } }
 /* The picture's own box (as big as the picture), so the shadow is placed against the picture and not against the wider ring: centered under both feet, half of it
    behind them, so the boss stands on it. The built-in boss's feet sit left of its middle (about 37% across), so its shadow is centered there. */
 .stage__art-box { position: relative; isolation: isolate; display: block; max-inline-size: 100%; --feet-l: 14%; --feet-r: 14%; }
@@ -357,6 +357,9 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    daily goal: a small arrow, quickly and often). Without motion there is no tier on screen. Nothing here is measured in pixels of the picture:
    whatever the boss looks like, an arrow flies toward it and ends short of the box's edge. */
 .stage__crowd { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+/* Until boss_fighters_controller.js has set every circle's place (keepInView, which runs as the controller connects, not when the boss's picture has loaded) nobody is drawn: no circle
+   stands in its raw place for a frame, half off the window. A page without script shows the crowd as it is. */
+@media (scripting: enabled) { .stage__crowd:not([data-placed]) { opacity: 0; } }
 .stage__fan {
   --size: 2rem;
   --x: 50%;

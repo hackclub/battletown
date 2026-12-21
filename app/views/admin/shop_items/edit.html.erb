@@ -30,7 +30,7 @@
 
     <%= render "costs", item: @item %>
 
-    <% unless @item.free_signup? %>
+    <% unless @item.coinless? %>
       <section class="card admin-form-card admin-shop-options-link" aria-labelledby="options-heading">
         <h2 id="options-heading">Options</h2>
         <p>Colour, size and the like. <%= pluralize(@option_counts[:groups], "group") %>, <%= pluralize(@option_counts[:options], "choice") %>, <%= pluralize(@option_counts[:orders], "order") %> with choices.</p>

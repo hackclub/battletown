@@ -45,6 +45,7 @@ module AdminMcp::Tools::Ships
           "recordings, the quests attached with the player's notes, what stands in the way of approving, and the CHECKLIST: every check on the page in order " \
           "(key, question, evidence_available: which get_ship fields answer it and what needs a look outside the MCP, fail_todo is the to-do a No asks for, required, severe, auto_answer when the app answers it, carried when an earlier ship's Yes " \
           "still holds, reviewer_answer from a reviewer's saved draft, suggested and suggested_reason from a pre-review). Also the current review draft. " \
+          "With the fraud_check flag on, `fraud`: Fraudy's verdict per Hackatime project (level in words, human, AI and counted hours, the Fraudy link, `pending` while it is still asking). Unusual is not proof. " \
           "For a ship in review it asks Hackatime for the AI coding and art time once, as opening the page does; it reads GitHub and Lapse, so it can take a few seconds.",
           { ship_id: { type: "integer", description: "The ship ID." } }, required: %w[ship_id]
 
@@ -69,8 +70,27 @@ module AdminMcp::Tools::Ships
         checklist: checklist(ship, review, activity, originality),
         review_draft: ship.review_draft, review_draft_updated_at: ship.review_draft_updated_at, review_draft_updated_by: AdminMcp::Present.staff(ship.review_draft_updated_by),
         decision: decision(ship),
+        **fraud_entry(ship),
         other_ships: review.history.reject { it.id == ship.id }.map { { id: it.id, status: it.status, coded_hours: AdminMcp::Present.hours(it.coded_seconds), submitted_at: it.submitted_at } }
       )
+    end
+
+    # Fraudy's verdict per Hackatime project, only with the fraud_check flag on. It asks (a background job: this call does not wait) for a ship that is
+    # waiting for review, and reads what is already known. Nothing at all with the flag off.
+    FRAUD_NOTE = "From Fraudy. Unusual is not proof: the reviewer still decides. If pending is true, read the ship again in a minute.".freeze
+
+    def self.fraud_entry(ship)
+      return {} unless Ships::FraudCheck.enabled?
+
+      Ships::FraudCheck.request(ship) if ship.status_submitted?
+      rows = Ships::FraudCheck.status(ship)
+      { fraud: { note: FRAUD_NOTE, pending: rows.any? { it[:state] == "pending" },
+                 projects: rows.map do |row|
+                   { project: row[:project], state: row[:state], level: row[:label],
+                     human_hours: row[:human_seconds]&.then { AdminMcp::Present.hours(it) }, ai_hours: row[:ai_seconds]&.then { AdminMcp::Present.hours(it) },
+                     counted_hours: row[:recommended_total_seconds]&.then { AdminMcp::Present.hours(it) },
+                     error: (row[:message] if %w[error no_repo].include?(row[:state])), fraudy_url: row[:url] }.compact
+                 end } }
     end
 
     def self.submission(ship)

@@ -118,6 +118,9 @@ module Ships
         announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
         Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
+        # Fraudy's check starts now, so it is usually ready when a reviewer opens the ship. It only writes cache entries and enqueues, never raises, and does
+        # nothing with the flag off.
+        Ships::FraudCheck.request(@ship)
       end
       @ship
     rescue ActiveRecord::RecordNotUnique

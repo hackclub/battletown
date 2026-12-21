@@ -16,7 +16,9 @@ class Ships::DeflationNoticeTest < ActiveSupport::TestCase
   test "from 4 hours the warning box says how long is left, worded by whether the full rate is at stake" do
     assert_equal "Ship within 1h more coding to keep the full 10 coins an hour. Hours past 5h earn less.", notice(4 * H).warning
     assert_equal "Ship within 1h more coding.", notice(4 * H, first_ship: true).warning
-    assert_equal "Ship within 1m more coding to keep the full 10 coins an hour. Hours past 5h earn less.", notice(5 * H - 1).warning
+    assert_equal "Ship now, within 1m more coding to keep the full 10 coins an hour. Hours past 5h earn less.", notice(5 * H - 1).warning
+    assert_equal "Ship within 31m more coding.", notice(4 * H + 29 * 60, first_ship: true).warning
+    assert_equal "Ship now, within 30m more coding.", notice(4 * H + 30 * 60, first_ship: true).warning
     assert_equal "Ship within 45m more coding.", notice(4 * H + 15 * 60, first_ship: true).warning
     assert_empty notice(4 * H).notes
   end

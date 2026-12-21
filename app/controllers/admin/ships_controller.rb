@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity readme]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -211,6 +211,22 @@ module Admin
       render json: Ships::Readme.call(@ship)
     end
 
+    # Fraudy's check of each of the ship's Hackatime projects (Ships::FraudCheck), loaded by the review page and polled while it runs. A ship still waiting for review
+    # starts any check that is missing; any other ship only shows what is already kept. `enabled` is false when the flag is off or there is no token.
+    def fraud
+      Ships::FraudCheck.request(@ship) if @ship.status_submitted?
+      render json: fraud_payload
+    end
+
+    # "Check again": asks Fraudy afresh for every project. The audit row says how many projects, nothing else.
+    def recheck_fraud
+      if Ships::FraudCheck.enabled?
+        Ships::FraudCheck.request(@ship, force: true)
+        AdminAudit.record!(actor: current_user, action: "ship_fraud_rechecked", subject: @ship, metadata: { ship_id: @ship.id, projects: Ships::FraudCheck.projects_of(@ship).size })
+      end
+      render json: fraud_payload
+    end
+
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
     # audit row names the fields that changed and how long each now is, never the words (they are the teen's).
     SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
@@ -256,6 +272,13 @@ module Admin
     end
 
     private
+
+    def fraud_payload
+      return { enabled: false, checks: [], pending: false } unless Ships::FraudCheck.enabled?
+
+      checks = Ships::FraudCheck.status(@ship)
+      { enabled: true, checks: checks, pending: checks.any? { |check| check[:state] == "pending" } }
+    end
 
     # The decision (the block calls the service) and its audit row in one transaction, then the review page's draft and the claim are cleared.
     def decide(audit_action)

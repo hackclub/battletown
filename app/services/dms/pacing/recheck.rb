@@ -17,6 +17,7 @@ module Dms
       def veto(row, user, now:)
         send = DmSend.includes(:dm_message).find_by(id: row.subject_id, user_id: user.id)
         return nil unless send && !send.test
+        return "daily_cap" if DailyCap.breaks_at_send?(send, now: now)
 
         verdict = verdict(send, State.new(user, now: now))
         verdict.true_now ? nil : "no_longer_true"

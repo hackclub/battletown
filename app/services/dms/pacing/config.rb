@@ -1,7 +1,7 @@
 module Dms
   module Pacing
     # Typed view of config/dm_pacing.yml. `Config.current` is memoised; build a variant with `current.with(...)` (the tests do).
-    Config = Data.define(:heads_up_seconds, :last_call_min, :last_call_max, :last_call_after_heads_up, :ship_cycle_cap, :snooze, :commit_with_ship_seconds,
+    Config = Data.define(:heads_up_seconds, :last_call_min, :last_call_max, :last_call_after_heads_up, :ship_cycle_cap, :snooze, :ship_per_day, :ship_returns_per_cycle, :ship_backoff_ignored, :other_per_day, :commit_with_ship_seconds,
                          :gap, :comfort_gap, :comfort_per_day, :quiet_comfort_per_week, :first_activity, :dashboard_visit, :edit_throttle,
                          :commit_seconds, :commit_seconds_tracked, :link_bump, :link_final, :plugin_bump,
                          :weekend_quiet_end, :night_owl, :pre_quiet_slot, :pre_quiet_min_sessions,
@@ -20,7 +20,8 @@ module Dms
         new(
           heads_up_seconds: Dashboard::NextStep::LONG_WINDOW.to_i, last_call_min: h.fetch(:last_call_min_minutes).to_i.minutes,
           last_call_max: h.fetch(:last_call_max_minutes).to_i.minutes, last_call_after_heads_up: h.fetch(:last_call_after_heads_up_minutes).to_i.minutes,
-          ship_cycle_cap: h.fetch(:ship_cycle_cap).to_i, snooze: h.fetch(:snooze_hours).to_i.hours,
+          ship_cycle_cap: h.fetch(:ship_cycle_cap).to_i, snooze: h.fetch(:snooze_hours).to_i.hours, ship_per_day: h.fetch(:ship_per_day).to_i,
+          ship_returns_per_cycle: h.fetch(:ship_returns_per_cycle).to_i, ship_backoff_ignored: h.fetch(:ship_backoff_ignored).to_i, other_per_day: h.fetch(:other_per_day).to_i,
           commit_with_ship_seconds: h.fetch(:commit_with_ship_minutes).to_i * 60,
           gap: h.fetch(:gap_minutes).to_i.minutes, comfort_gap: h.fetch(:comfort_gap_hours).to_i.hours, comfort_per_day: h.fetch(:comfort_per_day).to_i,
           quiet_comfort_per_week: h.fetch(:quiet_comfort_per_week).to_i, first_activity: h.fetch(:first_activity_minutes).to_i.minutes,

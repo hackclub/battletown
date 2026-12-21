@@ -106,4 +106,94 @@ class HoursSliderSmallShipTest < ApplicationSystemTestCase
     JS
     assert_in_delta 0, page.evaluate_script("#{CONTROLLER}.artHours"), 1e-9
   end
+
+  # --- real pointer drags on the orange (AI) and green (art) handles ---
+
+  # A ship with 5.16 coded hours, Hackatime AI 0 and art 0, and the review page open with every check answered.
+  def open_long_ship
+    project = make_project(@teen, name: "Longhaul", hackatime: "longhaul")
+    code(@teen, Date.new(2026, 11, 8), 18_576, hackatime: "longhaul") # 5.16 hours
+    ship = submit_ship(project)
+    visit admin_ship_path(ship)
+    pass_every_check
+    assert_in_delta 5.16, page.evaluate_script("#{CONTROLLER}.claimedValue"), 1e-6
+    # Every save of the figures is counted, with what it carried (the review checklist saves too, and is left out).
+    page.execute_script(<<~JS)
+      window.saves = []
+      const original = window.fetch
+      window.fetch = (url, options) => { if (options && options.method === "PATCH" && String(options.body).includes("ai_hours")) window.saves.push(String(options.body)); return original(url, options) }
+    JS
+  end
+
+  def saves = page.evaluate_script("window.saves.length")
+  def figures = page.evaluate_script("[#{CONTROLLER}.aiHours, #{CONTROLLER}.artHours]")
+  def centre_of(handle) = page.evaluate_script("(() => { const r = document.querySelector(\"[data-handle='#{handle}']\").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()")
+  def bar_left = page.evaluate_script("#{CONTROLLER}.notchesTarget.getBoundingClientRect().left")
+  def bar_right = page.evaluate_script("#{CONTROLLER}.notchesTarget.getBoundingClientRect().right")
+  def bar_width = bar_right - bar_left
+
+  # A real press, move and release with the mouse, through the browser's own input.
+  def drag_handle(from, to_x)
+    x, y = from
+    page.driver.browser.action.move_to_location(x.round, y.round).click_and_hold.move_to_location(((x + to_x) / 2.0).round, y.round).move_to_location(to_x.round, y.round).release.perform
+  end
+
+  def press_without_moving(from)
+    x, y = from
+    page.driver.browser.action.move_to_location(x.round, y.round).click_and_hold.release.perform
+  end
+
+  def wait_for_saves(count)
+    wait_until("the figures were never saved (#{count})") { saves >= count }
+    wait_until("the save never came back") { page.evaluate_script("!document.querySelector('.hours-slider').dataset.saving") }
+    sleep 0.3
+  end
+
+  test "handles sitting together: the first movement picks the one to drag, and a bare press saves nothing" do
+    open_long_ship
+    assert_equal [ 0, 0 ], figures
+
+    # A bare press on the two handles (AI 0, art 0, both at the left end) changes nothing and sends nothing.
+    press_without_moving(centre_of("art"))
+    sleep 0.3
+    assert_equal [], page.evaluate_script("window.saves")
+    assert_equal [ 0, 0 ], figures
+
+    # Moving right takes the art handle: art rises, AI stays at Hackatime's figure.
+    drag_handle(centre_of("art"), bar_left + bar_width * 0.3)
+    wait_for_saves(1)
+    ai, art = figures
+    assert_in_delta 0, ai, 1e-9
+    assert_operator art, :>, 0.5
+
+    # Art back to 0: the green handle is apart from the orange one now, so it is grabbed directly.
+    drag_handle(centre_of("art"), bar_left + 1)
+    wait_for_saves(2)
+    assert_equal [ 0, 0 ], figures
+
+    # AI to everything, as the reviewer did: lift art first so the orange handle is apart from the green one, then drag the orange one to the far right (art is squeezed to 0).
+    drag_handle(centre_of("art"), bar_left + bar_width * 0.3)
+    wait_for_saves(3)
+    drag_handle(centre_of("ai"), bar_right - 1)
+    wait_for_saves(4)
+    ai, art = figures
+    assert_in_delta 5.16, ai, 0.011
+    assert_in_delta 0, art, 1e-9
+
+    # The trap: both handles sit at the far right. Moving left must take the AI figure down.
+    drag_handle(centre_of("art"), bar_left + bar_width * 0.5)
+    wait_for_saves(5)
+    ai, art = figures
+    assert_operator ai, :<, 4.0
+    assert_in_delta 0, art, 1e-9
+
+    # And the figure that came down is the one saved.
+    assert_in_delta ai, page.evaluate_script("window.saves.at(-1)").then { |body| URI.decode_www_form(body).to_h["ai_hours"].to_f }, 0.011
+
+    # A bare press on the handles at this spot (art 0, AI above Hackatime's figure) sends nothing more.
+    before = saves
+    press_without_moving(centre_of("art"))
+    sleep 0.3
+    assert_equal before, saves
+  end
 end

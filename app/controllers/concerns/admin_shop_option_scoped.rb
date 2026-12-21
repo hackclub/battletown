@@ -13,7 +13,7 @@ module AdminShopOptionScoped
 
   def set_item
     @item = ShopItem.find_by!(key: params[:key])
-    redirect_to admin_edit_shop_item_path(@item.key), alert: "The free sticker has no options.", status: :see_other if @item.free_signup?
+    redirect_to admin_edit_shop_item_path(@item.key), alert: "The free sticker has no options.", status: :see_other if @item.coinless?
   end
 
   def options_page(anchor = nil) = admin_shop_item_options_path(@item.key, anchor: anchor)

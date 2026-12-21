@@ -1,0 +1,45 @@
+/* The ship event (a limited sticker for shipping hours): the question-mark sticker, the line in the Quests card and the pop-up's tag.
+   Tokens only (tokens.css). */
+
+/* ---- The question-mark sticker (shared/_event_sticker_art): takes the width of its box, so one rule set serves the line, the pop-up, the claim page and the orders list ---- */
+.event-sticker { display: block; container-type: inline-size; inline-size: 100%; aspect-ratio: 1; }
+.event-sticker__face { box-sizing: border-box; display: grid; place-items: center; inline-size: 100%; block-size: 100%; rotate: -6deg; border: 7cqw solid var(--color-bg); border-radius: 26cqw; background: var(--color-pink); color: var(--color-bg); font-family: var(--font-display); font-size: 62cqw; line-height: 1; box-shadow: 0 5cqw 0 var(--color-pink-edge); }
+/* On a pop-up's blue stage: centered in the stage above the tag. */
+.item-sheet__stage > .event-sticker { position: absolute; inset: 0 0 12%; margin: auto; inline-size: 34cqw; pointer-events: none; }
+.shop-order__art:has(.event-sticker, img) { background: none; } /* the sticker is its own picture, not an emoji on a tile */
+.shop-order__art .event-sticker { inline-size: 2.75rem; }
+
+/* ---- The tag over the pop-up and the claim page: no coin (there is no price), so the plate starts at the edge and the name has the same room both sides ---- */
+.item-sheet > .item-tag--event { --coin: 0rem; padding-inline: var(--space-8) calc(var(--space-8) + var(--space-3)); } /* the plate's right end is cut on a slant, so its end gets more room and the words sit evenly in what shows */
+.item-sheet > .item-tag--event .item-tag__coin { display: none; }
+.item-sheet > .item-tag--event .item-tag__name { text-transform: none; }
+.item-sheet > .item-tag--event .item-tag__text { text-align: center; }
+
+/* ---- The pop-up's own spacing: a shorter stage and less empty white under the tag than the shared sheet leaves for a price line, so the earned pop-up (address, Claim, Not now)
+   fits a laptop window. The shared item sheet (prizes, the free sticker) is not touched. On a short window the sheet scrolls and the buttons stay in view at its foot. ---- */
+.item-sheet--event .item-sheet__stage { aspect-ratio: 10 / 5.6; }
+.item-sheet--event > .shop-sheet { padding-top: 3.5rem; }
+.item-sheet--event .shop-sheet__actions { position: sticky; inset-block-end: 0; padding-block: var(--space-2); margin-block-end: calc(var(--space-2) * -1); background: inherit; }
+@media (max-height: 36rem) { .item-sheet--event .item-sheet__stage { aspect-ratio: 10 / 4.2; } }
+
+/* ---- The pop-up's words ---- */
+.ship-event-sheet__lead { margin: 0; font-weight: 700; color: var(--color-ink-blue); }
+.ship-event-sheet__secret { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
+.ship-event-sheet__rule { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ---- The line at the top of the Quests card, and first in its phone sheet (dashboard/ship_event/_line) ---- */
+.ship-event-line-slot { margin-block-end: var(--space-3); }
+.ship-event-line { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); inline-size: 100%; min-block-size: 3.40625rem; align-content: center; padding: 0.5rem; border: 0; border-radius: var(--radius-md); background: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-cream-edge); color: var(--color-ink-blue); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.ship-event-line::after { content: ""; position: absolute; inset: -0.25rem 0; } /* a taller tap area than the line looks; the line keeps the height it has with its bar (min-block-size), so earned and claimed do not make the card jump */
+.ship-event-line:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
+.ship-event-line__art { display: block; inline-size: 1.75rem; }
+.ship-event-line__text { display: grid; min-inline-size: 0; }
+.ship-event-line__title { font: 700 var(--text-sm)/1.25 var(--font-body); }
+.ship-event-line__sub { font: 600 var(--text-xs)/1.25 var(--font-body); color: color-mix(in srgb, var(--color-ink-blue) 78%, transparent); }
+.ship-event-line__bar { grid-column: 1 / -1; --progress-height: 0.25rem; --progress-radius: var(--radius-full); margin-block-start: 0.125rem; }
+.ship-event-line--earned { background: var(--color-pink); color: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-pink-edge); }
+.ship-event-line--earned .ship-event-line__sub { color: inherit; }
+/* The event line alone above the quests sheet's intro: room under it, so the intro describes only the quests under it. */
+.ship-event-sheet-list:not(:last-child) { margin-block-end: var(--space-4); }
+.shop-order__image { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.ship-event-line__bar[hidden] { display: none; }

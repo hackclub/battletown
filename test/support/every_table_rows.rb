@@ -84,6 +84,11 @@ module EveryTableRows
                          picture_bytes: 12, picture_sha256: "d" * 64)
     # The R2 deletion outbox: an object waiting to be deleted. It belongs to nobody (a random key, counters, times), so it survives a person's deletion
     # untouched and must hold nothing that finds them again.
+    # The ship event's staff grant (the event itself is not personal); the person is also the staff member who granted another's, which is nulled.
+    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME, description: "A limited-edition sticker.", coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
+    guard_event = ShipEvent.create!(key: "guard_event", name: "Guard event", starts_at: Time.utc(2026, 11, 1), ends_at: Time.utc(2026, 11, 8), prize_key: "event_sticker")
+    ShipEventGrant.create!(ship_event: guard_event, user: user, granted_by: users(:new_user), note: "guard")
+    ShipEventGrant.create!(ship_event: guard_event, user: users(:new_user), granted_by: user)
     R2Deletion.create!(object_key: ImageStore::Keys.generate(:ship))
     user
   end

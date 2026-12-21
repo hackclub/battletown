@@ -25,7 +25,7 @@
         <% if crew_slots.positive? %>
           <ul class="stage__slots" aria-label="Empty places in your team">
             <% crew_slots.times do |index| %>
-              <li class="stage__slot-item stage__fan--c<%= crew.size + index + 1 %>">
+              <li class="stage__slot-item stage__fan--c<%= crew_slot_place(crew.size + index, others.size) %>">
                 <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your team" do %>
                   <%= render "crew_invites/plus" %>
                 <% end %>

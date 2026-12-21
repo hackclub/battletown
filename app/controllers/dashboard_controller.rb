@@ -16,6 +16,13 @@ class DashboardController < ApplicationController
     # question) wait for the next visit instead of opening over it.
     @orders_requested = params[:orders] == "1"
     @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer? && !@orders_requested
+    # The ship event (a limited sticker for shipping hours, flag `ship_event`): a line in the v2 Quests card and a pop-up. Nothing is read when the flag is off or no event is on.
+    if feature?(:dashboard_v2, current_user) && (@ship_event = ShipEvents::Progress.for(current_user))
+      # Its pop-up opens by itself (ShipEvents::ANNOUNCE_POPUP) only while nothing else does: not over the guide question, the free sticker's offer, the orders pop-up or the commit pop-up,
+      # and not once the player has shipped something (they know about it).
+      @ship_event_announce = ShipEvents::ANNOUNCE_POPUP && @ship_event.state == :open && @ship_event.shipped_seconds.zero? &&
+                             !@dashboard.guide_offer? && @sticker.nil? && !@orders_requested
+    end
     render "dashboard/v2/show" if feature?(:dashboard_v2, current_user) # the redesign (flag `dashboard_v2`); off, the page is dashboard/show exactly as before
   end
 

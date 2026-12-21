@@ -131,6 +131,9 @@ module Notifications
       return cancel(row, "opted_out", user) unless Preferences.enabled?(user, row.kind, channel: channel)
       return cancel(row, "stale", user) if @now - row.due_at > lateness_limit(row)
 
+      held = held_back(row, user)
+      return cancel(row, held, user) if held
+
       reason = veto(row, user)
       return cancel(row, reason, user) if reason
 
@@ -143,6 +146,15 @@ module Notifications
 
       row.update!(attempts: row.attempts + 1, due_at: @now + @config.lease)
       [ row, user, text ]
+    end
+
+    # The two limits the old kinds share with the engine (Dms::Pacing::DailyCap): the daily reminder does not go on a day the engine already DMed the person (its
+    # own nudges say the same thing), and no old nudge goes once the person has had the day's cap of messages. Engine DMs and results the player caused are never held here.
+    def held_back(row, user)
+      return nil unless Dms::Pacing::DailyCap::CAPPED_OLD_KINDS.include?(row.kind)
+      return "engine_dm_today" if daily?(row) && Dms::Pacing::DailyCap.engine_dm_today?(user, @now)
+
+      "daily_cap" if Dms::Pacing::DailyCap.reached?(user, now: @now, held_out: false)
     end
 
     # A daily reminder must still match the schedule it was queued for; an event only needs a recipient.

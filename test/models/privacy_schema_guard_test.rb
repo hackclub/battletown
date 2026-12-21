@@ -36,6 +36,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "admin_audit_events.actor_id" => "the staff member who did it; the trail holds ids and amounts, never another person's identity",
     "project_reviews.reviewer_id" => "the staff member who reviewed a project; the review belongs to the project (and so to the teen)",
     "order_events.actor_id" => "the person who changed the order (a staff member, or the buyer); the history row belongs to the order, which cascades",
+    "ship_event_grants.granted_by_id" => "the staff member who gave the sticker by hand; the grant belongs to the person it is for (a cascading key)",
     "user_notes.author_id" => "the staff member who wrote a private note; the note belongs to the person it is about (a cascading key)"
   }.freeze
 
