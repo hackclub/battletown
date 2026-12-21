@@ -27,6 +27,18 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
     assert_kind_of Hackatime::HttpSource, kwargs[:source]
   end
 
+  test "after the sync the job runs the automatic project switch, and a failure there is only logged" do
+    user = users(:onboarded)
+    switched = []
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { Hours::Sync::Summary.empty }) do
+        stub_method(Projects::AutoSwitch, :safely, ->(who, **kwargs) { switched << [ who, kwargs[:since] ] }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_equal [ user ], switched.map(&:first)
+    assert_kind_of Time, switched.first.last
+  end
+
   test "later does nothing while the hours source is not http" do
     user = User.new(id: 1)
     assert_no_enqueued_jobs { Hackatime::SyncNow.later(user) }
@@ -38,6 +50,28 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
     stub_method(Hackatime, :source_name, -> { "http" }) do
       assert_enqueued_jobs(1, only: HackatimeSyncJob) { 3.times { Hackatime::SyncNow.later(user) } }
     end
+  end
+
+  test "after the hours are credited the engine DMs run for that player, and never before" do
+    user = users(:onboarded)
+    order = []
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { order << :sync; Hours::Sync::Summary.empty }) do
+        stub_method(Dms::AfterSync, :call, ->(*, **) { order << :after_sync }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_equal %i[sync after_sync], order
+  end
+
+  test "a failed sync does not run the engine DMs" do
+    user = users(:onboarded)
+    ran = false
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { raise Hackatime::Client::RetryableError.new("rate_limited") }) do
+        stub_method(Dms::AfterSync, :call, ->(*, **) { ran = true }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_not ran
   end
 
   test "later skips a player who must reconnect or was synced a moment ago" do

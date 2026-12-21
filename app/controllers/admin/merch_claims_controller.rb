@@ -33,7 +33,7 @@ module Admin
 
     def cancel
       audited("merch_claim_cancelled") { MerchTrack::Cancel.call(claim: @claim, by: current_user) }
-      redirect_to back_path, notice: "Cancelled #{@claim.item_name}."
+      redirect_to back_path, notice: "Canceled #{@claim.item_name}."
     rescue MerchTrack::Error => error
       redirect_to back_path, alert: error.message
     end

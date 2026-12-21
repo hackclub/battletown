@@ -16,7 +16,10 @@
 # Statuses: requested (waiting for the team), on_hold (parked by staff; the buyer still sees "Requested"), shipped, fulfilled,
 # cancelled (before it was sent) and refunded (after it was sent). The allowed moves live in Orders::StateMachine.
 class Order < ApplicationRecord
-  KINDS = %w[purchase signup_sticker].freeze
+  KINDS = %w[purchase signup_sticker event_sticker].freeze
+  # The kinds that are posted as a letter (a sticker fits an envelope), so the team sends them to Theseus in one batch instead of packing them
+  # (Orders::TheseusBatch). Today that is the free signup sticker and an event's limited sticker; a purchase is packed by hand.
+  LETTER_MAIL_KINDS = %w[signup_sticker event_sticker].freeze
   STATUSES = %w[requested on_hold shipped fulfilled cancelled refunded].freeze
   # Not finished: the team still has something to do (or is waiting for the parcel to arrive).
   OPEN_STATUSES = %w[requested on_hold shipped].freeze
@@ -48,6 +51,9 @@ class Order < ApplicationRecord
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :unfinished, -> { where(status: OPEN_STATUSES) }
+  # Letter mail the team has not sent yet and can send now: requested (not on hold, not finished) and with a shipping address on file.
+  scope :letter_mail, -> { where(kind: LETTER_MAIL_KINDS) }
+  scope :letter_mail_ready, -> { letter_mail.where(status: "requested").where("EXISTS (SELECT 1 FROM order_addresses WHERE order_addresses.order_id = orders.id)") }
   # What the team has to act on first: requested, then on hold, then shipped, then the finished ones; newest first inside each.
   scope :queue_order, lambda {
     order(Arel.sql("CASE status WHEN 'requested' THEN 0 WHEN 'on_hold' THEN 1 WHEN 'shipped' THEN 2 ELSE 3 END"), created_at: :desc, id: :desc)
@@ -67,6 +73,13 @@ class Order < ApplicationRecord
   end
 
   def signup_sticker? = kind == "signup_sticker"
+
+  def event_sticker? = kind == "event_sticker"
+
+  # A sticker the person claimed for nothing (the signup one or an event's): no choices to change, and the buyer does not cancel it.
+  def free_claim? = signup_sticker? || event_sticker?
+
+  def letter_mail? = LETTER_MAIL_KINDS.include?(kind)
 
   # Whether a shipping address was chosen: from the list's EXISTS when the order came from `for_buyer_list`, else from the association.
   def address_on_file? = has_attribute?(:address_on_file) ? self[:address_on_file] : address.present?
@@ -132,7 +145,7 @@ class Order < ApplicationRecord
   # Can this actor still change the choices? The rule is one pure function, Orders::StateMachine.options_changeable?(status, actor); the
   # free sticker has no choices to change.
   def options_changeable_by?(actor)
-    return false if signup_sticker?
+    return false if free_claim?
 
     Orders::StateMachine.options_changeable?(status, actor)
   end
@@ -148,7 +161,7 @@ class Order < ApplicationRecord
   def price_matches_kind
     return if coins.nil?
 
-    errors.add(:coins, "must be 0 for the signup sticker") if signup_sticker? && coins.positive?
+    errors.add(:coins, "must be 0 for a sticker claim") if free_claim? && coins.positive?
     errors.add(:coins, "must be more than 0 for a purchase") if kind == "purchase" && coins.zero?
   end
 

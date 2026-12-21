@@ -20,13 +20,13 @@ namespace :r2 do
     exit 1
   end
 
-  desc "Move the pictures that are in Postgres into R2, per table (TABLE=ship_images|boss_images|shop_items|slack_profiles|bosses_art|all). DRY RUN (counts only) unless APPLY=1; APPLY=1 needs one table. Options: LIMIT=<rows to move>, BATCH=<rows per read, default 25>, PAUSE_MS=<pause per picture>. Never touches the Postgres copy; safe to repeat and to resume"
+  desc "Move the pictures that are in Postgres into R2, per table (TABLE=ship_images|boss_images|shop_items|shop_options|slack_profiles|bosses_art|all). DRY RUN (counts only) unless APPLY=1; APPLY=1 needs one table. Options: LIMIT=<rows to move>, BATCH=<rows per read, default 25>, PAUSE_MS=<pause per picture>. Never touches the Postgres copy; safe to repeat and to resume"
   task backfill: :environment do
     JobRun.record("r2:backfill") do |run|
       apply = ENV["APPLY"] == "1"
       table = ENV["TABLE"].to_s.strip.presence || (apply ? nil : "all")
       targets = table && ImageStore::Maintenance.resolve(table)
-      abort "r2:backfill needs TABLE=ship_images|boss_images|shop_items|slack_profiles|bosses_art#{apply ? '' : '|all'}" if targets.nil? || (apply && table == "all")
+      abort "r2:backfill needs TABLE=ship_images|boss_images|shop_items|shop_options|slack_profiles|bosses_art#{apply ? '' : '|all'}" if targets.nil? || (apply && table == "all")
 
       r2_require_configured.call("r2:backfill") if apply
       limit = r2_integer.call("LIMIT")
@@ -81,7 +81,7 @@ namespace :r2 do
     JobRun.record("r2:restore") do |run|
       apply = ENV["APPLY"] == "1"
       targets = ENV["TABLE"].to_s.strip.presence && ImageStore::Maintenance.resolve(ENV["TABLE"])
-      abort "r2:restore needs TABLE=ship_images|boss_images|shop_items|slack_profiles|bosses_art|all" unless targets
+      abort "r2:restore needs TABLE=ship_images|boss_images|shop_items|shop_options|slack_profiles|bosses_art|all" unless targets
       r2_require_configured.call("r2:restore") if apply
 
       ran = ImageStore::Maintenance.with_lock("r2:restore") do

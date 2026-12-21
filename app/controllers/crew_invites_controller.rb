@@ -4,7 +4,9 @@
 # fetch. Signed in and onboarded only; while the flag is off every route is a 404.
 class CrewInvitesController < ApplicationController
   before_action { require_feature!(:team) }
-  before_action :require_login, :require_onboarded
+  # `link` is also asked by the onboarding team step, where the player is not onboarded yet (it sends them back to /onboarding, which the fetch cannot read).
+  before_action :require_login
+  before_action :require_onboarded, except: :link
   before_action :set_no_store
 
   def new

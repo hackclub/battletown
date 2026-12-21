@@ -25,8 +25,8 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
 
   test "signing in from /crescent, picking a project, holding the pledge and getting the welcome coins" do
     visit "/crescent"
-    assert_selector ".hero__lockup-logo[alt='Crescent']"
-    assert_text "Crescent is ending. Keep building here."
+    assert_selector ".lc-hero__lockup-logo[alt='Crescent']"
+    assert_text "Crescent is ending. Keep building here.", normalize_ws: true # two lines on desktop
     click_button "Sign in with Hack Club"
 
     assert_current_path "/crescent/projects"
@@ -41,6 +41,10 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
 
     assert_current_path "/onboarding/prize"
     find("label.choice", match: :first).click
+    assert_current_path "/onboarding/coding_when" # the daily coding time and goal come before the pledge on this path too
+    find("label.choice", match: :first).click
+    assert_current_path "/onboarding/schedule"
+    click_on "Continue"
     assert_current_path "/crescent/rules"
     assert_text "I'll keep building Pixel Garden."
     button = find(".pledge__hold")
@@ -56,6 +60,7 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
     assert_equal [ "Pixel Garden" ], @user.projects.where(active: true).map(&:name)
     assert_equal 2, @user.projects.count
     assert_equal 1, CoinTransaction.where(user: @user, kind: "ysws_import").count
+    assert_not_nil @user.reload.pace_minutes
   end
 
   test "starting something new goes to the normal questions and pays no bonus" do

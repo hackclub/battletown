@@ -107,5 +107,5 @@ export default class extends Controller {
     ;(which === "last" ? items[items.length - 1] : items[0])?.focus()
   }
 
-  get menuItems() { return Array.from(this.itemsTarget.querySelectorAll("[role=menuitem]")) }
+  get menuItems() { return Array.from(this.itemsTarget.querySelectorAll("[role=menuitem], [role=menuitemradio]")) }
 }

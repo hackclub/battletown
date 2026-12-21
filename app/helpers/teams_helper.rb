@@ -2,8 +2,8 @@ module TeamsHelper
   # "5" for 500 basis points, "2.5" for 250.
   def team_bonus_percent_text(config = Teams::Config.current) = format("%g", config.bonus_bps / 100.0)
 
-  # What a teammate sees of someone: their display name and nothing else.
-  def crew_member_name(user) = user.display_name.presence || "A Battletown member"
+  # What a teammate sees of someone: the name every other player sees (PublicProfile#public_name), never the real name Hack Club Auth gives.
+  def crew_member_name(user) = user.public_name
 
   def crew_time(time) = time.utc.strftime("%-d %b %H:%M UTC")
 
@@ -34,4 +34,14 @@ module TeamsHelper
 
   # The places beside you on the ground (c1 to c4, dashboard.css): your team first, then the "+" places. A team holds at most five people, you and four more.
   STAGE_CREW_PLACES = 4
+
+  # The place the one "+" stands in: the next team place (c1 and c2 are the first two, odd places on the left and even on the right), unless the left already has more things
+  # than the right, then the place beside it on the right, so the two sides never differ by more than one (Armand, 2026-12-17: both sides alike). boss_fighters_controller.js does
+  # the same sum when the crowd changes. The team places stay filled in order; only the "+" skips one.
+  def crew_slot_place(crew_size, others_size)
+    place = crew_size + 1
+    left = ((others_size + 1) / 2) + ((crew_size + 1) / 2)
+    right = (others_size / 2) + (crew_size / 2)
+    place.odd? && place < STAGE_CREW_PLACES && left > right ? place + 1 : place
+  end
 end

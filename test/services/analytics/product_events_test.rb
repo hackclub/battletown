@@ -288,9 +288,16 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
 
   def sync(*rows) = Hours::Sync.call(rows, user: @user)
 
+  # The Hackatime project the sync rows below are for, linked the way a player does (a link row alone, so no project event is recorded).
+  def link_space_farm
+    project_id = Project.insert_all!([ { user_id: @user.id, name: "Space farm", kind: "game", created_at: Time.current, updated_at: Time.current } ], returning: :id).first["id"]
+    HackatimeLink.create!(project_id: project_id, user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
+  end
+
   def day_row(seconds, date: D[16]) = Hackatime::DaySeconds.new(date: date, seconds: seconds, project: "space-farm")
 
   test "the first Hackatime hours, the 15-minute day and the pace goal each record once however often the sync runs" do
+    link_space_farm
     @user.update!(pace_minutes: 30)
     sync(day_row(10 * 60))
     assert_equal 1, events(:first_hours_credited).count
@@ -309,6 +316,12 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal [ @user.id ], events(:quick_day_reached).pluck(:user_id)
   end
 
+  test "Hackatime time on a project not linked to Battletown does not reach the 15-minute day" do
+    sync(Hackatime::DaySeconds.new(date: D[16], seconds: 40 * 60, project: "not-linked-anywhere"))
+
+    assert_equal 0, events(:quick_day_reached).count
+  end
+
   test "after the first Hackatime hours a credit does not even try to insert the event again" do
     sync(day_row(10 * 60, date: D[15]))
     inserts = []
@@ -320,6 +333,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
   end
 
   test "a second day is its own quick day, and the first hours only count once" do
+    link_space_farm
     sync(day_row(20 * 60, date: D[15]))
     sync(day_row(20 * 60, date: D[16]))
 
@@ -339,6 +353,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
   end
 
   test "an adjustment that takes time away records no new day event" do
+    link_space_farm
     sync(day_row(20 * 60))
     Hours::Credit.call(user: @user, seconds: -600, source: "adjustment", idempotency_key: "a1", local_date: D[16], note: "fix")
     assert_equal 1, events(:quick_day_reached).count

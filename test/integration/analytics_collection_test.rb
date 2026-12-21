@@ -109,6 +109,24 @@ class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the browser family and the in-app name are coarse names, and the user agent itself is still never stored" do
+    chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    { chrome => %w[chrome none],
+      "#{chrome} Edg/126.0.0.0" => %w[edge none],
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15" => %w[safari none],
+      "Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0" => %w[firefox none],
+      "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/126.0 Safari/537.36 OPR/110.0" => %w[other none],
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0" => %w[other instagram],
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 Slack/24.5" => %w[chrome slack],
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/450.0]" => %w[other other_inapp] }.each do |agent, expected|
+      reset!
+      AnalyticsVisit.delete_all
+      get "/", headers: { "User-Agent" => agent }
+      assert_equal expected, AnalyticsVisit.sole.attributes.values_at("browser_family", "in_app"), agent
+      assert_no_match(/Mozilla|AppleWebKit|Gecko/, AnalyticsVisit.pluck(*AnalyticsVisit.column_names).flatten.join(" "))
+    end
+  end
+
   # --- what is never a visit ---
 
   test "bots, previews, scripts, prefetches, opt-outs, HEAD, JSON, XHR, frames, health checks and the staff area record nothing" do

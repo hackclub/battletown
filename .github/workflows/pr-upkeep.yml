@@ -10,10 +10,9 @@ name: PR upkeep
 on:
   push:
     branches: [ main ]
-  # pull_request_target (not pull_request) so Dependabot PRs also get a write token.
-  # Nothing from the PR is checked out or run, so this is safe.
-  pull_request_target:
-    types: [ opened, reopened, synchronize, ready_for_review, converted_to_draft, auto_merge_disabled ]
+  # No pull_request_target trigger: every run it started since 2026-12-03 ended in
+  # startup_failure with no jobs (324 of 324). The 30 minute schedule already turns on
+  # auto-merge for Dependabot PRs, so nothing is lost.
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:

@@ -135,4 +135,24 @@ class Ships::TwoOutcomesTest < ActiveSupport::TestCase
     todos = Ships::RequestChanges.todos_from(preset: "", note: "Add a README\nFix the demo\n- add a  readme\n2. FIX THE DEMO\nCommit more")
     assert_equal [ "Add a README", "Fix the demo", "Commit more" ], todos
   end
+
+  test "a line break inside a to-do arrives as U+2028 and is kept as a newline: pieces are squished, blank ones dropped, one-line text takes a space" do
+    note = "- Fix the demo\u2028  and   tell us where\n2. Add a README\u2028\u2028\u2028with a screenshot\u2028\n\u2028Just this\u2028"
+    todos = Ships::RequestChanges.todos_from(preset: "", note: note)
+    assert_equal [ "Fix the demo\nand tell us where", "Add a README\nwith a screenshot", "Just this" ], todos
+    assert_equal "Fix the demo and tell us where; Add a README with a screenshot; Just this", Ships::RequestChanges.reason_from(todos)
+
+    assert_equal [ "Fix the demo\nand tell us where" ], Ships::RequestChanges.todos_from(preset: "", note: "Fix the demo\nand tell us where".gsub("\n", "\u2028")), "a break alone is not a new to-do"
+    assert_equal [ "Fix the demo\nthen add a README" ], Ships::RequestChanges.todos_from(preset: "", note: "Fix the demo\u2028then add a README\n- fix the  demo then add a README"), "with or without the break it is the same to-do"
+  end
+
+  test "a to-do with a break is stored whole, is valid, and reads back the same" do
+    todos = Ships::RequestChanges.todos_from(preset: "", note: "Fix the demo\u2028and tell us where\nAdd a README")
+    assert Ships::RequestChanges.call(ship: @ship, reviewer: @reviewer, todos: todos).changes_needed?
+    @ship.reload
+    assert @ship.valid?
+    assert_equal [ "Fix the demo\nand tell us where", "Add a README" ], @ship.review_todos
+    assert_equal "Fix the demo and tell us where; Add a README", @ship.rejection_reason
+    assert_equal [ "Fix the demo\nand tell us where", "Add a README" ], Ships::ReviewerNotes.for(@ship).checks
+  end
 end

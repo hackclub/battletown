@@ -3,9 +3,11 @@ require "zlib"
 module UnifiedYsws
   # Pushes approved ships to Battletown's own YSWS submission base (feature flag `unified_airtable`), the way Save Point does: one new row per
   # approved ship in a "YSWS Project Submission" table with Save Point's field set (UnifiedYsws::Row; docs/unified-airtable-setup.md), created
-  # with "Automation - Submit to Unified YSWS" ticked when it is complete. That base's automation (owned by the Unified YSWS admins) then copies
-  # the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
-  # Point does, to write the duplicate justification.
+  # with "Automation - Submit to Unified YSWS" ticked only when `tick_submit` is on and the row is complete (otherwise unticked, and a person ticks it
+  # in Airtable). That base's automation (owned by the Unified YSWS admins) then copies the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
+  # Point does, to write the duplicate justification. That search is UnifiedYsws::DoubleClaim's (one request: code URL, playable link or the player's
+  # email), so a record that could hold this ship's time (a possible double claim) is seen here too: with the reviewer's typed `double_claim` reason on
+  # the ship its facts and that reason go in the duplicate justification; without one the row is NOT sent but parked for a person (`possible_double_claim`).
   #
   # CREATE ONLY. Airtable::Client has no other write, and a row is never changed after it is created: so a row is sent only when it is complete
   # (unless the owner sets `allow_incomplete`), and the ship waits until it is. What a row needs and where it comes from:
@@ -21,7 +23,7 @@ module UnifiedYsws
   # 4xx from a lookup or a create halts the run: the table or the formula is not what we think), a dead network, Hack Club Auth down.
   #
   # Never a second row. Once a create has been sent for a ship (`create_attempted_at`, never cleared), EVERY later try of it begins with the exact
-  # lookup by "Battletown Ship ID" (read only): one row found is adopted, none means create, two go to a person. That holds after a timeout or a
+  # lookup (read only) by "Battletown Ship ID", or when that column is unmapped by the reference sentence at the end of Additional Justification: one row found is adopted, none means create, two go to a person. That holds after a timeout or a
   # 5xx (the row also waits `settle_seconds`), and after a person presses "try again" on the admin page. A lookup that keeps failing goes to a person.
   #
   # One bad ship never blocks the queue. A request Airtable refuses as a whole (any 4xx) halts the run and shows on the admin page, and that ship
@@ -41,8 +43,7 @@ module UnifiedYsws
     TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin awaiting_eligibility released requests halted idle].freeze
 
     Health = Data.define(:reason, :since) # reason: one of HALT_REASONS, as a symbol
-    # `needs_consent`: of the ships to queue, how many have no screenshot uploaded under the "goes to Hack Club" copy (they will wait for a person).
-    Backfill = Data.define(:applied, :to_create, :created, :excluded, :needs_consent)
+    Backfill = Data.define(:applied, :to_create, :created, :excluded)
 
     class << self
       def enabled? = Features.enabled?(:unified_airtable)
@@ -108,14 +109,13 @@ module UnifiedYsws
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count
         excluded = scope.count - to_create
-        needs_consent = 0 # any screenshot may go
-        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded, needs_consent: needs_consent) unless apply
+        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded) unless apply
 
         created = 0
         included.order(:reviewed_at, :id).each do |ship|
           created += 1 if UnifiedAirtablePush.create_or_find_by!(ship_id: ship.id).previously_new_record?
         end
-        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded, needs_consent: needs_consent)
+        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded)
       end
 
       # Puts every failed ship back in the queue (a person decided it is worth another go). Returns how many.
@@ -160,13 +160,12 @@ module UnifiedYsws
     end
 
     def initialize(client: nil, lookup_client: nil, config: Airtable::SubmissionConfig.current, lookup_config: Airtable::UnifiedLookupConfig.current,
-                   now: nil, app_url: ENV["APP_URL"], hca_http: nil)
+                   now: nil, hca_http: nil)
       @config = config
       @lookup_config = lookup_config
       @client = client
       @lookup_client = lookup_client
       @fixed_now = now
-      @app_url = app_url
       @hca_http = hca_http
       @tally = TALLIES.index_with(0)
       @stop = false
@@ -272,6 +271,8 @@ module UnifiedYsws
       return unless identity_ok?(push, identity)
 
       lookup = look_up(push, ship, identity.email) or return
+      return review(push, push.attempts, "possible_double_claim") if lookup.possible.any? && ship.approval_overrides.to_h["double_claim"].to_s.squish.empty?
+
       url = source(push) { Sources.screenshot_url(screenshot_key, @config.screenshot_url_ttl) } or return
       fields = build(push, ship, identity, url, lookup) or return
       create(push, fields)
@@ -316,11 +317,15 @@ module UnifiedYsws
       true
     end
 
-    # Before any create for a ship a create was ever sent for: the exact "Battletown Ship ID" lookup in our own base. One row: adopt it. None: go on
+    # Before any create for a ship a create was ever sent for: the exact lookup in our own base (by "Battletown Ship ID" when mapped, else by the reference sentence in Additional Justification). One row: adopt it. None: go on
     # to create. Two or more: a duplicate already exists, a person sorts it out. True when the row was settled (or the lookup failed).
     def adopted?(push, ship)
       @tally[:requests] += 1
-      ids = client.find_by_field_value(:ship_id, Row.key(ship))
+      ids = if @config.field(:ship_id).present?
+        client.find_by_field_value(:ship_id, Row.key(ship))
+      else
+        client.find_by_text(:justification_additional, Row.marker(ship))
+      end
       self.class.clear_halt
       case ids.size
       when 0
@@ -343,24 +348,21 @@ module UnifiedYsws
       true
     end
 
-    # The read-only lookup of the ship's code URL in the Unified YSWS DB. Nil (and the row handled) when it failed: nothing is sent without it, as
-    # Save Point waits rather than send a row whose duplicate justification it could not write.
+    # The read-only search of the Unified YSWS DB for the ship's code URL, playable link and the player's email (UnifiedYsws::DoubleClaim.lookup: one
+    # request). Nil (and the row handled) when it failed: nothing is sent without it, as Save Point waits rather than send a row whose duplicate
+    # justification it could not write.
     def look_up(push, ship, email)
-      key = CodeUrl.key(ship.snapshot_value(:repo_url))
-      records = []
-      if key
-        @tally[:requests] += 1
-        records = lookup_client.find_by_code_url(key)
-        self.class.clear_halt
-      end
-      Lookup.new(records, ship: ship, key: key, email: email, config: @lookup_config)
+      @tally[:requests] += 1
+      lookup = DoubleClaim.lookup(ship, email: email, client: lookup_client, config: @lookup_config)
+      self.class.clear_halt
+      lookup
     rescue Airtable::Error => error
       refused(push, error, create: false)
       nil
     end
 
     def build(push, ship, identity, url, lookup)
-      Row.fields(ship, identity: identity, screenshot_url: url, lookup: lookup, config: @config, app_url: @app_url)
+      Row.fields(ship, identity: identity, screenshot_url: url, lookup: lookup, config: @config)
     rescue StandardError => error
       Rails.logger.warn("unified.airtable could not build a row (#{error.class})")
       fail!(push, "build_failed")

@@ -74,7 +74,7 @@ class OrderPageTest < ActionDispatch::IntegrationTest
       "requested" => [ "Requested", /has your order/, true ],
       "shipped" => [ "Shipped", /on its way/, false ],
       "fulfilled" => [ "Fulfilled", /handed over/, false ],
-      "cancelled" => [ "Cancelled", /was cancelled\. Your 50 coins are back/, false ],
+      "cancelled" => [ "Canceled", /was canceled\. Your 50 coins are back/, false ],
       "refunded" => [ "Refunded", /was refunded\. Your 50 coins are back/, false ]
     }
     expected.each do |status, (word, explanation, cancellable)|
@@ -165,8 +165,8 @@ class OrderPageTest < ActionDispatch::IntegrationTest
     patch cancel_order_path(order, from: "order")
     assert_redirected_to order_path(order)
     follow_redirect!
-    assert_select ".flash--notice", /Your coins are back/
-    assert_select ".shop-status", text: "Cancelled"
+    assert_select ".toast[data-category='notice']", /Your coins are back/
+    assert_select ".shop-status", text: "Canceled"
     patch cancel_order_path(order, from: "order")
     assert_equal 1, refunds_for.count
     assert_equal 1000, Coins::Balance.total(@buyer)
@@ -179,7 +179,7 @@ class OrderPageTest < ActionDispatch::IntegrationTest
     patch cancel_order_path(order, from: "order")
     assert_redirected_to order_path(order)
     follow_redirect!
-    assert_select ".flash--alert", /can't be cancelled/
+    assert_select ".toast[data-category='error']", /can't be canceled/
     assert_predicate order.reload, :shipped?
   end
 
@@ -195,7 +195,7 @@ class OrderPageTest < ActionDispatch::IntegrationTest
     post orders_path, params: { prize_key: "custom_sticker", idempotency_key: extra, address_id: offer_addresses!(@buyer, extra).first }
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash--alert", /#{cap} orders waiting/
+    assert_select ".toast[data-category='error']", /#{cap} orders waiting/
     assert_equal cap, Order.where(user: @buyer).count
   end
 

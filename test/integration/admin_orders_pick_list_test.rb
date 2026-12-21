@@ -43,7 +43,7 @@ class AdminOrdersPickListTest < ActionDispatch::IntegrationTest
   test "with no item having options yet it says so" do
     delete_shop_options!
     get pick_list_admin_orders_path
-    assert_select ".alert", text: /No item has options yet/
+    assert_select ".empty[data-variant=line]", text: /No item has options yet/
   end
 
   test "counts per combination, biggest first, with a row for orders with no choices, and the item and total" do
@@ -123,7 +123,7 @@ class AdminOrdersPickListTest < ActionDispatch::IntegrationTest
 
   test "an item with no orders says so" do
     get pick_list_admin_orders_path(item: "tshirt")
-    assert_select ".alert", text: /No orders for this item/
+    assert_select ".empty[data-variant=line]", text: /No orders for this item/
   end
 
   test "the queue and the item's edit page link to it" do

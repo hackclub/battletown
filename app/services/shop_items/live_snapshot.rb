@@ -4,6 +4,10 @@ module ShopItems
   # snapshot (the placeholder prizes from config/prizes.yml) are archived, never deleted; the free signup sticker is left as it is. Safe to run again:
   # an item that is in the snapshot is set back to the snapshot's values, its sale too (`was_coins`, absent = not on sale, so a local sale from
   # `shop:sale:apply` is cleared). `bin/rails dev:live_shop_items` runs it; so does db:seed on a database with no shop items yet.
+  #
+  # The snapshot is from before the December merge and knows nothing of choices: both SUPERLIGHT mice are in it, so running it again brings the
+  # white one back. To merge them as production did, load the costs (`shop:costs:load FILE=config/shop_costs/2026-12-08.yml APPLY=1`), turn the
+  # `shop_options` flag on, then `shop:items:variants FILE=config/shop_variants/2026-12.yml APPLY=1` (ShopItems::Variants; safe to run again).
   module LiveSnapshot
     DIRECTORY = Rails.root.join("db/dev")
 

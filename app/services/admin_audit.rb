@@ -57,6 +57,7 @@ module AdminAudit
     shop_option_archived
     shop_option_restored
     shop_option_deleted
+    shop_items_merged
   ].freeze
   # Project and ship review adds its actions here.
   REVIEW_ACTIONS = %w[
@@ -70,6 +71,7 @@ module AdminAudit
     ship_changes_needed
     ship_approval_overridden
     ship_snapshot_edited
+    ship_fraud_rechecked
   ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.
@@ -87,6 +89,7 @@ module AdminAudit
     order_address_revealed
     order_address_purged
     order_options_changed
+    orders_sent_to_theseus
   ].freeze
 
   # The boss chain at /admin/bosses: the picture library, the name list, the next-boss settings and "Start the chain". Ids, counts and field
@@ -126,9 +129,33 @@ module AdminAudit
     merch_claim_week_resolved
     feature_flag_changed
     ysws_ships_attached
+    ysws_participants_loaded
+    ship_event_saved
+    ship_event_granted
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
+  # The admin MCP server (AdminMcp, /admin/mcp and /admin/tokens): every tool call (the tool's name and the record ids it named, never text), a
+  # token made or revoked, and a pre-review saved into a ship's review draft (which checks were suggested and which a reviewer had already answered).
+  MCP_ACTIONS = %w[
+    mcp_tool_called
+    admin_token_created
+    admin_token_revoked
+    ship_prereviewed
+  ].freeze
+
+  # The engine DM pages (/admin/messages): a message made or changed, switched on or off, a new A/B test started, a winner picked or cleared, and a test sent to the
+  # staff member's own Slack. Ids, counts, the message's key and field names only: never the wording or a player.
+  DM_ACTIONS = %w[
+    dm_message_created
+    dm_message_updated
+    dm_message_toggled
+    dm_test_started
+    dm_winner_picked
+    dm_winner_cleared
+    dm_test_sent
+  ].freeze
+
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS + MCP_ACTIONS + DM_ACTIONS).freeze
 
   module_function
 

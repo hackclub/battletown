@@ -40,6 +40,10 @@ shared:
   events:
     # Visitor and account
     landing_viewed: {}
+    landing_cta_clicked:
+      cta: { enum: [ hero, hero_sign_in, dock ] }
+    landing_scrolled_to:
+      section: { enum: [ hero, how, fight, prizes, faq, final ] }
     referral_link_hit:
       slug: { key: referral }
     onboarding_step_viewed:
@@ -77,13 +81,12 @@ shared:
     hackatime_needs_reconnect:
       code: { key: true }
     project_created:
-      source: { enum: [ onboarding, projects_page, dashboard_modal, hackatime_link, hackatime_auto_link ] }
+      source: { enum: [ onboarding, projects_page, dashboard_modal, hackatime_link, hackatime_auto_link, new_project ] }
       project_kind: { enum: *project_kind }
       nth: { enum: *nth }
     project_linked:
       method: { enum: [ manual, auto_repo, confirmed ] }
     project_activated: {}
-    project_archived: {}
     first_hours_credited: {}
     quick_day_reached: {}
     daily_goal_reached:
@@ -136,7 +139,7 @@ shared:
     order_placed:
       item_key: { key: true }
       coins: { int: { min: 0, max: 100000 } }
-      kind: { enum: [ purchase, signup_sticker ] }
+      kind: { enum: [ purchase, signup_sticker, event_sticker ] }
     purchase_refused:
       reason: { enum: [ insufficient_coins, eligibility, address_missing, out_of_stock, limit, options, other ] }
       item_key: { key: true }
@@ -171,20 +174,24 @@ shared:
       kind: { key: true }
       channel: { enum: *channel }
     email_unsubscribed: {}
-    # `has_comment` is true when the person wrote either free-text answer; `source` is the channel that took the answer. Never the text.
+    # A score was given (feedback without a score is no event). `has_comment` is true when the person's entry for the day has either free-text
+    # answer (always true from 2026-12-14, when a score stopped being accepted without text); `source` is the channel that took the score (link: the /feedback page). Never the text.
     nps_answered:
       score: { int: { min: 1, max: 10 } }
       band: { enum: [ detractor, passive, promoter ] }
       has_comment: bool
-      source: { enum: [ orpheus, strip, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
+      source: { enum: [ orpheus, strip, link, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
+      stage: &nps_stage { enum: [ played, stuck, closing ] } # the staged-timing ask this answered (absent: no ask was open)
     # A survey prompt reached the person: Orpheus rendered for a window. `nth` is how many earlier prompts in a row they sent away, plus one.
     nps_prompt_shown:
       channel: { enum: [ orpheus ] }
       nth: { enum: *nth }
+      stage: *nps_stage
     # Orpheus was sent away (the dismissal changed the person's state). `streak` counts dismissals in a row.
     nps_prompt_dismissed:
       via: { enum: [ shoo, not_now ] }
       streak: { enum: [ "1", "2", 3plus ] }
+      stage: *nps_stage
     # The Airtable push stopped on its own (at most once an hour; fired by the push job).
     nps_airtable_halt:
       reason: { enum: [ unauthorized, schema_drift, not_found, no_token ] }

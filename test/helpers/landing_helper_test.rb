@@ -99,10 +99,35 @@ class LandingHelperTest < ActionView::TestCase
     assert_equal "Logitech G PRO X SUPERLIGHT 2", landing_prizes([ white ]).first.name.sub(LandingHelper::VERSION_SUFFIX, "")
   end
 
+  test "the landing's loot uses plain names: brand and what it is, not the model" do
+    base = Prize.paid.first.with(image: "x.webp")
+    mouse = base.with(key: "logitech_g_pro_x_superlight_2_black", name: "Logitech G PRO X SUPERLIGHT 2 (black)")
+    printer = base.with(key: "bambu_a1_mini", name: "Bambu Lab A1 mini 3D printer")
+    other = base.with(key: "pinecil", name: "Pinecil soldering iron")
+
+    loot = landing_loot([ mouse, printer, other ], %w[logitech_g_pro_x_superlight_2_black bambu_a1_mini pinecil])
+    assert_equal [ "Logitech gaming mouse", "Bambu Lab 3D printer", "Pinecil soldering iron" ], loot.map(&:name)
+    assert_equal "Logitech gaming mouse", loot_prize([ mouse ], "logitech_g_pro_x_superlight_2_black").name
+    assert_equal "Logitech G PRO X SUPERLIGHT 2 (black)", mouse.name, "the catalogue name the shop uses is untouched"
+  end
+
   test "a prize's podium art is its own image, then a matching photo, else nothing" do
     prize = Prize.find("mechanical_keyboard")
     assert_equal "landing/prizes/keychron-k2.webp", prize_art(prize)
     assert_equal "x.webp", prize_art(prize.with(image: "x.webp"))
     assert_nil prize_art(Prize.find("sticker_pack"))
+  end
+
+  test "the landing page shows whole hours: .5 and more rounds up, less than .5 rounds down, never banker's rounding" do
+    {
+      "110.2 hours" => "110", "46.3 hours" => "46", "2.5 hours" => "3", "2.8 hours" => "3", "4.4 hours" => "4",
+      "12.5 hours" => "13", "3.5 hours" => "4", "0.5 hours" => "1", "2.49 hours" => "2", "12.49 hours" => "12", "2.51 hours" => "3",
+      "7 hours" => "7", "1 hour" => "1", "1,234.5 hours" => "1235"
+    }.each do |text, whole|
+      assert_equal whole, hours_number(text), text
+      assert_equal "#{whole} hrs", hours_short(text), text
+    end
+    assert_equal "13", hours_number(BigDecimal("12.5")), "a decimal value rounds half up too"
+    assert_equal "", hours_number(nil)
   end
 end

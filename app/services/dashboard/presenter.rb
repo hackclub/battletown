@@ -27,8 +27,11 @@ module Dashboard
 
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
+    # `window_start` is the first local date with coding in the window (nil when empty), `last_ship_id` the project's newest ship that took a window (nil when there is none,
+    # so what "since your last ship" means), `hackatime_names` the linked Hackatime names the window was read from, `window_today_seconds` the part of the window coded
+    # on today's local date (what the prize plan adds back so the day's need holds still: time on another project, or already on a ship, is not in the window).
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :readiness,
-                               :reason, :can_ship, :ship, :details_needed, :first_ship)
+                               :reason, :can_ship, :ship, :details_needed, :first_ship, :window_start, :last_ship_id, :hackatime_names, :window_today_seconds)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -43,8 +46,8 @@ module Dashboard
 
     attr_reader :user, :now
 
-    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
-    # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
+    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard asked for it a
+    # moment ago), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
     # `fresh_commits:` makes the last-commit lookup skip GitHub's one-minute cache (the commit-watch poll, CommitsController#poll).
     def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil, fresh_commits: false)
       @user = user
@@ -85,8 +88,69 @@ module Dashboard
 
     # --- the top of the page: what to do next, its one bar and the ship button (Dashboard::Stage) ---
 
-    def stage = @stage ||= Stage.for(self)
+    def stage = @stage ||= Stage.for(self, v2: dashboard_v2?)
 
+    # --- the redesign (flag `dashboard_v2`): read-models, each lazy and memoised, nil (and never computed) with the flag off ---
+
+    # Whether the redesigned dashboard is on for this player (DashboardController#show picks the page by the same flag).
+    def dashboard_v2?
+      return @dashboard_v2 if defined?(@dashboard_v2)
+
+      @dashboard_v2 = Features.enabled?(:dashboard_v2, user)
+    end
+
+    # The Monday-first calendar from this week through the prize week, and the strip on the stage (Dashboard::Calendar): `week_strip` is its three days back, today,
+    # three days ahead and the prize cell.
+    def calendar
+      return unless dashboard_v2?
+
+      @calendar ||= Calendar.new(self)
+    end
+
+    def week_strip = calendar&.strip
+
+    # The calendar's pace chart, worked out for an inline SVG (Dashboard::PaceChart): nil without a plan, or with nothing left to earn.
+    def pace_chart
+      return unless dashboard_v2?
+      return @pace_chart if defined?(@pace_chart)
+
+      @pace_chart = prize_plan && PaceChart.for(prize_plan, prize.name)
+    end
+
+    # "×1.07, 4 days, next ×1.08": the chip that opens the streak pop-up (Dashboard::StreakChip).
+    def streak_chip
+      return unless dashboard_v2?
+
+      @streak_chip ||= StreakChip.for(self)
+    end
+
+    # The active project's ship bar: the coding today against the ship mark, with the streak, commit and ship marks (Dashboard::ShipBar). Nil with no project.
+    def ship_bar
+      return unless dashboard_v2?
+      return @ship_bar if defined?(@ship_bar)
+
+      @ship_bar = project && ShipBar.for(self)
+    end
+
+    # What the ship pop-up says (Dashboard::ShipPrompt): nil unless the ship step is the next one.
+    def ship_prompt
+      return unless dashboard_v2?
+      return @ship_prompt if defined?(@ship_prompt)
+
+      @ship_prompt = stage.cta == :ship ? ShipPrompt.for(self) : nil
+    end
+
+    # Whether the commit lookup skips GitHub's one-minute cache (the commit-watch poll).
+    def fresh_commits? = @fresh_commits
+
+
+    # The prize plan: how much coding is left for the chosen prize, with today's bonus, the daily time it needs by the end of the program and the
+    # day it lands (Dashboard::PrizePlan, Pace::Needed). Nil with no prize or a free one.
+    def prize_plan
+      return @prize_plan if defined?(@prize_plan)
+
+      @prize_plan = PrizePlan.for(self)
+    end
 
     # The prize check: how much coding is left for the chosen prize, with today's bonus, and whether they are on pace
     # (Dashboard::PrizePace).
@@ -133,13 +197,10 @@ module Dashboard
 
     def projected_streak_bps(streak_day, date) = projected_bps(streak_day, date)
 
-    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the chosen prize
-    # (Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the prize catalogue the page has already loaded: no query.
+    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): every pace on the grid (User::PACES) that gets the
+    # coins still missing for the goal by the end of the program (Dashboard::PrizePlan), the whole grid with nothing to judge, and the player's own pace.
     def pace_choices
-      @pace_choices ||= begin
-        chosen = Prize.find(user.prize_key) if user.prize_key.present?
-        (Onboarding::DailyTime.offered_paces(chosen&.hours) + [ user.pace_minutes ]).compact.uniq.sort
-      end
+      @pace_choices ||= ((prize_plan&.paces || User::PACES) + [ user.pace_minutes ]).compact.uniq.sort
     end
 
     # Whether there is anything to change: two paces or more to choose from. With one (theirs) the Change goal link is not shown.
@@ -239,6 +300,9 @@ module Dashboard
 
     # --- the active project (nil when the user has none) ---
 
+    # The player's active project, read once for the whole dashboard.
+    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+
     def project
       return @project if defined?(@project)
 
@@ -258,8 +322,6 @@ module Dashboard
     # or :code (connected, or Hackatime did not answer: set it up in the editor and code a little).
     def hackatime_first_step = hackatime_options.reason == :not_connected ? :connect : :code
 
-    # Whether another project can still be added (a person has up to Project::MAX_PER_USER).
-    def can_add_project? = user.projects.count < Project::MAX_PER_USER
 
     # --- Hackatime ---
 
@@ -463,32 +525,12 @@ module Dashboard
 
     # --- project ---
 
-    # How far back the last commit is looked for (a commit older than this is as good as none: the last "I've committed" press or the ship's own window decides).
-    COMMIT_LOOKBACK = 30.days
-
     def build_commit_progress
-      return Dashboard::CommitProgress.off unless Github::Config.enabled?
-
       active = active_project
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless active
+      return Dashboard::CommitProgress.load(user: user, project: nil, window_seconds: 0) unless active && Github::Config.enabled?
 
-      skipped_at = CommitSkip.last_at(user_id: user.id, project_id: active.id)
-      # With no "I've committed" press the clock runs from the start of the ship window, which the project panel has already read: no second pass over the ledger.
-      raw = skipped_at ? Ships::Window.seconds_after(active, skipped_at) : project.window_seconds
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
-
-      lookup = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits, quick: !@fresh_commits)
-      # GitHub could not be asked (a timeout, a rate limit, an outage): that is not "no commit", so it must not count as uncommitted time. The step is not due until it answers.
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) if lookup.status == :error
-
-      committed_at = lookup.commits.first&.dig(:at)
-      since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
-      seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
-      Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
+      Dashboard::CommitProgress.load(user: user, project: active, window_seconds: project.window_seconds, now: now, fresh: @fresh_commits, quick: !@fresh_commits)
     end
-
-    # The player's active project, read once for the whole dashboard.
-    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
 
     def build_project
       active = active_project
@@ -509,7 +551,9 @@ module Dashboard
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
                        readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: shown && ship_summary(shown),
-                       details_needed: active.repo_url.blank?, first_ship: window.first_ship)
+                       details_needed: active.repo_url.blank?, first_ship: window.first_ship, window_start: window.start_date,
+                       last_ship_id: recent.find(&:window_taken?)&.id, hackatime_names: links,
+                       window_today_seconds: window.seconds_by_date[today_date].to_i)
     end
 
     # A waiting ship does not stop the next one: while the hours for another ship are there, the step is to ship them. With nothing to ship yet it stays the
@@ -558,8 +602,10 @@ module Dashboard
 
     # --- prize ---
 
+    # The goal as the player aimed at it (User#goal): the price, hours and picture of the choices picked in the Armoury, and the name with them
+    # ("Steam gift card ($100)").
     def build_prize
-      chosen = user.prize
+      chosen = user.goal
       return unless chosen
 
       balance = coins.total

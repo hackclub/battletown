@@ -267,7 +267,7 @@ class Notifications::DispatcherTest < ActiveSupport::TestCase
 
   test "with a bot token the real adapter is chosen and an ok from Slack marks the row sent (network stubbed)" do
     with_rails_env("development") do
-      with_env("SLACK_BOT_TOKEN" => NotificationsHelper::TOKEN, "NOTIFICATIONS_ENABLED" => "true") do
+      with_env("SLACK_BOT_TOKEN" => NotificationsHelper::TOKEN, "NOTIFICATIONS_ENABLED" => "true", "ADMIN_SLACK_IDS" => @user.slack_id) do
         assert_instance_of Notifications::Slack::WebApiAdapter, Notifications::Slack.adapter
         stub_http(response: json_response({ ok: true })) do |seen|
           @summary = Notifications::Dispatcher.run(now: RUN_AT)

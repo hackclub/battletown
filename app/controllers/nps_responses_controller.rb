@@ -8,6 +8,7 @@
 class NpsResponsesController < ApplicationController
   CHANNELS = %w[orpheus strip].freeze
   STALE_FORM = "That form is out of date. Reload the page and try again.".freeze
+  INVALID_CODES = { Nps::Submit::SCORE_MESSAGE => "score", Nps::Submit::FEEDBACK_MESSAGE => "feedback" }.freeze
 
   before_action { require_feature!(:nps) }
   before_action :require_player
@@ -18,11 +19,11 @@ class NpsResponsesController < ApplicationController
 
     answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
     result = Nps::Submit.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve],
-                              source: CHANNELS.include?(params[:source].to_s) ? params[:source].to_s : "orpheus", window_date: window)
-    return reply_invalid(result.errors.first, result.errors.first == Nps::Submit::TEXT_MESSAGE ? "length" : "score") if result.invalid?
+                              source: CHANNELS.include?(params[:source].to_s) ? params[:source].to_s : "orpheus", window_date: window, visit: analytics_visit_if_any)
+    return reply_invalid(result.errors.first, INVALID_CODES.fetch(result.errors.first, "length")) if result.invalid?
 
-    respond(result.created? ? :created : :ok, result.created? ? "created" : "already",
-            result.created? ? "Thanks! Your answer was sent." : "Thanks, you already answered.")
+    respond(result.saved? ? :created : :ok, result.saved? ? "created" : "already",
+            result.saved? ? "Thanks! Your answer was sent." : "Thanks, you already answered.")
   end
 
   def dismiss

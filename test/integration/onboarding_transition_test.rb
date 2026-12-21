@@ -92,6 +92,8 @@ class OnboardingTransitionTest < ActionDispatch::IntegrationTest
   test "the controller parses, and leaves Tab, Enter, Space, arrows and browser shortcuts alone" do
     node, status = Open3.capture2e("which", "node")
     skip "node is not installed" unless status.success?
+    _, runs = Open3.capture2e(node.strip, "-e", "0") # installed but broken (a missing library, a bad shim) is not a failure of this app
+    skip "node is installed but cannot run" unless runs.success?
     out, status = Open3.capture2e(node.strip, "--check", CONTROLLER.to_s)
     assert status.success?, out
 

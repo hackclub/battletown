@@ -23,20 +23,27 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     returning: [],
     earning_boosts: [],
     dashboard_tour: [], # the tour markup and its gear-menu item only; its seen-endpoint is not flagged (it only sets a timestamp)
+    dashboard_v2: [], # the redesigned dashboard: DashboardController picks the v2 view (dashboard/v2/show); no routes of its own
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
     ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /admin/ships/:ship_id/images], %w[PATCH /admin/ships/:ship_id/images/order], %w[POST /ships/:ship_id/images] ],
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
                    %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
     nps: [ %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
-           %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve] ],
+           %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve], %w[GET /feedback], %w[POST /feedback] ],
     nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
+    nps_stages: [], # staged survey timing: no routes of its own, the cadence reads the flag (asks open in the background either way)
     nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
     unified_airtable: [], # the push of approved ships to the Unified YSWS DB: the job and the approval subscriber read the flag; /admin/unified shows its state either way
+    loops_sync: [], # the player sync to Loops through Airtable: only the rake task reads the flag; there is no page
     eligibility_gate: [],
+    terra_path: [], # the Terra path: its routes stay defined (turning it on needs no deploy); the controllers answer 404 or redirect while it is off
+    terra_bonus: [],
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
+    fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
+    ship_event: [], # the ship event: its claim routes sit outside a flag constraint (that one asks about nobody, so it would hide them from staff who see the flag through the admins group); the controller answers 404 and the services return nothing while it is off; /admin/ship_event works either way
     r2_storage: [] # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
   }.freeze
 
@@ -45,12 +52,12 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     "teams" => :team, "team_joins" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
-    "admin/email_notifications" => :email, "admin/nps" => :nps, "nps_responses" => :nps_prompt
+    "admin/email_notifications" => :email, "admin/nps" => :nps, "feedback" => :nps, "nps_responses" => :nps_prompt
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
   FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests active_quests teams team_memberships team_payouts team_cooldowns
-                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes].freeze
+                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes ship_events ship_event_grants].freeze
 
   setup do
     OmniAuth.config.test_mode = true
@@ -182,11 +189,11 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Armoury, Settings and Sign out" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Projects, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
     get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
-    assert_equal %w[Dashboard Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
+    assert_equal %w[Dashboard Projects Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 
@@ -210,7 +217,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 33, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
+    assert_operator count, :<=, 35, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---

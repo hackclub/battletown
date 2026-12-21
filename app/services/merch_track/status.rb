@@ -49,7 +49,7 @@ module MerchTrack
       case state
       when :claimed then "Claimed. The team will message you on Slack to arrange delivery."
       when :fulfilled then "The team has arranged delivery. Enjoy!"
-      when :cancelled then "This claim was cancelled. Message the team on Slack if that looks wrong."
+      when :cancelled then "This claim was canceled. Message the team on Slack if that looks wrong."
       when :claimable then "You earned it! Claim it and the team will message you on Slack to arrange delivery."
       when :needs_verification then "You earned it! Verify your identity with Hack Club to claim it. Coding is never blocked."
       when :needs_recheck then "You earned it! #{Shop::NeedsRecheck::TEXT} Coding is never blocked."

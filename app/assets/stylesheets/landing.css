@@ -1,11 +1,10 @@
 /*
- * Landing page: one map you scroll down. A hero painting, then a signpost, then a series of places (the boss arena,
- * the prize market, the FAQ river, the last call), each with its own ground colour and curved edge, joined by a dotted
- * path. The page below the hero follows Armand's map design of 2026-11-11, not Figma (see projects/battletown/design/figma-gaps.md).
+ * Landing page: the few rules that are not in landing_containers.css (the live page is .landing--lc there). The old one-map page (signpost, boss arena,
+ * prize stones, FAQ river, last call) and its landing_world*.css files were deleted in the Basecoat port: nothing rendered them.
  *
- * This file is bundled into every page (stylesheet_link_tag :app), so every rule is under .landing, or under
- * body:has(.landing) when it must reach the footer or <main> around it. Fonts come from fonts.css and
- * tokens.css. The path is drawn by the landing_map Stimulus controller from where elements sit.
+ * Bundled into every page (stylesheet_link_tag :app), so every rule is under .landing, or under body:has(.landing) when it must reach the footer around it.
+ * Controls here are Basecoat parts (docs/basecoat-port.md): the referral banner is an alert, the FAQ an accordion, the cards cards, the step chips and sale
+ * tags badges, the email box an input. Their look is a named variant in app/assets/tailwind/theme/*.css; only placement and the custom art stay in CSS.
  *
  * Images: app/assets/images/landing/.
  */
@@ -13,11 +12,6 @@
 /* ---- Page chrome: the hero is the top of the page, and the page ends on the last section's sky ---- */
 body:has(.landing) {
   --sky: #9dc4fd;
-  --royal: #1456bd;
-  --cream-shade: #e9dcc0;
-  --gutter: clamp(1.25rem, 5vw, 4rem);
-  --side: max(var(--gutter), calc((100vw - 72rem) / 2)); /* content sits in a centred column, 72rem at most */
-  --v: min(1vw, 0.9rem);
   background: var(--sky);
 }
 body:has(.landing) .page { padding: 0; } /* the sections run edge to edge */
@@ -31,46 +25,24 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 
 /* ---- Base for the page (the app's own base styles are different, so reset what the design relies on) ---- */
 .landing { color: var(--color-bg); font: 500 1.0625rem/1.6 var(--font-body); }
-.landing :is(h1, h2, h3, p, ol, ul) { margin: 0; padding: 0; overflow-wrap: normal; }
-.landing :is(ol, ul) { list-style: none; }
+.landing :is(h1, h2, h3, p, ol, ul) { margin: 0; overflow-wrap: normal; }
+.landing :is(ol, ul) { padding: 0; list-style: none; } /* padding only on lists (the browser gives headings and paragraphs none): an unlayered padding:0 here would beat the parts' themed padding on a <p> */
 .landing img { max-width: 100%; }
 .landing svg { max-width: none; }
 .landing form { margin: 0; }
-.landing .cta-form { display: flex; }
 
-/* ---- Referral banner (only for a known referral slug), at the top of the hero ---- */
-.landing .landing-referral {
-  order: 1;
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-weight: 700;
-  text-align: center;
-}
+/* ---- Referral banner (an alert, data-variant="referral": its look is in theme/alert.css); here only where it sits ---- */
+.landing .landing-referral { order: 1; }
 @media (min-width: 48rem) {
-  .landing .landing-referral {
-    position: absolute;
-    z-index: 2;
-    top: var(--space-4);
-    left: 50%;
-    padding-inline: var(--space-6);
-    border-radius: var(--radius-full);
-    transform: translateX(-50%);
-    white-space: nowrap;
-  }
+  .landing .landing-referral { position: absolute; z-index: 2; top: var(--space-4); left: 50%; transform: translateX(-50%); }
 }
 
-/* ---- The map, ported from the standalone page ---- */
-/* the bowl's "Boss health" label (an SVG text element; the CSP forbids a style attribute on it) */
 .landing { position: relative; overflow: clip; }
-.landing .wrap { padding-inline: var(--side); }
 .landing h2 { font: 400 clamp(2.25rem, 4.6vw, 3.75rem)/0.95 var(--font-display); letter-spacing: -0.04em; }
 /* ---- Button: the shared .slab-btn (components.css) in pink; here only its size, type and colors ---- */
 .landing .cta {
   --slab-face: var(--color-pink);
   --slab-base: var(--color-pink-edge); /* the darker pink of the base: this link never moves or repaints, only the face on it does */
-  --slab-fg: var(--color-bg); /* all text on this pink is cream (Armand, 2026-11-26: prettier than navy): the button, the FAQ rows and the third signpost board. 3.1:1, so it stays large or bold */
   font: 400 clamp(1.5rem, 5.4vw, 1.625rem)/1 var(--font-display);
   letter-spacing: -0.05em;
 }
@@ -82,42 +54,8 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
   box-shadow: inset 0 0.07em 0 rgb(255 255 255 / 0.3); font-variant-numeric: tabular-nums;
 }
 .landing .cta svg { width: 0.87em; height: 0.875em; overflow: visible; flex: none; }
-/* ---- Hero: same as the build ---- */
-.landing .hero { position: relative; }
-.landing .hero__stage { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--sky); }
-.landing .hero__art {
-  order: 3; display: block; width: 100%; height: clamp(15rem, calc(100svh - 21rem), 34rem);
-  object-fit: cover; object-position: 85% 100%; margin-top: -1.5rem;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%); mask-image: linear-gradient(to bottom, transparent, #000 35%);
-}
-.landing .hero__wash { display: none; }
-.landing .hero__content { order: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1.25rem var(--side) 0; }
-.landing .hero__logo { width: min(72%, 19rem); line-height: 0; }
-.landing .hero__logo img { display: block; width: 100%; height: auto; }
-.landing .hero__tagline {
-  padding-left: 0.5rem;
-  font: 400 clamp(1.5rem, 7vw, 2rem)/1.2 var(--font-display);
-}
-/* the tagline's own text treatment: cream fill, royal-blue stroke, yellow accent */
-.landing .hero__tagline {
-  color: var(--color-bg); letter-spacing: -0.05em;
-  -webkit-text-stroke: 0.16em var(--color-blue); paint-order: stroke fill;
-}
-.landing .hero__tagline span { color: var(--color-yellow); }
-.landing .hero__swoosh { position: relative; z-index: 1; display: block; width: 100%; height: auto; margin-top: calc(100% * -234 / 1440); margin-bottom: -1px; }
-@media (min-width: 48rem) {
-  .landing .hero { --swoosh-height: 14rem; --swoosh-overlap: 9.5rem; }
-  .landing .hero__stage { flex-direction: row; align-items: center; min-height: clamp(30rem, calc(100svh - 4.5rem), 52rem); padding-block: 4rem var(--swoosh-overlap); }
-  .landing .hero__art { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-position: 75% 48%; -webkit-mask-image: none; mask-image: none; }
-  .landing .hero__wash { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-  .landing .hero__content { position: relative; gap: 1.25rem; padding: 0 var(--side); }
-  .landing .hero__logo { width: 21rem; }
-  .landing .hero__tagline { padding: 0; font-size: 2rem; white-space: nowrap; }
-  .landing .hero__swoosh { height: var(--swoosh-height); margin-top: calc(var(--swoosh-overlap) * -1); object-fit: fill; }
-}
 /* The call to action, with Hack Club's three stickers tucked behind it so they peek out past its top and right edges (Armand,
    2026-11-26). The stickers are decoration: behind the button, never taking a click, with the soft shadow they always had. */
-.landing .hero__actions { display: grid; justify-items: start; }
 :is(.landing, .pledge) .hero__cta { position: relative; isolation: isolate; display: inline-block; max-width: 100%; margin-top: 3.4rem; }
 :is(.landing, .pledge) .hero__cta .cta { position: relative; z-index: 1; }
 /* The stickers are a hand of cards fanned around one pivot below the button's right part (the zero-size box; the cards sit one depth above it, behind the button), each turned a
@@ -135,188 +73,3 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
   :is(.landing, .pledge) .hero__cta { margin-top: 3.25rem; }
   :is(.landing, .pledge) .hero__stickers { right: 5.2em; font-size: 1.1rem; }
 }
-/* ---- How it works: just the signpost, on flat sky. Its top board pokes up over the hero's bottom edge. ---- */
-.landing .how { position: relative; background: var(--sky); color: var(--color-navy); }
-.landing .how__inner { display: flex; flex-direction: column; align-items: center; padding: 0 0.5rem calc(var(--edge-a) * 0.72 + 1.5vw); }
-.landing .how__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* for screen readers; the boards say it */
-.landing .signpost {
-  position: relative; z-index: 2; container-type: inline-size; width: min(100%, calc(var(--wu) * 576)); aspect-ratio: 1476 / 1445; margin-top: -2.25rem;
-  background: url("landing/signpost.svg") no-repeat 0 0 / 100% 100%; /* the pole, its shadow on the ground and the three boards, drawn as one object */
-}
-@media (min-width: 48rem) {
-  .landing .signpost { margin-top: -10.5rem; }
-}
-/* Each board's words start on the middle line of its face and run along the board's own slope. --u is one unit of the drawing. */
-.landing .signpost__board { --u: calc(100cqi / 1476); }
-.landing .signpost__board--1 { --tx: 168; --ty: 286; --tw: 990; --tilt: -4.7deg; color: #10285a; }
-.landing .signpost__board--2 { --tx: 318; --ty: 648; --tw: 985; --tilt: -3deg; color: var(--color-bg); }
-.landing .signpost__board--3 { --tx: 120; --ty: 1020; --tw: 1130; --tilt: 0.1deg; color: var(--color-bg); } /* cream on this pink, like the button and the FAQ rows: 3.1:1 */
-.landing .signpost__text {
-  position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty)); width: calc(var(--u) * var(--tw));
-  display: grid; grid-template-columns: auto 1fr; column-gap: calc(var(--u) * 30); align-items: center;
-  font-family: var(--font-display); letter-spacing: -0.06em; line-height: 1.05;
-  transform: translateY(-50%) rotate(var(--tilt)); transform-origin: left center;
-}
-.landing .signpost__num { grid-row: 1 / span 2; font-size: calc(var(--u) * 176); line-height: 0.9; }
-.landing .signpost h3 { align-self: end; font: inherit; font-size: calc(var(--u) * 88); line-height: 1; }
-.landing .signpost__text p { align-self: start; margin-top: calc(var(--u) * 8); font-size: calc(var(--u) * 52); line-height: 1.1; }
-/* ---- Below the hero the page is one map you scroll down. Each section is a place on it, with its own ground colour and a curved edge. ---- */
-.landing { --edge-a: clamp(7rem, 16.7vw, 15rem); --edge-hp: clamp(10rem, 22.2vw, 20rem); --edge-c: clamp(6rem, 13.9vw, 12.5rem); --edge-d: clamp(5.5rem, 12.5vw, 11.25rem); }
-.landing .blk { position: relative; }
-.landing .slab > .in { position: relative; padding: clamp(2.5rem, 5vw, 4.5rem) 0 calc(var(--next, 0px) + clamp(3rem, 6vw, 5rem)); background: var(--bg); }
-.landing .edge { position: absolute; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: var(--h); pointer-events: none; overflow: visible; }
-.landing .edge__fill { fill: var(--bg); }
-.landing .edge--a { --h: var(--edge-a); }
-.landing .edge--hp { --h: var(--edge-hp); }
-.landing .edge--c { --h: var(--edge-c); }
-.landing .edge--d { --h: var(--edge-d); }
-.landing .slab .wrap,
-.landing .fight__text,
-.landing .shelf { position: relative; z-index: 1; }
-/* The path between the places. One drawing over the whole map, above the ground and under everything standing on it. */
-/* One flat band. The overlay blend makes it a lighter tint on the sky and a deeper shade on the blue, navy and yellow grounds. */
-.landing .trail { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: overlay; }
-.landing .trail path { fill: none; stroke: #45454b; stroke-linecap: round; stroke-linejoin: round; stroke-width: clamp(1.75rem, 3.2vw, 3rem); }
-/* ---- Fight together: the boss stands on the ground with a patch of shade under him and his health bar over his shoulder. ---- */
-.landing .fight { --bg: var(--color-blue); --aw: 112vw; }
-.landing .fight .in { padding-bottom: 132vw; }
-.landing .fight__text { padding-inline: var(--side); }
-.landing .fight h2 { color: var(--color-yellow); } /* every heading on a blue ground is yellow */
-.landing .fight__text p { max-width: min(26rem, 76%); margin-top: 1.25rem; }
-.landing .arena { position: absolute; z-index: 1; right: -6vw; bottom: calc(var(--edge-hp) * 0.38); width: var(--aw); --boss-w: 74%; }
-.landing .fight__shadow { display: block; width: 100%; height: auto; fill: var(--color-blue-edge); }
-/* The bar is the real boss's health (a native progress element: pink is health left). Its label sits on top, un-skewed. */
-.landing .fight__health {
-  position: absolute; left: 18%; right: 14%; bottom: calc(var(--aw) * 0.92); margin: 0;
-  --boss-skew: -24deg; /* the dashboard's boss bar (.progress--boss, components.css) leans -15deg */
-  border: 0.25rem solid var(--color-hp-outline); background: var(--color-hp-empty); color: var(--color-bg); transform: skewX(var(--boss-skew));
-  font: 400 clamp(0.8rem, 1.5vw, 1.05rem)/1.2 var(--font-display); letter-spacing: -0.03em;
-}
-/* The bar is the shared .progress__bar (components.css): pink fill on the deep-pink track, no rim of its own (the box around it has it), square, filling the box. */
-.landing .fight__bar {
-  --progress-fill: var(--color-hp-fill); /* the one pink, same as the dashboard bar; cream label 3.14:1 */
-  --progress-track: var(--color-hp-empty);
-  --progress-rim: 0px;
-  --progress-radius: 0;
-  --progress-shadow: none;
-  --progress-height: 100%;
-  position: absolute; inset: 0; color: var(--color-hp-fill);
-}
-/* The bar is painted over the boss's picture (it comes first in the markup, so without this the blade, which stands up past the bar's right half, hid the HP text). */
-.landing .fight__health { z-index: 1; }
-.landing .fight__label { position: relative; margin: 0; padding: 0.3em 1.4em; }
-.landing .fight__label span { display: inline-block; transform: skewX(calc(var(--boss-skew) * -1)); }
-.landing .fight__boss { position: absolute; left: calc(56% - var(--boss-w) / 2); bottom: 41%; width: var(--boss-w); max-width: none; height: auto; pointer-events: none; }
-@media (min-width: 64rem) {
-  .landing .fight { --aw: min(52vw, 40rem); }
-  .landing .fight .in { padding-bottom: calc(var(--edge-hp) * 0.5 + var(--aw) * 1.02 - 13rem); }
-  .landing .fight__text { padding-right: 0; width: min(var(--side) + 28rem, 100vw - var(--aw) - var(--side) - 1.5rem); }
-  .landing .fight__text p { max-width: 26rem; }
-  .landing .arena { right: calc(var(--side) - 2.5rem); bottom: calc(var(--edge-hp) * 0.5); --boss-w: 80%; }
-  .landing .fight__health { left: 22%; right: 8%; }
-}
-/* ---- Prizes: each one stands on a pebble cut from the painted floor, with its name and hours as plain white text on the floor below it. ---- */
-.landing .prizes { --bg: var(--royal); --next: var(--edge-c); }
-.landing .prizes .slab > .in { padding-bottom: calc(var(--next, 0px) * 0.55); } /* the sand follows the last row sooner */
-.landing .prizes h2 { color: var(--color-yellow); }
-/* The stones are real cells of his pebble layer (script/export_prize_stones.py), each used once, shrunk uniformly and sized in world units like
-   the other props: --w x --h wu is the whole picture, --t the height of its top face (the rest is the side). They lie loosely, so each
-   one's --dy wu lower than its row's top makes the rows stagger; the order of the nine stays the reading order, and the tenth prize starts them again (9n+k), so every prize has a stone. */
-.landing .shelf { --u: var(--wu); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 26) calc(var(--u) * 20); margin-top: clamp(2.5rem, 5vw, 3.5rem); padding-inline: var(--side); }
-.landing .prize {
-  position: relative; isolation: isolate; flex: none; display: flex; flex-direction: column; align-items: center; text-align: center;
-  width: max(calc(var(--u) * var(--w)), var(--lw, 12.25rem)); margin-top: calc(var(--u) * var(--dy));
-  --stone-text: #fff; --aw: calc(var(--u) * var(--w) * 0.54);
-}
-/* The stone: his cell's own outline, a lit lavender top and the same shape lower in the mid violet as its side (two flat tones, all in the picture). The
-   prize stands on the middle of the top face, its foot a little below the middle. */
-.landing .prize::before { content: ""; order: 2; width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); margin-top: calc(var(--u) * var(--t) * -0.6); background: var(--stone) center / 100% 100% no-repeat; }
-.landing .prize img, .landing .prize__emoji { order: 1; position: relative; z-index: 1; }
-.landing .prize img { display: block; width: var(--aw); aspect-ratio: 1; object-fit: contain; object-position: center bottom; } /* the art is trimmed to the product (ShopItems::Cutout), so its longest side fills this one box */
-/* The keyboard photo carries a loose switch above its top-left corner and a row of spare keys below: show the keyboard alone, in the same box as the other art. */
-.landing .prize img[src*="keychron"] { clip-path: inset(33% 0 12% 0); translate: 0 calc(var(--aw) * 0.075); }
-.landing .prize__emoji { display: block; font-size: calc(var(--aw) * 0.8); line-height: 1; }
-.landing .prize__label { order: 3; margin-top: 0.6rem; padding-inline: 0.25rem; }
-.landing .prize h3 { color: var(--stone-text); font: 400 1.25rem/1.15 var(--font-display); letter-spacing: -0.03em; overflow-wrap: anywhere; } /* a long name wraps inside its card at large text sizes */
-.landing .prize__hours { display: block; margin-top: 0.15rem; color: var(--stone-text); font-size: 0.875rem; line-height: 1.2; overflow-wrap: anywhere; }
-.landing .prize__hours .sale-tag { margin-inline-end: 0.15rem; font-size: 0.75rem; line-height: 1.4; } /* a prize on sale: the Sale badge and the old hours struck through, before the new hours */
-@media (max-width: 39.99rem) { .landing .prizes .slab > .in { padding-bottom: calc(var(--next, 0px) * 0.55 + 2.5rem); } .landing .shelf { --u: calc(var(--wu) * 1.15); --lw: 10rem; gap: calc(var(--u) * 20) calc(var(--u) * 14); } }
-@media (min-width: 75rem) { .landing .shelf { padding-inline: min(var(--side), max(1rem, calc(100% - var(--wu) * 1050) / 2))); } } /* five stones then four: the row is never wide enough for a sixth */
-@media (min-width: 40rem) {
-  .landing .prize h3 { font-size: 1.375rem; }
-  .landing .prize__hours { font-size: 0.9375rem; }
-}
-.landing .prize:nth-child(9n+1) { --w: 178.3; --h: 161.5; --t: 110.1; --dy: 0; --stone: image-set(url("landing/world/stones/stone-1@a.webp") 1x, url("landing/world/stones/stone-1@b.webp") 1.3x, url("landing/world/stones/stone-1@c.webp") 2x); }
-.landing .prize:nth-child(9n+2) { --w: 201.5; --h: 172.7; --t: 119; --dy: 20; --stone: image-set(url("landing/world/stones/stone-2@a.webp") 1x, url("landing/world/stones/stone-2@b.webp") 1.3x, url("landing/world/stones/stone-2@c.webp") 2x); }
-.landing .prize:nth-child(9n+3) { --w: 201.5; --h: 154.3; --t: 105.7; --dy: 6; --stone: image-set(url("landing/world/stones/stone-3@a.webp") 1x, url("landing/world/stones/stone-3@b.webp") 1.3x, url("landing/world/stones/stone-3@c.webp") 2x); }
-.landing .prize:nth-child(9n+4) { --w: 176.2; --h: 154.2; --t: 105.8; --dy: 26; --stone: image-set(url("landing/world/stones/stone-4@a.webp") 1x, url("landing/world/stones/stone-4@b.webp") 1.3x, url("landing/world/stones/stone-4@c.webp") 2x); }
-.landing .prize:nth-child(9n+5) { --w: 194.5; --h: 193.2; --t: 132.4; --dy: 10; --stone: image-set(url("landing/world/stones/stone-5@a.webp") 1x, url("landing/world/stones/stone-5@b.webp") 1.3x, url("landing/world/stones/stone-5@c.webp") 2x); }
-.landing .prize:nth-child(9n+6) { --w: 229; --h: 191.7; --t: 131.4; --dy: 24; --stone: image-set(url("landing/world/stones/stone-6@a.webp") 1x, url("landing/world/stones/stone-6@b.webp") 1.3x, url("landing/world/stones/stone-6@c.webp") 2x); }
-.landing .prize:nth-child(9n+7) { --w: 208.2; --h: 153.9; --t: 105.4; --dy: 2; --stone: image-set(url("landing/world/stones/stone-7@a.webp") 1x, url("landing/world/stones/stone-7@b.webp") 1.3x, url("landing/world/stones/stone-7@c.webp") 2x); }
-.landing .prize:nth-child(9n+8) { --w: 182.8; --h: 177.7; --t: 122.1; --dy: 18; --stone: image-set(url("landing/world/stones/stone-8@a.webp") 1x, url("landing/world/stones/stone-8@b.webp") 1.3x, url("landing/world/stones/stone-8@c.webp") 2x); }
-.landing .prize:nth-child(9n+9) { --w: 176.2; --h: 167.5; --t: 114.5; --dy: 8; --stone: image-set(url("landing/world/stones/stone-9@a.webp") 1x, url("landing/world/stones/stone-9@b.webp") 1.3x, url("landing/world/stones/stone-9@c.webp") 2x); }
-/* ---- FAQ: the river. The questions are stepping stones across it, and the path picks up again on the far bank. ---- */
-.landing .faq { --bg: var(--color-navy); --next: var(--edge-d); --stone: var(--color-pink); --stone-shade: var(--color-sign-pink-edge); --ripple: transparent; } /* the question stones are the site's magenta (the button and the third signpost board), edge in the board's deeper pink; no halo, so no outline look */
-.landing .bank__face { fill: var(--color-royal); }
-.landing .bank__foam { fill: none; stroke: #4f7fd9; stroke-width: clamp(3px, 0.4vw, 6px); stroke-linecap: round; stroke-dasharray: 70px 22px 26px 22px; vector-effect: non-scaling-stroke; }
-.landing .faq h2 { color: var(--color-yellow); font-size: clamp(2.5rem, 5.4vw, 4.25rem); }
-.landing .faq__grid { display: grid; }
-/* The heading straddles the shore: half on the land above, half over the water. */
-.landing .faq__head { position: absolute; left: var(--side); top: calc(-1 * clamp(2.5rem, 5vw, 4.5rem) - var(--edge-c) * 0.27); translate: 0 -50%; }
-.landing .faq__list { position: relative; z-index: 1; display: grid; gap: 0.9rem; width: 100%; max-width: 44rem; margin-inline: auto; }
-.landing .faq details,
-.landing .hop { position: relative; border-radius: 0.7rem; background: var(--stone); box-shadow: inset 0 -0.42rem 0 var(--stone-shade); }
-.landing .faq details { padding: 0 1.15rem 0.42rem; }
-.landing .faq details a { color: inherit; text-decoration-color: currentColor; } /* text on the pink is white, links too (white-text-on-pink) */
-/* The question stones are not all alike: each is a little narrower or wider and sits a little to one side, like stones
-   someone laid by hand. The amounts are small on phones, where there is no room to wander. */
-.landing .faq details { justify-self: start; width: var(--sw, 100%); margin-left: var(--sx, 0); }
-.landing .faq details:nth-of-type(1) { --sw: 96%; --sx: 1%; }
-.landing .faq details:nth-of-type(2) { --sw: 91%; --sx: 8%; }
-.landing .faq details:nth-of-type(3) { --sw: 97%; --sx: 0%; }
-.landing .faq details:nth-of-type(4) { --sw: 86%; --sx: 11%; }
-.landing .faq details:nth-of-type(5) { --sw: 93%; --sx: 4%; }
-.landing .faq details:nth-of-type(2n) { border-radius: 0.9rem 0.6rem 0.8rem 0.65rem; }
-.landing .faq details:nth-of-type(3n) { border-radius: 0.6rem 0.95rem 0.65rem 0.85rem; }
-.landing .faq details::before,
-.landing .hop::before { content: ""; position: absolute; z-index: -1; inset: -0.4rem -0.45rem; border-radius: 1.05rem; background: var(--ripple); }
-.landing .hop { position: absolute; left: var(--hx); width: 4.4rem; height: 2.2rem; }
-.landing .hop--1 { bottom: calc(100% + 1rem); --hx: 74%; }
-.landing .hop--2 { bottom: calc(100% + 4.2rem); --hx: 80%; width: 3.6rem; }
-.landing .hop--3 { bottom: calc(100% + 7.4rem); --hx: 73%; }
-.landing .hop--4 { top: calc(100% + 1rem); --hx: 72%; }
-.landing .hop--5 { display: none; top: calc(100% + 4.2rem); --hx: 80%; width: 3.6rem; }
-.landing .faq summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0.85rem 0 0.9rem; cursor: pointer; list-style: none;
-  font: 400 clamp(1.125rem, 1.6vw, 1.3125rem)/1.15 var(--font-display); letter-spacing: -0.03em;
-}
-.landing .faq summary::-webkit-details-marker { display: none; }
-.landing .faq summary::after { content: "+"; flex: none; font-size: 1.1em; line-height: 0.8; }
-.landing .faq details[open] summary::after { content: "\2212"; }
-.landing .faq summary { color: var(--color-bg); } /* cream on this magenta is 3.1:1 (the same cream as the button) */
-.landing .faq summary:focus-visible { outline: 3px solid var(--color-bg); outline-offset: 4px; border-radius: 0.4rem; }
-.landing .faq details p { max-width: 34rem; margin-top: -0.25rem; padding-bottom: 1rem; color: var(--color-bg); font-size: 1rem; font-weight: 700; } /* heavier, because cream on this magenta is only 3.1:1 */
-.landing .faq .faq__rules { display: grid; gap: 0.5rem; max-width: 34rem; margin-top: -0.25rem; padding: 0 0 1rem 1.25rem; list-style: disc; color: var(--color-bg); font-size: 1rem; font-weight: 700; } /* one rule per line; the markers keep it a list in every browser */
-@media (min-width: 64rem) {
-  /* The stones step in from the right, where the path comes down beside the prizes, and out again toward Orpheus. */
-  .landing .hop--1 { --hx: calc(100% - 7.5rem); }
-  .landing .hop--2 { --hx: calc(100% - 2.75rem); }
-  .landing .hop--3 { --hx: calc(100% + 1.25rem); }
-  .landing .hop--4 { --hx: 72%; }
-  .landing .hop--5 { display: block; }
-}
-/* ---- Last call: Orpheus in the bottom right corner, cape running off the page ---- */
-.landing .final { --bg: var(--sky); color: var(--color-navy); --ow: 92vw; }
-.landing .final .in { padding-bottom: 66vw; }
-.landing .final .wrap { position: relative; z-index: 1; }
-.landing .final h2 { font-size: clamp(2.75rem, 6vw, 4.75rem); }
-.landing .cta--big { margin-top: clamp(1.5rem, 3vw, 2.25rem); font-size: clamp(1.5rem, 2.4vw, 1.75rem); }
-.landing .final__proof { margin-top: 1rem; font-weight: 700; }
-.landing .final__orpheus { position: absolute; z-index: 1; right: 0; bottom: 0; width: var(--ow); max-width: none; height: auto; pointer-events: none; }
-@media (min-width: 64rem) {
-  .landing .final { --ow: min(44vw, 35rem); }
-  .landing .final .in { min-height: calc(var(--ow) * 0.84 + 4rem); padding-bottom: clamp(5rem, 9vw, 8rem); }
-}
-

@@ -14,7 +14,7 @@ module Analytics
         schedule: "Onboarding, schedule step", signup: "Onboarding, sign-up step", signup_started: "Pressed sign up", signed_up: "Signed up"
       }.freeze
       INELIGIBLE_LABEL = "Left: not a teen (answered the age question)".freeze
-      BREAKDOWNS = { referral_slug: "Referral link", referrer_kind: "Came from", device_class: "Device", utm_source: "UTM source" }.freeze
+      BREAKDOWNS = { referral_slug: "Referral link", referrer_kind: "Came from", device_class: "Device", browser_family: "Browser", in_app: "Opened inside", utm_source: "UTM source" }.freeze
       STAGE_LABELS = { completed: "Completed every step" }.freeze
 
       STATUS_TEXT = {

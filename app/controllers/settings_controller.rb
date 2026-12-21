@@ -25,7 +25,7 @@ class SettingsController < ApplicationController
     user = current_user
     user.profile_name = params[:profile_name].to_s if params.key?(:profile_name)
     pace = params.dig(:user, :pace_minutes).to_s
-    user.pace_minutes = pace.to_i if pace.match?(/\A\d+\z/) && Onboarding::DailyTime::PACES.include?(pace.to_i)
+    user.pace_minutes = pace.to_i if pace.match?(/\A\d+\z/) && User::PACES.include?(pace.to_i)
     if user.save
       save_slack_choice(user)
       refresh_stage

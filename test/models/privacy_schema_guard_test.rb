@@ -20,6 +20,11 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "order_addresses.phone_number" => "encrypted; the row cascades from users (order_addresses.user_id) and from the order",
     "order_addresses.hca_address_id" => "an opaque Hack Club Auth address id, not an address; the row cascades from users",
     "ysws_ships.email" => "the Crescent program's own record of the email a ship was approved under: a read-only copy of that Airtable table (YswsImport::Sync), not Battletown data about an account, and rebuilt from Airtable by the sync, so removal belongs at the source",
+    "ysws_participants.email_digest" => "a keyed one-way digest (HMAC-SHA256 under a key derived from the app secret) of an address on the program's own participant list; unreadable without the app secret, and not tied to a users row (the person may never sign in). Privacy::Deleter deletes the row whose digest matches the subject's addresses",
+    "dm_sends.slack_channel" => "the opaque id of the DM channel Slack put an engine DM in, not a person's identity; the row cascades from users (dm_sends.user_id)",
+    "dm_sends.gif_url" => "the public GIPHY address of the picture an engine DM carried, not a person's identity; the row cascades from users (dm_sends.user_id)",
+    "dm_sends.slack_ts" => "the timestamp Slack gave an engine DM, not a person's identity; the row cascades from users (dm_sends.user_id)",
+    "signup_leads.email" => "the address typed into the landing sign-up box, before any account; Privacy::Deleter deletes every lead whose address matches the subject's accounts or emails (and user_id cascades), so none is left",
     "slack_profiles.display_name" => "the Slack display name of a player who uses it (sanitised, 30 characters); the row cascades from users (slack_profiles.user_id) and is wiped when the choice is turned off"
   }.freeze
 
@@ -31,7 +36,14 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "admin_audit_events.actor_id" => "the staff member who did it; the trail holds ids and amounts, never another person's identity",
     "project_reviews.reviewer_id" => "the staff member who reviewed a project; the review belongs to the project (and so to the teen)",
     "order_events.actor_id" => "the person who changed the order (a staff member, or the buyer); the history row belongs to the order, which cascades",
+    "ship_event_grants.granted_by_id" => "the staff member who gave the sticker by hand; the grant belongs to the person it is for (a cascading key)",
     "user_notes.author_id" => "the staff member who wrote a private note; the note belongs to the person it is about (a cascading key)"
+  }.freeze
+
+  # Foreign keys to another user-owned table that deliberately nullify: both rows still go with the person (each cascades from users), but the
+  # row must outlive the other one being purged on its own.
+  NULLIFY_BETWEEN_OWNED = {
+    "nps_responses.analytics_visit_id" => "an NPS answer remembers the visit it came from; a visit purged on its own (an exclusion refresh) must not delete the answer, and both cascade from users"
   }.freeze
 
   # Tables that are not about a person: the Rails bookkeeping tables and the token ids of this very feature.
@@ -61,6 +73,11 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     owned = app_tables.select { |table| user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade } }
     assert_includes owned, "notifications"
     app_tables.flat_map { |table| connection.foreign_keys(table) }.select { |fk| owned.include?(fk.to_table) }.each do |fk|
+      if NULLIFY_BETWEEN_OWNED.key?("#{fk.from_table}.#{fk.column}")
+        assert_equal :nullify, fk.on_delete
+        next
+      end
+
       assert_equal :cascade, fk.on_delete, "#{fk.from_table}.#{fk.column} references #{fk.to_table} (owned by a user) without ON DELETE CASCADE"
     end
   end
@@ -166,8 +183,9 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     through_nps_answers = %w[nps_airtable_pushes] # the outbox row of an answer's push to Airtable (ON DELETE CASCADE from nps_responses); it holds no email and no text
     through_ships = %w[unified_airtable_pushes] # the outbox row of an approved ship's push to the Unified YSWS DB (ON DELETE CASCADE from ships); it holds no email, URL or text
     swept = %w[teams]
+    by_address = %w[ysws_participants] # Terra's list: no key to users, Privacy::Deleter removes the rows whose address matches the subject
     through_subject = %w[admin_audit_events] # no foreign key: Privacy::Deleter removes the audit rows whose subject is the person
-    assert_equal (referencing + through_projects + through_orders + through_nps_answers + through_ships + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,
+    assert_equal (referencing + through_projects + through_orders + through_nps_answers + through_ships + swept + by_address + through_subject + [ "users" ]).sort, deleted.keys.sort,
                  "add a row for the new table to this test so its count is proven (every table that references users must show up)"
   end
 end

@@ -27,14 +27,14 @@ class GitlabLinkTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get edit_project_path(@project)
     assert_response :success
+    assert_select "#field_repo_url", text: /#{Regexp.escape(GITLAB)}/
+    get edit_project_field_path(@project, "repo_url")
     assert_select "label[for=project_repo_url]", /\AGit link/
+    assert_select "input#project_repo_url[value=?]", GITLAB
     get ship_path(ship)
     assert_response :success
     assert_select "dt", text: "Code"
     assert_select "dt", text: "GitHub", count: 0
-    get projects_path
-    assert_response :success
-    assert_select ".project__links a", text: "Code"
 
     as_admin(users(:new_user).tap { |admin| admin.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4) })
     get admin_ship_path(ship)

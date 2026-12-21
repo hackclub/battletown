@@ -14,14 +14,14 @@ module MerchHelper
   }.freeze
 
   STATE_BADGES = {
-    claimed: [ "Claimed", "badge--warning" ],
-    fulfilled: [ "Fulfilled", "badge--success" ],
-    cancelled: [ "Cancelled", "badge--muted" ],
-    claimable: [ "Ready to claim", "badge--success" ],
-    needs_verification: [ "Locked for now", "badge--warning" ],
-    needs_ship: [ "Locked for now", "badge--warning" ],
-    in_progress: [ "In progress", "badge--info" ],
-    fresh_start: [ "Fresh start next week", "badge--muted" ]
+    claimed: [ "Claimed", "warning" ],
+    fulfilled: [ "Fulfilled", "success" ],
+    cancelled: [ "Canceled", "muted" ],
+    claimable: [ "Ready to claim", "success" ],
+    needs_verification: [ "Locked for now", "warning" ],
+    needs_ship: [ "Locked for now", "warning" ],
+    in_progress: [ "In progress", "info" ],
+    fresh_start: [ "Fresh start next week", "muted" ]
   }.freeze
 
   def merch_day_mark(day) = DAY_MARKS.fetch(day.state)
@@ -41,7 +41,7 @@ module MerchHelper
 
   def merch_state_badge(status)
     text, variant = STATE_BADGES.fetch(status.state)
-    tag.span(text, class: class_names("badge", variant))
+    tag.span(text, class: "badge", data: { variant: variant })
   end
 
   # "13 Nov to 19 Nov", for a Game::Weeks::Week.

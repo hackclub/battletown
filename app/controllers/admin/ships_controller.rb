@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk approve reject request_changes skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -169,7 +169,7 @@ module Admin
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           if done.ship.approval_overrides.any?
             AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
-                               metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
+                               metadata: Ships::ApprovalBlockers.audit_metadata(done.ship))
           end
           @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
@@ -216,24 +216,17 @@ module Admin
 
     # Autosave of the review page's unsent work (checklist answers, the outcome picked, the message, technical features). Last save wins, but a save
     # made over someone else's newer draft is refused (409) with who and when, so two reviewers don't silently overwrite each other. Never a decision.
-    DRAFT_KEYS = %w[answers outcome note technical_features overrides inputs].freeze
-    DRAFT_MAX = 10_000
-
     def draft
       return head(:forbidden) if @ship.user_id == current_user.id || !@ship.status_submitted?
 
-      known = params[:base].to_s.presence && Time.zone.parse(params[:base].to_s)
-      other = @ship.review_draft_updated_by_id.present? && @ship.review_draft_updated_by_id != current_user.id
-      if other && @ship.review_draft_updated_at && (known.nil? || @ship.review_draft_updated_at > known) && params[:force].blank?
-        return render json: { conflict: true, by: @ship.review_draft_updated_by&.display_name.presence || "Another reviewer", at: @ship.review_draft_updated_at.iso8601 }, status: :conflict
-      end
+      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h
+      dismissed = Array(params[:dismissed]).grep(String).first(50)
+      result = Ships::ReviewDraft.save(@ship, body, by: current_user, base: params[:base], force: params[:force].present?, dismissed: dismissed)
+      return render(json: { conflict: true, by: result.by, at: result.at.iso8601 }, status: :conflict) if result.is_a?(Ships::ReviewDraft::Conflict)
 
-      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h.slice(*DRAFT_KEYS)
-      return head(:payload_too_large) if body.to_json.bytesize > DRAFT_MAX
-
-      now = Time.current
-      @ship.update_columns(review_draft: body, review_draft_updated_at: now, review_draft_updated_by_id: current_user.id)
-      render json: { saved: true, at: now.iso8601 }
+      render json: { saved: true, at: result.at.iso8601 }
+    rescue Ships::ReviewDraft::TooLarge
+      head :payload_too_large
     end
 
     # The repository's visibility and commits inside the window, with coded time between commits when Hackatime can say (Ships::RepoActivity). Read by the
@@ -245,6 +238,27 @@ module Admin
       lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
       render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known,
                             lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { length: split.length_seconds, segments: split.segments, seen: split.seen, afk: split.afk, complete: split.complete? } ] })
+    end
+
+    # The repository's README as sanitized HTML, loaded by the review page when the README check is opened so GitHub never slows the page.
+    def readme
+      render json: Ships::Readme.call(@ship)
+    end
+
+    # Fraudy's check of each of the ship's Hackatime projects (Ships::FraudCheck), loaded by the review page and polled while it runs. A ship still waiting for review
+    # starts any check that is missing; any other ship only shows what is already kept. `enabled` is false when the flag is off or there is no token.
+    def fraud
+      Ships::FraudCheck.request(@ship) if @ship.status_submitted?
+      render json: fraud_payload
+    end
+
+    # "Check again": asks Fraudy afresh for every project. The audit row says how many projects, nothing else.
+    def recheck_fraud
+      if Ships::FraudCheck.enabled?
+        Ships::FraudCheck.request(@ship, force: true)
+        AdminAudit.record!(actor: current_user, action: "ship_fraud_rechecked", subject: @ship, metadata: { ship_id: @ship.id, projects: Ships::FraudCheck.projects_of(@ship).size })
+      end
+      render json: fraud_payload
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
@@ -292,6 +306,13 @@ module Admin
     end
 
     private
+
+    def fraud_payload
+      return { enabled: false, checks: [], pending: false } unless Ships::FraudCheck.enabled?
+
+      checks = Ships::FraudCheck.status(@ship)
+      { enabled: true, checks: checks, pending: checks.any? { |check| check[:state] == "pending" } }
+    end
 
     # The decision (the block calls the service) and its audit row in one transaction, then the review page's draft and the claim are cleared.
     def decide(audit_action)
@@ -380,35 +401,18 @@ module Admin
     def holder_name(ship) = ship.claimed_by&.display_name.presence || "Another reviewer"
 
     def load_context
+      @review = Ships::ReviewContext.new(@ship)
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
-      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:quests, @ship.user) ? scope.includes(ship_quests: :quest) : scope }.then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:staff_images) : scope }.order(submitted_at: :desc, id: :desc).to_a
+      @history = @review.history
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
-      load_previous_screenshots
+      @screenshot_compare = @review.screenshot_compare
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
-      quests_on = Features.enabled?(:quests, @ship.user)
-      @attached_quests = quests_on ? @ship.ship_quests.includes(:quest).order(:id).to_a : []
-      @already_counted = quests_on ? ShipQuest.confirmed.where(user_id: @ship.user_id).where.not(ship_id: @ship.id).pluck(:quest_id) : []
+      @attached_quests = @review.attached_quests
+      @already_counted = @review.already_counted
       @breakdown = @ship.coin_breakdown if @ship.status_approved?
       load_queue_place if @ship.status_submitted?
-    end
-
-    # The newest earlier ship of this project that has screenshots, and whether any of its pictures is byte-for-byte one of this ship's (same sha256 of
-    # the stored WebP). Nil when there is no earlier ship with pictures, or this ship has none. Only for the "is this a new screenshot?" check.
-    def load_previous_screenshots
-      @screenshot_compare = nil
-      return unless Features.enabled?(:ship_screenshots)
-
-      mine = @ship.staff_images.to_a
-      return if mine.empty?
-
-      earlier = visible.where(project_id: @ship.project_id).where.not(id: @ship.id).where("ships.submitted_at < ?", @ship.submitted_at || Time.current)
-                       .order(submitted_at: :desc, id: :desc).detect { |ship| ship.staff_images.exists? }
-      return unless earlier
-
-      theirs = earlier.staff_images.to_a
-      @screenshot_compare = { ship: earlier, images: theirs, same: (mine.map(&:sha256) & theirs.map(&:sha256)).any? }
     end
 
     # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.

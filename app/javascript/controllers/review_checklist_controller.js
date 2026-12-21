@@ -10,13 +10,15 @@ import { Controller } from "@hotwired/stimulus"
 // Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
 // Reject sends it as the reason (the project can't be shipped again).
 const OPENINGS = { changes: "", reject: "Rejected:" }
-const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+const NOTE_HINTS = { changes: "", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+// The note box keeps a spoken name for screen readers; for Changes needed the name is all there is, no visible hint.
+const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String, lapseUrl: String, lapseAfkUrl: String }
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String, lapseUrl: String, lapseAfkUrl: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -38,9 +40,154 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.applySuggestions()
     this.applyCarry()
     this.render()
     this.loadActivity()
+    this.loadReadme()
+    this.loadFraud()
+  }
+
+  // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
+  async loadReadme() {
+    const body = this.element.querySelector("[data-readme]")
+    if (!body || !this.readmeUrlValue) return
+    const say = (text) => { body.textContent = text; body.classList.add("field__hint") }
+    try {
+      const response = await fetch(this.readmeUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!response.ok) throw new Error(response.status)
+      const data = await response.json()
+      if (data.status === "missing") return say("GitHub found no README in this repository (or the repository is private).")
+      if (data.status === "unsupported") return say("The repository link is not a GitHub repository, so the README can't be shown here: open the link above.")
+      if (data.status !== "ok") return say("GitHub did not answer: open the README yourself.")
+      body.classList.remove("field__hint")
+      body.innerHTML = data.html || ""
+      if (!body.textContent.trim() && !body.querySelector("img")) say("The README is empty.")
+    } catch {
+      say("Could not load the README: open it on GitHub.")
+    }
+  }
+
+  // Fraudy's check of each Hackatime project, as evidence under the Hackatime check (it never answers that check). Polled every five seconds while the server says a
+  // check is still running, for up to six minutes. Every server string goes in with textContent.
+  async loadFraud() {
+    this.fraudBox = this.element.querySelector('[data-evidence="fraud"]')
+    if (!this.fraudBox || !this.fraudUrlValue) return
+    this.fraudSince = Date.now()
+    await this.fetchFraud("GET")
+  }
+
+  async fetchFraud(method) {
+    clearTimeout(this.fraudTimer)
+    let data
+    try {
+      const options = { method, headers: { Accept: "application/json" }, credentials: "same-origin" }
+      if (method === "POST") options.headers["X-CSRF-Token"] = document.querySelector("meta[name='csrf-token']")?.content || ""
+      const response = await fetch(this.fraudUrlValue, options)
+      if (!response.ok) throw new Error(response.status)
+      data = await response.json()
+    } catch {
+      return this.drawFraud({ failed: true })
+    }
+    if (!this.element.isConnected) return
+    const slow = data.pending && Date.now() - this.fraudSince > 6 * 60 * 1000
+    this.drawFraud(data, slow)
+    if (data.pending && !slow) this.fraudTimer = setTimeout(() => this.fetchFraud("GET"), 5000)
+  }
+
+  recheckFraud() {
+    this.fraudSince = Date.now()
+    this.fetchFraud("POST")
+  }
+
+  // Fraudy's answer is drawn in two places. The Hackatime project pills at the top of the check come from the server (with hidden figure slots and its icons): a scored
+  // project's pill takes its fraud level's color, shows [person] human, [robot] AI and [!] what Fraudy would count, and becomes a link to Fraudy; a project still being
+  // checked shows a small clock. Under the pills this box holds only what a pill cannot say (no heartbeats, an error, no id, no GitHub), one line while anything is
+  // still running, the key to the icons, and "Check again". Every server string goes in with textContent.
+  drawFraud(data, slow = false) {
+    const box = this.fraudBox
+    if (!box) return
+    this.fraudHint ||= box.querySelector("[data-fraud-key]")
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const nameChip = (name) => { const chip = make("span", "badge chip-name", name); chip.dataset.variant = "name"; return chip }
+    box.replaceChildren()
+    box.classList.remove("field__hint")
+    if (data.enabled === false) { box.hidden = true; this.drawFraudChips([], slow); return }
+    const rows = data.failed ? [] : data.checks || []
+    this.drawFraudChips(rows, slow)
+    const line = (...parts) => { const p = document.createElement("p"); parts.forEach((part, index) => { if (index) p.append(" "); p.append(part) }); box.appendChild(p) }
+    if (data.failed) {
+      line("Could not reach the fraud check.")
+    } else if (rows.some((row) => row.state === "unavailable")) {
+      line("No Hackatime id for this player, so Fraudy can't check.")
+    } else if (rows.some((row) => row.state === "no_repo")) {
+      line(rows[0].message || "The code isn't on GitHub, so Fraudy can't check.")
+    } else if (!rows.length) {
+      line("No linked Hackatime project for Fraudy to check.")
+    } else {
+      if (rows.some((row) => row.state === "pending" || row.state === "none")) line(slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
+      rows.forEach((row) => {
+        if (row.state === "no_heartbeats") line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
+        if (row.state === "error") line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
+      })
+      // The key to the icons only when a pill carries them; otherwise just the reminder that the tiers are not a verdict.
+      if (rows.some((row) => row.state === "scored") && this.fraudHint) { this.fraudHint.hidden = false; box.appendChild(this.fraudHint) }
+      else box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
+    }
+    // Nothing can be checked without a Hackatime id, a GitHub repository or a project, so there is nothing to ask again.
+    if (!data.failed && (!rows.length || rows.some((row) => row.state === "unavailable" || row.state === "no_repo"))) return
+    const button = make("button", "btn", "Check again")
+    button.type = "button"
+    button.dataset.variant = "cream"
+    button.dataset.size = "sm"
+    button.addEventListener("click", () => this.recheckFraud())
+    const wrap = document.createElement("p")
+    wrap.appendChild(button)
+    box.appendChild(wrap)
+  }
+
+  // The pills: each one is matched to its project by the exact name the server put on it (data-fraud-project). Anything but a score leaves the pill neutral.
+  drawFraudChips(rows, slow) {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const row = rows.find((candidate) => candidate.project === chip.dataset.fraudProject)
+      const text = (chip.firstChild?.textContent || chip.dataset.fraudProject).trim()
+      const slots = Object.fromEntries([...chip.querySelectorAll("[data-fraud-slot]")].map((slot) => [slot.dataset.fraudSlot, slot]))
+      Object.values(slots).forEach((slot) => { slot.hidden = true })
+      ;["fraud", "fraudTitle"].forEach((key) => delete chip.dataset[key])
+      ;["href", "target", "rel", "title", "aria-label"].forEach((name) => chip.removeAttribute(name))
+      if (!row) return
+      if ((row.state === "pending" || row.state === "none") && !slow) {
+        slots.checking.hidden = false
+        chip.title = "Checking with Fraudy"
+        return chip.setAttribute("aria-label", `${text}. Checking with Fraudy.`)
+      }
+      if (row.state !== "scored") return
+      const figures = { human: row.human_short, ai: row.ai_short, total: row.total_short }
+      const shown = Object.entries(figures).filter(([, value]) => value)
+      shown.forEach(([key, value]) => { slots[key].querySelector("[data-fraud-figure]").textContent = value; slots[key].hidden = false })
+      if (row.prediction) chip.dataset.fraud = row.prediction
+      const said = [figures.human && `${figures.human} human`, figures.ai && `${figures.ai} AI`, figures.total && `Fraudy would count ${figures.total}`].filter(Boolean).join(", ")
+      const title = `${row.label}. ${said ? `${said}. ` : ""}Opens in Fraudy.`
+      chip.title = title
+      chip.setAttribute("aria-label", `${text}. ${title}`)
+      if (row.url) { chip.href = row.url; chip.target = "_blank"; chip.rel = "noopener" }
+    })
+    this.markFigureWraps()
+    if (!this.figureWrapObserver) { this.figureWrapObserver = new ResizeObserver(() => this.markFigureWraps()); this.figureWrapObserver.observe(this.element) }
+  }
+
+  // A pill whose figures have wrapped to a line of their own marks it, so the divider (which sets the ship's own hours apart from Fraudy's figures) is not left starting that line.
+  markFigureWraps() {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const figures = chip.querySelector(".fraud-figs")
+      if (!figures || !chip.firstChild) return chip.removeAttribute("data-figs-wrapped")
+      const range = document.createRange()
+      range.selectNodeContents(chip.firstChild)
+      const rects = range.getClientRects()
+      const lastLine = rects.length ? rects[rects.length - 1] : null
+      const wrapped = lastLine && figures.getBoundingClientRect().top >= lastLine.bottom - 2
+      chip.toggleAttribute("data-figs-wrapped", Boolean(wrapped))
+    })
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -60,7 +207,13 @@ export default class extends Controller {
 
   applyActivity(data) {
     const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself.", other: "This code is not on GitHub: open the link and check it yourself." }
-    if (typeof data.readme === "number") this.inputs = { readme: data.readme }
+    // What the page saw, kept with the draft: the server keeps it with the decision, and the Unified YSWS justification reads it back.
+    this.inputs = {
+      ...(typeof data.readme === "number" ? { readme: data.readme } : {}),
+      ...(Array.isArray(data.commits) ? { commits: data.commits.length, commits_self_reported: data.source === "self_reported" } : {}),
+      ...(data.repo ? { repo: data.repo } : {}),
+      ...(data.originality?.status ? { originality: data.originality.status } : {})
+    }
     const carry = this.carryValue || {}
     if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
     this.evidence("public_repo", repoText[data.repo] || repoText.unknown)
@@ -68,14 +221,38 @@ export default class extends Controller {
     if (data.repo === "private") this.auto("public_repo", "no")
 
     const original = data.originality || {}
-    const lines = [...(original.flags || []), ...(original.notes || [])]
-    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `Nothing found against it.${lines.length ? ` (${lines.join("; ")}.)` : ""}`)
+    // The flags are one sentence ("a; b."), and each note (what could not be checked, the player's other records) is a sentence of its own.
+    const flags = original.flags || []
+    const notes = (original.notes || []).map((note) => ` ${note}.`).join("")
+    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${flags.join("; ")}.${notes}` : `Nothing found against it.${notes}`)
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
     this.drawLapse(data.lapse, data.lapse_checked !== false, data.lapse_splits || {})
     this.drawTimeline(data)
     this.render()
+  }
+
+  // A pre-review's answers (Claude, through the admin MCP server: Ships::ReviewDraft.suggest!) start answered, collapsed and tagged "(Claude: reason)";
+  // the reviewer changes one with the usual Change button. A check the reviewer answered in the draft keeps their answer, and one the server answered
+  // itself (data-auto) keeps the server's. Suggestions are never sent
+  // back as the reviewer's answers: the server keeps them, minus the ones the reviewer answers or takes back (`dismissed`).
+  applySuggestions() {
+    this.suggested = new Map()
+    this.dismissed = new Set()
+    const draft = this.draftValue || {}
+    const human = draft.answers || {}
+    const reasons = draft.reasons || {}
+    Object.entries(draft.suggested || {}).forEach(([key, answer]) => {
+      if (key in human || this.autos.has(key) || !["yes", "no"].includes(answer) || !this.itemTargets.some((item) => item.dataset.key === key)) return
+      this.answers.set(key, answer)
+      this.suggested.set(key, reasons[key] ? `Claude: ${reasons[key]}` : "Claude")
+    })
+  }
+
+  // A suggestion the reviewer answers or changes is theirs from then on.
+  forgetSuggestion(key) {
+    if (this.suggested.delete(key)) this.dismissed.add(key)
   }
 
   // Answers from the project's earlier ship whose input has not changed start answered, collapsed and tagged "from ship N"; the reviewer can change them.
@@ -302,6 +479,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.figureWrapObserver?.disconnect()
+    clearTimeout(this.fraudTimer)
     document.removeEventListener("click", this.closeMenu)
     document.removeEventListener("keydown", this.closeMenu)
     clearTimeout(this.timer)
@@ -336,7 +515,9 @@ export default class extends Controller {
     if (text && force) {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn--sm"
+      button.className = "btn"
+      button.dataset.variant = "cream"
+      button.dataset.size = "sm"
       button.textContent = "Save mine anyway"
       button.addEventListener("click", () => { this.force = true; this.save() })
       this.warningTarget.append(" ", button)
@@ -354,7 +535,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key))), inputs: this.inputs || {}, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -386,6 +567,7 @@ export default class extends Controller {
     this.manual = ""
     this.autos.delete(item.dataset.key)
     this.carried.delete(item.dataset.key)
+    this.forgetSuggestion(item.dataset.key)
     this.save()
     this.focusNext(item)
   }
@@ -396,6 +578,7 @@ export default class extends Controller {
     this.manual = ""
     this.autos.delete(item.dataset.key)
     this.carried.delete(item.dataset.key)
+    this.forgetSuggestion(item.dataset.key)
     this.save()
     item.querySelector("[data-answer='yes']")?.focus()
   }
@@ -410,23 +593,43 @@ export default class extends Controller {
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
     this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
+    this.problem("")
     this.save()
   }
 
-  send() {
+  async send() {
     const outcome = this.outcome()
     if (outcome === "approve") {
       const button = document.getElementById(this.approveValue)
-      if (button && !button.disabled) button.click()
+      if (!button || button.disabled) return
+      // The decision clears the draft, so the final answers are saved first: the server keeps them with the approval.
+      clearTimeout(this.timer)
+      await this.persist()
+      button.click()
       return
     }
+    this.problem("")
     if (!this.noteTarget.value.trim()) {
-      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
+      this.problem(outcome === "changes" ? "Add at least one to-do before sending." : "Write a reason before sending.")
+      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) textarea") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
-    document.getElementById(changes ? this.changesNoteValue : this.noteValue).value = this.noteTarget.value.trim()
-    document.getElementById(changes ? this.changesValue : this.rejectValue)?.click()
+    const note = document.getElementById(changes ? this.changesNoteValue : this.noteValue)
+    const submit = document.getElementById(changes ? this.changesValue : this.rejectValue)
+    // The real form is out of sight, so a browser check on it would fail without a word: say here what is missing or what would stop it.
+    if (!note || !submit) return this.problem("This page is missing the form that sends this outcome. Reload it, and tell Armand if it happens again.")
+    note.value = this.noteTarget.value.trim()
+    const invalid = [...submit.form.elements].find((field) => field.willValidate && !field.checkValidity())
+    if (invalid) return this.problem(`Can't send: ${invalid.validationMessage || "a field is not valid"}${invalid.labels?.[0] ? ` (${invalid.labels[0].textContent.trim()})` : ""}.`)
+    submit.click()
+  }
+
+  // Why Send did nothing, next to the button; empty text clears it.
+  problem(text) {
+    if (!this.hasProblemTarget) return
+    this.problemTarget.hidden = !text
+    this.problemTarget.textContent = text
   }
 
   focusNext(from) {
@@ -444,6 +647,13 @@ export default class extends Controller {
       const input = box.querySelector("input")
       return box.dataset.overridable === "true" && input && input.value.trim() !== ""
     })
+  }
+
+  // The hours were lowered (the slider shows the deflation reason box and makes it required) and the box is empty: the server refuses that, and the
+  // Unified YSWS justification needs the reason, so Approve waits for it.
+  reasonMissing() {
+    const input = document.getElementById("ship-approved-hours-reason")
+    return !!input && input.required && !input.closest("[hidden]") && input.value.trim() === ""
   }
 
   allPassed() { return this.required().every((item) => this.answers.get(item.dataset.key) === "yes") }
@@ -476,8 +686,9 @@ export default class extends Controller {
       if (answer) done.querySelector(".review-check__result").textContent = answer === "yes" ? "Yes" : "No"
       const tag = done.querySelector(".review-check__auto")
       const carried = this.carried.get(item.dataset.key)
-      tag.hidden = !this.autos.has(item.dataset.key) && !carried
-      tag.textContent = carried ? `(${carried})` : "(auto)"
+      const suggested = this.suggested.get(item.dataset.key)
+      tag.hidden = !this.autos.has(item.dataset.key) && !carried && !suggested
+      tag.textContent = suggested ? `(${suggested})` : carried ? `(${carried})` : "(auto)"
     })
     // The Unified YSWS section opens once every required check is Yes.
 
@@ -485,14 +696,15 @@ export default class extends Controller {
     const left = this.required().filter((item) => !this.answers.has(item.dataset.key)).length
     const outcome = this.outcome()
     const approve = document.getElementById(this.approveValue)
-    if (approve) approve.disabled = !this.allPassed() || !this.blockersLifted()
+    const blocked = !this.allPassed() || !this.blockersLifted() || this.reasonMissing()
+    if (approve) approve.disabled = blocked
 
     this.outcomeTargets.forEach((button) => {
       const on = button.dataset.outcome === outcome
       button.setAttribute("aria-checked", on)
       if (button.dataset.outcome === "approve") {
-        button.disabled = !this.allPassed() || !this.blockersLifted()
-        button.title = button.disabled ? (this.allPassed() ? "Something stands in the way of approving" : `${left} required ${left === 1 ? "check" : "checks"} left`) : ""
+        button.disabled = blocked
+        button.title = button.disabled ? (!this.allPassed() ? `${left} required ${left === 1 ? "check" : "checks"} left` : this.blockersLifted() ? "Write the deflation reason: why the hours were lowered" : "Something stands in the way of approving") : ""
       }
     })
 
@@ -504,19 +716,23 @@ export default class extends Controller {
         this.noteTarget.value = this.bullets(outcome, failed)
         this.offered = new Set(failed.map((item) => item.dataset.key))
       } else if (outcome === "changes") this.mergeTodos(failed)
-      if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
-      this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      if (this.hasNoteHintTarget) {
+        this.noteHintTarget.textContent = NOTE_HINTS[outcome]
+        this.noteHintTarget.hidden = !NOTE_HINTS[outcome]
+      }
+      this.noteTarget.setAttribute("aria-label", NOTE_LABELS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
     this.sendTarget.closest(".review-split").dataset.sends = outcome
-    this.sendTarget.disabled = outcome === "approve" && (!this.allPassed() || !this.blockersLifted())
+    this.sendTarget.disabled = outcome === "approve" && blocked
+    this.sendTarget.title = outcome === "approve" && this.allPassed() && this.blockersLifted() && this.reasonMissing() ? "Write the deflation reason: why the hours were lowered" : ""
 
     this.statusTarget.textContent = failed.length
       ? `${failed.length} of ${this.itemTargets.length} failed`
-      : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
+      : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : outcome === "approve" && this.reasonMissing() ? "Write the deflation reason: the hours were lowered" : "All required checks passed"
   }
 
   // After the reviewer has typed in the list, a check newly answered No still adds its to-do (at the end), and a check flipped back off No takes
@@ -524,7 +740,7 @@ export default class extends Controller {
   mergeTodos(failed) {
     const norm = (text) => text.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim().toLowerCase()
     if (!this.offered) this.offered = new Set(failed.map((item) => item.dataset.key))
-    let lines = this.noteTarget.value.split("\n")
+    let lines = this.noteTarget.value.split("\n") // a break inside one to-do is U+2028 here (todo_list_controller), so it stays one line
     const failing = new Set(failed.map((item) => item.dataset.key))
     this.itemTargets.forEach((item) => {
       const key = item.dataset.key
@@ -537,11 +753,14 @@ export default class extends Controller {
       const key = item.dataset.key
       if (this.offered.has(key) || !item.dataset.fail) return
       this.offered.add(key)
-      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${item.dataset.fail}`)
+      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${this.wire(item.dataset.fail)}`)
     })
     const text = lines.filter((line, index) => line.trim() !== "" || index < lines.length - 1).join("\n").replace(/^\n+/, "")
     if (text !== this.noteTarget.value) this.noteTarget.value = text.slice(0, this.limitFor("changes"))
   }
+
+  // A to-do the page asks for that has a line break in it (a to-do carried from last time) as one line of the note: the break is U+2028.
+  wire(text) { return text.replace(/\s*\r?\n\s*/g, "\u2028") }
 
   // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
   limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
@@ -552,7 +771,7 @@ export default class extends Controller {
     const seen = new Set()
     failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
     const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
-    let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
+    let text = `${opening}${failed.map((item) => `- ${this.wire(item.dataset.fail)}`).join("\n")}`
     const max = this.limitFor(outcome)
     while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
     return text.slice(0, max)

@@ -10,7 +10,11 @@ shared:
   # ysws_name is the value of the Unified YSWS base's "YSWS–Name" column. "Terra" is the program's name; it has not been checked against the base.
   terra:
     ysws_name: "Terra"
-    import_bonus_coins: 5
+    # Terra pays no coins for joining (people who have the 5 coins from before keep them). Instead, a person on Terra's own list (YswsParticipant, loaded at
+    # /admin/terra) gets milestone_bonus_coins once when their approved hours here reach milestone_hours (YswsImport::Milestone, flag `terra_bonus`).
+    import_bonus_coins: 0
+    milestone_bonus_coins: 15
+    milestone_hours: 10
 
   # The hours ledger (app/services/hours/**).
   hours:
@@ -40,7 +44,7 @@ shared:
   # The staff metrics (AdminMetrics), read through AdminMetrics::Config.
   admin:
     # The HEADLINE daily active people (/admin, /admin/metrics, the hourly snapshot's people.active): a person is active on a day when their
-    # Hackatime time that day on projects linked to one of their live (not archived) Battletown projects adds up to at least this many seconds:
+    # Hackatime time that day on projects linked to one of their Battletown projects adds up to at least this many seconds:
     # 15 minutes. It intentionally equals the streak's 15 minutes today (streaks.quick_minutes), but is its own number, so tuning the streak
     # rule never moves the daily active people. Manual credits, staff adjustments and visits do not count. A positive whole number of seconds,
     # at most one day.
@@ -98,7 +102,7 @@ shared:
     first_ship_deflation_start_hours: 10
     deflation_taper_hours: 1
     # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, for EVERY
-    # ship, first or not: shipping often keeps reviews quick. For a normal ship it sits where the fall starts; a first ship
+    # ship, first or not. For a normal ship it sits where the fall starts; a first ship
     # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
     ship_warning_hours: 5
     deflation_multiplier: 0.8
@@ -297,6 +301,15 @@ shared:
     backoff_interval_days: 7
     # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
+    # Staged timing (flag `nps_stages`; the settings above stay for the clock it replaces). An ask opens when a player reaches a stage: "played" after
+    # `played_seconds` of counted coding time on at least `played_dates` different local dates, "stuck" after `stuck_seconds` with no ship submitted, and
+    # "closing" in the last `closing_days` days of the program (onboarding.program_ends_on) for anyone with a "played" ask. At least `gap_days` days between
+    # the last answer or dismissal and the next ask.
+    played_seconds: 7200
+    played_dates: 2
+    stuck_seconds: 18000
+    gap_days: 7
+    closing_days: 4
 
   # The team ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
   team:

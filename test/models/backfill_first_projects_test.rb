@@ -14,7 +14,6 @@ class BackfillFirstProjectsTest < ActiveSupport::TestCase
     assert_equal "game", project.kind
     assert_equal "A farming game. With cows.", project.idea
     assert project.active?
-    assert project.status_active?
     assert_equal [ "game", "A farming game. With cows." ], user.reload.values_at(:project_kind, :project_idea)
   end
 

@@ -1,6 +1,6 @@
-# A short link staff manage at /admin/short_links: GET /<slug> redirects (302) to `destination_path` with the utm_* tags added.
-# The landing page then records the visit exactly as it does for a hand-written UTM address (Analytics::RequestInfo), so there is
-# no second attribution path. The utm values here are also accepted by that reader (see `known_values`), so a value staff type
+# A short link staff manage at /admin/short_links: GET /<slug> starts the visit with these utm_* tags (Analytics::RequestInfo reads them
+# from the /<slug> request itself, first touch like a hand-written UTM address) and redirects (302) to the clean `destination_path`,
+# with no query string. The utm values here are also accepted by that reader (see `known_values`), so a value staff type
 # here is stored as typed instead of "other".
 #
 # Never an open redirect: the destination is a path on this site (starts with one "/", no scheme, host, backslash or "//").
@@ -11,7 +11,7 @@ class ShortLink < ApplicationRecord
   PATH_FORMAT = %r{\A/[A-Za-z0-9\-._~/]*\z}
   UTM_FIELDS = %i[utm_source utm_medium utm_campaign utm_content utm_term].freeze
   # Names that must never become a short link even though no route owns them today (static files, framework paths).
-  EXTRA_RESERVED = %w[assets rails cable robots favicon sitemap apple-touch-icon manifest service-worker packs system public feedback].freeze # feedback: the old Slack survey link page /feedback/<token>, gone but still opened from old messages
+  EXTRA_RESERVED = %w[assets rails cable robots favicon sitemap apple-touch-icon manifest service-worker packs system public feedback].freeze # feedback: the feedback page /feedback (and the old Slack survey link page /feedback/<token>, gone but still opened from old messages)
 
   before_validation :normalize
 
@@ -50,12 +50,6 @@ class ShortLink < ApplicationRecord
 
   # An active link for a slug, else nil.
   def self.active_for(slug) = active_scope.find_by(slug: slug.to_s)
-
-  # The address to send people to: the destination with the utm_* tags in the query string.
-  def redirect_path
-    query = UTM_FIELDS.filter_map { |field| "#{field}=#{CGI.escape(self[field])}" if self[field].present? }.join("&")
-    "#{destination_path}?#{query}"
-  end
 
   def public_path = "/#{slug}"
 

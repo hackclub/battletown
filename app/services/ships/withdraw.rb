@@ -33,7 +33,12 @@ module Ships
 
         # A draft has no submitted_at, but every non-draft ship must have one (ships_submitted_at_check): discarding a draft stamps it.
         # Such a withdrawn draft has submitted_at and no boss. Release 2's precondition looks only at submitted or approved ships (plan 9.4), so it never trips on one.
-        ship.update!(status: "withdrawn", submitted_at: ship.submitted_at || Time.current)
+        #
+        # A discarded draft was never shipped, so what is in it does not have to be valid to throw it away: an unfinished draft (no description, no
+        # repository link) fails the checks that only exempt a DRAFT, and would otherwise raise here, which also broke rejecting a project that had one
+        # (Ships::Reject.withdraw_others). A draft is therefore saved without the content validations. A submitted ship, which had to pass them, keeps them.
+        ship.assign_attributes(status: "withdrawn", submitted_at: ship.submitted_at || Time.current)
+        was_submitted ? ship.save! : ship.save!(validate: false)
         withdrawn = true
       end
       ActiveSupport::Notifications.instrument("ship_withdrawn.battletown", ship_id: ship.id) if withdrawn && was_submitted

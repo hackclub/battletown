@@ -1,47 +1,35 @@
 <% content_for :title, "Projects" %>
-<div class="container projects stack stack--lg">
-  <header class="page-header projects-header">
-    <div class="projects-header__text">
-      <h1>Your projects</h1>
-      <p class="lead">Keep a few going. One is active at a time, and that's where your coding time counts.</p>
+<%# The projects page: one list, choose the active one like a radio button. Every live project is an equal row; the checked radio is the active project and
+    changing it saves at once (PATCH /projects/active, ActiveProjectsController). With one live project there is nothing to choose, so no radio. -%>
+<% rows = @overview.rows_by_age %>
+<% choose = rows.size > 1 %>
+<% empty = @overview.rows.empty? %>
+<div class="container container--narrow projects projects--narrow stack stack--lg">
+  <%= render "projects/overviews/header", empty: empty %>
+  <%= render "projects/overviews/notes" %>
+
+  <% if empty %>
+    <%= render "projects/overviews/empty" %>
+  <% end %>
+
+  <% if choose %>
+    <%= form_with url: active_projects_path, method: :patch, id: "active-project-form", class: "ov-choose", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
+      <fieldset class="ov-group">
+        <legend class="ov-legend">Active project</legend>
+        <p class="ov-hint" hidden data-change-submit-target="hint">Choosing one saves right away.</p>
+        <div class="<%= overview_list_class(rows) %>" data-size="list">
+          <ul class="ov-rows">
+            <%= render partial: "projects/overviews/row", collection: rows, as: :row, locals: { choose: true } %>
+          </ul>
+        </div>
+        <noscript><div class="ov-save"><button type="submit" class="btn" data-variant="cream">Save</button></div></noscript>
+      </fieldset>
+    <% end %>
+  <% elsif rows.any? %>
+    <div class="<%= overview_list_class(rows) %>" data-size="list">
+      <ul class="ov-rows"><%= render partial: "projects/overviews/row", collection: rows, as: :row, locals: { choose: false } %></ul>
     </div>
-  </header>
-
-  <%= render "projects/suggestions", suggestions: @suggestions %>
-
-  <%# Approved coins you cannot spend yet: the same note the ship page shows, so the verify nudge is not only one click deeper. %>
-  <%= render "ships/unlock_note" if @any_approved_ship %>
-
-  <% if @live.empty? && @archived.empty? %>
-    <div class="empty projects-empty-card">
-      <h2 class="empty__title">No projects yet</h2>
-      <p class="empty__text">Your projects appear here once you link a Hackatime project. Code with Hackatime running, then link it from your dashboard, and your hours turn into something you can ship for coins.</p>
-    </div>
-  <% end %>
-
-  <%# The Hackatime projects not linked yet, to pick from: this is how a second project comes in (a project exists once a Hackatime project is linked to it). -%>
-  <% if @options_ok && @options.any? && current_user.projects.count < Project::MAX_PER_USER %>
-    <section class="card stack" aria-labelledby="link-another-heading">
-      <h2 class="card__title" id="link-another-heading"><%= @live.any? ? "Link another Hackatime project" : "Link a Hackatime project" %></h2>
-      <%= form_with url: link_projects_path, method: :patch, class: "projects-form stack" do %>
-        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: [], managed: false, retry_path: projects_path, hint: "Pick the Hackatime projects you code in. A project is made from them and takes its name from Hackatime." %>
-        <div class="projects-actions"><%= button_tag "Link it", type: "submit", class: "btn btn--primary" %></div>
-      <% end %>
-    </section>
-  <% end %>
-
-  <% if @live.any? %>
-    <ul class="project-list">
-      <%= render partial: "projects/project", collection: @live, as: :project, locals: { ships_by_project: @ships_by_project } %>
-    </ul>
-  <% end %>
-
-  <% if @archived.any? %>
-    <section aria-labelledby="archived-heading" class="stack">
-      <h2 class="projects-subhead" id="archived-heading">Archived</h2>
-      <ul class="project-list project-list--archived">
-        <%= render partial: "projects/project", collection: @archived, as: :project, locals: { ships_by_project: @ships_by_project } %>
-      </ul>
-    </section>
   <% end %>
 </div>
+<%= render "projects/modal" unless turbo_frame_request? %>
+<%= render "projects/auto_switch_toast", return_to: "projects" %>

@@ -74,4 +74,9 @@
       </li>
     <% end %>
   </ol>
+  <% if funnel.other_route.positive? %>
+    <%# The river reads visits, the sign-up total reads accounts: a browser that sends Do Not Track or Global Privacy Control leaves no visit (Analytics::RequestInfo#opted_out?), so its owner is in no step before sign-up. This line makes the two add up. %>
+    <% in_river = funnel.steps.find { |step| step.key == :signed_up }&.count.to_i %>
+    <p class="admin-river__aside" data-other-route><b>+<%= number_with_delimiter(funnel.other_route) %></b> signed up with no tracked visit to the sign-up page, so they are in no step of the river: their browser asks not to be tracked, or they came from Crescent, a direct link, or before visits were tracked. With the <%= number_with_delimiter(in_river) %> who signed up in the river, that is <b data-all-signups><%= number_with_delimiter(in_river + funnel.other_route) %></b> sign-ups <%= funnel.week ? "that week" : "in all" %>.</p>
+  <% end %>
 </div>

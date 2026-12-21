@@ -8,7 +8,8 @@
     <details>, so it opens and closes without JavaScript; the account-menu Stimulus controller adds Escape, a click outside, the arrow keys
     and aria-expanded. `name` is ProfilesHelper#account_menu_name. `admin: true` adds the Admin link for an admin. `dashboard: true` adds a way
     back to the dashboard (the Armoury). "Your orders" is in the menu once the player has an order, and not before; it opens the orders pop-up
-    (orders/_dialog). Every other page has these links in the footer (layouts/_footer_account). -%>
+    (orders/_dialog). "Give feedback" is there for players while the survey (flag `nps`) is on. Every other page has these links in the footer
+    (layouts/_footer_account). -%>
 <details class="account-menu account-menu--gear" data-controller="account-menu"
          data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout pointerdown->account-menu#pointerdown click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
   <summary class="account-menu__button account-menu__button--gear" aria-label="Settings and account menu" title="Settings" aria-haspopup="menu" data-account-menu-target="button">
@@ -19,11 +20,18 @@
     <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= name %></strong></p>
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
+      <%# The way to the projects page, on the dashboard and the Armoury: where the active project is switched, edited and added to (the dashboard's band shows its name as a plain label). -%>
+      <%= nav_link "Projects", projects_path, css: "account-menu__item", role: "menuitem" if current_user&.onboarded? %>
       <%# With JavaScript "Your orders" opens as a pop-up over this page (orders/_dialog below, loading GET /shop/orders into its frame); opened in a new tab it
           lands on the same pop-up over the dashboard (/shop/orders redirects there). Without the pop-up it goes straight to the dashboard's. -%>
       <%= nav_link "Your orders", (settings_modal ? orders_path : your_orders_path), section: [], css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "orders" } : {}) if has_orders %>
       <%# With JavaScript Settings opens as a pop-up over this page (settings/_dialog below); the link is still the real page, for everything else. -%>
       <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "settings" } : {}) %>
+      <%# Until their Hack Club account is linked to Slack (the invite used to be a card in the dashboard's band): it goes from the menu once Slack is linked. -%>
+      <%= link_to "Join Hack Club's Slack", DashboardHelper::SLACK_JOIN_URL, class: "account-menu__item", role: "menuitem", target: "_blank", rel: "noopener" if current_user && slack_invite_open?(current_user) %>
+      <%# Players only, with flag `nps` on: the feedback page (FeedbackController), open any time. Staff and test accounts can open the link
+          but are not offered it. -%>
+      <%= nav_link "Give feedback", feedback_path, css: "account-menu__item", role: "menuitem" if feature?(:nps) && Nps::Eligibility.participant?(current_user) %>
       <%# The dashboard only, with the tour on (flag `dashboard_tour`): replays the coach marks (tour_controller.js listens for data-tour-replay). -%>
       <%= tag.button "Tour", type: "button", class: "account-menu__item", role: "menuitem", data: { tour_replay: "" } if tour %>
       <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>

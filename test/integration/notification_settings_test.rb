@@ -67,7 +67,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     assert_select "section#notifications h2", "Notifications"
     assert_select "form[action=?][method=post]", settings_notifications_path
     assert_select "input[name='_method'][value=patch]"
-    (Notification::ACTIVE_KINDS - %w[returning_nudge crew_join_request]).each do |kind|
+    (Notification::ACTIVE_KINDS - Notification::ENGINE_KINDS - %w[returning_nudge crew_join_request]).each do |kind|
       assert_select "input[type=checkbox][name='preferences[#{kind}]'][checked]"
       assert_select "input[type=hidden][name='preferences[#{kind}]'][value='0']"
       assert_select "label[for=preferences_#{kind}] .notification-settings__title", text: Notifications::Config.current.label(kind)["title"]
@@ -127,7 +127,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     save(Notification::KINDS.index_with { "1" }.merge("ship_reminder" => "0", "link_question" => "0"))
     assert_redirected_to settings_path(anchor: "notifications")
     follow_redirect!
-    assert_select ".flash--notice", /Saved/
+    assert_select ".toast[data-category='notice']", /Saved/
     assert_select "input[name='preferences[ship_reminder]'][checked]", count: 0
     assert_select "input[name='preferences[link_question]'][checked]", count: 0
     assert_select "input[name='preferences[ship_mvp]'][checked]"

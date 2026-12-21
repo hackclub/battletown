@@ -50,6 +50,8 @@ module Ships
       end
       # The reason box comes filled with the limits' own sentence (the reviewer may add to or change it), as Savepoint keeps it in deflation_reason.
       stored_reason = ((reduction.presence || limits.reason)&.first(800) if lowered)
+      # Whatever the cut, the Unified YSWS justification must say why: the limits' own sentence counts, a bare rounding-sized cut does not.
+      raise Invalid, "Say why the hours were lowered." if lowered && stored_reason.blank?
       # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
       Game::Settle.call(ship.user, through: now)
@@ -104,11 +106,11 @@ module Ships
 
     def validate!(ship, seconds, config)
       raise Invalid, "Approved hours must be a whole number of seconds." unless seconds.is_a?(Integer)
-      raise Invalid, "Approve at least one step (#{step_text(config)} hours), or reject the ship." unless seconds.positive?
+      raise Invalid, "Approve at least one step (#{step_text(config, ship)} hours), or reject the ship." unless seconds.positive?
       raise Invalid, "You can approve up to the #{hours_text(ship.coded_seconds)} hours coded, not more." if seconds > ship.coded_seconds
       limits = Limits.for(ship)
       raise Invalid, "AI coding counts at a third here, so you can approve up to #{hours_text(limits.most)} hours." if seconds > limits.most
-      raise Invalid, "Approved hours go in steps of #{step_text(config)} (or all the hours allowed)." unless seconds == ship.coded_seconds || seconds == limits.most || (seconds % config.step_seconds).zero?
+      raise Invalid, "Approved hours go in steps of #{step_text(config, ship)} (or all the hours allowed)." unless seconds == ship.coded_seconds || seconds == limits.most || (seconds % config.step_seconds_for(ship.coded_seconds)).zero?
 
       seconds
     end
@@ -119,7 +121,7 @@ module Ships
       "Bonus coins for #{dates.size} recent #{'day'.pluralize(dates.size)} (#{dates.map(&:iso8601).join(', ')}) were not included: those days were not final yet when this was approved.".truncate(Ship::NOTE_MAX)
     end
 
-    def step_text(config) = format("%g", config.step_seconds / 3600.0)
+    def step_text(config, ship) = format("%g", config.step_seconds_for(ship.coded_seconds) / 3600.0)
 
     def hours_text(seconds) = format("%.2f", seconds / 3600.0).sub(/\.?0+\z/, "")
 

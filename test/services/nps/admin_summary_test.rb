@@ -61,9 +61,21 @@ class Nps::AdminSummaryTest < ActiveSupport::TestCase
     end
 
     result = cadence
-    assert_equal({ "slack_dm" => 1, "orpheus" => 1, "strip" => 0 }, result.answered_by_source)
+    assert_equal({ "slack_dm" => 1, "orpheus" => 1, "strip" => 0, "link" => 0 }, result.answered_by_source)
     assert_equal [ 1, 2, 1 ], [ result.orpheus_shown, result.answered, result.dismissed ]
-    assert_equal 200, result.answer_percent
+    assert_equal 100, result.answer_percent, "only answers to Orpheus count against prompts shown"
+  end
+
+  test "the week counts only entries with a score: feedback alone is not an answer, and a score on the page counts as the link channel" do
+    user = player
+    other = player
+    AnalyticsEvent.create!(name: "nps_prompt_shown", props: { "channel" => "orpheus", "nth" => "1" }, occurred_at: NOW - 1.day, user: user)
+    NpsResponse.create!(user: user, score: nil, improve: "More bosses.", source: "link", answered_at: NOW - 1.day, prompt_window_date: Date.new(2026, 11, 1))
+    NpsResponse.create!(user: other, score: 8, source: "link", answered_at: NOW - 1.day, prompt_window_date: Date.new(2026, 11, 2))
+
+    result = cadence
+    assert_equal({ "slack_dm" => 0, "orpheus" => 0, "strip" => 0, "link" => 1 }, result.answered_by_source)
+    assert_equal [ 1, 0 ], [ result.answered, result.answer_percent ]
   end
 
   test "the flags and the settings in force are reported" do

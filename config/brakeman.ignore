@@ -1,0 +1,11 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "SQL Injection",
+      "fingerprint": "aab13fa28f045ac7024dcab4a8a205cfd408d4208cf6cb6d05bbc2d8ec8f7be9",
+      "file": "app/mcp/admin_mcp/tools/analytics.rb",
+      "note": "query_sql runs an admin's own read-only SELECT on purpose. AdminMcp::SqlGuard checks the text (one statement, insights schema only, no pg_* or listed functions), and it runs in a READ ONLY transaction with search_path = insights and a timeout, as the insights_reader role where the login may take it. The interpolated cap and size are integers and constants."
+    }
+  ],
+  "brakeman_version": "8.0.0"
+}

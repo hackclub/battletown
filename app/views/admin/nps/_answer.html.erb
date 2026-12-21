@@ -1,5 +1,6 @@
-<%# One survey answer's free text, labelled by the question it answers. `answer` is an NpsResponse; the legacy comment (the first version of
-    the survey had one box) is shown as "Older comment". Escaped by ERB; never the author. %>
+<%# One survey entry's free text, labelled by the question it answers. `answer` is an NpsResponse (one person's day: answers given later
+    the same day are in the same box, after " / "); the legacy comment (the first version of the survey had one box) is shown as "Older
+    comment". Escaped by ERB; never the author. %>
 <% { "What are we doing well?" => answer.doing_well, "How can we improve?" => answer.improve, "Older comment" => answer.comment }.each do |label, text| %>
   <% next if text.blank? %>
   <div class="admin-nps__answer">

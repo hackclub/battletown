@@ -13,10 +13,10 @@ module Github
 
     module_function
 
-    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false)
+    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false, accept: "application/vnd.github+json")
       uri = URI("#{BASE}#{path}")
       request = Net::HTTP::Get.new(uri)
-      request["Accept"] = "application/vnd.github+json"
+      request["Accept"] = accept
       request["User-Agent"] = user_agent
       request["Authorization"] = "Bearer #{token}" if token.present?
       timeouts = quick ? QUICK_TIMEOUTS : TIMEOUTS
@@ -26,6 +26,25 @@ module Github
       [ response.code.to_i, response.body ]
     rescue StandardError
       [ nil, nil ]
+    end
+
+    # Takes back the player's authorization of the Battletown OAuth app at GitHub (DELETE /applications/{client_id}/grant, signed with the app's own id and
+    # secret), so the stored token stops working. Best effort: true when GitHub answered 204, false for anything else (no app set up, a network problem, a token
+    # GitHub already forgot). Never raises.
+    def revoke_grant(token:)
+      return false unless Config.configured? && token.present?
+
+      uri = URI("#{BASE}/applications/#{Config.client_id}/grant")
+      request = Net::HTTP::Delete.new(uri)
+      request["Accept"] = "application/vnd.github+json"
+      request["User-Agent"] = "battletown-disconnect"
+      request.basic_auth(Config.client_id, Config.client_secret)
+      request["Content-Type"] = "application/json"
+      request.body = JSON.generate(access_token: token)
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: TIMEOUTS[:open], read_timeout: TIMEOUTS[:read]) { |connection| connection.request(request) }
+      response.code.to_i == 204
+    rescue StandardError
+      false
     end
 
     # 429, or 403 with no requests left (GitHub's primary limit) or a Retry-After (its secondary limit). A used-up allowance is "no answer" (like a timeout),

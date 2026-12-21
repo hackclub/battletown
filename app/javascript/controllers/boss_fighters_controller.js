@@ -48,7 +48,7 @@ const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // ho
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote", "eventLine", "eventTitle", "eventSub", "eventBar"]
   static values = { url: String, crewUrl: String, crewKeys: Array }
 
   connect() {
@@ -80,7 +80,8 @@ export default class extends Controller {
   // circle's edge to where the arrow lands, in px) are measured from the real boxes whenever the crowd, the picture or the window changes, and set through the
   // CSSOM (the CSP has no style attributes). Before this runs, or without a picture, the stylesheet's fixed fallback applies.
   startAiming() {
-    if (!this.hasCrowdTarget || !this.hasArtTarget) return
+    if (!this.hasCrowdTarget) return
+    if (!this.hasArtTarget) { this.crowdTarget.dataset.placed = ""; return } // no picture, nothing to place against: show the crowd as the stylesheet has it
     this.aimNow = () => { this.aimFrame = null; this.aim() }
     this.scheduleAim = () => { this.aimFrame ||= requestAnimationFrame(this.aimNow) }
     this.resizeObserver = new ResizeObserver(this.scheduleAim)
@@ -91,6 +92,7 @@ export default class extends Controller {
     this.crowdTarget.addEventListener("transitionend", this.scheduleAim) // circles glide to a new size, so measure again when they arrive
     this.artTarget.addEventListener("load", this.scheduleAim)
     window.addEventListener("resize", this.scheduleAim)
+    this.keepInView() // at once, before the first paint: the places need the crowd's and the ring's boxes only, never the boss's picture, so nothing waits for it to load
     this.scheduleAim()
   }
 
@@ -171,19 +173,52 @@ export default class extends Controller {
   // Nobody stands past the sides of the window, under the quest card, on the boss or on each other: each circle's own place (the stylesheet's --x, --y,
   // --nx, --ny) is measured with the glide off and, where it collides, nudged through --sx and --sy (px), which the circle's position adds. A few passes
   // of pushing apart settle even a full crowd on a phone. Whoever is least disturbed is moved least: each pair shares the push.
+  // Two rules keep the crowd looking the same on both sides of the boss (Armand, 2026-12-17: "positioned in a similar way on the left as to the right"):
+  //  - A place is measured where the layout puts it (offsetLeft, offsetTop), never where the idle bob has lifted it at this instant, so the nudges do not depend
+  //    on the animation's phase and a circle does not jump when a poll redraws.
+  //  - Places come in pairs (p1 and p2, p3 and p4 ... c1 and c2, c3 and c4: odd on the left, even on the right). Whatever moves one of a pair moves the other the same
+  //    way: both take the smaller distance from the boss's middle and the lower of the two heights. The quest card, which only the right side ever meets, therefore
+  //    costs both sides the same room. Nobody stands on the band under the arena: that edge is the last word, even for your own circle in front of the boss's feet.
   keepInView() {
     const fans = [...this.crowdTarget.querySelectorAll(".stage__fan:not(.stage__fan--leaving)")]
-    if (!fans.length) return
+    if (!fans.length) { this.crowdTarget.dataset.placed = ""; return }
+    this.placePlus(fans)
     fans.forEach((fan) => { fan.style.setProperty("transition", "none"); fan.style.setProperty("--sx", "0px"); fan.style.setProperty("--sy", "0px") })
-    const gap = 6
+    const gap = 8
+    const cardGap = 12
     const width = document.documentElement.clientWidth
-    const rest = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: Math.min(box.width, box.height) / 2 })
-    const circles = fans.map((fan) => rest(fan.getBoundingClientRect()))
+    const crowd = this.crowdTarget.getBoundingClientRect()
+    const rest = (fan) => ({ x: crowd.left + fan.offsetLeft + fan.offsetWidth / 2, y: crowd.top + fan.offsetTop + fan.offsetHeight / 2, r: fan.offsetWidth / 2 })
+    const circles = fans.map(rest)
     const base = circles.map((circle) => ({ x: circle.x, y: circle.y }))
-    const cards = [".stage__quest-rows", ".stage__quests-open", ".stage__gear"].map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
+    const boxes = (selectors) => selectors.map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
+    const cards = boxes([".stage__quest-rows", ".stage__quests-open", ".stage__gear"])
+    // The v2 stage has more to keep clear of: the day strip and the streak chip stand above the arena (a circle that reaches them goes down), the ship bar and its button
+    // (the parked Ship button too) and the band itself under it (a circle that reaches them goes up). Each only exists on the v2 stage.
+    const above = boxes([".stage--v2 .stage__week", ".stage--v2 .stage__hud", ".stage--v2 .streak-chip"])
+    const below = boxes([".stage--v2 .ship-bar", ".stage--v2 .stage__next .next-step__row", ".stage--v2 .stage__next"])
+    const floor = Math.min(Infinity, ...below.map((box) => box.top))
+    // The ground: the hill's top edge is where the arena's ::before starts. A circle's middle stands on it or below it, never up in the sky (a short window squeezes the arena).
+    const arena = this.crowdTarget.closest(".stage__arena") || this.element
+    const hillTop = parseFloat(getComputedStyle(arena, "::before").top)
+    const ground = Number.isFinite(hillTop) ? arena.getBoundingClientRect().top + hillTop : -Infinity
     const boss = this.hasRingTarget ? this.ringTarget.getBoundingClientRect() : null
-    const heart = boss && boss.width ? rest(boss) : null
-    for (let pass = 0; pass < 60; pass++) {
+    const heart = boss && boss.width ? { x: boss.left + boss.width / 2, y: boss.top + boss.height / 2, r: Math.min(boss.width, boss.height) / 2 } : null
+    const middle = boss && boss.width ? boss.left + boss.width / 2 : width / 2
+    const places = fans.map((fan) => {
+      const match = /\bstage__fan--(p|c)(\d+)\b/.exec(fan.className)
+      return match ? { kind: match[1], n: Number(match[2]) } : { kind: "p", n: 0 }
+    })
+    const partner = new Map() // index of a circle -> index of its mirror image
+    const byPlace = new Map(places.map((place, index) => [`${place.kind}${place.n}`, index]))
+    places.forEach((place, index) => {
+      if (place.n === 0) return
+      const other = byPlace.get(`${place.kind}${place.n % 2 ? place.n + 1 : place.n - 1}`)
+      if (other !== undefined) partner.set(index, other)
+    })
+    // Empty team places ("+") are not circles of the crowd but stand in it: fixed circles the others keep clear of.
+    const fixed = [...this.element.querySelectorAll(".stage__slot")].filter((el) => el.offsetParent).map((el) => { const box = el.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 } })
+    for (let pass = 0; pass < 300; pass++) {
       let moved = false
       for (let i = 0; i < circles.length; i++) {
         for (let j = i + 1; j < circles.length; j++) {
@@ -199,20 +234,48 @@ export default class extends Controller {
           moved = true
         }
       }
-      circles.forEach((circle) => {
+      circles.forEach((circle, index) => {
+        // A "+" is on one side by design, but the pairs are mirrored, so the circles that have a mirror partner keep clear of the "+" and of its reflection.
+        const obstacles = partner.has(index) ? fixed.flatMap((slot) => [slot, { ...slot, x: 2 * middle - slot.x }]) : fixed
+        obstacles.forEach((slot) => {
+          const dx = circle.x - slot.x, dy = circle.y - slot.y
+          const distance = Math.hypot(dx, dy) || 1
+          const need = slot.r + circle.r + gap
+          if (distance < need) { circle.x = slot.x + (dx / distance) * need; circle.y = slot.y + (dy / distance) * need; moved = true }
+        })
         if (heart) {
           const dx = circle.x - heart.x, dy = circle.y - heart.y
           const distance = Math.hypot(dx, dy) || 1
           const need = heart.r + circle.r + gap
           if (distance < need) { circle.x = heart.x + (dx / distance) * need; circle.y = heart.y + (dy / distance) * need; moved = true }
         }
+        // The quest card: a circle that reaches it goes down, clear of its foot, when the ground has room, else in toward the boss.
         cards.forEach((card) => {
-          const hit = circle.x + circle.r > card.left - gap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - gap && circle.y - circle.r < card.bottom + gap
-          if (hit) { circle.x = card.left - gap - circle.r; moved = true }
+          const hit = circle.x + circle.r > card.left - cardGap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - cardGap && circle.y - circle.r < card.bottom + cardGap
+          if (!hit) return
+          const lower = card.bottom + cardGap + circle.r
+          if (lower + circle.r + gap <= floor && circle.y - circle.r < card.bottom + cardGap) circle.y = lower
+          else circle.x = Math.min(circle.x, card.left - cardGap - circle.r)
+          moved = true
         })
+        const meets = (box) => circle.x + circle.r > box.left - gap && circle.x - circle.r < box.right + gap && circle.y + circle.r > box.top - gap && circle.y - circle.r < box.bottom + gap
+        above.forEach((box) => { if (meets(box)) { circle.y = box.bottom + gap + circle.r; moved = true } })
+        below.forEach((box) => { if (meets(box)) { circle.y = box.top - gap - circle.r; moved = true } })
+        if (circle.y < ground + 2) { circle.y = ground + 2; moved = true }
         const left = gap + circle.r, right = width - gap - circle.r
         if (circle.x < left) { circle.x = left; moved = true }
         if (circle.x > right) { circle.x = right; moved = true }
+        if (places[index].kind === "p" && places[index].n === 0 && Math.abs(circle.x - middle) > 0.01) { circle.x = middle; moved = true } // you stand on the middle line, whatever pushes
+      })
+      // The mirror: each pair keeps the same distance from the boss's middle (the smaller) and the same height (the lower).
+      partner.forEach((other, index) => {
+        if (index > other) return
+        const a = circles[index], b = circles[other]
+        const left = a.x < b.x ? a : b, right = a.x < b.x ? b : a
+        const distance = Math.min(middle - left.x, right.x - middle)
+        const y = Math.max(a.y, b.y)
+        if (Math.abs(left.x - (middle - distance)) + Math.abs(right.x - (middle + distance)) + Math.abs(a.y - y) + Math.abs(b.y - y) > 0.01) moved = true
+        left.x = middle - distance; right.x = middle + distance; a.y = y; b.y = y
       })
       if (!moved) break
     }
@@ -222,12 +285,28 @@ export default class extends Controller {
     })
     void this.crowdTarget.offsetWidth
     fans.forEach((fan) => fan.style.removeProperty("transition"))
+    this.crowdTarget.dataset.placed = ""
+  }
+
+  // The one "+" stands on the side that has fewer things (the same sum as TeamsHelper#crew_slot_place): the team places fill in order, the "+" skips to the right-hand place
+  // when the left has more. Run on every placement, so a crowd that grows or shrinks moves it.
+  placePlus(fans) {
+    const item = this.element.querySelector(".stage__slot-item")
+    if (!item) return
+    const places = fans.map((fan) => /\bstage__fan--(p|c)(\d+)\b/.exec(fan.className)).filter(Boolean).map((m) => ({ kind: m[1], n: Number(m[2]) }))
+    const crew = places.filter((place) => place.kind === "c").length
+    const others = places.filter((place) => place.kind === "p" && place.n > 0).length
+    const natural = crew + 1
+    const sides = { left: Math.ceil(others / 2) + Math.ceil(crew / 2), right: Math.floor(others / 2) + Math.floor(crew / 2) }
+    const place = natural % 2 === 1 && natural < 4 && sides.left > sides.right ? natural + 1 : natural
+    const was = [...item.classList].find((name) => /^stage__fan--c\d+$/.test(name))
+    if (was !== `stage__fan--c${place}`) { if (was) item.classList.remove(was); item.classList.add(`stage__fan--c${place}`) }
   }
 
   aim() {
+    this.keepInView()
     const art = this.artTarget.getBoundingClientRect()
     if (!art.width || !art.height) return
-    this.keepInView()
     const mask = this.bodyMask()
     // Without a readable body the target is the middle part of the picture's box: the nearest point of the box pulled in from the sides and the top.
     const left = art.left + art.width * 0.12
@@ -392,6 +471,7 @@ export default class extends Controller {
     this.setBar(data)
     this.setPreview(data, swapped)
     this.drawSticker(data)
+    this.drawEvent(data)
     this.setText(this.hasHealthTextTarget && this.healthTextTarget, data.health_text)
     this.setText(this.hasSummaryTarget && this.summaryTarget, this.summaryWords(data))
     this.setText(this.hasPlateTarget && this.plateTarget, data.health_text)
@@ -399,7 +479,8 @@ export default class extends Controller {
     if (this.hasNameTarget && typeof data.boss_name === "string") this.nameTarget.title = data.boss_name // the whole name where the bar cuts it short
     if (typeof data.boss_name === "string") this.setText(this.hasBossLabelTarget && this.bossLabelTarget, `${data.boss_name}, boss, health`)
     this.setText(this.hasArenaTarget && this.arenaTarget, data.arena_text)
-    if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [])
+    // `crew` (a poll only): teammates who coded but were left out of the twelve. A push has nobody's team in it, so it never puts a teammate to rest.
+    if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [], Array.isArray(data.crew) ? data.crew : [], "own_key" in data)
     this.announceChange(data, { swapped, previousState, previousName })
     // A push has nothing about the viewer: ask once for their own circle and sentence on the new boss (a poll's answer already has them).
     if (swapped && !("own_key" in data)) this.refresh()
@@ -432,6 +513,27 @@ export default class extends Controller {
       this.stickerClaimTarget.hidden = !unlocked
       if (unlocked && wasHidden && this.hasStickerNoteTarget) this.stickerNoteTarget.textContent = "Your free sticker is ready to claim."
     }
+  }
+
+  // The ship event's line in the Quests card (dashboard/ship_event/_line; once in the card and once in the phone sheet): the words the server wrote, the bar, the pink when earned.
+  // Only a poll carries it. A line that is not on the page (the flag is off, no event) is left alone, and so is its kind (a claimed line is a link and comes with a reload).
+  drawEvent(data) {
+    const event = data.ship_event
+    if (!event || typeof event !== "object" || !this.hasEventLineTarget) return
+    const earned = event.state === "earned"
+    this.eventTitleTargets.forEach((element) => this.setText(element, event.title))
+    this.eventSubTargets.forEach((element) => this.setText(element, event.sub))
+    this.eventLineTargets.forEach((element) => {
+      if (typeof event.words === "string") element.setAttribute("aria-label", event.words)
+      element.classList.toggle("ship-event-line--earned", earned)
+    })
+    this.eventBarTargets.forEach((element) => {
+      if (Number.isFinite(event.goal) && event.goal > 0 && Number.isFinite(event.shipped)) {
+        element.max = event.goal
+        element.value = Math.min(event.goal, Math.max(0, event.shipped))
+      }
+      element.hidden = earned || event.state === "claimed"
+    })
   }
 
   // The stage's state class (stage--in-progress, stage--none). An unknown or missing state leaves the page as it is.
@@ -609,7 +711,7 @@ export default class extends Controller {
     this.hitTimer = setTimeout(() => this.barTarget.classList.remove("stage__bar--hit"), 700)
   }
 
-  drawFighters(fighters) {
+  drawFighters(fighters, crew = [], poll = true) {
     const crowd = this.crowdTarget
     const present = new Map()
     crowd.querySelectorAll(":scope > .stage__fan").forEach((li) => {
@@ -619,14 +721,16 @@ export default class extends Controller {
     // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
     const own = this.element.dataset.bossLiveOwnKeyValue
     if (own) wanted.add(own)
-    // Your teammates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
-    const listed = new Set(fighters.map((fighter) => fighter.key))
+    // Your teammates stay on the ground whether or not they coded in the last day (the page draws them at rest); on a poll, one who is not listed (nor in `crew`) any more goes to rest.
+    const listed = new Set([ ...fighters, ...crew ].map((fighter) => fighter.key))
     const crewKeys = new Set(this.crewKeysValue)
     crewKeys.forEach((key) => wanted.add(key))
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
-      else if (crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
+      else if (poll && crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
     })
+    // A teammate left out of the twelve who coded: their circle is already on the ground (the page draws the team), so it just takes the words and the size.
+    crew.forEach((fighter) => { const li = present.get(fighter.key); if (li) this.fill(li, fighter) })
     // Places in use: the ones kept (`used`), and the ones kept or still shrinking away (`busy`). A newcomer takes a place nobody holds; only when every
     // place is busy with a circle that is on its way out does it take that circle's place (they overlap for a moment). Counting the leaving ones as
     // taken made a crowd that changed all at once (a tab left open for hours) fall back to one place and pile up.

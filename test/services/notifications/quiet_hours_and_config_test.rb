@@ -71,7 +71,7 @@ class Notifications::QuietHoursAndConfigTest < ActiveSupport::TestCase
 
   test "message copy is spelled Hack Club, short, and makes no prize promises" do
     text = CONFIG.template("daily_reminder")
-    assert_includes text, "Hack Club"
+    assert_includes text, "Battletown"
     assert_no_match(/hackclub/i, text)
     assert_no_match(/\bprizes?\b|\bwin\b|\bfree\b/i, text)
     assert_operator text.length, :<=, 300

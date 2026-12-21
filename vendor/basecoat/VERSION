@@ -4,3 +4,7 @@ basecoat-css 1.3.0 (MIT, see LICENSE.md), copied unmodified from the npm package
 Source: https://github.com/hunvreus/basecoat  Docs: https://basecoatui.com
 To upgrade: download the new npm tarball, replace these files, rebuild (bin/rails tailwindcss:build) and re-check /dev/basecoat.
 Not vendored on purpose: dist/base/base.css (it sets *, html and body); app/assets/tailwind/battletown_theme.css replaces it.
+Used as: the Vega pack is cut at its section comments into app/assets/tailwind/vega/<kind>.css by `bin/rails basecoat:split`
+(lib/basecoat_vega.rb); the vendored file itself is untouched. components/*.css are imported per kind (app/assets/tailwind/kinds/).
+Only kinds with no use in the site are built into the site build (app/assets/tailwind/application.css); /dev/basecoat gets all of them
+(showcase.css). docs/basecoat-port.md has the switch-on recipe.

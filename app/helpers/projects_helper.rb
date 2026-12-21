@@ -23,7 +23,7 @@ module ProjectsHelper
   def project_error_messages(record) = project_error_entries(record).map(&:first)
 
   # The same sentences with the field each is about: [["Name can't be blank", :name], ...]. The error box marks each line with its field, so
-  # the add-a-project form can drop a line as soon as that field is fixed (stale_errors_controller.js).
+  # a line can be tied to its field.
   def project_error_entries(record)
     record.errors.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)
@@ -34,10 +34,10 @@ module ProjectsHelper
   # The "Make it active" button inside the banner that follows adding a project while another one is active (flash[:activate_project]
   # holds the new project's id). A PATCH to the same route as the card's Make active; the name rides along for screen readers only.
   def flash_make_active_button
-    project = current_user && flash[:activate_project].presence && current_user.projects.live.find_by(id: flash[:activate_project])
+    project = current_user && flash[:activate_project].presence && current_user.projects.find_by(id: flash[:activate_project])
     return unless project && !project.active?
 
-    button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
+    button_to activate_project_path(project), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm", form_class: "toast__action" do
       safe_join([ "Make it active", tag.span(" (#{project.display_name})", class: "visually-hidden") ])
     end
   end
@@ -71,12 +71,18 @@ module ProjectsHelper
   # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
   # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.
   def project_modal_frame(&block)
-    turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
+    turbo_frame_request? ? turbo_frame_tag("new_project", class: "dialog__body", &block) : capture(&block)
+  end
+
+  # The picture beside a project's name on its own page (Projects::Pictures), or nil. Two small queries; the edit pages show one project.
+  def project_head_picture(project)
+    @project_head_pictures ||= {}
+    @project_head_pictures.fetch(project.id) { @project_head_pictures[project.id] = Projects::Pictures.for([ project ])[project.id] }
   end
 
   # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
   def project_modal_heading(text)
-    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
+    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "dialog__title") : tag.h1(text, id: "modal-title")
   end
 
   # What the Hackatime dropdown can do right now: :ready (there are names to pick, or already linked ones to show), or why it is switched off:
@@ -95,5 +101,83 @@ module ProjectsHelper
     uri = URI.parse(path.to_s)
     uri.query = Rack::Utils.parse_nested_query(uri.query).merge("retried" => "1").to_query
     uri.to_s
+  end
+
+  # ---- The project edit page (app/views/projects/edit.html.erb, projects/edits/, app/views/project_fields/) ----
+
+  # What the "Shipping" sentence says and where its one link goes. kind is one of :fix_ship, :continue_draft, :needs_hackatime, :ship, :view_ship, :no_time.
+  ShippingLine = Data.define(:kind, :text, :link_label, :path)
+  # The one next step of a project, as the projects page's rows name it (Projects::Overview): kind, label, and a path (field: the edit page's own row or tab for it).
+  EditStep = Data.define(:kind, :label, :path, :field)
+
+  EDIT_FIELD_LABELS = { "name" => "Name", "hackatime" => "Hackatime projects", "repo_url" => "Git link", "demo_url" => "Playable link", "about" => "About" }.freeze
+
+  # Where Cancel and a finished save go: the dashboard when the player came from it, else the projects page.
+  def project_edit_back_path = params[:from] == "dashboard" ? dashboard_path : projects_path
+
+  def project_edit_back_label = params[:from] == "dashboard" ? "Back to the dashboard" : "Back to your projects"
+
+  # The parameter that carries "came from the dashboard" through links and forms of the edit page.
+  def project_edit_from = params[:from] == "dashboard" ? { from: "dashboard" } : {}
+
+  def project_edit_return_to = params[:from] == "dashboard" ? "dashboard" : "projects"
+
+  # The error sentence of one field ("Git link should be a link to your repository ..."), or nil.
+  def project_field_error(project, attribute) = project_error_entries(project).find { |_, field| field == attribute }&.first
+
+  # The one sentence about shipping under the form (or nil when there is nothing to say): a ship to fix, a draft to continue, a missing
+  # Hackatime project, coded time not in a ship yet, a ship waiting, or no time yet. Same order as the projects page's next step.
+  def project_shipping_line(project, ships:, open_ships:, window:)
+    return if Project.decision_ship(ships, "rejected")
+
+    if (fix = Project.decision_ship(ships, "changes_needed"))
+      ShippingLine.new(:fix_ship, "A reviewer asked for changes to a ship.", "Fix and ship again", new_project_ship_path(project, from: fix.id))
+    elsif (draft = open_ships.find(&:status_draft?))
+      ShippingLine.new(:continue_draft, "You have a draft ship.", "Continue the draft", edit_ship_path(draft))
+    elsif project.hackatime_links.none?
+      ShippingLine.new(:needs_hackatime, "It can't be shipped until a Hackatime project is linked.", nil, nil)
+    elsif open_ships.size < Ship::MAX_OPEN && !window.empty?
+      ShippingLine.new(:ship, "#{Dashboard::Duration.compact(window.seconds, pad: true)} not shipped yet.", "Go to the ship page", new_project_ship_path(project))
+    elsif (waiting = open_ships.find(&:status_submitted?))
+      ShippingLine.new(:view_ship, "A ship is waiting for review.", "View the ship", ship_path(waiting))
+    elsif window.empty?
+      ShippingLine.new(:no_time, "No coded time to ship yet.", nil, nil)
+    end
+  end
+
+  # The next step of the project as the edit page's header offers it: the line above when it is a ship step, else the first thing missing.
+  def project_edit_next_step(project, line, ships:)
+    return if Project.decision_ship(ships, "rejected")
+
+    case line&.kind
+    when :fix_ship, :continue_draft then EditStep.new(line.kind, line.link_label, line.path, nil)
+    when :needs_hackatime then EditStep.new(:link_hackatime, "Link a Hackatime project", nil, "hackatime")
+    else
+      if project.repo_url.blank?
+        EditStep.new(:add_git_link, "Add a git link", nil, "repo_url")
+      elsif project.demo_url.blank?
+        EditStep.new(:add_playable_link, "Add a playable link", nil, "demo_url")
+      elsif line&.kind == :ship
+        EditStep.new(:ship, "Ship", line.path, nil)
+      elsif line&.kind == :view_ship
+        EditStep.new(:view_ship, line.link_label, line.path, nil)
+      end
+    end
+  end
+
+  # "Game" and the first line of the idea: what the About row shows. nil when neither is set.
+  def project_about_lines(project)
+    kind = project.kind == "undecided" ? nil : project_kind_info(project.kind)[:name]
+    [ kind, project.idea.to_s.lines.first&.squish.presence ].compact
+  end
+
+  # The names of the Hackatime projects linked to the project, from the links already loaded.
+  def project_linked_names(project) = project.hackatime_links.sort_by(&:id).map(&:hackatime_project)
+
+  # The clickable line of a folded part of the edit page: its words and a chevron (drawn with icon(), turned by CSS when the <details> is open).
+  def project_edit_summary(text, **options)
+    tag.summary(class: [ "disclosure__summary", "edit-summary", options.delete(:class) ].compact.join(" "), data: { variant: "fold" }.merge(options.delete(:data) || {}), **options) do
+      safe_join([ tag.span(text, class: "edit-summary__text"), tag.span(icon("chevron-down", size: 20), class: "edit-summary__chevron", "data-icon-box": "") ])
+    end
   end
 end

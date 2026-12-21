@@ -234,7 +234,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
 
   test "you coded and no teammate has: the nudge; a teammate coded too: today's bonus is unlocked, shown as a yes or no and never minutes" do
     mate = users(:new_user)
-    mate.update_columns(display_name: "Ben Example", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
+    mate.update_columns(display_name: "Ben Example", profile_name: "Benny", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
     crew_of(@user, mate)
     travel_to(MID_WEEK) do
       with_feature(:team) do
@@ -247,7 +247,8 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         get dashboard_path
         assert_select "[data-testid=boost-crew] .boosts__big", "+5% unlocked today"
         assert_select "[data-testid=boost-crew] .boosts__member.is-coded", 2
-        assert_select "[data-testid=boost-crew] .boosts__member", text: /Ben Example\s*coded today/
+        assert_select "[data-testid=boost-crew] .boosts__member", text: /Benny\s*coded today/
+        assert_no_match(/Ben Example/, css_select("[data-testid=boost-crew]").to_s, "a teammate is shown by the name other players see, never the real name")
         assert_select ".boost-card [data-testid=crew-row] .track__clock:not(.track__clock--muted)", /\+5% today/
         assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a teammate")
       end
@@ -307,6 +308,21 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       patch onboarding_step_path("crew"), params: { crew_action: "skip" }
       assert_redirected_to onboarding_step_path("celebrate")
       assert_not TeamMembership.exists?(user_id: user.id)
+    end
+  end
+
+  test "in onboarding, a team whose link has expired still knows where to ask for a fresh one" do
+    with_feature(:team) do
+      user = onboarding_player
+      patch onboarding_step_path("crew"), params: { crew_action: "create" }
+      team = TeamMembership.find_by(user_id: user.id).team
+      team.update!(invite_expires_at: 1.day.ago)
+      get onboarding_step_path("crew", invite: 1)
+      assert_response :success
+      assert_select ".crew-invite[data-controller=team-invite][data-team-invite-link-url-value=?]", link_crew_invites_path
+      post link_crew_invites_path, as: :json
+      assert_response :success
+      assert_match(%r{/team/join/|#{team.reload.invite_token}}, response.parsed_body["url"])
     end
   end
 

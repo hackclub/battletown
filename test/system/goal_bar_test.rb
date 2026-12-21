@@ -150,7 +150,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
       builder = page.driver.browser.action
       builder.move_to(range.native, -(width / 2) + 22, 0).click_and_hold.move_to(range.native, 0, 60).move_by(width / 2 - 2, 0).release.perform # strays below the track
       assert_selector ".slider__pace", text: "5 hours a day"
-      assert_equal 5, range.value.to_i
+      assert_equal stops - 1, range.value.to_i # the last stop: the slider now offers the whole pace grid, not six stops
       check_geometry.call("after a drag to the end")
       range.send_keys(:left)
       assert_selector ".slider__pace", text: "4 hours a day"

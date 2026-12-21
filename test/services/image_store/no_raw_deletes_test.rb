@@ -7,7 +7,7 @@ require "test_helper"
 #
 # This reads the source, line by line, so a chain split over several lines escapes it: the rule is a seat belt, not a proof.
 class ImageStoreNoRawDeletesTest < ActiveSupport::TestCase
-  MODELS = %w[ShipImage BossImage ShopItem SlackProfile R2LegacyBossArt].freeze
+  MODELS = %w[ShipImage BossImage ShopItem ShopOption SlackProfile R2LegacyBossArt].freeze
   DELETES = /\.(delete_all|delete_by|destroy_all|delete)\b/
   RAW_WRITES = /\.(update_all|update_columns|update_column|upsert_all|upsert|insert_all|insert_all!|insert)\b/
 

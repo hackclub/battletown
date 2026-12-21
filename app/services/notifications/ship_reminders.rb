@@ -11,6 +11,9 @@ module Notifications
   #
   # Per-person switches and "no Slack id" are handled by Outbox (a null result, never an error); quiet hours by the
   # dispatcher. Safe to run any number of times, and a failure on one project never stops the others.
+  # The first threshold (the ship reminder) is the dashboard's own ship mark, Dashboard::NextStep::LONG_WINDOW (4h 30m), not game.yml's `reminder_hours` first number,
+  # so this scan and the dashboard cannot disagree (the DM ladder, Dms::Pacing::ShipLadder, reads the same decision). The second (the MVP nudge) keeps game.yml's.
+  # The idempotency key still carries game.yml's own hours (see `key_hours`), so a reminder already queued under the old threshold is not queued a second time.
   module ShipReminders
     KINDS = %w[ship_reminder ship_mvp].freeze # in threshold order
 
@@ -18,12 +21,19 @@ module Notifications
 
     module_function
 
-    def thresholds = Ships::Config.current.reminder_seconds
+    def thresholds = [ Dashboard::NextStep::LONG_WINDOW.to_i, Ships::Config.current.reminder_seconds.last ]
+
+    # The hours that go into a reminder's idempotency key: game.yml's, as before the first threshold followed the dashboard.
+    def key_hours(kind) = Ships::Config.current.reminder_seconds.fetch(KINDS.index(kind.to_s))
 
     # The seconds of coded time at which `kind` fires.
     def threshold_seconds(kind) = thresholds.fetch(KINDS.index(kind.to_s))
 
+    # While the "ship_reminder_dm" engine message is enabled (Dms::CommitShipReminder), it says the same thing from the dashboard's own decision, so this
+    # hours-based scan sends nothing: turning the new message on retires this one without deleting it, and nobody gets both.
     def scan(now: Time.current)
+      return Result.new(scanned: 0, queued: 0) if Dms::CommitShipReminder.replaces_old_ship_reminder?
+
       scanned = 0
       queued = 0
       candidates.find_each do |project|
@@ -39,7 +49,7 @@ module Notifications
     # Owners are preloaded per batch: Ships::Window and Outbox read the user for every project. (Window reads the links
     # in name order with its own query, so preloading them would not save one.)
     def candidates
-      Project.live.joins(:user).merge(User.where.not(onboarded_at: nil).where.not(slack_id: [ nil, "" ]))
+      Project.joins(:user).merge(User.where.not(onboarded_at: nil).where.not(slack_id: [ nil, "" ]))
              .where(id: HackatimeLink.real.select(:project_id)).includes(:user) # the staff simulation's made-up link is not a real one
     end
 
@@ -55,7 +65,7 @@ module Notifications
 
       kind = KINDS.fetch(index)
       lower = KINDS.first(index)
-      row = Outbox.enqueue(user: project.user, kind: kind, subject_id: project.id, key: key(project, kind, thresholds.fetch(index)), now: now)
+      row = Outbox.enqueue(user: project.user, kind: kind, subject_id: project.id, key: key(project, kind, key_hours(kind)), now: now)
       return false unless row
 
       cancel_lower(project, lower, now)
@@ -65,6 +75,9 @@ module Notifications
     def key(project, kind, threshold)
       last_end = project.ships.window_taken.maximum(:window_end_date)
       start = last_end ? (last_end + 1).iso8601 : "first"
+      # Ships that end on the same date (the second took only time coded after the first was sent) get their own key, so their reminders are not held back.
+      same_day = last_end ? project.ships.window_taken.where(window_end_date: last_end).count : 0
+      start = "#{start}-#{same_day}" if same_day > 1
       "#{kind}:#{project.id}:#{start}:#{Message.hours_text(threshold)}"
     end
 

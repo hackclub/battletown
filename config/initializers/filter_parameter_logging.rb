@@ -3,7 +3,9 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :code, :state, :id_token, :access_token, :client_secret, :phone, :birthdate, :address,
   :street, :locality, :region, :postal, :zip,
-  :project_idea, :idea, :repo_url, /\Arepo\z/, :demo_url, :hackatime_project, "project.name", :display_name, :slack_id, :time_zone, :coding_time, :coding_day_names, :prize_key, :referral_source,
+  :project_idea, :idea, :repo_url, :repo_input, /\Arepo\z/, :demo_url, :hackatime_project, "project.name", :display_name, :slack_id, :time_zone, :coding_time, :coding_day_names, :prize_key, :referral_source,
+  # The choices a player's goal holds (users.prize_options, { group key => option key }), like `prize_key`: in the SQL bind values.
+  :prize_options,
   # The public profile name (a chosen name) and the profile's opaque address segment.
   :profile_name, :slug,
   # Exactly `name`: project names are free text, and this also hides the database logger's bind values at debug level.
@@ -13,6 +15,8 @@ Rails.application.config.filter_parameters += [
   /\Aq\z/, :hca_uid, :details,
   # The staff Crescent page: the Battletown account (an email or an id) typed into the attach form.
   /\Aaccount\z/,
+  # The staff ship event page: the Battletown account (an email or an id) typed into the give-by-hand form.
+  /\Aperson\z/,
   # A parcel's tracking number (tracking[number], tracking_number ...) is semi-sensitive: never in the log.
   :tracking,
   # The team link pasted on the onboarding team step: it carries the team's invite token.
@@ -24,6 +28,8 @@ Rails.application.config.filter_parameters += [
   :airtable,
   # Staff-written text stored with an audit event (`metadata`, a JSON object with the reason) and in a private staff note (`body`): keep both out of the SQL log's bind values.
   :metadata, /\Abody\z/,
+  # The Block Kit pasted into an engine DM's variant (message[variants][n][blocks_json], stored in `blocks`): staff-written wording, like `body`, in params and in the SQL bind values.
+  /\Ablocks_json\z/, /\Ablocks\z/,
   # Screenshot uploads: an uploaded file's log line would carry its original file name (often a real name); the alt text is free text.
   :images,
   # The boss library (/admin/bosses/images, /names): the files of an upload (their original names travel in the multipart params), a

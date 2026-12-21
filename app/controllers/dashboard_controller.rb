@@ -7,7 +7,7 @@ class DashboardController < ApplicationController
     Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
     settle_finished_days
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
-    hackatime_options = link_the_only_hackatime_project
+    hackatime_options = hackatime_options_for_picker
     @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?, hackatime_options: hackatime_options)
     # The free signup sticker: a progress bar on the stage until the player has coded the first 15 minutes (Shop::StickerUnlock), then a pop-up
     # until it is claimed (never over the new coder's guide question). Someone who already claimed it sees neither.
@@ -16,6 +16,14 @@ class DashboardController < ApplicationController
     # question) wait for the next visit instead of opening over it.
     @orders_requested = params[:orders] == "1"
     @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer? && !@orders_requested
+    # The ship event (a limited sticker for shipping hours, flag `ship_event`): a line in the v2 Quests card and a pop-up. Nothing is read when the flag is off or no event is on.
+    if feature?(:dashboard_v2, current_user) && (@ship_event = ShipEvents::Progress.for(current_user))
+      # Its pop-up opens by itself (ShipEvents::ANNOUNCE_POPUP) only while nothing else does: not over the guide question, the free sticker's offer, the orders pop-up or the commit pop-up,
+      # and not once the player has shipped something (they know about it).
+      @ship_event_announce = ShipEvents::ANNOUNCE_POPUP && @ship_event.state == :open && @ship_event.shipped_seconds.zero? &&
+                             !@dashboard.guide_offer? && @sticker.nil? && !@orders_requested
+    end
+    render "dashboard/v2/show" if feature?(:dashboard_v2, current_user) # the redesign (flag `dashboard_v2`); off, the page is dashboard/show exactly as before
   end
 
   # The new coder's pop-up: "Yes, guide me" (the guide opens) or "No, I'll do it myself" (also what closing it means). Either puts it away for good.
@@ -34,27 +42,16 @@ class DashboardController < ApplicationController
 
   private
 
-  # Nothing for the player to do when there is nothing to choose: someone with no project at all whose Hackatime has seen exactly one project
-  # gets it linked (a project is made, named from it). With several they pick on the dashboard. Only ever for someone with no projects, so a
-  # project they unlink later is never linked back behind their back.
+  # Someone with no project at all is asked which Hackatime project to link: the dashboard shows the "Pick your project" card with what Hackatime has
+  # seen, and even a single name is only ticked in it, never linked here. The player chooses, so nothing is linked without a tap (this used to
+  # link the only project by itself, behind their back).
   #
-  # Returns Hackatime's answer when it asked and linked nothing, so the presenter shows the same list without asking Hackatime a second time
-  # (each ask blocks this request for up to 2 seconds); nil otherwise (nothing asked, or a project was just made and the list has changed).
-  def link_the_only_hackatime_project
+  # Returns Hackatime's answer when it asked, so the presenter shows the same list without asking Hackatime a second time (each ask blocks this
+  # request for up to 2 seconds); nil when they already have a project (nothing to ask).
+  def hackatime_options_for_picker
     return if current_user.projects.exists?
 
-    options = Hackatime::ProjectNames.for(current_user, timeout: 2)
-    return options unless options.ok? && options.names.one?
-
-    made = Projects::Create.call(user: current_user, attributes: {}, hackatime_names: options.names)
-    return options unless made.ok?
-
-    track_event(:project_created, source: "hackatime_auto_link", project_kind: made.project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
-    flash.now[:notice] = "Linked #{options.names.first}."
-    nil
-  rescue StandardError => error
-    Rails.logger.error("dashboard auto-link failed error=#{error.class}")
-    nil
+    Hackatime::ProjectNames.for(current_user, timeout: 2)
   end
 
   # Who is offered the guide pop-up. The "Have you coded a project before?" question is gone from onboarding, so only older accounts have an answer:

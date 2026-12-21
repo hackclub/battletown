@@ -14,7 +14,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     Flipper.enable(:team)
     @ann = users(:onboarded)
-    @ann.update_columns(display_name: "Ann Example", slack_id: "UANN00000001")
+    @ann.update_columns(display_name: "Ann Example", profile_name: "Annie", slack_id: "UANN00000001")
     @ben = onboarded_user("Ben Builder", "UBEN00000002")
     @cat = onboarded_user("Cat Coder", "UCAT00000003")
     @dan = onboarded_user("Dan Dev", "UDAN00000004")
@@ -135,17 +135,17 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
       post team_join_path(team.invite_token)
     end
     follow_redirect!
-    assert_select "h1", "Waiting for Ann Example to accept you"
+    assert_select "h1", "Waiting for Annie to accept you"
   end
 
-  test "the Slack message names who asked and links to the dashboard with the team pop-up open" do
+  test "the Slack message names who asked and has a See your team button to the dashboard with the team pop-up open" do
     team = Teams::Crew.create!(user: @ann)
     Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     row = Notification.find_by!(kind: "crew_join_request")
     text = Notifications::Message.build(row, @ann)
     assert_includes text, "Ben Builder would like to join your Battletown team"
-    assert_includes text, "/dashboard?crew=1"
-    assert_no_match(%r{/team/requests/}, text)
+    assert_no_match(%r{https?://}, text)
+    assert_equal "http://localhost:3000/dashboard?crew=1", Notifications::Message.content(row, @ann).blocks.last[:elements].last[:url]
     Teams::Invites.pending_requests_for(@ann).first.update!(status: "declined")
     assert_nil Notifications::Message.build(row, @ann), "an answered request sends nothing"
   end
@@ -320,6 +320,42 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "li.stage__slot-item", 1
     assert_select ".stage__fan--c1.stage__fan--rest", text: /has not coded in the last day yet/
     assert boss
+  end
+
+  test "a teammate who coded but was left out of the twelve (a busy day) says what they coded and is not dimmed" do
+    make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    mate = build_user
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    now = Time.current
+    HourEntry.create!(user: mate, local_date: now.utc.to_date, seconds: 1920, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    13.times do |index|
+      busy = build_user
+      HourEntry.create!(user: busy, local_date: now.utc.to_date, seconds: 3600 + (index * 600), source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    end
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__crowd .stage__fan--c1", 1
+    assert_select ".stage__fan--c1.stage__fan--rest", 0, "they coded 32 minutes: not at rest"
+    assert_select ".stage__fan--c1 [aria-label=?]", "Your team: #{mate.public_name}: coded about 30 min in the last day."
+    assert_no_match(/has not coded in the last day yet/, response.body)
+  end
+
+  test "a teammate who coded less than 15 minutes is at rest, with the words for what they did" do
+    make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    mate = build_user
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    now = Time.current
+    HourEntry.create!(user: mate, local_date: now.utc.to_date, seconds: 600, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    13.times do |index|
+      busy = build_user
+      HourEntry.create!(user: busy, local_date: now.utc.to_date, seconds: 3600 + (index * 600), source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    end
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__fan--c1.stage__fan--rest", 1
+    assert_select ".stage__fan--c1 [aria-label=?]", "Your team: #{mate.public_name}: coded about 10 min in the last day."
   end
 
   test "a full team of five stands beside you on four places, with no + places" do

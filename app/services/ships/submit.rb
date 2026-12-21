@@ -108,6 +108,8 @@ module Ships
         saved = @submit ? ship.save(context: :submission) : ship.save
         @after_save&.call(ship) if saved
         outcome = Bosses::Assign.settle(ship) if saved && @submit
+        # A "stuck" survey ask is over once the player has shipped (fails safe: Nps::Asks reports and swallows its own errors).
+        Nps::Asks.moot_stuck_safely(@project.user, now: @now) if saved && @submit
         @ship = ship
       end
       raise refusal if refusal
@@ -116,6 +118,9 @@ module Ships
         announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
         Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
+        # Fraudy's check starts now, so it is usually ready when a reviewer opens the ship. It only writes cache entries and enqueues, never raises, and does
+        # nothing with the flag off.
+        Ships::FraudCheck.request(@ship)
       end
       @ship
     rescue ActiveRecord::RecordNotUnique
@@ -194,8 +199,7 @@ module Ships
     # Frozen on the ship, so the damage of a boss never moves afterwards.
     def boss_hit_seconds(window)
       names = window.hackatime_projects
-      earlier = Ship.where(user_id: @project.user_id, status: "changes_needed", boss_counted: true).pluck(:project_id, :hackatime_projects, :daily_seconds)
-                    .select { |project_id, ship_names, _| ship_names.empty? ? project_id == @project.id : (ship_names & names).any? }
+      earlier = Ship.boss_counted_overlapping(user_id: @project.user_id, project_id: @project.id, names: names, extra: [ :daily_seconds ])
       return 0 if earlier.empty?
 
       held = earlier.each_with_object(Hash.new(0)) { |(_, _, daily), by_date| daily.each { |date, seconds| by_date[date] = [ by_date[date], seconds.to_i ].max } }

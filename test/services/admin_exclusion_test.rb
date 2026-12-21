@@ -10,6 +10,7 @@ class AdminExclusionTest < ActiveSupport::TestCase
     @original = ENV.values_at("ADMIN_HCA_UIDS", "ANALYTICS_EXCLUDE_HCA_UIDS")
     ENV.delete("ADMIN_HCA_UIDS")
     ENV.delete("ANALYTICS_EXCLUDE_HCA_UIDS")
+    river(users(:onboarded))
     populate(users(:onboarded), "normal")
   end
 
@@ -31,7 +32,16 @@ class AdminExclusionTest < ActiveSupport::TestCase
     NpsResponse.create!(user: user, score: 3, answered_at: NOW, prompt_window_date: TODAY)
   end
 
-  def person(uid, key) = User.create!(hca_uid: uid, created_at: Time.utc(2026, 1, 1)).tap { |user| populate(user, key) }
+  # The funnel counts only players who came down the visitor river, so each person has a visit that reached the sign-up page.
+  def river(user)
+    visit = AnalyticsVisit.create!(visit_key: SecureRandom.urlsafe_base64(16), started_at: Time.utc(2025, 12, 31), user_id: user.id)
+    [ [ "landing_viewed" ], [ "onboarding_step_viewed", "age" ], [ "onboarding_step_completed", "prize" ], [ "onboarding_step_completed", "schedule" ],
+      [ "onboarding_step_viewed", "signup" ] ].each do |name, step|
+      AnalyticsEvent.create!(name: name, props: step ? { step: step } : {}, occurred_at: visit.started_at, visit_id: visit.id, user_id: user.id)
+    end
+  end
+
+  def person(uid, key) = User.create!(hca_uid: uid, created_at: Time.utc(2026, 1, 1)).tap { |user| river(user); populate(user, key) }
 
   def readings
     metrics = AdminMetrics.call(today: TODAY)

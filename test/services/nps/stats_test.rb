@@ -75,4 +75,39 @@ class Nps::StatsTest < ActiveSupport::TestCase
     assert_equal [ 2, 6 ], Nps::Stats.latest_per_person(now: now).sort, "busy counts once, with yesterday's answer; the 31 day old one and staff are out"
     assert_equal 4, Nps::Stats.measured.where(user: [ busy, quiet ]).count, "all answers would count all of busy's"
   end
+
+  test "entries with feedback but no score count nowhere: not in the total, the trend or a person's latest" do
+    now = Time.utc(2026, 11, 12, 12)
+    person = User.create!(hca_uid: "ident!wordsonly")
+    NpsResponse.create!(user: person, score: 9, answered_at: now - 2.days, prompt_window_date: Date.new(2026, 11, 9))
+    NpsResponse.create!(user: person, score: nil, improve: "Faster pages.", source: "link", answered_at: now - 1.hour, prompt_window_date: Date.new(2026, 11, 12))
+
+    assert_equal [ 1, 100 ], Nps::Stats.overall.then { |tally| [ tally.responses, tally.nps ] }
+    assert_equal [ 9 ], Nps::Stats.latest_per_person(now: now), "the newest answer WITH a score, not the newer feedback"
+    assert_equal 1, Nps::Stats.trend(now: now).sum { |day| day.tally.responses }
+  end
+
+  test "recent counts every measured answer from the last 10 days, and nothing else" do
+    now = Time.utc(2026, 11, 12, 12)
+    busy = User.create!(hca_uid: "ident!recentbusy")
+    old = User.create!(hca_uid: "ident!recentold")
+    staff = User.create!(hca_uid: "sim!recentstaff")
+    [ [ busy, 9, 1 ], [ busy, 7, 9 ], [ busy, 2, 11 ], [ old, 10, 30 ], [ staff, 1, 1 ] ].each_with_index do |(who, score, days_ago), index|
+      NpsResponse.create!(user: who, score: score, answered_at: now - days_ago.days, prompt_window_date: Date.new(2026, 9, 1) + index)
+    end
+
+    tally = Nps::Stats.recent(now: now)
+    assert_equal [ 1, 1, 0, 2, 50 ], [ tally.promoters, tally.passives, tally.detractors, tally.responses, tally.nps ]
+    assert_equal 3, Nps::Stats.recent(now: now, days: 12).responses, "days is adjustable"
+  end
+
+  test "recent has no NPS when nobody answered in the last 10 days" do
+    now = Time.utc(2026, 11, 12, 12)
+    person = User.create!(hca_uid: "ident!recentnone")
+    NpsResponse.create!(user: person, score: 9, answered_at: now - 20.days, prompt_window_date: Date.new(2026, 10, 20))
+
+    tally = Nps::Stats.recent(now: now)
+    assert_equal 0, tally.responses
+    assert_nil tally.nps
+  end
 end

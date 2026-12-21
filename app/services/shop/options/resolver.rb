@@ -89,7 +89,7 @@ module Shop
       # other), so an archive or a price edit that slipped in since the groups were read is seen: the price used is the price locked.
       def lock_new_picks(entries)
         ids = entries.reject(&:kept).map { |entry| entry.option.id }.sort
-        @locked = ids.empty? ? {} : ShopOption.where(id: ids).order(:id).lock("FOR SHARE").index_by(&:id)
+        @locked = ids.empty? ? {} : ShopOption.without_content.where(id: ids).order(:id).lock("FOR SHARE").index_by(&:id)
       end
 
       def line_for(entry)

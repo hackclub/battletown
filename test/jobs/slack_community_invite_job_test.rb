@@ -4,7 +4,11 @@ require_relative "../support/notifications_helper"
 class SlackCommunityInviteJobTest < ActiveJob::TestCase
   include NotificationsHelper
 
-  setup { @user = create_user("INV1") }
+  setup do
+    @user = create_user("INV1")
+    admit_slack_ids(@user.slack_id) # the real adapter only messages staff ids outside production
+  end
+  teardown { restore_slack_ids }
 
   def invite(response: nil, error: nil, token: TOKEN, channel: nil)
     seen = nil

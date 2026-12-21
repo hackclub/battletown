@@ -402,6 +402,22 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a limited Ship to load answers its own frame with a short line and a try again link, not Content missing" do
+    freeze_throttle_window
+    Rack::Attack.enabled = true
+    Rack::Attack.cache.store.clear
+    with_orders_config(address_loads_per_10_minutes: 1) do
+      get shop_addresses_path(purpose: "browse")
+      get shop_addresses_path(purpose: "browse")
+      assert_response :too_many_requests
+      assert_select "turbo-frame#ship-to-card.ship-to__card p#ship-to-throttled.small", /Too many tries. Please wait/
+      assert_equal "/shop/addresses?purpose=browse", css_select("turbo-frame#ship-to-card a").first["href"]
+      assert_select "turbo-frame#ship-to-card a", "try again"
+      assert_select "turbo-frame#address-card", 0
+      assert_no_match(/<html|<body/, response.body)
+    end
+  end
+
   test "after check again or try again focus goes to the answer; the first load takes no focus" do
     get_address_card(@params)
     assert_select "[autofocus]", 0

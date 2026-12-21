@@ -35,8 +35,18 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   def step(result, key) = result.steps.find { |row| row.key == key }
 
   # A player who signed up in the week starting WEEK_START (on its Saturday), unless another time is given.
-  def player(name, at: Time.utc(2026, 11, 7, 12))
-    User.create!(hca_uid: "funnel-#{name}", created_at: at, time_zone: "UTC")
+  # By default they came down the river (their visit reached the sign-up page); `through: false` is someone who joined another way.
+  def player(name, at: Time.utc(2026, 11, 7, 12), through: true)
+    User.create!(hca_uid: "funnel-#{name}", created_at: at, time_zone: "UTC").tap do |user|
+      walk(:signup, started_at: at - 1.hour, user: user) if through
+    end
+  end
+
+  # Finished onboarding and connected Hackatime: the two steps a later step needs before it counts.
+  def ready(user, uid: "8000")
+    user.update_columns(onboarded_at: user.created_at)
+    connect_hackatime(user, uid: uid)
+    user
   end
 
   def visit(started_at: Time.utc(2026, 11, 8, 10), user: nil)
@@ -130,38 +140,87 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     assert_equal [ :age ], result.steps.select(&:biggest_drop).map(&:key)
   end
 
-  test "a step reached by more people than the one before it loses no one" do
-    player("early-1")
-    player("early-2")
+  test "a player who skipped the sign-up page is not in the river: counted apart, so no step is bigger than the one before" do
+    player("through")
+    player("early-1", through: false)
+    player("early-2", through: false)
     walk(:signup)
     result = funnel
-    assert_equal [ 1, 2 ], [ step(result, :signup).count, step(result, :signed_up).count ]
-    assert_equal 0, step(result, :signed_up).lost
-    assert_equal 0.0, step(result, :signed_up).lost_percent
+    assert_equal [ 2, 1 ], [ step(result, :signup).count, step(result, :signed_up).count ]
+    assert_equal 2, result.other_route
+    assert_equal 1, step(result, :signed_up).lost # the visitor who never signed up; the two who skipped are not a drop
   end
 
-  test "players are counted from the tables, each milestone on its own" do
+  test "no step is ever larger than the one before it, whoever skipped what" do
+    walk(:schedule)
+    player("full").then { |user| user.update_columns(onboarded_at: Time.utc(2026, 11, 8)); connect_hackatime(user) }
+    skipper = player("skipper", through: false)
+    skipper.update_columns(onboarded_at: Time.utc(2026, 11, 8))
+    connect_hackatime(skipper, uid: "5151")
+    other = visit(user: player("no-signup-page", through: false))
+    event(other, "onboarding_step_completed", "schedule") # they have a later step but never the earlier ones
+    result = funnel
+    counts = result.steps.map(&:count)
+    assert_equal counts.sort.reverse, counts
+    assert_equal 2, result.other_route
+    assert_equal [ 1, 1, 1 ], [ step(result, :signed_up).count, step(result, :onboarded).count, step(result, :hackatime).count ]
+  end
+
+  test "a visitor with a later step but not the one before it is not carried into it" do
+    v = visit
+    event(v, "landing_viewed")
+    event(v, "onboarding_step_completed", "prize") # never viewed the age question
+    result = funnel
+    assert_equal [ 1, 0, 0 ], [ step(result, :visited).count, step(result, :age).count, step(result, :prize).count ]
+  end
+
+  test "players are counted from the tables, each step only for people who passed every step before it" do
+    onboarded_at = Time.utc(2026, 11, 8)
     connected = player("connected")
+    connected.update_columns(onboarded_at: onboarded_at)
     connect_hackatime(connected)
     coded = player("coded")
+    coded.update_columns(onboarded_at: onboarded_at)
+    connect_hackatime(coded, uid: "6001")
     code(coded, Date.new(2026, 11, 8), 20 * MINUTE)
     short = player("short")
+    short.update_columns(onboarded_at: onboarded_at)
+    connect_hackatime(short, uid: "6002")
     code(short, Date.new(2026, 11, 8), 14 * MINUTE)
     onboarded = player("onboarded")
-    onboarded.update_columns(onboarded_at: Time.utc(2026, 11, 8))
+    onboarded.update_columns(onboarded_at: onboarded_at)
     shipper = player("shipper")
+    shipper.update_columns(onboarded_at: onboarded_at)
+    connect_hackatime(shipper, uid: "6003")
     code(shipper, Date.new(2026, 11, 8), 2 * HOUR)
     submit_ship(make_project(shipper))
     approver = player("approver")
+    approver.update_columns(onboarded_at: onboarded_at)
+    connect_hackatime(approver, uid: "6004")
     code(approver, Date.new(2026, 11, 8), 2 * HOUR)
     ship = submit_ship(make_project(approver))
     Ships::Approve.call(ship: ship, reviewer: users(:onboarded), approved_seconds: HOUR, reduction_reason: "Fewer hours", now: Time.current)
 
-    assert_equal({ signed_up: 6, onboarded: 1, hackatime: 1, coded: 3, shipped: 2, approved: 1, purchased: 0 }, counts(funnel).slice(*OnboardingFunnel::PLAYER_STEPS.keys))
+    assert_equal({ signed_up: 6, onboarded: 6, hackatime: 5, coded: 3, shipped: 2, approved: 1, purchased: 0 }, counts(funnel).slice(*OnboardingFunnel::PLAYER_STEPS.keys))
+  end
+
+  test "a player who connected Hackatime or coded without finishing onboarding is not counted from the step they skipped on" do
+    done = player("done")
+    done.update_columns(onboarded_at: Time.utc(2026, 11, 8))
+    connect_hackatime(done, uid: "7001")
+    code(done, Date.new(2026, 11, 8), 20 * MINUTE)
+    early = player("early") # connected Hackatime and coded, but never finished onboarding
+    connect_hackatime(early, uid: "7002")
+    code(early, Date.new(2026, 11, 8), 20 * MINUTE)
+    submit_ship(make_project(early))
+    result = funnel
+    assert_equal({ signed_up: 2, onboarded: 1, hackatime: 1, coded: 1, shipped: 0, approved: 0, purchased: 0 }, counts(result).slice(*OnboardingFunnel::PLAYER_STEPS.keys))
+    counts = result.steps.map(&:count)
+    assert_equal counts.sort.reverse, counts
   end
 
   test "a day before the sign-up date counts only inside the game's grace window" do
-    user = player("backfill")
+    user = ready(player("backfill"))
     code(user, user.signed_up_on - (Hours::Config.current.days_before_signup_counted + 5), HOUR)
     assert_equal 0, counts(funnel)[:coded]
     code(user, user.signed_up_on, 15 * MINUTE)
@@ -169,7 +228,7 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   end
 
   test "linked-only switch: Hackatime hours from a project the player never linked do not make a coded day" do
-    user = player("linked")
+    user = ready(player("linked"))
     HourEntry.create!(user: user, local_date: user.signed_up_on, seconds: HOUR, source: "hackatime", hackatime_project: "scratch", idempotency_key: SecureRandom.hex(8))
 
     assert_equal 1, counts(funnel)[:coded], "the default counts every Hackatime project"
@@ -185,10 +244,8 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   end
 
   test "a sign-up week keeps only that week's players and visitors" do
-    inside = player("inside", at: Time.utc(2026, 11, 9, 12))
+    inside = ready(player("inside", at: Time.utc(2026, 11, 9, 12)))
     player("outside", at: Time.utc(2026, 10, 31, 12))
-    walk(:signup, started_at: Time.utc(2026, 11, 9, 12))
-    walk(:signup, started_at: Time.utc(2026, 10, 31, 12))
     code(inside, inside.signed_up_on, 20 * MINUTE)
 
     all = funnel
@@ -246,8 +303,7 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   end
 
   test "staff, simulated players and listed testers are left out of players, visitors and medians" do
-    normal = player("normal")
-    connect_hackatime(normal, uid: "3000")
+    normal = ready(player("normal"), uid: "3000")
     staff = player("staff")
     sim = User.create!(hca_uid: "sim!funnel", created_at: Time.utc(2026, 11, 7, 12), time_zone: "UTC")
     tester = player("tester")

@@ -254,7 +254,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_equal [ 1, 0, 1 ], [ result[:sent], result[:adopted], @fake.rows.size ]
     assert_equal [ "POST", "GET", "POST" ], @fake.requests.map(&:verb)
     assert_equal [ "sent", 0 ], [ push.reload.status, push.in_flight_at.to_i ]
-    assert_equal 1, push.attempts
+    assert_equal 0, push.attempts, "created: a later update starts a fresh count"
   end
 
   test "the lookup waits for the settle time: a row in flight for under two minutes is not touched" do
@@ -383,7 +383,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
   test "a failure while queueing the push never touches the answer" do
     user = users(:onboarded)
     stub_method(NpsAirtablePush, :create_or_find_by!, ->(*) { raise ActiveRecord::StatementInvalid, "outbox down" }) do
-      result = Nps::Submit.call(user: user, score: 8, source: "orpheus", window_date: Date.new(2026, 11, 11), now: Time.utc(2026, 11, 12, 12))
+      result = Nps::Submit.call(user: user, score: 8, source: "orpheus", window_date: Date.new(2026, 11, 11), now: Time.utc(2026, 11, 12, 12), improve: "More.")
       assert result.created?
     end
     assert_equal 1, NpsResponse.count
@@ -405,6 +405,35 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_nil simulated.reload.airtable_push, "simulated players are never pushed"
   end
 
+  test "an entry with no score is never queued, and is queued when the same day's entry gets a score" do
+    user = users(:onboarded)
+    now = Time.utc(2026, 11, 12, 12)
+
+    # An older entry of words only (such rows exist from before a score was needed on every send).
+    older = NpsResponse.create!(user: user, source: "link", doing_well: "Fun.", answered_at: now, prompt_window_date: now.to_date, text_written_at: now)
+    assert_nil older.reload.airtable_push, "words with no score are not sent to Unified (a blank score reads as a detractor there)"
+    assert_equal 0, push_run(now: now)[:requests]
+
+    scored = Nps::Submit.call(user: user, score: 9, source: "orpheus", window_date: Date.new(2026, 11, 11), now: now + 2.minutes, doing_well: nil, improve: "More shop items.")
+    assert scored.updated?
+    push = scored.response.reload.airtable_push
+    assert_equal "pending", push.status, "the score queues the day's entry, with its text"
+
+    NpsAirtablePush.update_all(next_attempt_at: NOW)
+    push_run
+    row = @fake.rows.sole[:fields]
+    assert_equal [ 9, "Fun.", "More shop items." ], [ row[@config.field(:score)], row[@config.field(:doing_well)], row[@config.field(:improve)] ].map { |v| v.is_a?(String) ? v.delete("\\") : v }
+  end
+
+  test "changing an existing score does not queue a second row" do
+    user = users(:onboarded)
+    now = Time.utc(2026, 11, 12, 12)
+    Nps::Submit.call(user: user, score: 9, source: "orpheus", window_date: Date.new(2026, 11, 11), now: now, doing_well: "Fun.", improve: nil)
+    Nps::Feedback.call(user: user, score: 4, now: now + 1.minute, doing_well: nil, improve: "Slow.")
+
+    assert_equal 1, NpsAirtablePush.count
+  end
+
   # --- backfill ---
 
   test "the backfill is a dry run unless asked, skips staff and test players, and is safe to repeat" do
@@ -412,6 +441,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
       NpsResponse.create!(user: users(:onboarded), score: 9, source: "orpheus", answered_at: NOW - 3.days, prompt_window_date: Date.new(2026, 11, 28), comment: "an old comment")
       NpsResponse.create!(user: users(:new_user), score: 4, source: "slack_dm", answered_at: NOW - 1.hour, prompt_window_date: Date.new(2026, 12, 1))
       NpsResponse.create!(user: User.create!(hca_uid: "sim!backfill", email: "s@example.com"), score: 5, source: "orpheus", answered_at: NOW, prompt_window_date: Date.new(2026, 12, 1))
+      NpsResponse.create!(user: User.create!(hca_uid: "ident!feedbackonly", email: "fo@example.com"), score: nil, doing_well: "Feedback only.", source: "link", answered_at: NOW, prompt_window_date: Date.new(2026, 12, 1)) # no score: never queued
     end
 
     dry = Nps::AirtablePush.backfill
@@ -520,12 +550,31 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_not_includes log, NpsAirtablePush.first.nps_response.user.email
   end
 
-  test "counts and health are what the admin page reads: counts by status and the maybe-created ones, no person" do
+  test "counts and health are what the admin page reads: counts by status, the maybe-created ones and the updates waiting, no person" do
     queued_answer
     queued_answer(in_flight_at: NOW, status: "pending")
     queued_answer(status: "needs_review")
 
-    assert_equal({ pending: 2, sent: 0, failed: 0, needs_review: 1, in_flight: 1 }, Nps::AirtablePush.counts)
+    queued_answer(status: "sent", update_requested_at: NOW)
+    queued_answer(status: "sent")
+
+    assert_equal({ pending: 2, sent: 2, failed: 0, needs_review: 1, in_flight: 1, updates: 1 }, Nps::AirtablePush.counts)
+  end
+
+  test "a clean run logs its counts without the word failed (Orchard files that as an error); a run with failures keeps it" do
+    tally = ->(extra) { Nps::AirtablePush::TALLIES.index_with(0).merge(extra) }
+    build = lambda do |counts|
+      Nps::AirtablePush.allocate.tap do |push|
+        push.instance_variable_set(:@config, Struct.new(:gaps).new([]))
+        push.instance_variable_set(:@tally, tally.call(counts))
+      end
+    end
+    log = capture_log { build.call(sent: 1).send(:log_run) }
+    assert_includes log, "nps.airtable run sent=1"
+    assert_no_match(/failed/, log)
+
+    bad = build.call(sent: 1, failed: 2)
+    assert_includes capture_log { bad.send(:log_run) }, "failed=2"
   end
 
   private

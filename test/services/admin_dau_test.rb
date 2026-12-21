@@ -226,13 +226,13 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 1, 0, 1 ], figures, "time on the linked project does"
   end
 
-  test "the hours column still counts every project, the headline does not" do
+  test "the hours column counts only linked projects, like the headline" do
     person = dau_person("hours")
     link_hackatime(person, "linked-proj")
     hackatime_time(person, DAY, 1800, project: "linked-proj")
     hackatime_time(person, DAY, 1800, project: "unlinked-proj")
     day = AdminMetrics.call(today: TODAY).daily.find { |row| row.date == DAY }
-    assert_equal [ 1, 3600 ], [ day.active_users, day.seconds ]
+    assert_equal [ 1, 1800 ], [ day.active_users, day.seconds ]
     only_unlinked = dau_person("only-unlinked-hours")
     link_hackatime(only_unlinked, "linked-proj")
     hackatime_time(only_unlinked, DAY, 1000, project: "unlinked-proj") # nearly 17 minutes, none of it on a linked project
@@ -247,21 +247,16 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, 0 ], figures
   end
 
-  # --- (e) archived or removed links ---
+  # --- (e) removed links ---
 
-  test "a link on an archived project or one that was removed does not count" do
-    archived = dau_person("archived")
-    link_hackatime(archived, "old-proj", status: "archived")
-    hackatime_time(archived, DAY, 20 * MINUTE, project: "old-proj")
+  test "a link that was removed does not count" do
     removed = dau_person("removed")
     project = link_hackatime(removed, "gone-proj")
     hackatime_time(removed, DAY, 20 * MINUTE, project: "gone-proj")
-    assert_equal [ 1, 0, 1 ], figures, "linked and live: counted"
+    assert_equal [ 1, 0, 1 ], figures, "linked: counted"
 
     project.hackatime_links.destroy_all
     assert_equal [ 0, 0, 0 ], figures
-    archived.projects.first.unarchive!
-    assert_equal [ 1, 0, 1 ], figures, "unarchived: counted again"
   end
 
   # --- (f) manual credits, adjustments ---

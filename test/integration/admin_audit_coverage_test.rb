@@ -5,6 +5,7 @@ require_relative "../support/shop_helper"
 require_relative "../support/shop_options_helper"
 require_relative "../support/bosses_helper"
 require_relative "../support/weekless_claims_helper"
+require_relative "../support/ship_events_helper"
 
 # Every staff action that changes something writes one row in the audit trail (AdminAudit). This reads the router, so a new
 # staff write route fails here until it is either listed below with the audit action it must write, or listed as NOT_AUDITED
@@ -17,6 +18,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   include ShopOptionsHelper
   include BossesHelper
   include WeeklessClaimsHelper
+  include ShipEventsHelper
 
   WRITE_VERBS = %w[POST PATCH PUT DELETE].freeze
 
@@ -34,7 +36,9 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
     "PATCH /admin/ships/:id/reviewer_lapse_split" => "saves the reviewer's unsent paint on one Lapse recording as they watch it (and the ship's Lapse totals from it, which they see on the page); the decision is audited",
     "POST /admin/ships/:id/lapse_afk" => "runs automatic AFK detection on one Lapse recording and stores what it found; nothing about the teen changes, and the decision is audited",
-    "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
+    "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited",
+    "POST /admin/messages/preview" => "renders the DM preview from the form as typed; nothing is saved or sent",
+    "POST /admin/mcp" => "the admin MCP server (bearer token, not the session): AdminMcp::Tool writes mcp_tool_called before every tool runs, and each write tool its own action; test/integration/admin_mcp_test.rb proves it"
   }.freeze
 
   setup do
@@ -70,16 +74,24 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
 
   # An answer the Airtable push could not be sure about (the outbox only: nothing is sent anywhere).
   def a_doubtful_push
-    response = NpsResponse.create!(user: @teen, score: 6, source: "orpheus", answered_at: Time.current, prompt_window_date: Date.current - 40)
+    response = NpsResponse.create!(user: @teen, score: 6, source: "orpheus", answered_at: Time.current - 40.days, prompt_window_date: Date.current - 40)
     NpsAirtablePush.create!(nps_response: response, status: "needs_review", last_error_code: "ambiguous_no_lookup")
   end
 
   # An approved ship the Unified YSWS push could not be sure about (the outbox only: nothing is sent anywhere).
-  def a_doubtful_unified_push
-    ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
-    ship.update_columns(status: "approved", approved_seconds: ship.coded_seconds, reviewed_at: Time.current, reviewer_id: @admin.id)
-    UnifiedAirtablePush.create!(ship: ship, status: "needs_review", last_error_code: "ambiguous_no_lookup")
+  # One such row for the whole test (one is enough), put back to waiting for a person each time it is asked for.
+  def a_doubtful_unified_push(code: "ambiguous_no_lookup")
+    unless @doubtful_push
+      ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
+      ship.update_columns(status: "approved", approved_seconds: ship.coded_seconds, reviewed_at: Time.current, reviewer_id: @admin.id)
+      @doubtful_push = UnifiedAirtablePush.create!(ship: ship)
+    end
+    @doubtful_push.update_columns(status: "needs_review", last_error_code: code)
+    @doubtful_push
   end
+
+  # The same row, held as a possible double claim.
+  def a_held_unified_push = a_doubtful_unified_push(code: "possible_double_claim")
 
   def an_order(prize = "tshirt") = buy(@teen, prize, address: true)
 
@@ -97,9 +109,11 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "POST /admin/nps/:id/reveal" => [ "nps_comment_author_viewed", -> { post admin_nps_reveal_path(NpsResponse.create!(user: @teen, score: 3, comment: "words", answered_at: Time.current, prompt_window_date: Date.current)) } ],
       "POST /admin/nps/airtable_retry" => [ "nps_airtable_retry", -> { post admin_nps_airtable_retry_path } ],
       "POST /admin/nps/airtable_resolve" => [ "nps_airtable_resolve", -> { post admin_nps_airtable_resolve_path(id: a_doubtful_push.id, outcome: "missing") } ],
+      "POST /admin/unified/send_with_reason" => [ "ship_approval_overridden", -> { post admin_unified_send_with_reason_path, params: { id: a_held_unified_push.id, reason: "Checked by hand" } } ],
       "POST /admin/unified/retry" => [ "unified_airtable_retry", -> { post admin_unified_retry_path } ],
       "POST /admin/unified/resolve" => [ "unified_airtable_resolve", -> { post admin_unified_resolve_path(id: a_doubtful_unified_push.id, outcome: "missing") } ],
       "POST /admin/orders/export" => [ "order_exported", -> { post export_admin_orders_path } ],
+      "POST /admin/orders/send_to_theseus" => [ "orders_sent_to_theseus", -> { ENV["THESEUS_API_KEY"] = "a-key-for-the-test"; post send_to_theseus_admin_orders_path } ], # nothing waiting, so nothing is sent: the run is audited all the same
       "PATCH /admin/orders/:id/hold" => [ "order_held", -> { order = an_order; patch hold_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/release" => [ "order_released", -> { patch release_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/ship" => [ "order_shipped", -> { patch ship_admin_order_path(order), params: { tracking: { carrier: "ups", number: "1Z999AA10123456784" } } } ],
@@ -123,6 +137,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/shop/:key/price" => [ "shop_item_price_applied", -> { ShopItemCost.find_or_create_by!(shop_item: ShopItem.find_by!(key: "tshirt"), region: "US") { |cost| cost.cost_cents = 1250 }; patch "/admin/shop/tshirt/price", params: { expected: 32 } } ],
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
       "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
+      "POST /admin/ships/:id/fraud" => [ "ship_fraud_rechecked", -> { ship = a_ship(name: "Check me", hackatime: "check-me"); token = ENV["FRAUDY_TOKEN"]; ENV["FRAUDY_TOKEN"] = "a-token-for-the-test"; with_feature(:fraud_check) { post recheck_fraud_admin_ship_path(ship), as: :json }; ENV["FRAUDY_TOKEN"] = token } ],
       "PATCH /admin/ships/:id/reviewer_ai" => [ "ship_ai_coding_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_ai_admin_ship_path(ship), params: { reviewer_ai_hours: "0.5", reviewer_ai_reason: "Generated boilerplate" } } ],
       "PATCH /admin/ships/:id/reviewer_figures" => [ "ship_figures_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_figures_admin_ship_path(ship), params: { ai_hours: "0.5", art_hours: "0", ai_reason: "Generated boilerplate" } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
@@ -139,6 +154,19 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/ship_event" => [ "ship_event_saved", -> { ensure_event_prize!; post "/admin/ship_event", params: { ship_event: { key: "audit_post", name: "Audit week", starts_at: "2027-06-01T12:00", ends_at: "2027-06-08T12:00", goal_hours: "5", prize_key: "event_sticker" } } } ],
+      "PATCH /admin/ship_event" => [ "ship_event_saved", -> { event = make_audit_ship_event; patch "/admin/ship_event", params: { ship_event: { key: event.key, name: "Audit week two", starts_at: "2027-03-01T12:00", ends_at: "2027-03-08T12:00", goal_hours: "6", prize_key: "event_sticker" } } } ],
+      "POST /admin/ship_event/grants" => [ "ship_event_granted", -> { event = make_audit_ship_event; post "/admin/ship_event/grants", params: { event_key: event.key, person: users(:new_user).email } } ],
+      "POST /admin/terra/participants" => [ "ysws_participants_loaded", -> { post "/admin/terra/participants", params: { list_emails: "audit.one@example.com\naudit.two@example.com", mode: "add" } } ],
+      "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
+      "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
+      "POST /admin/messages" => [ "dm_message_created", -> { post "/admin/messages", params: { message: { key: "audit_probe", name: "Audit probe", trigger: "scheduled", audience: "everyone", cooldown_hours: "1", holdout_percent: "0", variants: { "1" => { label: "a", body: "Hi", weight: "1", active: "1" } } } } } ],
+      "PATCH /admin/messages/:id" => [ "dm_message_updated", -> { patch "/admin/messages/#{audit_message.id}", params: { message: { name: "Audit probe two", trigger: "scheduled", audience: "everyone", cooldown_hours: "2", holdout_percent: "0", variants: { "1" => { id: audit_message.variants.first.id, label: "a", body: "Hi", weight: "1", active: "1" } } } } } ],
+      "PATCH /admin/messages/:id/toggle" => [ "dm_message_toggled", -> { patch "/admin/messages/#{audit_message.id}/toggle" } ],
+      "POST /admin/messages/:id/start_test" => [ "dm_test_started", -> { post "/admin/messages/#{audit_message.id}/start_test" } ],
+      "PATCH /admin/messages/:id/pick_winner" => [ "dm_winner_picked", -> { patch "/admin/messages/#{audit_message.id}/pick_winner", params: { variant_id: audit_message.variants.first.id } } ],
+      "PATCH /admin/messages/:id/clear_winner" => [ "dm_winner_cleared", -> { patch "/admin/messages/#{audit_message.id}/clear_winner" } ],
+      "POST /admin/messages/:id/send_test" => [ "dm_test_sent", -> { @admin.update_columns(slack_id: "UAUDITADMIN"); post "/admin/messages/#{audit_message.id}/send_test", params: { variant_id: audit_message.variants.first.id } } ],
       "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
       "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
       "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: (Date.current + 3).iso8601, title: "Add a duck", description: "Ducks." } } } ],
@@ -183,14 +211,22 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     patch "/admin/orders/#{order.id}/options", params: { options: { colour: "red" }, expected_revision: "0", confirm_extra: "1" }
   end
 
+  def audit_message
+    @audit_message ||= DmMessage.find_by(key: "audit_probe") || DmMessage.create!(key: "audit_probe", name: "Audit probe", trigger: "scheduled").tap { |message| message.variants.create!(label: "a", body: "Hi") }
+  end
+
   # A daily quest that has not gone live (a week ahead, in any time zone).
   def a_future_quest = Quest.create!(starts_on: Date.current + 7, title: "Future duck", description: "Ducks.")
+
+  # An event whose window is in 2027, away from every other date in these tests.
+  def make_audit_ship_event = ShipEvent.find_by(key: "audit_week") || make_event(key: "audit_week", starts_at: Time.utc(2027, 3, 1, 12), ends_at: Time.utc(2027, 3, 8, 12))
 
   # The PUT twins of PATCH routes share the action.
   PUT_TWINS = {
     "PUT /admin/bosses/images/:id" => "PATCH /admin/bosses/images/:id", "PUT /admin/bosses/names" => "PATCH /admin/bosses/names",
     "PUT /admin/bosses/settings" => "PATCH /admin/bosses/settings", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id",
-    "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id"
+    "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id", "PUT /admin/messages/:id" => "PATCH /admin/messages/:id",
+    "PUT /admin/ship_event" => "PATCH /admin/ship_event"
   }.freeze
 
   # A claim on a different week of the event each time (one claim per person per week).
@@ -208,7 +244,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   def reorder_screenshots
-    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures") # a teen may only have 10 projects
+    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures")
     ShipImage.where(ship_id: ship.id).delete_all
     [ [ 1, "a" ], [ 2, "b" ] ].each { |position, char| ShipImage.create!(ship: ship, user: @teen, position: position, content: "RIFFxxxxWEBP", byte_size: 12, width: 1, height: 1, sha256: char * 64) }
     patch "/admin/ships/#{ship.id}/images/order", params: { order: [ 2, 1 ] }

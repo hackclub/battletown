@@ -7,7 +7,7 @@
     </header>
 
     <% if @empty %>
-      <p class="alert alert--warning" role="status">The catalogue has not been loaded into the database yet, so the site is showing the defaults from <code>config/prizes.yml</code>. Run <code>bin/rails shop_items:import</code> (or <code>db:seed</code>) once, then come back to edit them.</p>
+      <p class="alert" data-variant="warning" role="status">The catalogue has not been loaded into the database yet, so the site is showing the defaults from <code>config/prizes.yml</code>. Run <code>bin/rails shop_items:import</code> (or <code>db:seed</code>) once, then come back to edit them.</p>
     <% end %>
 
     <%= render "spend", spend: @spend %>
@@ -15,17 +15,17 @@
     <div class="admin-shop-bar">
       <nav aria-label="Which items" class="admin-shop-tabs">
         <% { "active" => "In the shop", "archived" => "Archived" }.each do |view, label| %>
-          <%= link_to "#{label} (#{@counts[view]})", admin_shop_items_path(view: view), class: class_names("btn", "btn--sm", "btn--primary": @view == view), "aria-current": (@view == view ? "page" : nil) %>
+          <%= link_to "#{label} (#{@counts[view]})", admin_shop_items_path(view: view), class: "btn", "data-variant": (@view == view ? "primary" : "cream"), "data-size": "sm", "aria-current": (@view == view ? "page" : nil) %>
         <% end %>
       </nav>
-      <%= link_to "Add an item", admin_new_shop_item_path, class: "btn btn--primary" %>
+      <%= link_to "Add an item", admin_new_shop_item_path, class: "btn", "data-variant": "primary" %>
     </div>
 
     <% if @items.empty? %>
       <p class="alert"><%= @view == "archived" ? "Nothing is archived." : "No items are in the shop." %></p>
     <% else %>
       <%= table_region("Shop items") do %>
-        <table class="table table--zebra admin-table admin-shop-table">
+        <table class="table admin-table admin-shop-table" data-variant="zebra">
           <caption><%= @view == "archived" ? "Archived items" : "Items in the shop, in the order people see them" %></caption>
           <thead>
             <tr>
@@ -46,25 +46,26 @@
               <tr id="item-<%= item.key %>">
                 <td>
                   <div class="admin-actions">
-                    <%= button_to "Up", admin_move_shop_item_path(item.key, direction: "up"), method: :patch, class: "btn btn--sm", disabled: index.zero?,
+                    <%= button_to "Up", admin_move_shop_item_path(item.key, direction: "up"), method: :patch, class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", disabled: index.zero?,
                                   "aria-label": "Move #{item.name} up" %>
-                    <%= button_to "Down", admin_move_shop_item_path(item.key, direction: "down"), method: :patch, class: "btn btn--sm", disabled: index == @items.size - 1,
+                    <%= button_to "Down", admin_move_shop_item_path(item.key, direction: "down"), method: :patch, class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", disabled: index == @items.size - 1,
                                   "aria-label": "Move #{item.name} down" %>
                   </div>
                 </td>
                 <th scope="row">
                   <span aria-hidden="true"><%= item.emoji %></span> <%= item.name %>
-                  <% if item.free_signup? %><%= admin_badge("Free signup", "badge--info") %><% end %>
-                  <% if item.image? %><%= admin_badge("Picture", "badge--muted") %><% end %>
-                  <% if @option_groups.fetch(item.id, 0).positive? %><%= admin_badge("Options", "badge--muted") %><% end %><br>
+                  <% if item.free_signup? %><%= admin_badge("Free signup", "info") %><% end %>
+                  <% if item.event? %><%= admin_badge("Event prize", "info") %><% end %>
+                  <% if item.image? %><%= admin_badge("Picture", "muted") %><% end %>
+                  <% if @option_groups.fetch(item.id, 0).positive? %><%= admin_badge("Options", "muted") %><% end %><br>
                   <small><code><%= item.key %></code></small>
                 </th>
                 <td class="num admin-table__num">
-                  <% if item.free_signup? %>
+                  <% if item.coinless? %>
                     Free
                   <% else %>
                     <%= number_with_delimiter(item.coins) %><br><small><%= shop_hours_text(item.coins) %></small>
-                    <% if item.on_sale? %><br><%= admin_badge("Sale", "badge--primary") %> <small>was <%= number_with_delimiter(item.was_coins) %></small><% end %>
+                    <% if item.on_sale? %><br><%= admin_badge("Sale", "primary") %> <small>was <%= number_with_delimiter(item.was_coins) %></small><% end %>
                   <% end %>
                 </td>
                 <% blend = ShopItems::Costs.blend(item, costs: @costs.fetch(item.id, [])) %>
@@ -78,7 +79,7 @@
                 <td class="num admin-table__num">
                   <% per_hour = ShopItems::Costs.cents_per_hour(item, blend: blend) %>
                   <%= per_hour ? number_to_currency(per_hour / 100.0) : "–" %>
-                  <% if item.higher_value %><br><%= admin_badge("Higher value", "badge--info") %><% end %>
+                  <% if item.higher_value %><br><%= admin_badge("Higher value", "info") %><% end %>
                 </td>
                 <td><%= item.tier.capitalize %></td>
                 <td class="num admin-table__num"><%= number_with_delimiter(picks) %></td>
@@ -97,13 +98,13 @@
                 </td>
                 <td>
                   <div class="admin-actions">
-                    <%= link_to "Edit", admin_edit_shop_item_path(item.key), class: "btn btn--sm", "aria-label": "Edit #{item.name}" %>
-                    <% unless item.free_signup? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn btn--sm", "aria-label": "Options for #{item.name}" %><% end %>
+                    <%= link_to "Edit", admin_edit_shop_item_path(item.key), class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Edit #{item.name}" %>
+                    <% unless item.coinless? %><%= link_to "Options", admin_shop_item_options_path(item.key), class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Options for #{item.name}" %><% end %>
                     <% if item.active %>
-                      <%= button_to "Archive", admin_archive_shop_item_path(item.key), method: :patch, class: "btn btn--sm", "aria-label": "Archive #{item.name}",
+                      <%= button_to "Archive", admin_archive_shop_item_path(item.key), method: :patch, class: "btn", "data-width": "nowrap", "data-variant": "cream", "data-size": "sm", "aria-label": "Archive #{item.name}",
                                     form: { data: { turbo_confirm: shop_archive_confirm(item.name, picks) } } %>
                     <% else %>
-                      <%= button_to "Restore", admin_restore_shop_item_path(item.key), method: :patch, class: "btn btn--sm btn--primary", "aria-label": "Restore #{item.name}",
+                      <%= button_to "Restore", admin_restore_shop_item_path(item.key), method: :patch, class: "btn", "data-width": "nowrap", "data-variant": "primary", "data-size": "sm", "aria-label": "Restore #{item.name}",
                                     form: { data: { turbo_confirm: "Put #{item.name} back in the shop, on the landing page and in the prize picker?" } } %>
                     <% end %>
                   </div>

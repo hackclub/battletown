@@ -3,7 +3,7 @@ module Teams
   #
   #   the team's link  The team's own invite_token (the link the invite pop-up shows). Opening it does not join: `request_join!` makes a
   #                    TeamJoinRequest, and any member of the team answers it with `decide!`, in the app or from the Slack DM the team's
-  #                    founder gets (a link to a confirm page: the app's Slack bot has chat:write only, so no buttons).
+  #                    founder gets (Accept and Decline buttons, Notifications::ButtonHandler).
   #
   # Starting the link of a person with no crew starts their team (Crew.create!). Everything runs under the user row lock and then the team
   # lock, like Team, so a full team can never be overfilled. A full team refuses requests and accepts, with a sentence.
@@ -94,7 +94,7 @@ module Teams
       request
     end
 
-    # Tell the team's founder (a Slack DM with a link to the confirm page). Never raises: a problem here cannot break the request.
+    # Tell the team's founder (a Slack DM with Accept and Decline buttons). Never raises: a problem here cannot break the request.
     def announce(request)
       ActiveSupport::Notifications.instrument("crew_join_requested.battletown", request_id: request.id)
     end

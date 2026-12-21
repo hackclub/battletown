@@ -15,7 +15,7 @@
 #   failed           gave up after too many tries that surely created nothing; UnifiedYsws::Push.retry_failed puts it back
 #   skipped          never sent, and never will be: the ship is not approved any more, or it belongs to staff or a test player (`last_error_code`)
 #   needs_review     only a person can move it on: it MAY already be in Airtable, something the row needs is missing, or Airtable kept refusing
-#                    this one ship (`last_error_code` says what: exhausted, no_screenshot, screenshot_needs_consent, refused_422 ...);
+#                    this one ship (`last_error_code` says what: exhausted, no_screenshot, refused_422 ...);
 #                    `resolve_as_pushed!` or `resolve_as_missing!`
 # `in_flight_at` is set (and committed) just before a create request and cleared on any definite answer: it makes the next try wait the settle time.
 # `create_attempted_at` is set with it the first time and NEVER cleared: every later try of a row that has it begins with the exact lookup by
@@ -34,7 +34,7 @@ class UnifiedAirtablePush < ApplicationRecord
   SIGNIN_CODES = %w[no_credential hca_unauthorized hca_not_available missing_name missing_birthday missing_address].freeze
   # Why a row waits for a person, besides an unclear create: things signing in cannot fix.
   REVIEW_CODES = %w[ambiguous_no_lookup exhausted signin_expired no_screenshot screenshot_needs_consent screenshot_not_in_r2 no_playable_url no_email
-                    duplicate_rows refused_422 refused_4xx simulated_time].freeze
+                    duplicate_rows refused_422 refused_4xx simulated_time possible_double_claim].freeze
   ERROR_CODES = (ELIGIBILITY_CODES + %w[
     rate_limited unauthorized not_found unknown_field invalid_value invalid_request
     connection_failed connection_lost timeout server_error bad_response unexpected_status

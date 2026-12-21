@@ -2,28 +2,44 @@
 <% cadence = summary %>
 <section aria-labelledby="nps-cadence" class="admin-nps__panel">
   <h2 id="nps-cadence">How the survey is running</h2>
-  <p class="admin-dashboard__note">
-    Everyone who finished onboarding is asked in the app (Orpheus) every <%= pluralize(cadence.interval_days, "day") %>, or every
-    <%= pluralize(cadence.backoff_interval_days, "day") %> after sending Orpheus away three times in a row. There is no Slack message: someone
-    who never opens Battletown is never asked. Staff and test players are never asked.
-  </p>
+  <% if cadence.staged %>
+    <p class="admin-dashboard__note">
+      Orpheus asks in the app when a player reaches a stage (see below), at least <%= pluralize(cadence.gap_days, "day") %> after their last answer or after
+      they sent Orpheus away, and never on the first page of a visit. One "Not now" ends that ask. There is no Slack message: someone who never opens
+      Battletown is never asked. Staff and test players are never asked.
+    </p>
+  <% else %>
+    <p class="admin-dashboard__note">
+      Everyone who finished onboarding is asked in the app (Orpheus) every <%= pluralize(cadence.interval_days, "day") %>, or every
+      <%= pluralize(cadence.backoff_interval_days, "day") %> after sending Orpheus away three times in a row. There is no Slack message: someone
+      who never opens Battletown is never asked. Staff and test players are never asked.
+    </p>
+  <% end %>
   <p class="admin-nps__flags">
     <% cadence.flags.each do |name, on| %>
-      <%= admin_badge("#{name}: #{on ? 'on' : 'off'}", on ? "badge--success" : "badge--muted") %>
+      <%= admin_badge("#{name}: #{on ? 'on' : 'off'}", on ? "success" : "muted") %>
     <% end %>
+    <%= admin_badge("nps_stages: #{cadence.staged ? 'on' : 'off'}", cadence.staged ? "success" : "muted") %>
   </p>
 
   <h3 id="nps-now">Right now</h3>
   <dl class="admin-stat grid" aria-labelledby="nps-now">
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Due now (Orpheus asks on their next visit)</dt>
       <dd><%= number_with_delimiter(cadence.due_now) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
-      <dt>On the longer wait (sent Orpheus away 3 times)</dt>
-      <dd><%= number_with_delimiter(cadence.on_backoff) %></dd>
-    </div>
-    <div class="card card--tight admin-stat__item">
+    <% if cadence.staged %>
+      <div class="card" data-variant="admin-stat" data-size="sm">
+        <dt>Waiting for the <%= pluralize(cadence.gap_days, "day") %> gap to end</dt>
+        <dd><%= number_with_delimiter(cadence.waiting) %></dd>
+      </div>
+    <% else %>
+      <div class="card" data-variant="admin-stat" data-size="sm">
+        <dt>On the longer wait (sent Orpheus away 3 times)</dt>
+        <dd><%= number_with_delimiter(cadence.on_backoff) %></dd>
+      </div>
+    <% end %>
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>People who can be asked</dt>
       <dd><%= number_with_delimiter(cadence.participants) %></dd>
     </div>
@@ -31,26 +47,28 @@
 
   <h3 id="nps-week">Last <%= Nps::AdminSummary::WEEK_DAYS %> days</h3>
   <dl class="admin-stat grid" aria-labelledby="nps-week">
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Orpheus shown</dt>
       <dd><%= number_with_delimiter(cadence.orpheus_shown) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Answered</dt>
       <dd><%= number_with_delimiter(cadence.answered) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Sent Orpheus away</dt>
       <dd><%= number_with_delimiter(cadence.dismissed) %></dd>
     </div>
-    <div class="card card--tight admin-stat__item">
+    <div class="card" data-variant="admin-stat" data-size="sm">
       <dt>Answers per prompt shown</dt>
       <dd><%= cadence.answer_percent.nil? ? "Nothing shown" : "#{cadence.answer_percent}%" %></dd>
     </div>
   </dl>
   <p class="admin-dashboard__note">
-    Answered on a computer: <%= cadence.answered_by_source.fetch("orpheus") %>, on a phone: <%= cadence.answered_by_source.fetch("strip") %>,
+    Answers with a score. On a computer: <%= cadence.answered_by_source.fetch("orpheus") %>, on a phone: <%= cadence.answered_by_source.fetch("strip") %>,
+    on the feedback page: <%= cadence.answered_by_source.fetch("link") %>,
     through the old Slack link (before it was removed): <%= cadence.answered_by_source.fetch("slack_dm") %>.
-    "Answers per prompt" is not a strict rate: an answer can belong to a prompt shown before the week began.
+    Feedback without a score is not counted here. "Answers per prompt" counts only answers to Orpheus, and is not a strict rate: an answer can
+    belong to a prompt shown before the week began.
   </p>
 </section>

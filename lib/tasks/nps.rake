@@ -13,7 +13,23 @@ namespace :nps do
     puts "nps:backfill_states #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} to_create=#{result.to_create} to_update=#{result.to_update} unchanged=#{result.unchanged}"
   end
 
-  desc "Push waiting NPS answers to Airtable (create only: new rows in the NPS table, nothing else is ever written). Run every 5 minutes from cron; does nothing while the nps_airtable flag is off, and with no AIRTABLE_TOKEN it leaves the rows pending."
+  desc "Staged timing: open the \"closing\" ask for everyone with a \"played\" ask during the last days of the program, and expire the ones still open after it. Run daily from cron; safe to repeat."
+  task open_closing: :environment do
+    JobRun.record("nps:open_closing") do |run|
+      result = Nps::Asks.run_closing
+      run.merge!(result)
+      puts "nps:open_closing #{result.map { |name, count| "#{name}=#{count}" }.join(' ')}"
+    end
+  end
+
+  desc "One-off for staged timing: open the played and stuck asks that players already past a threshold would have had; a player who already answered the survey has their last answer count as the played ask. A dry run that only prints counts unless APPLY=1; safe to repeat. Run it once, before turning nps_stages on."
+  task backfill_asks: :environment do
+    result = Nps::BackfillAsks.call(apply: ENV["APPLY"] == "1")
+    puts "nps:backfill_asks #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} participants=#{result.participants} played_opened=#{result.played_opened} " \
+         "played_closed_as_answered=#{result.played_closed_as_answered} stuck_opened=#{result.stuck_opened} unchanged=#{result.unchanged}"
+  end
+
+  desc "Push waiting NPS entries to Airtable (one row per person per day in the NPS table, created, then updated when the person adds to it that day; nothing else is ever written). Run every 5 minutes from cron; does nothing while the nps_airtable flag is off, and with no AIRTABLE_TOKEN it leaves the rows pending."
   task push_airtable: :environment do
     JobRun.record("nps:push_airtable") do |run|
       result = Nps::AirtablePush.run

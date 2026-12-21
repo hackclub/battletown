@@ -6,25 +6,38 @@
 <% if group.options.size >= ShopOption::MAX_PER_GROUP %>
   <p class="small">A group can have at most <%= ShopOption::MAX_PER_GROUP %> choices, archived ones included. Archive one you don't need and reuse it.</p>
 <% else %>
-  <%= form_with model: fresh, scope: :shop_option, url: admin_shop_options_path(@item.key, group.key), method: :post, class: "admin-form admin-options__add", "aria-labelledby": "#{anchor}-title" do |form| %>
+  <%= form_with model: fresh, scope: :shop_option, url: admin_shop_options_path(@item.key, group.key), method: :post, class: "admin-form admin-options__add", multipart: true,
+                "aria-labelledby": "#{anchor}-title" do |form| %>
     <div class="field">
-      <%= form.label :key, "Key", for: "#{anchor}-key" %>
+      <%= form.label :key, "Key", for: "#{anchor}-key", class: "label" %>
       <%= form.text_field :key, id: "#{anchor}-key", class: "input", maxlength: ShopOption::KEY_MAX, required: true, pattern: "[a-z0-9_]{1,#{ShopOption::KEY_MAX}}", autocapitalize: "none",
                           autocomplete: "off", spellcheck: false, "aria-describedby": "#{anchor}-key-hint" %>
     </div>
     <div class="field">
-      <%= form.label :label, "Name players see", for: "#{anchor}-label" %>
+      <%= form.label :label, "Name players see", for: "#{anchor}-label", class: "label" %>
       <%= form.text_field :label, id: "#{anchor}-label", class: "input", maxlength: ShopOption::LABEL_MAX, required: true, autocomplete: "off" %>
     </div>
     <div class="field">
-      <%= form.label :coins_delta, "Extra coins", for: "#{anchor}-delta" %>
+      <%= form.label :coins_delta, "Extra coins", for: "#{anchor}-delta", class: "label" %>
       <%= form.number_field :coins_delta, id: "#{anchor}-delta", class: "input", min: 0, max: ShopItem::COINS_MAX, step: 1, value: fresh.coins_delta || 0 %>
     </div>
     <div class="field">
-      <%= form.label :position, "Position", for: "#{anchor}-position" %>
+      <%= form.label :extra_cost_usd, "Extra cost (USD)", for: "#{anchor}-cost", class: "label" %>
+      <%= form.text_field :extra_cost_usd, id: "#{anchor}-cost", class: "input", inputmode: "decimal", autocomplete: "off", value: fresh.extra_cost_usd || "0.00" %>
+    </div>
+    <div class="field">
+      <%= form.label :was_coins_delta, "Extra coins before the sale", for: "#{anchor}-was", class: "label" %>
+      <%= form.number_field :was_coins_delta, id: "#{anchor}-was", class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1 %>
+    </div>
+    <div class="field">
+      <%= form.label :image, "Picture (optional)", for: "#{anchor}-image", class: "label" %>
+      <%= form.file_field :image, id: "#{anchor}-image", class: "admin-options__file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
+    </div>
+    <div class="field">
+      <%= form.label :position, "Position", for: "#{anchor}-position", class: "label" %>
       <%= form.number_field :position, id: "#{anchor}-position", class: "input", min: 0, max: ShopOption::POSITION_MAX, step: 1 %>
     </div>
-    <%= form.submit "Add choice", class: "btn btn--primary" %>
+    <%= form.submit "Add choice", class: "btn", "data-variant": "primary" %>
     <%# Under the whole row (not inside the Key field), so the hint does not push Key's box higher than the others. -%>
     <p id="<%= anchor %>-key-hint" class="field__hint admin-form__hint admin-options__add-hint">Key: lowercase letters, numbers, underscores. It can never be changed. Example: <code>black</code>.</p>
   <% end %>

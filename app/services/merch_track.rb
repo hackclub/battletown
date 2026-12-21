@@ -47,6 +47,6 @@ module MerchTrack
   end
 
   class NotCancellable < Error
-    def initialize(msg = "That claim can't be cancelled any more.") = super
+    def initialize(msg = "That claim can't be canceled any more.") = super
   end
 end

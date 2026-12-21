@@ -1,0 +1,48 @@
+<%# locals: (n:) -%>
+<%# ?loot=11..13: three replacements for the "More loot" grid, a real project as the example and a few huge real prizes (Stardance's "For example" and "Earn prizes"), not a price list.
+    Real Armoury prizes with their real pictures; one sale touch only. 10 coins per shipped hour, as the steps say. -%>
+<% bambu, aula, mx, pinecil, pinetime, bit = %w[bambu_a1_mini aula_f75 logitech_mx_master_4 pinecil pinetime 8bitdo_ultimate_2].map { |key| loot_prize(@prizes, key) } %>
+<% example = LandingHelper::LOOT_EXAMPLE %>
+<% if [bambu, aula, mx, pinecil, pinetime, bit].all? %>
+<section class="lc-more lcl lcl--<%= n %>" aria-labelledby="more-title" data-landing-section="prizes">
+  <%= render "landing/sale_head" %>
+  <% case n %>
+  <% when 11 %>
+    <h2 id="more-title" class="visually-hidden">Prizes</h2>
+    <div class="lcl-ex">
+      <%= render "landing/loot_project", example: example %>
+      <span class="lcl-arrow" aria-hidden="true"><%= render "landing/scribbles", kind: "down2" %><span class="lcl-coins"><%= example[:coins] %> coins</span></span>
+      <div class="lcl-ex__prizes">
+        <figure class="lcl-big lcl-big--a">
+          <%= render "landing/loot_art", prize: pinecil, height: "20rem" %>
+          <%= render "landing/sale_tag", prize: pinecil, style: "1", hero: false %>
+          <figcaption class="lcl-label"><%= pinecil.name %></figcaption>
+        </figure>
+        <figure class="lcl-big lcl-big--b">
+          <%= render "landing/loot_art", prize: pinetime, height: "20rem" %>
+          <figcaption class="lcl-label"><%= pinetime.name %></figcaption>
+        </figure>
+      </div>
+    </div>
+  <% when 12 %>
+    <h2 id="more-title" class="visually-hidden">Prizes</h2>
+    <div class="lcl-field">
+      <figure class="lcl-f lcl-f--a"><%= render "landing/loot_art", prize: bambu, height: "30rem" %><figcaption class="lcl-label">3D printer</figcaption><span class="lcl-sale" aria-hidden="true"><b>SALE</b></span><span class="visually-hidden">On sale</span></figure>
+      <figure class="lcl-f lcl-f--b"><%= render "landing/loot_art", prize: aula, height: "16rem" %><figcaption class="lcl-label">keyboard</figcaption></figure>
+      <figure class="lcl-f lcl-f--c"><%= render "landing/loot_art", prize: pinecil, height: "20rem" %><figcaption class="lcl-label">soldering iron</figcaption></figure>
+      <figure class="lcl-f lcl-f--d"><%= render "landing/loot_art", prize: mx, height: "17rem" %><figcaption class="lcl-label">mouse</figcaption></figure>
+      <div class="lcl-f lcl-f--card"><%= render "landing/loot_project", example: example %></div>
+    </div>
+  <% else %>
+    <div class="lcl-band">
+      <div class="lcl-band__in">
+        <div class="lcl-band__copy">
+          <%= render "landing/loot_project", example: example %>
+          <p class="lcl-sentence">Ship a project, earn coins, and trade them for real gear.</p>
+        </div>
+        <figure class="lcl-hero"><%= render "landing/loot_art", prize: bambu, height: "34rem" %><span class="lcl-sale" aria-hidden="true"><b>SALE</b></span><span class="visually-hidden">On sale</span><figcaption class="visually-hidden"><%= bambu.name %></figcaption></figure>
+      </div>
+    </div>
+  <% end %>
+</section>
+<% end %>

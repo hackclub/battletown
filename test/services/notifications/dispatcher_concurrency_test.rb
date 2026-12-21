@@ -21,7 +21,7 @@ class Notifications::DispatcherConcurrencyTest < ActiveSupport::TestCase
 
     def delivers? = true
 
-    def deliver_dm(slack_id:, text:)
+    def deliver_dm(slack_id:, text:, blocks: nil)
       sleep 0.01 # widen the window in which a second dispatcher could grab the same row
       @mutex.synchronize { @slack_ids << slack_id }
       Notifications::Slack::Result.success

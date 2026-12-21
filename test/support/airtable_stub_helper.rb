@@ -1,7 +1,8 @@
 require_relative "fake_airtable"
 
 # Everything the Airtable push tests share: a loopback stand-in for Airtable (never the real one), the flags on, a token that is a known
-# string (so a test can look for it in logs), a cache that remembers (the halt state), and the create-only check after every test.
+# string (so a test can look for it in logs), a cache that remembers (the halt state), and the check after every test that nothing but a
+# create, a read or an update of the NPS records path was sent.
 module AirtableStubHelper
   extend ActiveSupport::Concern
 
@@ -23,7 +24,7 @@ module AirtableStubHelper
       @fake.stop
       Rails.cache = @was_cache
       ENV["AIRTABLE_TOKEN"] = @was_env
-      assert_empty violations.map { |request| "#{request.verb} #{request.path}" }, "the push may only POST or GET the NPS records path"
+      assert_empty violations.map { |request| "#{request.verb} #{request.path}" }, "the push may only POST, PATCH or GET the NPS records path"
     end
   end
 

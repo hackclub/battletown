@@ -64,7 +64,7 @@ class AdminR2Test < ActionDispatch::IntegrationTest
     with_feature(:r2_storage) { get "/admin/r2" }
 
     assert_response :success
-    assert_select "#r2-banner.alert--danger", text: /R2 is not configured/
+    assert_select "#r2-banner.alert[data-variant=destructive]", text: /R2 is not configured/
     assert_select "#r2-banner", text: /uploads are being refused/
     assert_select "#r2-banner", text: /R2_BUCKET, R2_SECRET_ACCESS_KEY/
     assert_select "#r2-configured", text: "No"
@@ -103,7 +103,7 @@ class AdminR2Test < ActionDispatch::IntegrationTest
     get "/admin/r2"
 
     assert_select "#r2-tables-table tbody tr" do |rows|
-      assert_equal 5, rows.size
+      assert_equal 6, rows.size
       boss = rows.find { |row| row.text.include?("Boss pictures") }
       assert_equal %w[4 2 2 1 1 50%], boss.css("td").map { |cell| cell.text.strip }
     end

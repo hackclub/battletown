@@ -4,16 +4,15 @@ require_relative "r2_stub_helper"
 
 # Everything the Unified YSWS push tests share. NOTHING here reaches the real Airtable, Hack Club Auth or R2:
 #   - @fake    a loopback stand-in for Battletown's submission table (configured with made-up ids: the real config's are blank until the base exists)
-#   - @unified a loopback stand-in for the Unified "Approved Projects" table, which the push may only READ
+#   - @unified a loopback stand-in for the Unified "Approved Projects" table, which the push may only READ (a GET, or the search: a POST to its listRecords path)
 #   - @hca     a loopback Hack Club Auth answering GET /api/v1/me with an example identity (FakeHca)
 #   - @r2      a loopback R2 (R2StubHelper), so screenshot links are signed for a stand-in bucket
 # The flag on, a known token (so a test can look for it), a cache that remembers (the halt state), and after every test the create-only check:
-# anything but a POST or GET on the submission path, or anything but a GET on the Unified path, fails it.
+# anything but a POST or GET on the submission path, or anything but a GET (or the listRecords search) on the Unified path, fails it.
 module UnifiedAirtableHelper
   extend ActiveSupport::Concern
 
   NOW = Time.utc(2026, 12, 3, 15, 0, 0)
-  APP_URL = "https://battletown.example.org".freeze
   # Made-up, well-formed ids for the submission table (the real ones are blank in config/airtable.yml until the owner makes the base).
   SUBMISSION_FIELDS = Airtable::SubmissionConfig::LOGICAL_FIELDS.each_with_index.to_h { |name, index| [ name, "fld#{format('%014d', index + 1)}" ] }.freeze
   FIELD = ->(name) { SUBMISSION_FIELDS.fetch(name) }
@@ -33,7 +32,7 @@ module UnifiedAirtableHelper
       # (`blank_submission_config`). None depends on what is committed in config/airtable.yml, so pasting the real ids there changes no test.
       @config_was = Airtable::SubmissionConfig.instance_variable_get(:@current)
       base = Airtable::SubmissionConfig.from_hash(Rails.application.config_for(:airtable).fetch(:unified_submissions))
-      @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS)
+      @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS, tick_submit: true)
       @fake = FakeAirtable.new(@config)
       @config = @config.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
       Airtable::SubmissionConfig.instance_variable_set(:@current, @config)
@@ -58,7 +57,7 @@ module UnifiedAirtableHelper
       Rails.configuration.x.hca.issuer = @hca_issuer_was
       Rails.cache = @was_cache
       ENV["AIRTABLE_TOKEN"] = @was_env
-      assert_empty violations, "the push may only POST or GET its submission table and only GET the Unified table"
+      assert_empty violations, "the push may only POST or GET its submission table and only read the Unified table (a GET, or the listRecords search)"
     end
   end
 
@@ -92,24 +91,21 @@ module UnifiedAirtableHelper
     ship
   end
 
-  # :r2 (in R2, uploaded under the "goes to Hack Club" copy), :old_consent (in R2, uploaded before that copy: never sent), :postgres (consented,
-  # but still in the database), :none.
+  # :r2 (in R2), :postgres (still in the database), :none.
   def add_screenshot(ship, where, position: 1)
     case where
-    when :r2, :old_consent
+    when :r2
       ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: nil, storage_key: ImageStore::Keys.generate(:ship),
-                        storage_content_type: "image/webp", byte_size: 12, width: 1, height: 1, sha256: SecureRandom.hex(32),
-                        hack_club_consent_at: (NOW - 2.days if where == :r2))
+                        storage_content_type: "image/webp", byte_size: 12, width: 1, height: 1, sha256: SecureRandom.hex(32))
     when :postgres
-      ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: SecureRandom.hex(32),
-                        hack_club_consent_at: NOW - 2.days)
+      ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: SecureRandom.hex(32))
     end
   end
 
   def unified_run(**options)
     options[:client] ||= Airtable::Client.new(config: @config, pacer: @pacer)
     options[:lookup_client] ||= Airtable::Client.new(config: @lookup_config, pacer: @pacer)
-    UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: NOW, app_url: APP_URL, **options)
+    UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: NOW, **options)
   end
 
   def identity(**changes) = Hca::Me::Identity.new(**{ first_name: "Pat", last_name: "Example", email: "pat.example@example.com", birthday: Date.new(2010, 5, 4),

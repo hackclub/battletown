@@ -27,6 +27,10 @@ class ImageStoreKeysTest < ActiveSupport::TestCase
 
     migration = File.read(Rails.root.join("db/migrate/20261202171100_add_r2_storage_to_images.rb"))
     assert_includes migration, "^#{sql}$", "the migration's regex drifted from ImageStore::Keys::FORMAT"
+    options = File.read(Rails.root.join("db/migrate/20261209070100_add_picture_to_shop_options.rb"))
+    assert_includes options, "^#{sql}$", "the shop option pictures' regex drifted from ImageStore::Keys::FORMAT"
+    constraint = ActiveRecord::Base.connection.check_constraints("shop_options").find { |check| check.name == "shop_options_image_storage_key_check" }.expression
+    assert_includes constraint.gsub("::text", ""), sql
 
     uuid = SecureRandom.uuid
     good = "images/boss/#{uuid}.webp"

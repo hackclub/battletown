@@ -16,7 +16,7 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
   # Options added no member. The members added since, `ships_to` and `blocked_countries` (where an item can and can't be sent) and the sale's `was_coins`, default to
   # nil, so a Prize.new caller that passes neither is untouched too.
   test "options add no member to Prize, and ships_to and was_coins default to nil, so every Prize.new caller is untouched" do
-    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to was_coins blocked_countries], Prize.members
+    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to was_coins blocked_countries kind], Prize.members
     prize = Prize.new(key: "x", name: "X", description: "", coins: 10, emoji: nil, image: nil, tier: "shop", free_signup: false)
     assert_nil prize.ships_to
     assert_nil prize.was_coins
@@ -65,6 +65,21 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
       assert_raises(FrozenError) { group.options << 1 }
       assert_raises(NoMethodError) { group.label = "x" }
     end
+  end
+
+  test "each choice carries its old surcharge for a sale and a picture path only when it has a picture, never its extra cost (staff only)" do
+    shop = make_options_shop!
+    shop.red.update!(extra_cost_cents: 1500, was_coins_delta: 8)
+    with_feature(:shop_options) do
+      black, red = Prize.find("tshirt").option_groups.first.options
+      assert_equal [ 8, true ], [ red.was_coins_delta, red.on_sale? ]
+      assert_equal [ nil, false ], [ black.was_coins_delta, black.on_sale? ]
+      assert_equal [ nil, nil, false ], [ red.image, red.cutout_image, red.image? ]
+      assert_not_includes red.to_h.keys, :extra_cost_cents, "the players' copy of a choice never holds what it costs Hack Club"
+      assert_not_includes red.to_h.values, 1500
+    end
+    option = PrizeOption.new(id: 1, key: "a", label: "A", coins_delta: 0, active: true, position: 0)
+    assert_equal [ nil, nil, nil ], [ option.image, option.cutout_image, option.was_coins_delta ], "the new members default, so a caller that passes none is untouched"
   end
 
   test "players are offered active groups that still have an active choice, holding only the active choices" do

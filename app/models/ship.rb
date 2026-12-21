@@ -77,6 +77,9 @@ class Ship < ApplicationRecord
   attr_accessor :boss_required
 
   before_validation :normalize_fields
+  # The time of their last ship goes to Loops (Loops::UserSync), and it is the newest ship that is not a draft or withdrawn: a ship sent in, withdrawn
+  # or put back moves it, so a change of submitted_at, or of status to anything but a new draft, makes the player due for the next run (rare, and one cheap UPDATE).
+  after_commit -> { user&.flag_loops_resync! }, if: -> { saved_change_to_submitted_at? || (saved_change_to_status? && !status_draft?) }
 
   validates :status, inclusion: { in: STATUSES }
   validates :description, length: { maximum: DESCRIPTION_MAX }
@@ -145,6 +148,17 @@ class Ship < ApplicationRecord
 
   def open? = OPEN_STATUSES.include?(status)
 
+  # The same rule as the `window_taken` scope, for a ship already in hand: its window is spoken for (submitted, approved or rejected, or its hours spent).
+  def window_taken? = WINDOW_STATUSES.include?(status) || status == "rejected" || hours_spent
+
+  # The player's changes-needed ships that kept their place in a fallen boss's kill (`boss_counted`) and whose hours overlap `names`: matched by Hackatime name, or by project for a
+  # legacy ship with none. Rows of [project_id, hackatime_projects, *extra], one read. Ships::Submit freezes the damage they already dealt (`boss_hit_seconds`); the ship pop-up
+  # leaves its damage card out when there is any overlap.
+  def self.boss_counted_overlapping(user_id:, project_id:, names:, extra: [])
+    where(user_id: user_id, status: "changes_needed", boss_counted: true).pluck(:project_id, :hackatime_projects, *extra)
+      .select { |held_project_id, held_names, *| held_names.empty? ? held_project_id == project_id : (held_names & names).any? }
+  end
+
   # Sent back by a reviewer, either way.
   def sent_back? = SENT_BACK_STATUSES.include?(status)
 
@@ -176,7 +190,7 @@ class Ship < ApplicationRecord
   # was defeated). A rejected or withdrawn ship does not count, the same as for the ship window's "previous ship". The first ship's coin
   # deflation starts later (Game::Config#first_ship_deflation_start_seconds).
   def first_on_project?
-    project.ships.window_taken.where.not(id: id).where("window_end_date < ?", window_start_date).none?
+    project.ships.window_taken.where.not(id: id).where("window_end_date < :start OR (window_end_date = :start AND id < :id)", start: window_start_date, id: id).none?
   end
 
   # What approval credited, read from the ledger: { base:, bonus: (streak), quests:, total: } in coins (zeros before approval).
@@ -199,6 +213,12 @@ class Ship < ApplicationRecord
     sum = ->(kind) { rows.sum { |row_kind, amount| row_kind == kind ? amount : 0 } }
     lines = { base: sum.call("ship_approval"), bonus: sum.call("streak_bonus"), crew: sum.call(BOOST_KINDS.fetch(:crew)), quest: sum.call(BOOST_KINDS.fetch(:quest)) }
     lines.merge(earned: lines.values.sum)
+  end
+
+  # The Terra milestone coins whose ledger row points at this ship (the approval that took the person to the line, YswsImport::Milestone::Pay), 0 if none.
+  # Kept out of coin_breakdown and coin_lines on purpose: those feed the approval message, and nothing is sent to anyone because of Terra's list.
+  def milestone_coins
+    ledger_rows.sum { |kind, amount| kind == YswsImport::Milestone::KIND ? amount : 0 }
   end
 
   private

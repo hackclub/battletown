@@ -70,7 +70,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_current_path dashboard_path # path and query: waits until ?orders=1 is gone
     assert_equal "", search
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName"), "focus goes to the gear (the pop-up was not opened from it)"
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # emptied for the next open
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # emptied for the next open
   end
 
   test "cancelling an order from inside the pop-up refunds it, keeps the pop-up open with the message, and closing it shows the new balance behind" do
@@ -79,8 +79,8 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: before.to_s
     within("dialog.modal--orders[open]") do
       accept_confirm { click_button "Cancel order" }
-      assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector ".orders-frame__result", text: "Order canceled. Your coins are back."
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_button "Cancel order"
     end
     assert_selector "dialog.modal--orders[open]"
@@ -98,7 +98,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     gear.click # the refreshed page's own copy (or a fresh fetch): never the list from before the cancel
     click_link "Your orders"
     within("dialog.modal--orders[open]") do
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_button "Cancel order"
     end
   end
@@ -131,10 +131,10 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     page.driver.browser.action.send_keys(:escape).perform
     assert_no_selector "dialog.modal--orders[open]"
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName")
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # closed means emptied, as before
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # closed means emptied, as before
   end
 
-  test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Cancelled" do
+  test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Canceled" do
     preloaded!
     Orders::Cancel.call(order: @order, by: @user, as: :buyer) # in another tab, say
     page.execute_script(<<~JS) # the copy is a minute and a bit old
@@ -144,7 +144,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     gear.click
     click_link "Your orders"
     within("dialog.modal--orders[open]") do
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_selector ".shop-status", text: "Requested"
     end
   end
@@ -172,7 +172,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
   end
 
   def assert_only_fresh_list_shown
-    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled" }
+    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Canceled" }
     assert_equal "placeholder", page.evaluate_script("window.ordersSeenAtClick"), "the old copy is gone at the click"
     assert_not_includes page.evaluate_script("window.ordersSeen"), "Requested", "the cancelled order never showed as active"
   end
@@ -252,7 +252,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     sleep 0.5
     assert_current_path dashboard_path
     assert_no_text "Routing Error"
-    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders .modal__loading", visible: :all
+    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders .dialog__loading", visible: :all
   end
 
   test "nothing is fetched in the background for someone signed out" do
@@ -271,10 +271,10 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: before.to_s
     within("dialog.modal--orders[open]") do
       within("#order-#{@order.id}") { accept_confirm { click_button "Cancel order" } }
-      assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
+      assert_selector ".orders-frame__result", text: "Order canceled. Your coins are back."
       second.update_columns(status: "shipped", shipped_at: Time.current) # sent by the team while the list was open: the next cancel is refused
       within("#order-#{second.id}") { accept_confirm { click_button "Cancel order" } }
-      assert_selector ".orders-frame__result.alert", text: /can't be cancelled/
+      assert_selector ".orders-frame__result.alert", text: /can't be canceled/
       assert_no_selector "[data-modal-target=changed]", visible: :all
     end
     after = Coins::Balance.total(@user)
@@ -299,7 +299,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: (before + @order.coins).to_s, wait: 6
     assert_predicate @order.reload, :cancelled?
     assert_no_selector "dialog.modal--orders[open]"
-    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # the late answer did not stay in the closed pop-up
+    assert_selector "dialog.modal--orders turbo-frame#orders .dialog__loading", visible: :all # the late answer did not stay in the closed pop-up
   end
 
   test "a redirect's message is shown at the top of the pop-up, not as a toast behind it" do
@@ -307,7 +307,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     Shop::ClaimSticker.call(user: @user)
     visit new_shop_sticker_path # already claimed: sent to the pop-up with "You already claimed your sticker."
     assert_selector "dialog.modal--orders[open] .orders-dialog__note", text: "You already claimed your sticker."
-    assert_no_selector ".notyf__toast"
+    assert_no_selector ".toast"
     assert_focus(/orders-dialog__note/, "the message takes focus when the pop-up opens")
     page.driver.browser.action.send_keys(:escape).perform
     assert_no_selector "dialog.modal--orders[open]"

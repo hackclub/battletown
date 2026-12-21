@@ -13,8 +13,18 @@ module Admin
     TABS = Order::STATUSES
     CONFIRM_WORDS = { "cancel" => "cancel", "refund" => "refund" }.freeze
     NOTICES = { hold: "Put on hold. The buyer still sees Requested.", release: "Taken off hold.", ship: "Marked shipped.", fulfil: "Marked fulfilled.",
-                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved.",
+                cancel: "Canceled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved.",
                 paid: "Saved what Hack Club paid." }.freeze
+    # Why a Theseus batch stopped before the end of the list (Orders::TheseusBatch#stopped_because), in the words staff read.
+    STOPPED_TEXT = { "time_limit" => "It stopped at the time limit: press the button again for the rest.",
+                     "not_configured" => "Theseus isn't set up on this server (THESEUS_API_KEY is missing).",
+                     "misconfigured" => "A Theseus setting (THESEUS_URL or THESEUS_QUEUE) is not valid.",
+                     "unauthorized" => "Theseus refused our API key (revoked, or not allowed to post to this queue).",
+                     "queue_not_found" => "Theseus has no queue with that name (check THESEUS_QUEUE and make the queue in Theseus's back office).",
+                     "connection_failed" => "Theseus could not be reached.", "connection_lost" => "The connection to Theseus broke part-way.",
+                     "timeout" => "Theseus did not answer in time.", "server_error" => "Theseus had an error.",
+                     "unreadable_answer" => "Theseus's answer could not be read.", "unexpected_status" => "Theseus answered something unexpected.",
+                     "unexpected" => "Something went wrong part-way (the server log has the error class)." }.freeze
 
     before_action :set_order, only: %i[show options hold release ship fulfil cancel refund tracking note paid reveal_address]
 
@@ -24,6 +34,8 @@ module Admin
       @orders = filtered(Order.all).includes(:user, :address, :current_option_selections).queue_order.limit(LIMIT).to_a
       @waiting_count = @counts.fetch("requested", 0)
       @on_hold_count = @counts.fetch("on_hold", 0)
+      @letter_mail = Orders::TheseusBatch.counts
+      @theseus_problem = Theseus::Client.problem
     end
 
     def show
@@ -87,6 +99,21 @@ module Admin
       render :show
     end
 
+    # "Send letter mail to Theseus": every waiting letter-mail order (today the free sticker) becomes one letter in Theseus's batch queue and is
+    # marked fulfilled (Orders::TheseusBatch, which audits the run; each order's own history line and audit row say who and how). It works for
+    # up to a time limit and says how many are left, so a long queue is a few clicks. A refused order stays requested and is listed in the Theseus
+    # panel (flash `Orders::TheseusBatch::FLASH`, which stays on the page instead of fading like a toast).
+    def send_to_theseus
+      if (problem = Theseus::Client.problem)
+        return redirect_to(admin_orders_path(filters.compact), alert: "Theseus isn't set up on this server (#{problem}), so nothing was sent.", status: :see_other)
+      end
+
+      flash_for_batch(Orders::TheseusBatch.call(by: current_user))
+      redirect_to admin_orders_path(filters.compact), status: :see_other
+    rescue Theseus::Error => error # the client refused its settings before anything was sent
+      redirect_to admin_orders_path(filters.compact), alert: "Theseus isn't set up on this server (#{error.reason}), so nothing was sent.", status: :see_other
+    end
+
     # POST, not GET: an export is a bulk read of personal-adjacent data, so it needs the CSRF token, and the audit row is written
     # before the first byte is sent.
     def export
@@ -119,6 +146,32 @@ module Admin
     end
 
     def override_reason = params[:address_override] == "1" ? text(:address_override_reason) : nil
+
+    # What a batch did, in the staff member's words: a notice for what went, an alert (a toast) saying something needs a person, and the list of the
+    # orders that did not go, kept on the page in the Theseus panel (it carries Theseus's reasons, which a nine-second toast would lose).
+    def flash_for_batch(summary)
+      parts = []
+      parts << "Sent #{helpers.pluralize(summary.sent, 'letter')} to Theseus and marked #{summary.sent == 1 ? 'it' : 'them'} fulfilled." if summary.sent.positive?
+      parts << "#{helpers.pluralize(summary.already_there, 'order')} had a letter in Theseus already and #{summary.already_there == 1 ? 'was' : 'were'} marked fulfilled." if summary.already_there.positive?
+      parts << "Nothing was waiting." if parts.empty? && summary.failures.empty? && !summary.stopped?
+      problems = []
+      problems << STOPPED_TEXT.fetch(summary.stopped_because, "It stopped (#{summary.stopped_because}).") if summary.stopped?
+      problems << "#{helpers.pluralize(summary.failures.size, 'order')} could not be sent and #{summary.failures.size == 1 ? 'is' : 'are'} still requested: see the list below." if summary.failures.any?
+      problems << "#{summary.left} more #{summary.left == 1 ? 'is' : 'are'} still waiting." if summary.left.positive? && summary.stopped_because == "time_limit"
+      flash[:notice] = parts.join(" ") if parts.any?
+      flash[:alert] = problems.join(" ") if problems.any?
+      flash[Orders::TheseusBatch::FLASH] = failure_lines(summary.failures) if summary.failures.any?
+    end
+
+    # One line per failed order, at most FAILURES_SHOWN of them (a flash lives in a cookie), saying what to do about it.
+    def failure_lines(failures)
+      shown = failures.first(Orders::TheseusBatch::FAILURES_SHOWN).map do |failure|
+        advice = Orders::TheseusBatch::ADDRESS_CODES.include?(failure.error_code) ? "ask the buyer to change the address, or put the order on hold or cancel it" : "press the button again"
+        "Order ##{failure.order_id}: #{failure.reason.presence || failure.error_code.tr('_', ' ')}. To fix: #{advice}."
+      end
+      more = failures.size - shown.size
+      more.positive? ? shown + [ "and #{more} more." ] : shown
+    end
 
     def args(order) = { order: order, by: current_user, as: :staff, reason_code: text(:reason_code), note: text(:note) }
 

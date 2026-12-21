@@ -9,7 +9,10 @@ class HackatimeSyncJob < ApplicationJob
     return unless user && Hackatime.source_name == "http"
 
     today = Hours::Days.today(user.time_zone)
+    started = Time.current
     Hours::Sync.call(user, source: Hackatime::HttpSource.new, from: today - (Hackatime::SyncNow::DAYS - 1), to: today)
+    Projects::AutoSwitch.safely(user, since: started) # the project they started coding on becomes the active one
+    Dms::AfterSync.call(user)
   rescue Hackatime::Client::Error => error
     Rails.logger.info("HackatimeSyncJob skipped (#{error.class} #{error.code})")
   rescue StandardError => error

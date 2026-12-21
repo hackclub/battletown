@@ -1,13 +1,10 @@
-# Something a teen is building. A user has many (MAX_PER_USER) but exactly one is the active one at a time
-# (`active`, backed by a partial unique index); `status` is separate: archived projects are tucked away and can
-# never be the active one. Hackatime projects attach through HackatimeLink; `User#active_project` is the
-# one other features should read.
+# Something a teen is building. A user has many but exactly one is the active one at a time
+# (`active`, backed by a partial unique index). Hackatime projects attach through HackatimeLink; `User#active_project` is the
+# one other features should read. (The `status` column is no longer read or written: every project is an ordinary project. It is dropped in a later cleanup.)
 class Project < ApplicationRecord
   KINDS = User::PROJECT_KINDS
-  STATUSES = %w[active archived].freeze
   REVIEW_STATUSES = %w[unreviewed ok flagged].freeze # staff only; see ProjectReview and projects/battletown/specs/contract.md "Project review"
   GUIDE_KEYS = %w[sd playground].freeze # nil for none; unused: guides are not built, the app links to Jams instead (Jams::URL)
-  MAX_PER_USER = 10
   NAME_RANGE = 0..60 # a project may have no name yet (see #display_name)
   NO_NAME = "Your project".freeze # what a nameless project is called everywhere
   IDEA_MAX = 500
@@ -31,27 +28,22 @@ class Project < ApplicationRecord
 
   before_validation :normalize_fields
   before_validation :claim_active_slot, on: :create
+  # The current project (the active one) and its name go to Loops (Loops::UserSync): the owner is due for the next run when either changes.
+  after_commit -> { user&.flag_loops_resync! }, if: -> { saved_change_to_active? || (active? && saved_change_to_name?) }
+  # Deleting the active project, when no other takes its place (nothing is saved then), leaves them with none.
+  after_destroy_commit -> { user&.flag_loops_resync! }, if: :active?
 
   validates :name, length: { maximum: NAME_RANGE.max }
   validates :kind, inclusion: { in: KINDS }
   validates :idea, length: { maximum: IDEA_MAX }
-  validates :status, inclusion: { in: STATUSES }
   validates :review_status, inclusion: { in: REVIEW_STATUSES }
   validates :guide_key, inclusion: { in: GUIDE_KEYS }, allow_nil: true
   validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validate :tutorial_url_is_https
-  validate :within_project_limit, on: :create
-  validate :archived_cannot_be_active
 
-  scope :live, -> { where(status: "active") }
-  scope :archived, -> { where(status: "archived") }
   scope :oldest_first, -> { order(:created_at, :id) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
-
-  STATUSES.each do |name|
-    define_method(:"status_#{name}?") { status == name }
-  end
 
   REVIEW_STATUSES.each do |name|
     define_method(:"review_#{name}?") { review_status == name }
@@ -90,10 +82,12 @@ class Project < ApplicationRecord
   def adopt_name_from(hackatime_project)
     return false if name.present?
 
-    update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
+    named = update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
+    user&.flag_loops_resync! if active? # update_columns runs no hooks, and the current project's name is a Loops property
+    named
   end
 
-  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a rejected
+  # A project with a ship waiting for review or already approved is kept (its history backs the coins). So is one with a rejected
   # ship, or one sent back for changes after its boss fell (deleting it would free those spent hours).
   def deletable? = ships.window_taken.none?
 
@@ -126,10 +120,8 @@ class Project < ApplicationRecord
   def hackatime_project_names = hackatime_links.order(:id).pluck(:hackatime_project)
 
   # Makes this the user's single active project. Locking the user serialises concurrent switches; the partial
-  # unique index is the backstop. Archived projects cannot be activated (returns false).
+  # unique index is the backstop.
   def make_active!
-    return false unless status_active?
-
     user.with_lock do
       user.projects.where(active: true).where.not(id: id).update_all(active: false, updated_at: Time.current)
       update!(active: true) unless active?
@@ -137,26 +129,10 @@ class Project < ApplicationRecord
     true
   end
 
-  # Tucks the project away. If it was the active one, the user's newest remaining live project takes over so
-  # there is still something to log time against; returns that project (or nil).
-  def archive!
-    user.with_lock do
-      was_active = active?
-      update!(status: "archived", active: false)
-      promote_replacement if was_active
-    end
-  end
-
-  def unarchive!
-    update!(status: "active")
-    # Nothing active yet (their only live project was archived)? This one becomes it.
-    user.with_lock { make_active! if user.projects.where(active: true).none? }
-    true
-  end
-
-  # Deletes the project (its links and suggestions go with it) and hands the active flag on like archive! does.
+  # Deletes the project (its links and suggestions go with it) and hands the active flag on to the user's newest remaining project.
   def discard!
     user.with_lock do
+      lock! # reloads this project: the copy in hand may be old
       was_active = active?
       destroy!
       self.class.promote_for(user) if was_active
@@ -164,29 +140,37 @@ class Project < ApplicationRecord
   end
 
   def self.promote_for(user)
-    replacement = user.projects.live.newest_first.first
+    replacement = user.projects.newest_first.first
     replacement&.update!(active: true)
     replacement
   end
 
   private
 
-  def promote_replacement = self.class.promote_for(user)
+  # discard! reloads (lock!) the project inside the user's lock before it reads whether it is active. The copy in hand may be old (the page was
+  # loaded, then the player or the auto switch chose another project): going by it would hand the active flag on when this project no longer holds it, or leave it
+  # when it does. The rule: removing a project that is not active never changes which one is; the active one hands over to the newest one.
 
   # A new project is the active one only when the user has none yet; callers never choose (see make_active!).
   def claim_active_slot
-    self.active = status_active? && user.present? && user.projects.where(active: true).none?
+    self.active = user.present? && user.projects.where(active: true).none?
   end
 
   def normalize_fields
     self.name = name.to_s.squish
     self.idea = idea.to_s.strip.presence
-    self.repo_url = repo_url.to_s.strip.presence
-    self.demo_url = demo_url.to_s.strip.presence
+    self.repo_url = with_https(repo_url.to_s.strip.presence)
+    self.demo_url = with_https(demo_url.to_s.strip.presence)
     self.guide_key = guide_key.presence
     # The tutorial guard: what the player last said when shipping (nil = never asked). The link only means something with a "yes".
     self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
+
+  # A link typed without its scheme ("github.com/me/repo.git/", "www.my-game.com/play") is the link with https:// in front of it; anything that does not
+  # start like a web address (spaces, another scheme, no dot) is left as typed, and the validators below refuse it.
+  BARE_LINK = %r{\A(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{2,5})?(?:[/?#]\S*)?\z}i
+
+  def with_https(text) = text&.match?(BARE_LINK) ? "https://#{text}" : text
 
   # Input must be https and a link to a repository on any git host (GitHub, GitLab, Codeberg, a self-hosted one...). "www.", ".git", a trailing slash and a GitHub link's capitals are tidied (RepoUrl), anything else is refused.
   def repo_url_is_a_repo
@@ -234,15 +218,5 @@ class Project < ApplicationRecord
     else
       errors.add(:tutorial_url, "should be a full link starting with https://")
     end
-  end
-
-  def within_project_limit
-    return unless user && user.projects.where.not(id: id).count >= MAX_PER_USER
-
-    errors.add(:base, "You can have up to #{MAX_PER_USER} projects. Delete one you no longer need to add another")
-  end
-
-  def archived_cannot_be_active
-    errors.add(:active, "project cannot be archived") if active? && status_archived?
   end
 end

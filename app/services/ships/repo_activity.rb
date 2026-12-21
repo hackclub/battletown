@@ -173,6 +173,6 @@ module Ships
     end
 
     # [status code, body] from GitHub, or [nil, nil] on any network problem (Github::Api, shared with the dashboard's commit mark).
-    def fetch(path) = Github::Api.get(path)
+    def fetch(path, accept: "application/vnd.github+json") = Github::Api.get(path, accept: accept)
   end
 end

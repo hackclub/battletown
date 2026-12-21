@@ -2,6 +2,8 @@ module Onboarding
   # The time a day a prize takes to earn by the end of the program (config/game.yml `onboarding.program_ends_on`, or the
   # ONBOARDING_PROGRAM_ENDS_ON environment variable for a local look). Nothing here invents an end date: with none set, or one that
   # has passed, the time-a-day methods count against the stand-in or return nil and callers keep the total-hours wording.
+  # The sums themselves live in Pace::Needed (the one rule the dashboard shares); these are its onboarding face: hours in, the six pace stops
+  # (PACES) as the grid, a full-price prize as the time left.
   module DailyTime
     # The minutes a day the pace question really offers (OnboardingsHelper::ONBOARDING_PACES is this list). Every "about N minutes a day" a person
     # reads before that question rounds UP to one of these, so each figure shown is one they can pick; a need above the last one is not offered.
@@ -50,8 +52,7 @@ module Onboarding
     def minutes_over(hours, days)
       return unless days&.positive? && hours.to_f.positive?
 
-      raw = (hours.to_r * 60 / days).ceil
-      PACES.find { |pace| raw <= pace }
+      Pace::Needed.lowest(seconds(hours), days, grid: PACES)
     end
 
     # The paces the pace step offers for a prize: only those that finish by the end of the program. Empty when even the biggest pace (PACES.last) cannot:
@@ -59,7 +60,7 @@ module Onboarding
     def offered_paces(hours, today: Time.zone.today, ends_on: self.ends_on)
       return PACES unless hours.to_f.positive?
 
-      PACES.select { |minutes| reachable?(hours, minutes, today: today, ends_on: ends_on) }
+      Pace::Needed.reaching(seconds_left: seconds(hours), today: today, ends_on: ends_on, grid: PACES)
     end
 
     # Can the onboarding prize picker offer a prize of `hours`? Yes when the biggest pace a day (PACES.last) earns it by the end of the program.
@@ -82,13 +83,10 @@ module Onboarding
     # Can `minutes` a day earn a prize of `hours` by the end of the program? The end date when one is set, else the stand-in length (card_days).
     # True only when there is no length at all.
     def reachable?(hours, minutes, today: Time.zone.today, ends_on: self.ends_on)
-      return false unless minutes.is_a?(Numeric) && minutes.positive? # no time a day earns nothing (and a forged 0 must never divide)
-
-      days = card_days(today: today, ends_on: ends_on)
-      return true unless days
-      return false unless days.positive?
-
-      (hours.to_r * 60 / minutes).ceil <= days
+      Pace::Needed.reaches?(seconds(hours), minutes, card_days(today: today, ends_on: ends_on))
     end
+
+    # The same sum as Pace::Needed's, which counts seconds: a prize's hours, exactly (a Rational, never rounded).
+    def seconds(hours) = hours.to_r * 3600
   end
 end

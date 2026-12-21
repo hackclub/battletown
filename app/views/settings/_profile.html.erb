@@ -11,7 +11,7 @@
 
   <% name_error = current_user.errors.include?(:profile_name) %>
   <div class="field <%= "field--invalid" if name_error %>">
-    <%= label_tag "profile_name", "Display name" %>
+    <%= label_tag "profile_name", "Display name", class: "label" %>
     <%= text_field_tag "profile_name", current_user.profile_name, class: "input", maxlength: PublicProfile::NAME_MAX, autocomplete: "off",
                        placeholder: current_user.fallback_name,
                        aria: { describedby: [ ("profile-name-error" if name_error), "profile-name-hint" ].compact.join(" "), invalid: (true if name_error) } %>
@@ -24,8 +24,8 @@
   <%= render "settings/slack_profile" %>
 
   <%# The same pace slider as the onboarding schedule step (onboardings/_pace_slider and its pace-slider controller), saved with this form. -%>
-  <% pace_prize = (Prize.find(current_user.prize_key) if current_user.prize_key.present?) %>
-  <% paces = onboarding_offered_paces(pace_prize) %>
+  <% pace_prize = current_user.goal %>
+  <% paces = onboarding_offered_paces(pace_prize, plan: onboarding_pace_plan) %>
   <% if paces.size > 1 %>
     <fieldset class="settings__pace" id="settings-pace">
       <legend class="settings__pace-title">How long can you code each day?</legend>
@@ -34,7 +34,7 @@
   <% end %>
 
   <div class="settings__actions">
-    <%= submit_tag "Save profile settings", class: "btn btn--primary btn--lg" %>
+    <%= submit_tag "Save profile settings", class: "btn", "data-variant": "primary", "data-size": "lg" %>
   </div>
   <%= render "settings/saved", section: "profile" %>
 <% end %>

@@ -4,6 +4,8 @@ require_relative "../../support/ships_test_support"
 # The review page's automatic checks: repository visibility and commits (GitHub's answers injected, never the network), coded time between commits,
 # and the originality signals.
 class Ships::RepoActivityTest < ActiveSupport::TestCase
+  CLEAR_VERDICT = UnifiedYsws::DoubleClaim::Verdict.new(status: :checked, claims: [], recent: 0, reason: nil)
+
   include ShipsTestSupport
 
   setup do
@@ -64,22 +66,22 @@ class Ships::RepoActivityTest < ActiveSupport::TestCase
   end
 
   test "originality is clear for a plain repository and flagged for a fork, a template, or another player's ship on the same code" do
-    assert_equal "clear", Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { [] })[:status]
+    assert_equal "clear", Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { CLEAR_VERDICT })[:status]
 
-    fork = Ships::Originality.call(@ship, info: { fork: true, parent: "octo/original" }, lookup: ->(_) { [] })
+    fork = Ships::Originality.call(@ship, info: { fork: true, parent: "octo/original" }, lookup: ->(_) { CLEAR_VERDICT })
     assert_equal "flagged", fork[:status]
     assert_match(/fork of octo\/original/, fork[:flags].first)
-    assert_equal "flagged", Ships::Originality.call(@ship, info: { from_template: "octo/starter" }, lookup: ->(_) { [] })[:status]
+    assert_equal "flagged", Ships::Originality.call(@ship, info: { from_template: "octo/starter" }, lookup: ->(_) { CLEAR_VERDICT })[:status]
 
     other = users(:new_user)
     Ship.create!(user: other, project: make_project(other, name: "Copy", hackatime: "copy"), status: "approved", description: "d", repo_url: REPO, coded_seconds: 3600, approved_seconds: 3600,
                  window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: 1.day.ago,
                  reviewed_at: 1.day.ago, reviewer: @user)
-    assert_match(/same code URL/, Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { [] })[:flags].first)
+    assert_match(/same code URL/, Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { CLEAR_VERDICT })[:flags].first)
   end
 
   test "an unavailable Unified lookup is said, not guessed" do
-    result = Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { nil })
+    result = Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { UnifiedYsws::DoubleClaim::Verdict.unchecked("no_token") })
     assert_equal "clear", result[:status]
     assert_includes result[:notes], "The Unified YSWS DB was not checked"
   end

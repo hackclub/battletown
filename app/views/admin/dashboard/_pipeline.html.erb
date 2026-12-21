@@ -16,17 +16,19 @@
 
 <%= render "admin/dashboard/funnel_river", funnel: funnel, stuck: data.stuck %>
 
+<div class="accordion" data-variant="plain quiet">
 <details class="admin-cohort"<%= " open" if week %>>
   <summary><%= week ? "Signed up the week of #{Date.iso8601(week).strftime('%-d %b')}" : "All sign-ups" %></summary>
   <%= form_with url: admin_overview_path(:pipeline), method: :get, class: "admin-cohort__form" do %>
-    <%= label_tag :week, "Sign-up week", class: "visually-hidden" %>
+    <%= label_tag :week, "Sign-up week", class: "label visually-hidden" %>
     <%= select_tag :week, options_for_select([ [ "All time", "" ] ] + funnel.weeks.map { |one| [ "#{one.starts_on.strftime('%-d %b')} to #{one.ends_on.strftime('%-d %b')}", one.starts_on.iso8601 ] }, week), class: "select" %>
-    <%= submit_tag "Show", name: nil, class: "btn btn--sm" %>
+    <%= submit_tag "Show", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm" %>
   <% end %>
 </details>
+</div>
 
 <h3 class="admin-subhead">Stuck</h3>
-<div class="admin-stuck">
+<div class="accordion admin-stuck" data-variant="boxed" data-multiple>
   <% data.stuck.each do |group| %>
     <details class="admin-stuck__group" id="admin-stuck-<%= group.key %>"<%= " data-empty" if group.total.zero? %>>
       <summary><span><%= group.label %></span><b><%= number_with_delimiter(group.total) %></b></summary>
@@ -35,7 +37,7 @@
           <% group.people.each do |person| %>
             <li><%= link_to person.name, admin_user_path(person.id) %> <small>signed up <%= person.signed_up_on.strftime("%-d %b") %></small></li>
           <% end %>
-          <% if group.total > group.people.size %><li class="admin-stuck__more"><%= link_to "and #{number_with_delimiter(group.total - group.people.size)} more", admin_users_path(stuck_at: group.key) %></li><% end %>
+          <% if group.total > group.people.size %><li><%= link_to "and #{number_with_delimiter(group.total - group.people.size)} more", admin_users_path(stuck_at: group.key) %></li><% end %>
         </ul>
       <% end %>
     </details>

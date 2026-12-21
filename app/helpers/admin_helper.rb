@@ -17,14 +17,17 @@ module AdminHelper
     [ { label: "Shop items", path: admin_shop_items_path },
       { label: "Boss chain", path: admin_bosses_path },
       { label: "Quests", path: admin_quests_path },
+      { label: "Messages", path: admin_messages_path },
       { label: "Short links", path: admin_short_links_path },
+      { label: "Claude tokens", path: admin_tokens_path },
       ({ label: "Teams", path: admin_teams_path } if feature?(:team)),
       ({ label: "Plinko", path: admin_plinko_path } if feature?(:plinko)),
       ({ label: "NPS survey", path: admin_nps_path } if feature?(:nps)),
       ({ label: "Email", path: admin_email_path } if feature?(:email)),
       { label: "Image storage", path: admin_r2_path },
       { label: "Unified push", path: admin_unified_path },
-      *YswsImport::Program.all.map { |program| { label: program.ysws_name, path: public_send("admin_#{program.key}_imports_path") } },
+      { label: "Ship event", path: admin_ship_event_path },
+      *YswsImport::Program.every.map { |program| { label: program.ysws_name, path: public_send("admin_#{program.key}_imports_path") } },
       { label: "Feature flags", path: flipper_ui_path, external: true } ].compact
   end
 
@@ -55,7 +58,7 @@ module AdminHelper
   end
 
   # The merch-claim queue's three statuses (orders have six: OrderStatusHelper::ORDER_STATUS_BADGES).
-  ORDER_BADGES = { "requested" => "badge--warning", "fulfilled" => "badge--success", "cancelled" => "badge--muted" }.freeze
+  ORDER_BADGES = { "requested" => "warning", "fulfilled" => "success", "cancelled" => "muted" }.freeze
 
   # Who did an audited change when the row has no staff member: "System" for a change the app made itself (AdminAudit.record_system!, metadata
   # `by: "system"`: simulated time taken off an account that is no longer staff), else "Former staff member" (the actor was deleted).
@@ -64,23 +67,23 @@ module AdminHelper
   # A table that scrolls sideways inside its own box on a phone instead of the page. The wrapper is focusable and named so
   # keyboard users can scroll it (axe: scrollable-region-focusable).
   def table_region(label, &block)
-    tag.div(class: "table-wrap", tabindex: 0, role: "region", "aria-label": label, &block)
+    tag.div(class: "table-container", tabindex: 0, role: "region", "aria-label": label, &block)
   end
 
   # A status shown as words on a coloured pill, never colour alone.
   def admin_badge(text, variant = nil)
-    tag.span(text, class: class_names("badge", variant))
+    tag.span(text, class: "badge", data: { variant: variant || "plain" })
   end
 
   def admin_ship_badge(ship)
-    return admin_badge("Waiting", "badge--warning") if ship.status_submitted?
+    return admin_badge("Waiting", "warning") if ship.status_submitted?
 
     admin_badge(ship.status.humanize, ShipsHelper::STATUS_BADGES.fetch(ship.status))
   end
 
   # Staff see the real status, a hold included (the buyer's page and list never do).
   def admin_order_badge(order, _text = nil)
-    tag.span(staff_order_status_text(order), class: class_names("badge shop-status", "shop-status--#{order.status}", OrderStatusHelper::ORDER_STATUS_BADGES.fetch(order.status)))
+    tag.span(staff_order_status_text(order), class: class_names("badge shop-status", "shop-status--#{order.status}"), data: { variant: OrderStatusHelper::ORDER_STATUS_BADGES.fetch(order.status) })
   end
 
   # How long something has waited, short: "40 min", "5 h", "3 days" (Save Point's review wait readout).
@@ -95,20 +98,20 @@ module AdminHelper
   # A waiting ship's age as words on a pill: muted under a day, a warning from a day, danger from three days (Admin::ShipsController).
   def admin_wait_badge(ship, now: Time.current)
     age = now - ship.submitted_at
-    variant = if age >= Admin::ShipsController::VERY_LATE then "badge--danger" elsif age >= Admin::ShipsController::LATE then "badge--warning" else "badge--muted" end
+    variant = if age >= Admin::ShipsController::VERY_LATE then "destructive" elsif age >= Admin::ShipsController::LATE then "warning" else "muted" end
     admin_badge("Waiting #{admin_wait_text(ship.submitted_at, now: now)}", variant)
   end
 
   # "Being reviewed by Sam" while someone else holds the waiting ship, "You are reviewing it" for the holder; nothing otherwise (Ships::Claim).
   def admin_claim_badge(ship, viewer, now: Time.current)
     return unless Ships::Claim.live?(ship, now: now)
-    return admin_badge("You are reviewing it", "badge--success") if ship.claimed_by_id == viewer.id
+    return admin_badge("You are reviewing it", "success") if ship.claimed_by_id == viewer.id
 
-    admin_badge("Being reviewed by #{ship.claimed_by&.display_name.presence || 'another reviewer'}", "badge--info")
+    admin_badge("Being reviewed by #{ship.claimed_by&.display_name.presence || 'another reviewer'}", "info")
   end
 
-  REVIEW_BADGES = { "unreviewed" => [ "Not marked", "badge--muted" ], "ok" => [ "Reviewed OK", "badge--success" ],
-                    "flagged" => [ "Flagged", "badge--danger" ] }.freeze
+  REVIEW_BADGES = { "unreviewed" => [ "Not marked", "muted" ], "ok" => [ "Reviewed OK", "success" ],
+                    "flagged" => [ "Flagged", "destructive" ] }.freeze
 
   # A project's review state as words on a pill (never colour alone).
   def admin_review_badge(project)
@@ -179,5 +182,11 @@ module AdminHelper
   def tidy_number(value)
     rounded = value.round(1)
     rounded == rounded.to_i ? rounded.to_i : rounded
+  end
+
+  # A moment as staff read it: "Sun 20 Dec 2026, 7:00 AM EST" (the staff zone, AdminClock), with the UTC time beside it for checking against the data.
+  def admin_event_time(instant)
+    local = instant.in_time_zone(AdminClock.zone)
+    "#{local.strftime("%a %-d %b %Y, %-I:%M %p %Z")} (#{instant.utc.strftime("%H:%M")} UTC)"
   end
 end

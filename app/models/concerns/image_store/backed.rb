@@ -1,5 +1,5 @@
 module ImageStore
-  # For a model whose picture can live in R2 (ShipImage, BossImage, ShopItem, SlackProfile): keeps the deletion outbox honest. Declare the slot,
+  # For a model whose picture can live in R2 (ShipImage, BossImage, ShopItem, ShopOption, SlackProfile): keeps the deletion outbox honest. Declare the slot,
   #
   #   include ImageStore::Backed
   #   stores_image_in ImageStore::Slots::SHIP

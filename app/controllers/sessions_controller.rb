@@ -20,8 +20,13 @@ class SessionsController < ApplicationController
     draft = OnboardingDraft.new(session)
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: draft)
     new_user = user.previously_new_record?
-    Notifications::Scheduler.refresh(user) if user.saved_change_to_slack_id?
+    if user.saved_change_to_slack_id?
+      Notifications::Scheduler.refresh(user)
+      Dms::Intro.offer(user) # the intro DM, once a Slack id first appears (nothing if they are not onboarded yet: finishing onboarding offers it)
+    end
+    typed_email = session[:signup_email] # read before sign_in, which resets the session
     sign_in(user)
+    SignupLead.mark_converted(user, typed_email) # the landing email box's lead, now a player
     keep_hca_credential(user, request.env["omniauth.auth"]&.credentials)
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in
@@ -76,7 +81,7 @@ class SessionsController < ApplicationController
     return head :not_found unless Rails.env.development?
 
     # ?email=one@example.com (or none@..., or anything at example.com) is another fake person, so the YSWS imports' paths can each be clicked.
-    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com", "terra@example.com", "terra-one@example.com", "terra-none@example.com" ]) || "dev@example.com"
+    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com", "terra@example.com", "terra-one@example.com", "terra-none@example.com", "terra-paid@example.com", "empty@example.com" ]) || "dev@example.com"
     sub = email == "dev@example.com" ? "dev-user" : "dev-#{email.split('@').first}"
     claims = { "sub" => sub, "name" => (email == "dev@example.com" ? "Dev User" : "Mira K"), "email" => email, "verification_status" => "verified", "ysws_eligible" => true }
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))

@@ -80,9 +80,9 @@ class OnboardingVerificationTest < ActionDispatch::IntegrationTest
   test "the landing FAQ no longer says to verify before shipping" do
     get root_path
     assert_response :success
-    assert_select ".faq details summary", "Who can join?"
-    assert_select ".faq details p", "Any teen aged 13 to 18. You sign in with your Hack Club account."
-    assert_select ".faq", text: /verify your identity/i, count: 0
+    assert_select ".lc-faq details summary", "Who can join?"
+    assert_select ".lc-faq details p", "Any teen aged 13 to 18. You sign in with your Hack Club account."
+    assert_select ".lc-faq", text: /verify your identity/i, count: 0
   end
 
   test "sign-in stores the verification status and eligibility from the Hack Club Auth claims" do

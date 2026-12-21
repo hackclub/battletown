@@ -14,6 +14,9 @@ class Rack::Attack
   # around by changing the case, adding a slash or escaping a character.
   def self.path_of(req) = Rack::Utils.unescape_path(req.path).scrub.downcase.squeeze("/")
 
+  # The admin MCP endpoint (POST /admin/mcp), with or without a trailing slash.
+  def self.admin_mcp?(req) = path_of(req).chomp("/") == "/admin/mcp"
+
   # A file upload form: Rack parses multipart/mixed and multipart/related bodies into params just like multipart/form-data.
   def self.multipart?(req) = req.media_type.to_s.start_with?("multipart/")
 
@@ -22,6 +25,11 @@ class Rack::Attack
   throttle("auth/ip", limit: 60, period: 1.minute) do |req|
     path = path_of(req)
     req.ip if req.post? && (path.start_with?("/auth/") || path == "/dev_login")
+  end
+
+  # The landing email box stores an address per press: a small human-sized limit per address (a classroom shares one, so not tiny).
+  throttle("signup-leads/ip", limit: 30, period: 1.minute) do |req|
+    req.ip if req.post? && path_of(req).chomp("/") == "/signup_leads"
   end
 
   # Hackatime linking: the callback is a GET (the POST that starts it is covered by auth/ip above), and connect /
@@ -68,6 +76,14 @@ class Rack::Attack
   end
   throttle("nps/ip", limit: 60, period: 1.minute) do |req|
     req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
+  end
+
+  # The feedback page's send (POST /feedback): the same human-sized limits as the prompt, counted on their own.
+  throttle("feedback/user", limit: 10, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.post? && path_of(req).chomp("/") == "/feedback"
+  end
+  throttle("feedback/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.post? && path_of(req).chomp("/") == "/feedback"
   end
 
   # Team invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
@@ -180,8 +196,7 @@ class Rack::Attack
     req.session["user_id"].to_s.presence if req.get? && path_of(req).match?(%r{\A/{0,3}projects/\d+/ship_checks(?:\.\w+)?/?\z})
   end
 
-  # Adding projects (POST /projects, the "Add a project" modal): the 10 project limit stops the total, but a create-and-delete loop never
-  # reaches it, so each person gets a modest number of new projects an hour (the person is read from the session; no session, no throttle).
+  # Adding projects (POST /projects, the "Add a project" modal): there is no cap on the total, so each person gets a modest number of new projects an hour (the person is read from the session; no session, no throttle).
   throttle("projects-create/user", limit: 30, period: 1.hour) do |req|
     req.session["user_id"].to_s.presence if req.post? && path_of(req).match?(%r{\A/{0,3}projects(?:\.\w+)?/?\z})
   end
@@ -196,7 +211,13 @@ class Rack::Attack
   # quests, bosses ...): a person clicking buttons. The specific limits above are stricter for their own paths; this one is the
   # floor for all of /admin, so a stolen session or a stuck script cannot change things in bulk.
   throttle("admin_writes/ip", limit: 120, period: 1.minute) do |req|
-    req.ip if !req.get? && !req.head? && path_of(req).start_with?("/admin/")
+    req.ip if !req.get? && !req.head? && path_of(req).start_with?("/admin/") && !admin_mcp?(req)
+  end
+
+  # The admin MCP server (POST /admin/mcp, Admin::McpController): a Claude session makes many calls in a row, so it has its own bucket instead of the
+  # floor above. The controller also limits each token (REQUESTS_PER_MINUTE); this one stops a flood of bad tokens from one address.
+  throttle("admin_mcp/ip", limit: 300, period: 1.minute) do |req|
+    req.ip if admin_mcp?(req)
   end
 
   # Email unsubscribe links (GET shows the page, POST acts): human-sized, and a small limit keeps token guessing and
@@ -248,11 +269,11 @@ class Rack::Attack
     req.session["user_id"].to_s.presence if req.post? && req.path.match?(%r{\A/{1,3}admin/orders/\d+/address/reveal(?:\.\w+)?/?\z})
   end
 
-  # Static files and pictures. The content-hashed /assets, a boss's picture (/bosses/:id/art) and a shop item's picture
-  # (/shop/items/:key/image) are fetched by every page, so they must not use up the per-address allowance of the pages
-  # themselves (a classroom behind one address would lock itself out just by loading the shop). They are read-only, so only
-  # GET and HEAD qualify, matched on the path as the router reads it.
-  MEDIA_PATH = %r{\A/(?:assets/|bosses/\d+/art\z|shop/items/[a-z0-9_]{1,60}/image\z)}
+  # Static files and pictures. The content-hashed /assets, a boss's picture (/bosses/:id/art) and a shop item's or choice's picture
+  # (/shop/items/:key/image, /shop/items/:key/options/:group_key/:option_key/image) are fetched by every page, so they must not use up the
+  # per-address allowance of the pages themselves (a classroom behind one address would lock itself out just by loading the shop). They are
+  # read-only, so only GET and HEAD qualify, matched on the path as the router reads it.
+  MEDIA_PATH = %r{\A/(?:assets/|bosses/\d+/art\z|shop/items/[a-z0-9_]{1,60}(?:/options/[a-z0-9_]{1,40}/[a-z0-9_]{1,40})?/image\z)}
 
   def self.media?(req) = (req.get? || req.head?) && path_of(req).match?(MEDIA_PATH)
 
@@ -280,7 +301,7 @@ class Rack::Attack
         body = { error: "rate_limited", message: "Too many requests. Please wait #{wait_words(wait)} and try again.", retry_after: wait }.to_json
         [ 429, HEADERS.merge("content-type" => "application/json; charset=utf-8", "retry-after" => wait.to_s), [ body ] ]
       elsif request.env["rack.attack.matched"] == "address_load/user"
-        [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ address_card(wait) ] ]
+        [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ address_card(wait, request) ] ]
       else
         [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ page ] ]
       end
@@ -288,8 +309,14 @@ class Rack::Attack
 
     # The address card loads into a turbo-frame, which only shows a response that holds a frame of the same id (else it says "Content
     # missing"): so the limit on GET /shop/addresses answers with that frame and one line, not the full page.
-    def self.address_card(wait)
-      %(<turbo-frame id="address-card" class="address-step__card"><p id="address-throttled">Too many tries. Please wait #{wait_words(wait)} and try again.</p></turbo-frame>)
+    # The Armoury's "Ship to" (purpose=browse) loads into its own frame, "ship-to-card": answering it with the other frame's id is the same
+    # "Content missing". Its line is the card's own small text, with a Try again link that reloads the frame.
+    def self.address_card(wait, request = nil)
+      if request&.params&.[]("purpose") == "browse"
+        %(<turbo-frame id="ship-to-card" class="ship-to__card"><p class="small" id="ship-to-throttled">Too many tries. Please wait #{wait_words(wait)} and <a href="/shop/addresses?purpose=browse" data-turbo-prefetch="false">try again</a>.</p></turbo-frame>)
+      else
+        %(<turbo-frame id="address-card" class="address-step__card"><p id="address-throttled">Too many tries. Please wait #{wait_words(wait)} and try again.</p></turbo-frame>)
+      end
     end
 
     def self.retry_after(request)

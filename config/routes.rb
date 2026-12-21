@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   # "Your orders" is a pop-up on the dashboard (orders/_dialog), not a page: /dashboard?orders=1 opens it (modal_controller.js reads the parameter). Every
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
+  # The landing page's two visitor events (a call-to-action press, a section scrolled into view), sent by its JavaScript.
+  post "landing/events", to: "landing_events#create", as: :landing_events, format: false
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   # The commit pop-up's buttons (CommitsController): pick the repository to look in, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
   post "dashboard/commit/check", to: "commits#check", as: :check_commits
@@ -15,6 +17,8 @@ Rails.application.routes.draw do
   get "dashboard/commit/poll", to: "commits#poll", as: :poll_commits
   post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
   post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
+  # A public repository GitHub leaves out of that list (an organisation's), pasted as a link or owner/name.
+  post "dashboard/commit/repo_paste", to: "commits#repo_paste", as: :commit_repo_paste
   # The same pop-up for a player who does not use GitHub: say so, paste the project's git link, press "I've committed".
   post "dashboard/commit/opt_out", to: "commits#opt_out", as: :commit_opt_out
   post "dashboard/commit/link", to: "commits#link", as: :commit_link
@@ -23,6 +27,7 @@ Rails.application.routes.draw do
   post "dashboard/tour", to: "dashboard#tour", as: :dashboard_tour
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
+  post "signup_leads", to: "signup_leads#create", format: false
   get "onboarding", to: "onboardings#show", format: false
   # People coming from another Hack Club YSWS (YswsImport::PROGRAMS: Crescent, Terra) keep building here: /<program> is the announcement link and its
   # landing page; the rest is the choice they make after signing in (YswsImportsController, the program in the path). The routes of each program
@@ -49,19 +54,20 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: %i[show new create] do
+  patch "projects/active", to: "active_projects#update", as: :active_projects # the "Active project" radio group on the projects page; before the :id routes so "active" is not read as an id
+  resources :projects, except: %i[show update] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
       patch :link, action: :save_link
     end
     member do
       patch :activate
-      patch :archive
-      patch :unarchive
       get :link # the short page: just the name and the Hackatime project
       patch :link, action: :save_link
     end
     resources :hackatime_links, only: %i[create destroy]
+    # The edit page: one field (or the Hackatime list) read, changed and saved alone, inside its own Turbo Frame (ProjectFieldsController).
+    resources :fields, controller: "project_fields", param: :field, only: %i[show edit update], constraints: { field: /name|hackatime|repo_url|demo_url|about/ }, format: false
     resources :ships, only: %i[new create]
     get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do
@@ -76,13 +82,22 @@ Rails.application.routes.draw do
   get "shop", to: "shop#index"
   patch "shop/goal", to: "shop#goal", as: :shop_goal, format: false
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # A pop-up's "Redeem" with choices: keeps the picks in the session for the item page (ShopController#choose). PATCH, like Set as goal, because both buttons share one form.
+  patch "shop/items/:key/choose", to: "shop#choose", as: :shop_item_choose, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
   get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
   patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
+  # The ship event's limited sticker: the same page and claim as the free sticker above. Not inside a flag constraint (that one asks about nobody, so it
+  # would 404 staff who see the flag through the `admins` group): the controller answers 404 while `ship_event` is off for the person.
+  get "shop/event_sticker", to: "event_sticker_claims#new", as: :new_shop_event_sticker
+  post "shop/event_sticker", to: "event_sticker_claims#create", as: :shop_event_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # A choice's own picture ("White"), the same way; players see it only while the choice is offered (ShopOptionImagesController).
+  get "shop/items/:key/options/:group_key/:option_key/image", to: "shop_option_images#show", as: :shop_option_image, format: false,
+                                                              constraints: { key: /[a-z0-9_]{1,60}/, group_key: /[a-z0-9_]{1,40}/, option_key: /[a-z0-9_]{1,40}/ }
   # A quest's picture (flag `quests`; signed in only).
   get "quests/:id/image", to: "quest_images#show", as: :quest_image, format: false, constraints: { id: /\d+/ }
   # "Set active" on the dashboard's quest rows (flag `quests`, checked by the controller): POST marks a quest active, DELETE takes the mark off.
@@ -150,8 +165,14 @@ Rails.application.routes.draw do
     post "merch/weeks/:starts_on/claim", to: "merch_claims#create", as: :merch_claim, constraints: { starts_on: /\d{4}-\d{2}-\d{2}/ }
   end
 
-  # There is no public survey page: the NPS survey is in-app only (the Slack DM and its /feedback/<token> page were removed 2026-12-02,
-  # so an old link is a plain 404).
+  # The feedback page (flag `nps`, and only that: it works while Orpheus, `nps_prompt`, is off). GET /feedback is the form, POST /feedback sends
+  # it; a signed-in, onboarded person can write here any time, and the 1 to 10 question is on it only while a prompt is due for them
+  # (FeedbackController, Nps::Feedback). The Slack DM survey and its /feedback/<token> page were removed 2026-12-02: an old link is still a
+  # plain 404.
+  constraints Features::Constraint.new(:nps) do
+    get "feedback", to: "feedback#show", as: :feedback, format: false
+    post "feedback", to: "feedback#create", format: false
+  end
 
   # The in-app NPS prompt (flag `nps_prompt`: the routes do not exist while it is off; the controller needs `nps` too). Always the signed-in
   # person's own answer; staff and test players get a 404. Orpheus calls both with fetch (JSON), a plain form post works without JavaScript.
@@ -201,17 +222,27 @@ Rails.application.routes.draw do
     end
   end
 
+  # The links in an engine DM (Dms): /m/:token?b=<n> counts a click and redirects. The DmSend's random token is the credential. Keep above the /:ref catch-all.
+  scope "m/:token", constraints: { token: /[A-Za-z0-9_-]{16,100}/ }, format: false do
+    get "", to: "dm_links#show", as: :dm_link
+  end
+
   # Battletown has no terms or privacy text of its own (Legal::URL is Hack Club's global page). The old addresses stay as
   # permanent redirects to that fixed address, so old links and old emails still work; nothing from the request is copied.
   get "privacy", to: redirect(Legal::URL, status: 301), format: false
   get "terms", to: redirect(Legal::URL, status: 301), format: false
-  get "docs/coding-time", to: "pages#coding_time", as: :coding_time_docs
+  # The docs: /docs is the first page and /docs/<slug> the others (only known slugs match). coding_time_docs is the older name
+  # for the coding-time page, which the landing FAQ and the sign-up pledge link to.
+  get "docs", to: "pages#docs", as: :docs, format: false
+  get "docs/coding-time", to: "pages#docs", defaults: { page: "coding-time" }, as: :coding_time_docs, format: false
+  get "docs/:page", to: "pages#docs", as: :docs_section, constraints: { page: Regexp.union(DocsHelper::SLUGS - [ "start" ]) }, format: false
 
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).
   get "auth/hackatime/callback", to: "hackatime_connections#create"
   # GitHub account linking for the dashboard's commit marks (GithubConnectionsController). In development with no GitHub app the POST is answered by the fake.
   get "auth/github/callback", to: "github_connections#create"
+  delete "auth/github/disconnect", to: "github_connections#destroy", as: :disconnect_github
   post "auth/github", to: "github_connections#fake" if Rails.configuration.x.github.dev_fake
   get "auth/failure", to: "sessions#failure"
   # Straight after Hack Club sign-in, when there is no working Hackatime link yet: posts itself on to Hackatime's OAuth.
@@ -247,7 +278,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root "dashboard#show"
     # The sections of the dashboard that load as lazy Turbo Frames (and open on their own without JavaScript).
-    get "overview/:section", to: "dashboard#section", as: :overview, constraints: { section: /people|pipeline|program/ }, format: false
+    get "overview/:section", to: "dashboard#section", as: :overview, constraints: { section: /hours|people|pipeline|program/ }, format: false
     # The old metrics and funnel pages are sections of the dashboard now.
     # (Through the controller, so a visitor who is not staff still gets the same 404 as any other admin path.)
     get "metrics", to: "dashboard#metrics", as: :metrics, format: false
@@ -263,13 +294,20 @@ Rails.application.routes.draw do
     # The push of approved ships to the Unified YSWS Projects DB: counts and ids, shown whatever its flag says. The two POSTs change Battletown's own
     # outbox only (never Airtable) and write the audit row first.
     get "unified", to: "unified#show", as: :unified, format: false
+    # The ship event (a limited sticker for shipping hours): write it, see the counts, give the sticker by hand. Shown whatever the `ship_event` flag says.
+    resource :ship_event, only: %i[show create update], controller: "ship_events", format: false do
+      post :grants
+    end
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
+    post "unified/send_with_reason", to: "unified#send_with_reason", as: :unified_send_with_reason, format: false
     # Each program's matches (/admin/crescent, /admin/terra): find someone's ships by the email they used there and attach them to a Battletown
     # account by hand; the lookup's status.
     YswsImport::PROGRAMS.each do |program|
       resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: program, as: "#{program}_imports", defaults: { program: program } do
         post :sync, on: :collection
+        # Terra only: staff paste the program's own list of who took part (YswsParticipant).
+        post :participants, on: :collection if YswsImport::PARTICIPANT_PROGRAMS.include?(program)
       end
     end
     # Staff only: simulated time on your OWN account (StaffSimulation), never anyone else's, so no :id. Under /admin/users so that prefix's
@@ -326,6 +364,7 @@ Rails.application.routes.draw do
     resources :orders, only: %i[index show] do
       collection do
         post :export
+        post :send_to_theseus # send every waiting letter-mail order (the free sticker) to Theseus's batch queue and mark each fulfilled
         get :pick_list # counts per combination of choices for one item: a packing aid, no names
       end
       member do
@@ -359,6 +398,9 @@ Rails.application.routes.draw do
         patch :draft
         patch :snapshot
         get :activity
+        get :readme
+        get :fraud
+        post :fraud, action: :recheck_fraud, as: :recheck_fraud
         post :skip
         post :claim
         post :presence
@@ -411,6 +453,25 @@ Rails.application.routes.draw do
     end
     # Short links (/<slug> redirects with utm_* tags): list, add, edit. Never deleted: switch one off instead (it then 404s).
     resources :short_links, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ }
+    # Engine DMs (Dms): the messages, their variants and A/B test, the preview and "send test to me". Never deleted: switch one off.
+    resources :messages, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ } do
+      collection do
+        post :preview
+        get :players
+      end
+      member do
+        patch :toggle
+        post :start_test
+        patch :pick_winner
+        patch :clear_winner
+        post :send_test
+      end
+    end
+    # Personal tokens for the admin MCP server: make one (shown once), see yours, revoke one.
+    resources :tokens, only: %i[index create destroy], format: false, constraints: { id: /\d+/ }
+    # The admin MCP server (AdminMcp): Streamable HTTP, stateless, so POST only. A bearer token from /admin/tokens, not the session.
+    post "mcp", to: "mcp#create", as: :mcp, format: false
+    match "mcp", to: "mcp#unsupported", via: %i[get delete], format: false
     # The weekly merch track queue (flag `merch_track`).
     constraints Features::Constraint.new(:merch_track) do
       get "merch", to: "merch_claims#index", as: :merch_claims
@@ -425,6 +486,9 @@ Rails.application.routes.draw do
                                                 constraints: { ship_id: /\d+/, position: /[1-5]/ }
     end
   end
+
+  # Slack's Interactivity request URL (config/slack/manifest.yml): a button press in a message the bot sent. Signed by Slack, no session. Keep above the /:ref catch-all.
+  post "slack/interactions", to: "slack_interactions#create", as: :slack_interactions, format: false
 
   # Hack Club's data-deletion service (projects/battletown/specs/privacy-api.md): bearer-token authenticated, JSON only. The catch-all
   # answers other verbs and paths under /api/privacy with JSON. Keep above the /:ref catch-all.

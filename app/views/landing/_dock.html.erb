@@ -1,0 +1,18 @@
+<%# The dock: a navy pill docked at the bottom of the screen with a small real fact on the left and the pink button on the right. landing_dock_controller.js
+    shows it once the hero's button has scrolled out of view and hides it again when that button, or the footer, is back on screen. Same destination
+    and sign-in params as the hero's button. Hidden (and inert) until the script says otherwise, so it never flashes at the top of the page. -%>
+<% sale_ends = ShopItems::Sale.ends_at %>
+<div class="lc-dock is-away" data-landing-dock-target="dock" inert>
+  <div class="lc-dock__bar">
+    <% if @onboarded_fighters %>
+      <p class="lc-dock__label"><strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others joined</p>
+    <% elsif sale_ends && sale_ends > Time.current && @prizes.any?(&:on_sale?) %>
+      <p class="lc-dock__label">Sale ends <strong><%= sale_ends.in_time_zone("America/New_York").strftime("%b %-d") %></strong></p>
+    <% end %>
+    <% if @program %>
+      <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "dock" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+    <% else %>
+      <%= render "landing/cta", label: "Sign up for free stickers", cta: "dock" %>
+    <% end %>
+  </div>
+</div>

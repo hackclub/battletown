@@ -7,6 +7,14 @@ module ShopTestHelper
   include CoinsHelper
   include StickerTestHelper
 
+  # The landing page shows a fixed set of prizes (LandingHelper::HERO_LOOT_KEYS and MORE_LOOT_KEYS), each only when it has a picture. This adds
+  # one of them to the test catalogue with a picture, so a test can watch a catalogue change reach the landing page.
+  def landing_prize!(key = LandingHelper::MORE_LOOT_KEYS.first, name: "Loot #{key}")
+    bytes = File.binread(Rails.root.join("app/assets/images/landing/backdrop/hill-a-1920.webp"))
+    ShopItem.create!(key: key, name: name, description: "", coins: 100, tier: "shop", kind: "regular", position: 900,
+                     image_content: bytes, image_byte_size: bytes.bytesize, image_width: 1920, image_height: 1235, image_sha256: Digest::SHA256.hexdigest(bytes))
+  end
+
   def verified!(user)
     user.update_columns(verification_status: "verified")
     user

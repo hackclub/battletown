@@ -17,7 +17,7 @@ module AdminCache
   TTL = 5.minutes
   KEEP = 1.hour
   REFRESH_LOCK = 2.minutes
-  VERSION = "v5".freeze
+  VERSION = "v7".freeze
 
   Entry = Data.define(:value, :computed_at) do
     def fresh?(now = Time.current) = computed_at > now - TTL
@@ -25,9 +25,14 @@ module AdminCache
 
   # name => callable taking the params as keywords.
   COMPUTATIONS = {
+    overview_hours: ->(today:) { AdminOverview.hours(today: Date.iso8601(today)) },
     overview_people: ->(today:) { AdminOverview.people(today: Date.iso8601(today)) },
     overview_pipeline: ->(today:, week: nil) { AdminOverview.pipeline(today: Date.iso8601(today), week: week) },
-    overview_program: ->(today:) { AdminOverview.program(today: Date.iso8601(today)) }
+    overview_program: ->(today:) { AdminOverview.program(today: Date.iso8601(today)) },
+    # /admin/messages: the three DM health numbers (Dms::Health). Counts only.
+    dm_health: ->(today:) { Dms::Health.call(today: Date.iso8601(today)) },
+    # /admin/nps: the survey rows as the Unified YSWS DB holds them (Nps::UnifiedStats). Not warmed by `admin:warm`: a stale entry is refreshed in the background.
+    nps_unified: -> { Nps::UnifiedStats.read }
   }.freeze
 
   # One lock per key (re-entrant, so a computation may read another cached one), never one for everything.

@@ -13,7 +13,7 @@ module AdminSnapshotHelper
   # The small Telescreen link beside the Hackatime hours: the player's workbench with this ship's projects.
   # With `label` the whole text is the link (the review check); without, only the icon is.
   def telescreen_link(user, projects, label: nil)
-    link_to Telescreen.hackatime_url(user, projects), target: "_blank", rel: "noopener", class: (label ? "snapshot-telescreen" : "snapshot-icon"), title: "Open in Telescreen", "aria-label": "Open in Telescreen" do
+    link_to Telescreen.hackatime_url(user, projects), target: "_blank", rel: "noopener", class: (label ? "snapshot-telescreen" : "btn"), data: (label ? nil : { variant: "icon-link" }), title: "Open in Telescreen", "aria-label": "Open in Telescreen" do
       icon("search", size: (label ? 16 : 22))
     end
   end
@@ -47,23 +47,42 @@ module AdminSnapshotHelper
   def icon_link(svg, url, label, field)
     data = field ? { action: "contextmenu->inline-edit#editLink", field: field, url: url.to_s } : {}
     if url.to_s.start_with?("https://")
-      link_to svg, url.to_s, class: "snapshot-icon", title: field ? "#{label} (right click to change)" : label, "aria-label": label, rel: "noopener noreferrer", target: "_blank", data: data
+      link_to svg, url.to_s, class: "btn", title: field ? "#{label} (right click to change)" : label, "aria-label": label, rel: "noopener noreferrer", target: "_blank", data: data.merge(variant: "icon-link")
     else
-      tag.button(svg, type: "button", class: "snapshot-icon snapshot-icon--empty", title: "#{label}: none yet, right click to add", "aria-label": "#{label}: none yet", data: data.merge(action: "contextmenu->inline-edit#editLink click->inline-edit#editLink"))
+      tag.button(svg, type: "button", class: "btn", title: "#{label}: none yet, right click to add", "aria-label": "#{label}: none yet", data: data.merge(variant: "icon-link empty", action: "contextmenu->inline-edit#editLink click->inline-edit#editLink"))
     end
   end
 
   # [[hackatime project, seconds]] for the projects a ship counted, inside its window ("3h" each in the compact label). A linked project with no time shows 0.
-  def hackatime_hours(ship)
-    names = ship.hackatime_projects.presence || ship.project.hackatime_links.pluck(:hackatime_project)
-    return [] if names.empty?
-
-    by_name = HourEntry.where(user_id: ship.user_id, hackatime_project: names, local_date: ship.window_start_date..ship.window_end_date).group(:hackatime_project).sum(:seconds)
-    names.map { |name| [ name, by_name.fetch(name, 0).to_i ] }
-  end
+  def hackatime_hours(ship) = Ships::ReviewContext.hackatime_hours(ship)
 
   # "pixel-forge · 3h" (hours to one decimal at most, no trailing zero).
   def hackatime_hours_label(name, seconds)
     "#{name} · #{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)}h"
+  end
+
+  # The three figures Fraudy gives a project, in the pill: [icon] number, no space. Drawn (hidden) by the server with the app's own icons; the review page fills
+  # the numbers and unhides them once the project is scored (review_checklist_controller). Slot, then icon: human = person, AI = robot, what Fraudy would count = warning.
+  FRAUD_FIGURES = [ [ "human", "person" ], [ "ai", "robot" ], [ "total", "warning" ] ].freeze
+
+  # A Hackatime project's pill on the review page ("pixel-forge · 3h"). With Fraudy's check on it is a link in waiting (no href until Fraudy has scored it) that
+  # holds the hidden figure slots and a hidden "checking" mark, together in one group that wraps as a whole; with the check off it is the plain pill it always was.
+  def hackatime_chip(name, seconds, fraud: false)
+    label = hackatime_hours_label(name, seconds)
+    return tag.span(label, class: "badge chip-name", data: { variant: "name" }) unless fraud
+
+    figures = FRAUD_FIGURES.map { |slot, icon_name| fraud_slot(slot, icon_name) } + [ fraud_slot("checking", "clock") ]
+    tag.a(safe_join([ label, " ", tag.span(tag.span("", class: "fraud-div", aria: { hidden: true }) + safe_join(figures, " "), class: "fraud-figs") ]), class: "badge chip-name", data: { variant: "name", fraud_project: name })
+  end
+
+  def fraud_slot(slot, icon_name)
+    tag.span(safe_join([ icon(icon_name, size: 14), tag.span("", data: { fraud_figure: "" }) ]), class: "fraud-fig", hidden: true, data: { fraud_slot: slot })
+  end
+
+  # The key under the pills, shown by the review page with Fraudy's answers: the same three icons the pills carry.
+  def fraud_key
+    tag.p(safe_join([ tag.span(icon("person", size: 14) + "human", class: "fraud-fig"), " ", tag.span(icon("robot", size: 14) + "AI", class: "fraud-fig"), " ",
+                      tag.span(icon("warning", size: 14) + "Fraudy would count", class: "fraud-fig"),
+                      ". The color of a pill is Fraudy's fraud level. Unusual is not proof: you still decide." ]), class: "field__hint", hidden: true, data: { fraud_key: "" })
   end
 end

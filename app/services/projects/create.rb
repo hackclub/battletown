@@ -16,8 +16,9 @@ module Projects
 
     def self.call(**args) = new(**args).call
 
-    def initialize(user:, attributes:, hackatime_names: [])
+    def initialize(user:, attributes:, hackatime_names: [], link_method: "manual")
       @user = user
+      @link_method = link_method
       @attributes = { kind: "undecided" }.merge(attributes.to_h.symbolize_keys)
       @names = Array(hackatime_names).map { |name| name.to_s.strip }.reject(&:empty?).uniq
     end
@@ -27,7 +28,7 @@ module Projects
         project = @user.projects.build(@attributes)
         valid = project.valid?
         project.errors.add(:base, "A project can link up to #{HackatimeLink::MAX_PER_PROJECT} Hackatime projects") if @names.size > HackatimeLink::MAX_PER_PROJECT
-        links = @names.map { |name| HackatimeLink.new(project: project, user: @user, hackatime_project: name, link_method: "manual") }
+        links = @names.map { |name| HackatimeLink.new(project: project, user: @user, hackatime_project: name, link_method: @link_method) }
         bad = links.find { |link| !link.valid? }
         project.errors.add(:base, LinkHackatime.error_message(bad, bad.hackatime_project, @user)) if bad
         next Result.new(ok: false, project: project) unless valid && project.errors.empty?

@@ -2,11 +2,17 @@ require "test_helper"
 require_relative "../support/profiles_helper"
 
 # The site has no header on any page. The way around it is the footer's "Your account" links (Dashboard, Armoury, Your orders once there is
-# an order, Settings, Admin for staff, Sign out) on every page with a footer, and the settings gear menu on the two pages that have none
+# an order, Settings, Give feedback while flag `nps` is on (test/integration/feedback_test.rb), Admin for staff, Sign out) on every page with a footer, and the settings gear menu on the two pages that have none
 # (the dashboard and the Armoury have no footer). The gear's real-browser behaviour is in
 # test/system/account_menu_test.rb.
 class SiteNavTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
+
+  # Signing in leaves Slack unlinked; link it after, so the gear's "Join Hack Club's Slack" item (shown only while it is not; test/integration/project_entry_test.rb) is not one more item in these lists.
+  def sign_in_as(user)
+    super
+    user.update_columns(slack_id: "USLACKLINKED")
+  end
 
   teardown do
     reset_omniauth
@@ -69,7 +75,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     sign_in_as users(:onboarded)
     get settings_path
     assert_select "footer nav[aria-label='Your account']", 1
-    assert_equal [ "Dashboard", "Armoury", "Settings", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links
     assert_select "footer a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     assert_select "footer a[href='#{shop_path}']", text: "Armoury", count: 1
     assert_select "footer a[href='#{settings_path}']", text: "Settings", count: 1
@@ -79,13 +85,13 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer .admin-only", 0, "Admin is for admins"
   end
 
-  test "every page with a footer has them: settings, the projects list, a player page and a docs page" do
+  test "every page with a footer has them: settings, the projects list and a player page" do
     me = users(:onboarded)
     sign_in_as me
-    [ settings_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
+    [ settings_path, projects_path, player_path(me.public_slug) ].each do |path|
       get path
       assert_response :success, path
-      assert_equal [ "Dashboard", "Armoury", "Settings", "Sign out" ], footer_links, path
+      assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Sign out" ], footer_links, path
     end
   end
 
@@ -96,7 +102,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_not_includes footer_links, "Your orders"
     place_order(me)
     get settings_path
-    assert_equal [ "Dashboard", "Armoury", "Your orders", "Settings", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Your orders", "Settings", "Sign out" ], footer_links
     assert_select "footer a[href='#{your_orders_path}']:not([data-turbo-frame])", text: "Your orders", count: 1, message: "the orders pop-up on the dashboard"
   end
 
@@ -130,7 +136,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
 
   test "someone still onboarding gets Sign out and nothing else (no dashboard or settings to open yet)" do
     sign_in_as users(:new_user)
-    get coding_time_docs_path # a page they can open before onboarding (settings and the rest send them back to the flow)
+    get root_path # a page they can open before onboarding (settings and the rest send them back to the flow)
     assert_response :success
     assert_equal [ "Sign out" ], footer_links
     assert_select "footer a[href='#{dashboard_path}'], footer a[href='#{shop_path}'], footer a[href='#{settings_path}']", 0
@@ -141,7 +147,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     make_admin(me)
     sign_in_as me
     get settings_path
-    assert_equal [ "Dashboard", "Armoury", "Settings", "Admin", "Sign out" ], footer_links
+    assert_equal [ "Dashboard", "Projects", "Armoury", "Settings", "Admin", "Sign out" ], footer_links
     assert_select "footer .admin-only a[href='#{admin_root_path}']", text: "Admin", count: 1
     get admin_root_path
     assert_select "footer a[aria-current=page]", text: "Admin"
@@ -151,7 +157,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:new_user)
     make_admin(me)
     sign_in_as me
-    get coding_time_docs_path
+    get root_path
     assert_equal [ "Admin", "Sign out" ], footer_links
   end
 
@@ -166,14 +172,14 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_root_path}']", 0
   end
 
-  test "the dashboard has no footer: the stage is the page, and its settings gear holds Settings and Sign out" do
+  test "the dashboard has no footer: the stage is the page, and its settings gear holds Projects, Settings and Sign out" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_response :success
     assert_select "footer", 0
     assert_select ".stage > .stage__gear details.account-menu.account-menu--gear > summary.account-menu__button--gear[aria-label='Settings and account menu'][aria-haspopup=menu]", 1
     assert_select ".account-menu__gear[aria-hidden=true]", 1
-    assert_equal [ "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu form[action='#{logout_path}'][method=post] button[role=menuitem]", text: "Sign out", count: 1
     assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", 0
     assert_select ".account-menu a[href='#{admin_root_path}']", 0, "Admin is for admins"
@@ -190,7 +196,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select ".shop-hud .stage__coins a", 0, "the coin tag is plain information, not a link"
     assert_select ".shop-hud a.shop-hud__back[href='#{dashboard_path}']", 1
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
-    assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     assert_select "footer", 0
   end
@@ -200,9 +206,9 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     make_admin(me)
     sign_in_as me
     get dashboard_path
-    assert_equal [ "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
     get shop_path
-    assert_equal [ "Dashboard", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
   end
 
   test "Your orders is in the gear menu only once the player has an order" do
@@ -214,10 +220,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     end
     place_order(me)
     get shop_path
-    assert_equal [ "Dashboard", "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Your orders", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
     get dashboard_path
-    assert_equal [ "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Your orders", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
   end
 
@@ -261,13 +267,13 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer nav[aria-label=Legal] a", 4
     assert_select "footer nav[aria-label='Your account']", 0
     assert_select "form[action='/auth/hack_club'], form[action='#{logout_path}']", 0
-    assert_select ".hero a.cta[href='#{onboarding_path}']", 1
+    assert_select ".hero form[action='#{signup_leads_path}']", 1
   end
 
   test "a visitor sent home by a sign-in-to-continue alert still gets a Sign in button, inside the alert" do
     get dashboard_path
     follow_redirect!
-    assert_select ".flash--alert form[action='/auth/hack_club'] button", text: "Sign in", count: 1
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] button", text: "Sign in", count: 1
   end
 
   test "people still onboarding see the progress strip as the top of the page: no header, no footer, no account links" do

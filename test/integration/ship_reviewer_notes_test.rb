@@ -152,12 +152,34 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     assert_select "form.ship-form", 0
     assert_select "fieldset.reviewer-notes", 0
     assert_select "h2", text: "This project was rejected"
-    assert_select ".alert--danger", text: /This is not a real project/
+    assert_select ".alert[data-variant=destructive]", text: /This is not a real project/
     assert_no_difference -> { Ship.count } do
       post project_ships_path(@project), params: form
       post project_ships_path(@project), params: form(action: "draft")
     end
     assert_response :unprocessable_content
     assert_select "h2", text: "This project was rejected"
+  end
+
+  test "a to-do with a line break shows the break on the form, and ticking its box by position sends the ship, however the browser writes the break" do
+    todos = [ "Make the demo link open the game\nand say which browser", "Add a README to the repository" ]
+    reject_last(todos)
+    sign_in
+    get new_project_ship_path(@project)
+    assert_select "fieldset.reviewer-notes label[for=reviewer-note-0] span br", 1
+    assert_select "fieldset.reviewer-notes label[for=reviewer-note-0]", text: /Make the demo link open the game\s*and say which browser/
+    assert_select "fieldset.reviewer-notes label[for=reviewer-note-1] br", 0
+
+    # The boxes carry no text, only their position, so a "\r\n" in the label (what a browser posts for a newline in a value) cannot make a tick not count.
+    assert_select "fieldset.reviewer-notes input[type=checkbox][name='notes_done[]'][value='0']", 1
+    assert_no_difference -> { Ship.count } do
+      post project_ships_path(@project), params: form(done: [ "1" ])
+    end
+    assert_response :unprocessable_content
+    assert_select "fieldset.reviewer-notes br", 1, "the break is still shown when the form comes back"
+    assert_difference -> { Ship.where(status: "submitted").count }, 1 do
+      post project_ships_path(@project), params: form(done: %w[0 1])
+    end
+    assert_response :see_other
   end
 end

@@ -9,8 +9,8 @@ module DevSimulator
   # (MAX_HOURS), so only what fits is credited that way; the rest of the ship's hours is written as "adjustment" rows (the one
   # source that is not capped, in chunks of at most one day each) on today. That way a big hit always lands in full.
   #
-  # A player holds at most Project::MAX_PER_USER projects and a project holds one ship until staff decide it, so a player
-  # runs out after about ten ships: that is counted under `skipped` (:no_project), as is a ship the app refused (:refused).
+  # A project holds one ship until staff decide it, so a player with no free project gets a new one. A ship the app refused is counted under
+  # `skipped` (:refused).
   #
   #   mode "all"      every simulated player
   #   mode "percent"  that percent of them, picked at random (`percent` 1..100)
@@ -93,10 +93,9 @@ module DevSimulator
       end
     end
 
-    # The submitted ship, or why not as a symbol: :no_project, :refused.
+    # The submitted ship, or why not as a symbol: :refused.
     def ship_one(player, seconds)
       project = free_project(player)
-      return :no_project unless project
 
       plan = plan_credits(player, seconds)
       name = link_name(project)
@@ -111,12 +110,11 @@ module DevSimulator
       :refused
     end
 
-    # A project of the player's that has never shipped, or a new one while they have room for it.
+    # A project of the player's that has never shipped, or a new one.
     def free_project(player)
       used = ::Ship.where(user_id: player.id).select(:project_id)
       project = player.projects.where.not(id: used).order(:id).first
       return project if project
-      return if player.projects.count >= Project::MAX_PER_USER
 
       Project.create!(user: player, name: "Sim project #{player.projects.count + 1}", kind: "game")
     end

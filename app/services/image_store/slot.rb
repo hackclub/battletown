@@ -1,6 +1,6 @@
 module ImageStore
   # One image column of one table, described once so models, controllers, the backfill, the sweeper, the privacy deletion and the guard tests all
-  # agree. See ImageStore::Slots for the five that exist. Every method takes a record that was loaded WITHOUT its bytes (the `without_content`
+  # agree. See ImageStore::Slots for the six that exist. Every method takes a record that was loaded WITHOUT its bytes (the `without_content`
   # scopes) unless it writes; none of them loads a column the caller did not ask for.
   #
   # `read` is the one way to get a picture's bytes; `stage`, `attributes_for`, `attach` and `detach` are how a writer stores one. Where the bytes go

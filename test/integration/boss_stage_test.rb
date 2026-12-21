@@ -111,6 +111,27 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_select ".stage__fan:not(.stage__fan--you)", 1
   end
 
+  test "you coded but are not one of the twelve drawn (a busy day): your own circle says what you coded, never that you haven't" do
+    13.times { |index| live("busy#{index}", seconds: 3600 + (index * 600)) }
+    code_ago(@user, 1920, now: Time.current) # 32 minutes: less than all thirteen, so not one of the twelve
+    stage
+
+    assert_select "li.stage__fan--you", 1
+    assert_select "li.stage__fan--you [aria-label=?]", "You: coded about 30 min in the last day."
+    assert_select "li.stage__fan--you.stage__fan--p0", 1, "still in front of the boss's feet"
+    assert_no_match(/haven't coded/, response.body)
+  end
+
+  test "the viewer's own totals count their ships and coded time the same way the circles do, and are zero for someone who did nothing" do
+    seconds, shipped = Bosses::Fighters.own_totals(@user, nil)
+    assert_equal [ 0, false ], [ seconds, shipped ]
+
+    code_ago(@user, 2400, now: Time.current, ago: 2.hours)
+    code_ago(@user, 600, now: Time.current, ago: 26.hours, date: Time.current.utc.to_date - 1) # recorded more than a day ago: not in the window
+    seconds, = Bosses::Fighters.own_totals(@user, nil)
+    assert_equal 2400, seconds
+  end
+
   test "nobody coded in the last day: no circles and no visible text, only the hidden sentence for assistive tech" do
     stage
 
@@ -184,8 +205,18 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_equal first, second, "same person, same rhythm"
     assert_equal 11, first.values.uniq.size, "no two circles move alike"
     first.each { |key, classes| assert_equal Bosses::FighterMotion.classes(Bosses::FighterMotion.for_key(key)).sort, classes }
-    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--da\d+\z/) }.uniq.size, :>, 3, "offsets differ"
-    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--dc\d+\z/) }.uniq.size, :>, 2, "speeds differ"
+  end
+
+  # Fighter keys come from generated ids, so how many distinct offsets 11 live circles happen to get changes from run to run. The spread is
+  # checked on fixed keys instead, straight against the function that hands out the rhythm.
+  test "eleven different keys get a spread of start offsets and speeds, and the same key always gets the same ones" do
+    keys = (0..10).map { |index| "circle-#{index}" }
+    motions = keys.map { |key| Bosses::FighterMotion.for_key(key) }
+
+    assert_equal motions, keys.map { |key| Bosses::FighterMotion.for_key(key) }, "same key, same rhythm"
+    assert_operator motions.map { |steps| steps[:da] }.uniq.size, :>, 3, "offsets differ"
+    assert_operator motions.map { |steps| steps[:dc] }.uniq.size, :>, 2, "speeds differ"
+    assert_equal 11, motions.uniq.size, "no two keys move alike"
   end
 
   test "the live controller never writes data as HTML, and every stage animation sits behind prefers-reduced-motion" do

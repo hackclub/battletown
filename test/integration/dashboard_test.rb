@@ -14,7 +14,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # The most SQL statements one dashboard render may run for a typical user (everything on the page at once). The page
   # runs about eighteen; the headroom is for small additions, not for an N+1.
-  QUERY_BOUND = 33 # 30, plus the one query for the one-time Crescent import card (YswsImport::Offer), the typical wait on a waiting ship (cached in production) and the commit step's one (the last "I've committed" press)
+  QUERY_BOUND = 35 # 30, plus the two queries of the band's project name menu (every player has it now), plus the one query for the one-time Crescent import card (YswsImport::Offer), the typical wait on a waiting ship (cached in production) and the commit step's one (the last "I've committed" press)
 
   # Another user's coin balance, in the two ways the page could write it. Large on purpose: the page is full of record ids (/projects/777/link),
   # and a small balance is sometimes one of them.
@@ -106,7 +106,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage > .stage__prize-area div.stage__coins"
     assert_select ".stage__arena > a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
-    assert_select ".progress.progress--boss progress#stage-boss-health", 1
+    assert_select ".meter.meter--boss progress#stage-boss-health", 1
   end
   test "every native progress element has a label and a text value" do
     fill_in_everything(@user)
@@ -289,7 +289,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "from 4 hours the warning box says how long is left, under the Ship step" do
     sign_in_as @user
     deflation_dashboard(4 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding to keep reviews quick."
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship within 1h more coding."
   end
 
   test "just under 4 hours there is no warning yet" do
@@ -301,7 +301,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "exactly 5 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
     deflation_dashboard(5 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship now! You've coded 5h on this project. From 10h each hour earns less."
   end
 
   test "a first ship in its fall says what an hour earns, alongside the alert" do
@@ -311,15 +311,16 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-deflation-line", "You're earning about 9 coins an hour now, easing to 8 by 11h."
   end
 
-  test "the Slack notice shows as a toast until their account is linked to Slack" do
+  test "the Slack invite is an item in the gear menu until their account is linked to Slack, and no longer a card in the band" do
     @user.update!(slack_id: nil)
     dashboard
-    assert_select "aside.stage__toast a[href='https://slack.hackclub.com'][target=_blank]", "Join Slack"
-    assert_select "aside.stage__toast button", 0, "no close button: it stays until Slack is linked"
+    assert_select ".stage__gear .account-menu__items a.account-menu__item[href='https://slack.hackclub.com'][target=_blank]", "Join Hack Club's Slack"
+    assert_select "aside.stage__toast, .stage__notice", 0
     @user.update!(slack_id: "U123TEST")
     get dashboard_path
-    assert_select "aside.stage__toast", 0
+    assert_select ".account-menu__item[href='https://slack.hackclub.com']", 0
   end
+
   test "connected to Hackatime but nothing seen yet: a plain line says it is linked and to start coding, and the page rechecks by itself" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
@@ -339,7 +340,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn[data-variant=row].next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
     assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
@@ -424,7 +425,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     make_project(@user) # linked to space-farm, but no HackatimeConnection
     code(@user, @today, 600)
     dashboard
-    assert_select "#{CONNECT_FORM} button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select "#{CONNECT_FORM} button.btn[data-variant=row].next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next .next-step__note", "It counts the time you spend coding."
     assert_select ".stage__next #dash-goal", 0, "no progress bar while nothing is syncing: it would look connected"
     assert_select ".stage__next [data-controller='hackatime-watch']", 0, "nothing to poll for: connecting reloads the dashboard"
@@ -529,20 +530,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_equal [ names.last ], project.reload.hackatime_links.pluck(:hackatime_project)
   end
 
-  test "with exactly one Hackatime project and no project the dashboard links it by itself" do
+  test "with exactly one Hackatime project and no project the dashboard asks first: nothing is linked, the one row is ticked, and Link it makes the project" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "only-one", "total_seconds" => 60 } ] } ] }
     connect_hackatime(@user)
     @user.projects.destroy_all
     sign_in_as @user
-    assert_difference -> { @user.projects.count }, 1 do
-      get dashboard_path
-    end
-    assert_equal [ "only-one" ], Project.where(user_id: @user.id).last.hackatime_project_names
-    assert_select ".flash", /Linked only-one/
     assert_no_difference -> { @user.projects.count } do
       get dashboard_path
     end
+    assert_select ".stage__link .next-step__title", "Pick your project"
+    assert_select ".stage__link input[name='hackatime_link[hackatime_projects][]'][value='only-one'][checked]", 1
+    assert_select ".stage__link button", text: "Link it"
+    assert_select ".toast", text: /Linked/, count: 0
+    assert_difference -> { @user.projects.count }, 1 do
+      patch link_projects_path, params: { hackatime_link: { hackatime_projects: [ "only-one" ] } }
+    end
+    assert_equal [ "only-one" ], Project.where(user_id: @user.id).last.hackatime_project_names
   end
 
   test "the guide pop-up is for new coders only (by their saved answer, or with no answer until a Hackatime project is linked), until they choose" do
@@ -584,32 +588,32 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the free sticker is offered in a pop-up once unlocked, until it is claimed: a link to the sticker page and a Not now button" do
     unlock_sticker!(@user)
     dashboard
-    assert_select "dialog.modal--sticker", 1
-    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
-    assert_select "dialog.modal--sticker h2", "Free sticker"
-    assert_select "dialog.modal--sticker#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
-    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
-    assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
-    assert_select "dialog.modal--sticker form#shop-redeem-sticker input[name=prize_key]", 0
-    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[loading=lazy]", 1
-    assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
-    assert_select "dialog.modal--sticker[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
-    assert_select "dialog.modal.modal--sticker[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
-    assert_select "dialog.modal--sticker .item-sheet .item-sheet__stage .sticker-art img", 3
-    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
-    assert_select "dialog.modal--sticker .item-tag__price", 0
-    assert_select "dialog.modal--sticker .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
+    assert_select "dialog#sticker-offer-dialog", 1
+    assert_select "dialog#sticker-offer-dialog[data-controller=modal][data-modal-auto-open-value=true]", 1
+    assert_select "dialog#sticker-offer-dialog h2", "Free sticker"
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
+    assert_select "dialog#sticker-offer-dialog form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
+    assert_select "dialog#sticker-offer-dialog form#shop-redeem-sticker input[name=prize_key]", 0
+    assert_select "dialog#sticker-offer-dialog turbo-frame#address-card-sticker[loading=lazy]", 1
+    assert_select "dialog#sticker-offer-dialog button[data-action='modal#close']", text: "Not now", count: 1
+    assert_select "dialog#sticker-offer-dialog[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
+    assert_select "dialog#sticker-offer-dialog[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
+    assert_select "dialog#sticker-offer-dialog .item-sheet .item-sheet__stage .sticker-art img", 3
+    assert_select "dialog#sticker-offer-dialog .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
+    assert_select "dialog#sticker-offer-dialog .item-tag__price", 0
+    assert_select "dialog#sticker-offer-dialog .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
 
     claim_sticker_as @user
     get dashboard_path
     assert_response :success
-    assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+    assert_select "dialog#sticker-offer-dialog", 0, "claimed: the offer never comes back"
     assert_select ".sticker-gate", 0, "claimed: nor does the bar"
   end
 
   test "before 15 counted minutes there is no sticker pop-up at all, only the progress element" do
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     assert_select "[data-modal-remember-value=sticker-offer]", 0
     assert_select ".sticker-gate", 1
   end
@@ -618,17 +622,17 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user.update_columns(signed_up_on: @today - 30)
     unlock_sticker!(@user, seconds: 899)
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     unlock_sticker!(@user, seconds: 1)
     get dashboard_path
-    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog#sticker-offer-dialog", 1
   end
 
   test "the sticker progress element: a real progress with a name, a value and words, under the gear, and a claim link that is hidden while locked" do
     unlock_sticker!(@user, seconds: 7 * 60)
     dashboard
     assert_select ".stage__gear .sticker-gate", 1
-    assert_select ".sticker-gate progress.progress__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
+    assert_select ".sticker-gate progress.progress[data-variant=plate]#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
     assert_select ".sticker-gate label.sticker-gate__label[for='sticker-gate-bar']", text: "Free sticker unlock", count: 1 # "unlock" is for assistive tech only
     assert_select ".sticker-gate label .visually-hidden", text: "unlock"
     assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"
@@ -670,18 +674,18 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     post dashboard_guide_path, params: { choice: "own" }
     get dashboard_path
     assert_select "dialog.modal--guide", 0
-    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog#sticker-offer-dialog", 1
   end
 
   test "with the free sticker archived the dashboard offers nothing, not even the bar" do
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
     unlock_sticker!(@user)
     dashboard
-    assert_select "dialog.modal--sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
     assert_select ".sticker-gate", 0
   end
 
@@ -826,7 +830,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the prize's pop-up is the Armoury's own, with one button: Swap prize, which goes to the Armoury" do
     fill_in_everything(@user)
     dashboard
-    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog.modal--item", 1
+    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog", 1
     assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 1
     assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}']", text: "Swap prize"
     assert_select "dialog#shop-item-tshirt-dialog button[type=submit]", 0, "no Set as goal on your own goal"
@@ -839,7 +843,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "a.stage__prize[href='#{shop_path}']", 1
     assert_select "a.stage__prize[data-action]", 0
-    assert_select "dialog.modal--item", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
+    assert_select "dialog[id^=shop-item-][id$=-dialog]", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
     assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("signup_sticker").name)}, free\. Open the armoury\./
   end
 
@@ -1004,7 +1008,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "#dash-goal .goal-card__foot a.goal-card__change[href='#{onboarding_step_path('schedule', edit: 1)}'][data-turbo-frame=pace]", text: "Change goal"
-    assert_select "#dash-goal + dialog#pace-dialog.modal--goal[data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change, .goal-card__focus'] turbo-frame#pace", 1
+    assert_select "#dash-goal + dialog#pace-dialog[data-variant~=goal][data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change, .goal-card__focus'] turbo-frame#pace", 1
     assert_select ".goal-card__focus, #dash-today-text[tabindex]", 0, "with a link to go back to, the line is not focusable"
     assert_select "dialog#pace-dialog[data-action*='turbo:frame-load->modal#loaded']", 1
     assert_select "dialog#pace-dialog h2#pace-dialog-title", "How long can you code each day?"

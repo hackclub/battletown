@@ -63,13 +63,6 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     assert_equal 6 * HOUR * 12_345 / 1000, preview(multiplier_milli: 12_345).hp_seconds, "floored once, over the whole sum"
   end
 
-  test "an archived project is ignored, whatever it holds" do
-    unshipped_projects(3)
-    archived = unshipped_project("arch", seconds: 10 * HOUR)
-    archived.update_columns(status: "archived", active: false)
-    assert_equal [ 6 * HOUR, 3 ], totals
-  end
-
   test "a project with a ship waiting for review is ignored, a draft does not block" do
     unshipped_projects(3)
     waiting = unshipped_project("wait", seconds: 5 * HOUR)
@@ -227,12 +220,12 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     submit_ship(first)
     assert_equal [ 0, 0 ], totals
 
-    # The name now belongs to another project: the covered date does not come back, a later one counts.
+    # The name now belongs to another project: the covered date does not come back (except time recorded after the ship was sent), a later one counts.
     second = make_project(owner, name: "Second", hackatime: nil)
     first.hackatime_links.update_all(project_id: second.id)
-    code(owner, CODED_ON, 1 * HOUR, hackatime: "moved-name") # same date as the shipped window: covered
+    code(owner, CODED_ON, 1 * HOUR, hackatime: "moved-name") # the shipped date, recorded after the ship was sent: free again
     code(owner, CODED_ON + 1, 90 * 60, hackatime: "moved-name")
-    assert_equal [ 90 * 60, 1 ], totals
+    assert_equal [ HOUR + 90 * 60, 1 ], totals
   end
 
   test "a ship saved before names were recorded covers the names linked to its own project" do
@@ -299,6 +292,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     approved = submit_ship(shipped)
     Ships::Approve.call(ship: approved, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
     code(shipped.user, CODED_ON + 3, 2 * HOUR, hackatime: "pv-shipped")
+    travel(1.minute) { code(shipped.user, CODED_ON, 20 * 60, hackatime: "pv-shipped") } # the shipped date's time recorded after the ship was sent: free again
     # Rejected and withdrawn give hours back; a draft counts.
     rejected = unshipped_project("rejected", seconds: 2 * HOUR)
     Ships::RequestChanges.call(ship: submit_ship(rejected), reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
@@ -319,18 +313,17 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     code(moved.user, CODED_ON, 1 * HOUR, hackatime: "pv-moved")
     code(moved.user, CODED_ON + 5, 2 * HOUR, hackatime: "pv-moved")
     # Everything that must be left out.
-    unshipped_project("archived", seconds: 4 * HOUR).update_columns(status: "archived", active: false)
     submit_ship(unshipped_project("waiting", seconds: 4 * HOUR))
     unshipped_project("tiny", seconds: 30 * 60)
     unshipped_project("sim", seconds: 4 * HOUR, user: make_coder("sim", hca_uid: "sim!parity"))
 
-    expected = Project.includes(:user).where(status: "active").select do |project|
+    expected = Project.includes(:user).select do |project|
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid)
     end.sum do |project|
       seconds = Ships::Window.call(project).seconds
       seconds
     end
-    projects = Project.where(status: "active").select do |project|
+    projects = Project.all.select do |project|
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid) &&
         Ships::Window.call(project).seconds.positive?
     end.size

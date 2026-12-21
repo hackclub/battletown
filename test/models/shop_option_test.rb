@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "../support/shop_helper"
 require_relative "../support/shop_options_helper"
+require_relative "../support/ship_images_helper"
 
 class ShopOptionTest < ActiveSupport::TestCase
   include ShopTestHelper
   include ShopOptionsHelper
+  include ShipImagesHelper
 
   setup do
     @user = build_user
@@ -47,6 +49,63 @@ class ShopOptionTest < ActiveSupport::TestCase
     db_refuses { raw_insert(coins_delta: -1) }
     db_refuses { raw_insert(coins_delta: ShopItem::COINS_MAX + 1) }
     raw_insert(coins_delta: ShopItem::COINS_MAX)
+  end
+
+  test "the extra cost is typed in US dollars and stored in cents: 0 to $10,000, and anything else is refused as typed" do
+    assert_equal 0, build.extra_cost_cents
+    { "15" => 1500, "15.5" => 1550, "$1,015.50" => 101_550, "0" => 0, " 40.00 " => 4000, "10000" => 1_000_000 }.each do |typed, cents|
+      option = build(extra_cost_usd: typed)
+      assert_predicate option, :valid?, typed
+      assert_equal cents, option.extra_cost_cents, typed
+    end
+    [ "", "-5", "lots", "1.234", "10000.01", "99999" ].each do |typed|
+      option = build(extra_cost_usd: typed)
+      assert_not option.valid?, typed.inspect
+      assert(option.errors[:extra_cost_usd].any? || option.errors[:extra_cost_cents].any?, typed.inspect)
+    end
+    assert_equal "lots", build(extra_cost_usd: "lots").extra_cost_usd, "the form shows back what was typed"
+    assert_equal "15.50", build(extra_cost_cents: 1550).extra_cost_usd
+    assert_not build(extra_cost_cents: -1).valid?
+  end
+
+  test "the old surcharge for a sale is empty, or above the surcharge and at most the most an item may cost" do
+    assert_predicate build(coins_delta: 62, was_coins_delta: 100), :valid?
+    assert_predicate build(coins_delta: 0, was_coins_delta: nil), :valid?
+    [ 62, 10, -1, ShopItem::COINS_MAX + 1 ].each { |was| assert_not build(coins_delta: 62, was_coins_delta: was).valid?, was.to_s }
+    assert_match(/more than the extra coins \(62\)/, build(coins_delta: 62, was_coins_delta: 62).tap(&:valid?).errors.full_messages.to_sentence)
+  end
+
+  test "the database refuses an extra cost outside 0 to 1,000,000 cents and an old surcharge that is not above the surcharge" do
+    db_refuses { raw_insert(key: "neg", extra_cost_cents: -1) }
+    db_refuses { raw_insert(key: "big", extra_cost_cents: 1_000_001) }
+    db_refuses { raw_insert(key: "equal", coins_delta: 5, was_coins_delta: 5) }
+    db_refuses { raw_insert(key: "lower", coins_delta: 5, was_coins_delta: 4) }
+    db_refuses { raw_insert(key: "huge", coins_delta: 5, was_coins_delta: 1_000_001) }
+    raw_insert(key: "ok", label: "Ok", coins_delta: 5, was_coins_delta: 8, extra_cost_cents: 1_000_000)
+    assert_equal [ 8, 1_000_000 ], ShopOption.find_by!(key: "ok").values_at(:was_coins_delta, :extra_cost_cents)
+  end
+
+  test "on sale while the sale lasts, like an item" do
+    option = build(coins_delta: 62, was_coins_delta: 100)
+    assert_predicate option, :on_sale?
+    travel_to(ShopItems::Sale.ends_at + 1.minute) { assert_not option.on_sale? } if ShopItems::Sale.ends_at
+    assert_not build(coins_delta: 62).on_sale?
+  end
+
+  test "the group's options and the catalogue never load a picture's bytes, and counting them still works" do
+    option = build.tap(&:save!)
+    option.update_columns(image_content: webp_bytes(8, 6), image_width: 8, image_height: 6, image_byte_size: webp_bytes(8, 6).bytesize, image_sha256: "a" * 64)
+    listed = @group.reload.options.to_a.sole
+    assert_raises(ActiveModel::MissingAttributeError) { listed.image_content }
+    assert listed.image?
+    assert_equal 1, @group.options.count
+    assert_equal 1, ShopOption.without_content.count
+    sql = []
+    callback = ->(*, payload) { sql << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { with_feature(:shop_options) { Prize.reload! && Prize.find("tshirt").option_groups } }
+    option_selects = sql.grep(/FROM "shop_options"/)
+    assert_not_empty option_selects
+    assert(option_selects.none? { |statement| statement.match?(/SELECT "shop_options"\.\*|image_content/) }, option_selects.join("\n"))
   end
 
   test "the key follows the same rules as a group key and never changes" do

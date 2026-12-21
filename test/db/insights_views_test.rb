@@ -224,6 +224,14 @@ class InsightsViewsTest < ActiveSupport::TestCase
     assert_equal %w[day kind count], connection.columns("insights.review_actions_daily").map(&:name)
   end
 
+  test "the nps view has only entries with a score: written feedback alone is left out" do
+    user = User.create!(hca_uid: "ident!insightsnps", onboarded_at: Time.utc(2026, 11, 2))
+    NpsResponse.create!(user: user, score: 7, answered_at: Time.current - 1.day, prompt_window_date: Date.new(2026, 11, 3))
+    NpsResponse.create!(user: user, score: nil, improve: "Words.", source: "link", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 4))
+
+    assert_equal [ 7 ], connection.select_values("SELECT score FROM insights.nps WHERE person_id = #{connection.quote(analytics_id(user))}")
+  end
+
   private
 
   # One row in every table the views read, for someone who is in the analytics.

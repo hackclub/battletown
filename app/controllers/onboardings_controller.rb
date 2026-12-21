@@ -183,7 +183,7 @@ class OnboardingsController < ApplicationController
   # A saved prize the biggest daily goal cannot earn by the end of the program (it was picked before the picker left such prizes out, or the days
   # ran out since): the pace slider would have nothing to offer, so the person goes back to pick again.
   def prize_cannot_be_earned?
-    prize = (Prize.find(subject.prize_key_in_database) if subject.prize_key_in_database.present?)
+    prize = subject.goal_in_database
     prize.present? && !Onboarding::DailyTime.pickable?(prize.hours)
   end
 
@@ -320,8 +320,9 @@ class OnboardingsController < ApplicationController
 
   def after_save_path
     return dashboard_path if current_user&.onboarded?
-    # Someone who picked a project from another YSWS (Crescent, Terra) goes from the prize screen to the rules, not through the quiz.
-    standing = YswsImport::Choice.for(current_user) if @step == "prize"
+    # Someone who picked a project from another YSWS (Crescent, Terra) answers the prize, when they code and the daily goal like everyone, then goes
+    # to that program's rules instead of the quiz's signup pledge.
+    standing = YswsImport::Choice.for(current_user) if @step == "schedule"
     return public_send("#{standing.program.key}_rules_path") if standing&.step == :pledge
 
     # The transition plays once, on the page that loads next (it is read and cleared there, so reloading or going back
@@ -350,6 +351,7 @@ class OnboardingsController < ApplicationController
     finished = current_user.with_lock { !current_user.onboarded? && current_user.update!(onboarded_at: Time.current) }
     track_event(:onboarding_completed) if finished
     Notifications::Scheduler.refresh(current_user)
+    Dms::Intro.offer(current_user) if finished # the intro DM, once, at sign-up (nothing without a Slack id: SessionsController offers it when one appears)
     redirect_to dashboard_path
   end
 end

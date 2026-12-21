@@ -27,14 +27,24 @@ module Shop
     end
 
     # What a page shows for one group and one option. `retired` is an option staff archived that the order still holds (kept, never newly chosen).
-    # `price_text` is the price in words ("+5 coins"), nil when the choice adds nothing.
-    FormGroup = Data.define(:key, :label, :required, :options, :selected_key, :field_name, :legend_id) do
+    # `price_text` is the price in words ("+5 coins"), nil when the choice adds nothing. `id_base` starts every id of the group ("shop-option-colour",
+    # the dropdown's own id; its legend, its "No choice" radio and its options add to it), so a page with several items' choices can keep them apart.
+    # `image` and `cutout_image` are the choice's own picture (nil when it has none), `was_coins_delta` its surcharge before the sale (nil unless on sale).
+    FormGroup = Data.define(:key, :label, :required, :options, :selected_key, :field_name, :legend_id, :id_base) do
       def required? = required == true
+
+      # What the group costs at least while nothing is chosen in it: the cheapest choice of a required group, nothing for an optional one.
+      def min_delta = required? ? options.map(&:coins_delta).min.to_i : 0
+
+      # The same before the sale (each choice at its old surcharge when it has one).
+      def min_was_delta = required? ? options.map(&:was_or_coins_delta).min.to_i : 0
     end
-    FormOption = Data.define(:key, :label, :coins_delta, :selected, :retired, :input_id, :price_text) do
+    FormOption = Data.define(:key, :label, :coins_delta, :selected, :retired, :input_id, :price_text, :image, :cutout_image, :was_coins_delta) do
       def selected? = selected == true
 
       def retired? = retired == true
+
+      def was_or_coins_delta = was_coins_delta || coins_delta
     end
 
     module_function

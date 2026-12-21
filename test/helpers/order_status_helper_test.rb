@@ -7,7 +7,7 @@ class OrderStatusHelperTest < ActionView::TestCase
 
   test "the plain status events keep their words" do
     assert_equal "Shipped", order_event_text(event("shipped", actor_kind: "staff"))
-    assert_equal "Cancelled", order_event_text(event("cancelled"))
+    assert_equal "Canceled", order_event_text(event("cancelled"))
   end
 
   test "a change of choices by the buyer says so, with what it did to the price" do

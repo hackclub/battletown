@@ -8,11 +8,12 @@ module ImageStore
       "ship_images" => Slots::SHIP,
       "boss_images" => Slots::BOSS,
       "shop_items" => Slots::SHOP,
+      "shop_options" => Slots::OPTION,
       "slack_profiles" => Slots::AVATAR,
       "bosses_art" => Slots::LEGACY
     }.freeze
     # Least personal first: the order the runbook recommends for a backfill.
-    ORDER = %w[shop_items boss_images bosses_art slack_profiles ship_images].freeze
+    ORDER = %w[shop_items shop_options boss_images bosses_art slack_profiles ship_images].freeze
 
     module_function
 

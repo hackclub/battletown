@@ -16,9 +16,13 @@ module Notifications
     # The kinds a channel carries: every kind on Slack, only the few worth an email on email.
     def kinds(channel: SLACK) = channel == EMAIL ? Email::KINDS : Notification::ACTIVE_KINDS
 
+    # Engine DMs (kind "dm") have no switch in Settings: a person stops them all with the stop link in the message (users.dm_muted_at).
+    def hidden?(kind) = Notification::ENGINE_KINDS.include?(kind.to_s)
+
     def enabled?(user, kind, channel: SLACK)
       return false unless user && kinds(channel: channel).include?(kind.to_s)
       return false if channel == EMAIL && user.email_opted_out?
+      return false if hidden?(kind) && user.dm_muted_at
 
       NotificationPreference.where(user_id: user.id, kind: kind.to_s, channel: channel, enabled: false).none?
     end
@@ -39,12 +43,12 @@ module Notifications
 
     # The kinds a person may change right now: every kind of the channel except those whose feature is switched off.
     def visible_kinds(channel: SLACK)
-      kinds(channel: channel).reject { |kind| FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind)) }
+      kinds(channel: channel).reject { |kind| hidden?(kind) || (FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind))) }
     end
 
-    # `settings` without the kinds whose feature is switched off (what the Notifications section of Settings lists).
+    # `settings` without the kinds whose feature is switched off and the engine kinds (what the Notifications section of Settings lists).
     def visible_settings(user, channel: SLACK, off: nil)
-      settings(user, channel: channel, off: off).reject { |kind, _| FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind)) }
+      settings(user, channel: channel, off: off).reject { |kind, _| hidden?(kind) || (FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind))) }
     end
 
     # `choices` is { kind => true/false/"1"/"0" }. Unknown kinds and values that are not a clear yes or no are ignored.

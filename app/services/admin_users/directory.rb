@@ -186,7 +186,7 @@ module AdminUsers
         FROM (
           SELECT h.user_id, h.local_date, GREATEST(SUM(h.seconds), 0) AS day_seconds
           FROM hour_entries h JOIN users su ON su.id = h.user_id
-          WHERE h.local_date >= su.signed_up_on - #{cutoff} #{'AND h.user_id = users.id' if one_user}
+          WHERE h.local_date >= su.signed_up_on - #{cutoff} AND #{HourEntry.counted_toward_play_sql('h')} #{'AND h.user_id = users.id' if one_user}
           GROUP BY h.user_id, h.local_date
         ) per_day
         GROUP BY per_day.user_id

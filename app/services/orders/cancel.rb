@@ -7,6 +7,6 @@ module Orders
 
     def action = "cancel"
 
-    def refusal = "That order can't be cancelled any more."
+    def refusal = "That order can't be canceled any more."
   end
 end

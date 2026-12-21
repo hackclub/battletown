@@ -4,15 +4,16 @@ module Airtable
   #
   # The base is made by the owner, so the ids may be BLANK: a blank id is allowed here and makes the config `configured?` false, and the push then
   # does nothing at all. A filled-in id that does not look like one fails at load, like the NPS config.
-  class SubmissionConfig < Data.define(:base_id, :table_id, :fields, :allow_incomplete, :screenshot_url_ttl, :screenshot_consent_version, :awaiting_signin_retry_hours,
+  class SubmissionConfig < Data.define(:base_id, :table_id, :fields, :allow_incomplete, :tick_submit, :screenshot_url_ttl, :awaiting_signin_retry_hours,
                                  :awaiting_signin_max_days, :batch_size, :min_interval, :run_cap, :open_timeout, :read_timeout, :settle_seconds,
                                  :max_attempts, :quarantine_after, :backoff_cap_minutes, :default_retry_after, :halt_cooldown_minutes, :base_url)
     # The fields a row can carry, by logical name, in Save Point's order (hackclub/savepoint AirtableFields.ship), plus our key.
     LOGICAL_FIELDS = %i[ship_id code_url playable_url first_name last_name email screenshot description github_username address_line_1 address_line_2
                         city state country zip birthday hours justification_hackatime justification_hackatime_id justification_deflation
-                        justification_additional duplicate_justification submit_to_unified justification_technical].freeze
-    # Fields that may stay unmapped without stopping the push (the technical features box is new, and older configs do not list an id for it).
-    OPTIONAL_FIELDS = %i[justification_technical].freeze
+                        justification_additional duplicate_justification submit_to_unified justification_technical justification_alternate].freeze
+    # Fields that may stay unmapped without stopping the push (the technical features box is new, and older configs do not list an id for it; the
+    # Ship ID column is not wanted: without it the key rides in Additional Justification, Row.marker).
+    OPTIONAL_FIELDS = %i[ship_id justification_technical justification_alternate].freeze
     # The exact field NAMES of the table (docs/unified-airtable-setup.md and the admin page read them; the push only ever uses ids).
     FIELD_NAMES = {
       ship_id: "Battletown Ship ID", code_url: "Code URL", playable_url: "Playable URL", first_name: "First Name", last_name: "Last Name",
@@ -21,7 +22,8 @@ module Airtable
       hours: "Optional - Override Hours Spent", justification_hackatime: "Justification - Hackatime Project Name(s) + Date Range(s)",
       justification_hackatime_id: "Justification - Submitter Hackatime ID", justification_deflation: "Justification - Deflation Justification",
       justification_additional: "Justification - Additional Justification", duplicate_justification: "Optional - Override Duplicate Justification",
-      submit_to_unified: "Automation - Submit to Unified YSWS", justification_technical: "Justification - Specific Technical Features"
+      submit_to_unified: "Automation - Submit to Unified YSWS", justification_technical: "Justification - Specific Technical Features",
+      justification_alternate: "Justification - Alternate Tracking Method"
     }.freeze
     BASE_ID = /\Aapp[A-Za-z0-9]{14}\z/
     TABLE_ID = /\Atbl[A-Za-z0-9]{14}\z/
@@ -41,8 +43,8 @@ module Airtable
         table_id: optional_id(raw, :table_id, TABLE_ID),
         fields: field_ids(raw.fetch(:fields)),
         allow_incomplete: raw.fetch(:allow_incomplete) == true,
+        tick_submit: raw.fetch(:tick_submit) == true,
         screenshot_url_ttl: whole(raw, :screenshot_url_ttl_seconds, max: 7 * 24 * 3600),
-        screenshot_consent_version: whole(raw, :screenshot_consent_version, max: 1000),
         awaiting_signin_retry_hours: whole(raw, :awaiting_signin_retry_hours),
         awaiting_signin_max_days: whole(raw, :awaiting_signin_max_days),
         batch_size: whole(raw, :batch_size, max: 1), # one ship per request
@@ -111,7 +113,8 @@ module Airtable
 
     def configured? = blanks.empty?
 
-    # No marker field: an unclear create is looked up by "Battletown Ship ID" instead (Airtable::Client#find_by_field_value).
+    # No marker field: an unclear create is looked up by "Battletown Ship ID" when that column is mapped (Airtable::Client#find_by_field_value),
+    # else by the reference sentence in Additional Justification (Airtable::Client#find_by_text).
     def marker? = false
 
     def read_only? = false

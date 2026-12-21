@@ -1,0 +1,23 @@
+/* /dev/basecoat only: Basecoat's own look for the badge kind (its Vega slice and the showcase theme it had before the site's themes were ported). The site's theme/badge.css skips the showcase body (.basecoat-ground), so this page keeps its look. Imported by showcase.css after kinds/badge.css. */
+@import "../vega/badge.css" layer(basecoat);
+/* Theme partial "badge": flat badges. Imported by kinds/badge.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.badge), :where(.badge) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.badge) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.badge) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.badge) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.badge) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.badge, .badge *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.badge, .badge *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.badge) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.badge) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+@layer battletown {
+  .basecoat .badge { font-family: var(--font-body); font-weight: 700; }
+  .basecoat .badge:not([data-variant]), .basecoat .badge[data-variant="primary"] { background-color: var(--color-primary); color: var(--color-surface); border-color: transparent; }
+  .basecoat .badge[data-variant="secondary"] { background-color: var(--color-blue); color: var(--color-surface); border-color: transparent; }
+  .basecoat .badge[data-variant="outline"] { background-color: var(--color-cool-ground); color: var(--color-text); border-color: transparent; }
+}

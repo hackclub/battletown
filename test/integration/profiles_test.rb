@@ -176,11 +176,9 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     assert_select ".profile__since", "Fighting since September 2026"
   end
 
-  test "projects: newest first, live only, with ship counts and the latest status of handed-in ships, links only when present and https" do
+  test "projects: newest first, with ship counts and the latest status of handed-in ships, links only when present and https" do
     old = make_project(@owner, "Old game", repo_url: "https://github.com/octo/old", created_at: 3.days.ago)
     fresh = make_project(@owner, "Fresh site", kind: "website", demo_url: "https://fresh.example.org/play", idea: "SECRET-IDEA-TEXT", created_at: 1.day.ago)
-    archived = make_project(@owner, "Hidden thing")
-    archived.update_columns(status: "archived")
     ship_for(old, seconds: 1800, on: Date.new(2026, 11, 13), status: "approved")
     ship_for(old, seconds: 1800, on: Date.new(2026, 11, 14))
     ship_for(old, seconds: 1800, on: Date.new(2026, 11, 12), status: "rejected")
@@ -190,7 +188,7 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     get player_path(@owner.public_slug)
     names = css_select(".profile__project-name").map { |node| node.text.squish }
     assert_equal [ "Fresh site", "Old game" ], names
-    assert_no_match(/Hidden thing|SECRET-IDEA-TEXT/, response.body)
+    assert_no_match(/SECRET-IDEA-TEXT/, response.body)
     cards = css_select(".profile__project")
     assert_match(/No ships yet/, cards[0].text) # a draft is not a ship others can see
     assert_match(/2 ships/, cards[1].text)
@@ -248,7 +246,8 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     markup = body.gsub(/<(script|style)\b.*?<\/\1>/m, "")
     addresses = markup.scan(/\s(?:href|src|srcset|action|value|data-[\w-]*(?:url|path|id|user|project|ship|slug))="([^"]*)"/i).flatten
     [ @owner.id, project.id, Ship.find_by!(project: project).id, @viewer.id ].each do |id|
-      addresses.each { |value| assert_no_match(%r{(?<![\w.-])#{id}(?![\w.-])}, value, "the id #{id} shows up in #{value}") }
+      # An asset's cache-busting version (`/favicon.ico?v=3`) is not an id; it collided with a small id and failed at random.
+      addresses.map { |value| value.sub(/\?v=\d+\z/, "") }.each { |value| assert_no_match(%r{(?<![\w.-])#{id}(?![\w.-])}, value, "the id #{id} shows up in #{value}") }
     end
     assert_select "main img", 0
     assert_no_match(%r{(src|srcset|url\()\s*=?\s*["']?https?://}i, body)

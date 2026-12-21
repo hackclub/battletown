@@ -3,9 +3,10 @@ import { Controller } from "@hotwired/stimulus"
 // The approved-hours slider, drawn as one thick bar: orange up to the AI time, green up to the art time, blue from there to the handle and white after it
 // up to everything coded. Blue notches at 25, 50 and 75% of the most the limits allow, a faint "AI max" at a third of the hours, and a marker where the cut
 // puts the most. Three handles: the blue one is the approved hours; the orange one is the AI time and only drags up from Hackatime's figure (a text box then
-// asks what looked AI-generated); the green one is the art time and drags both ways. The orange and green figures are saved as they are let go and the server
+// asks what looked AI-generated); the green one is the art time and drags both ways. Where the two sit together (no art time) a press cannot say which was meant,
+// so the first movement decides: left takes the AI handle down while it has room, right takes the art handle up while it has room. The orange and green figures are saved as they are let go and the server
 // answers with the cap and the deflation reason (Ships::Limits, the Savepoint rules); while dragging, the same rules are worked out here.
-// The blue handle counts steps (0.25 h) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
+// The blue handle counts steps (0.25 h, or finer on a short ship: Ships::Config#step_seconds_for) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
 export default class extends Controller {
   static targets = ["range", "notches", "field", "output", "reason", "reasonInput", "note", "aiReason", "aiReasonInput"]
   static values = { claimed: Number, top: Number, ai: Number, art: Number, artAllowed: Number, step: Number, capLabel: String, hackatimeAi: Number, hackatimeArt: Number, lapseRecorded: Number, lapseCut: Number, lapseCoding: Number, url: String, editable: Boolean }
@@ -110,7 +111,14 @@ export default class extends Controller {
   spread() {
     const rank = (b) => { const c = b.parentElement.className; return c.includes("--end") ? 0 : c.includes("--notch") ? 1 : c.includes("--cap") ? 2 : c.includes("handle--ai") ? 3 : c.includes("handle--art") ? 4 : 5 }
     const labels = [...this.notchesTarget.querySelectorAll("b")].sort((a, b) => rank(a) - rank(b))
-    labels.forEach((b) => { b.style.top = "" })
+    labels.forEach((b) => { b.style.top = ""; b.style.left = "" })
+    // Every label stays inside the bar's box: one that would stick out at either end is shifted in.
+    const box = this.notchesTarget.getBoundingClientRect()
+    labels.forEach((b) => {
+      const r = b.getBoundingClientRect()
+      const shift = r.left < box.left ? box.left - r.left : r.right > box.right ? box.right - r.right : 0
+      if (shift) b.style.left = `calc(50% + ${shift}px)`
+    })
     const placed = []
     labels.forEach((b) => {
       for (let tries = 0; tries < 8; tries++) {
@@ -145,6 +153,10 @@ export default class extends Controller {
     if (!onBlue && grabbed && !this.editableValue) return
     event.preventDefault()
     this.dragging = onBlue || !grabbed ? "blue" : grabbed.dataset.handle
+    this.moved = false
+    // The orange and green handles together: the first real movement picks the one to drag.
+    const together = Math.abs(this.at(this.aiHours) - this.at(this.artEnd)) * (box.width - tw) < 3
+    if (this.dragging !== "blue" && together) { this.dragging = "either"; this.pressedAt = event.clientX }
     if (this.dragging === "blue") this.dragBlue(event)
     this.notchesTarget.setPointerCapture?.(event.pointerId)
     this.notchesTarget.addEventListener("pointermove", this.onMove)
@@ -155,16 +167,27 @@ export default class extends Controller {
   dragMove(event) {
     if (!this.dragging) return
     if (this.dragging === "blue") return this.dragBlue(event)
+    if (this.dragging === "either") {
+      const moved = event.clientX - this.pressedAt
+      if (Math.abs(moved) < 2) return
+      const canLower = this.aiHours - this.hackatimeAiValue >= 0.01
+      const canGrow = this.claimedValue - this.aiHours - this.lapseCut > 0.0005
+      this.dragging = moved < 0 ? (canLower ? "ai" : "art") : (canGrow ? "art" : "ai")
+    }
+    this.moved = true
     const box = this.notchesTarget.getBoundingClientRect()
     const width = box.width - this.trackHandleWidth()
-    const raw = this.hoursAt((event.clientX - box.left - this.trackHandleWidth() / 2) / width)
-    let hours = Math.round(raw * 20) / 20
+    const fraction = (event.clientX - box.left - this.trackHandleWidth() / 2) / width
+    // The bar starts at one step, so its far left end is zero hours. Figures go in 0.05 h, or in the step itself where that is finer (a short ship).
+    const perHour = Math.max(20, Math.round(1 / this.stepValue))
+    const tolerance = Math.min(0.04, this.stepValue * 2)
+    let hours = fraction <= 0 ? 0 : Math.round(this.hoursAt(fraction) * perHour) / perHour
     if (this.dragging === "ai") {
-      if (Math.abs(hours - this.hackatimeAiValue) < 0.04) hours = this.hackatimeAiValue
+      if (Math.abs(hours - this.hackatimeAiValue) < tolerance) hours = this.hackatimeAiValue
       this.setFigures(hours, this.artHours)
     } else {
       let art = hours - this.aiHours
-      if (Math.abs(art - this.hackatimeArtValue) < 0.04) art = this.hackatimeArtValue
+      if (Math.abs(art - this.hackatimeArtValue) < tolerance) art = this.hackatimeArtValue
       this.setFigures(this.aiHours, art)
     }
   }
@@ -177,7 +200,8 @@ export default class extends Controller {
     this.notchesTarget.removeEventListener("pointermove", this.onMove)
     this.notchesTarget.removeEventListener("pointerup", this.onUp)
     this.notchesTarget.removeEventListener("pointercancel", this.onUp)
-    if (was !== "blue") this.save()
+    // A press with no movement changes nothing, so nothing is saved.
+    if (was !== "blue" && this.moved) this.save()
   }
 
   // The blue handle follows the pointer in steps (the range input underneath only takes the keyboard).

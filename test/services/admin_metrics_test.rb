@@ -50,7 +50,20 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert days.all? { |day| day.active_users.zero? && day.visited.zero? && day.active_either.zero? && day.seconds.zero? }
   end
 
-  test "the hours column sums every user's net seconds for the day, whatever the source or project" do
+  test "the hours column, the funnel's first coded day and the last-active table leave out Hackatime time on projects not linked to Battletown" do
+    person = dau_person("unlinked")
+    link_hackatime(person, "linked-one")
+    hackatime_time(person, TODAY - 1, 20 * MINUTE, project: "linked-one")
+    hackatime_time(person, TODAY - 1, 3 * HOUR, project: "not-linked")
+    only_unlinked = dau_person("only-unlinked")
+    hackatime_time(only_unlinked, TODAY - 1, 2 * HOUR, project: "not-linked")
+
+    assert_equal 20 * MINUTE, daily_on(TODAY - 1).seconds
+    assert_equal 1, funnel["First coded day"]
+    assert_equal 1, dropout["1 day ago"]
+  end
+
+  test "the hours column sums every user's net seconds for the day, whatever the source" do
     add(@teen, TODAY - 1, 15 * MINUTE)
     add(@vet, TODAY - 1, 14 * MINUTE)
     add(@vet, TODAY - 2, 10 * MINUTE)
@@ -245,5 +258,67 @@ class AdminMetricsTest < ActiveSupport::TestCase
     flat = metrics.to_h.values.flatten.flat_map { |value| value.respond_to?(:to_h) ? value.to_h.values : [ value ] }
     assert flat.all? { |value| value.is_a?(Numeric) || value.is_a?(Date) || value.is_a?(String) || value == true || value == false }
     assert_not flat.include?(@teen.id)
+  end
+
+  # ---- active_by_now: the headline at the same time of day on each date, as the ledger stood then ----
+
+  NOW = Time.utc(2026, 11, 12, 15) # 10:00 EST on TODAY
+
+  def recorded(user, date, seconds, at:, project:)
+    HourEntry.create!(user: user, local_date: date, seconds: seconds, source: "hackatime", hackatime_project: project, recorded_at: at,
+                      idempotency_key: SecureRandom.hex(8))
+  end
+
+  # A linked project whose link was made well before any cutoff here (a link made now would be after them).
+  def early_link(user, name)
+    link_hackatime(user, name).tap { |project| project.hackatime_links.update_all(created_at: Time.utc(2026, 10, 1)) }
+  end
+
+  def by_now(dates, now: NOW) = AdminMetrics.new(today: TODAY, minimum_seconds: 900).active_by_now(dates, now: now)
+
+  test "active_by_now counts, on each date, rows recorded by that date's cutoff and not later ones, and answers for several dates in one call" do
+    person = dau_person("early")
+    early_link(person, "p")
+    recorded(person, TODAY - 1, 20 * MINUTE, at: Time.utc(2026, 11, 11, 14, 59), project: "p") # 09:59 EST yesterday, before 10:00
+    recorded(person, TODAY - 2, 20 * MINUTE, at: Time.utc(2026, 11, 10, 15, 1), project: "p")  # 10:01 EST two days ago, after 10:00
+    recorded(person, TODAY, 20 * MINUTE, at: NOW - 1.minute, project: "p")
+
+    assert_equal({ TODAY - 2 => 0, TODAY - 1 => 1, TODAY => 1 }, by_now([ TODAY - 2, TODAY - 1, TODAY ]))
+    assert_equal 1, by_now([ TODAY - 2 ], now: NOW + 2.hours)[TODAY - 2], "a later cutoff picks the row up"
+  end
+
+  test "active_by_now leaves out a person who reaches 15 minutes only with rows recorded after that date's cutoff" do
+    person = dau_person("crosses")
+    early_link(person, "p")
+    recorded(person, TODAY - 1, 10 * MINUTE, at: Time.utc(2026, 11, 11, 10), project: "p")
+    recorded(person, TODAY - 1, 10 * MINUTE, at: Time.utc(2026, 11, 11, 20), project: "p")
+
+    assert_equal 0, by_now([ TODAY - 1 ])[TODAY - 1]
+    assert_equal 1, by_now([ TODAY - 1 ], now: NOW + 10.hours)[TODAY - 1]
+  end
+
+  test "active_by_now leaves out a link or onboarding after the cutoff, and unlinked project time" do
+    linked_late = dau_person("linked-late")
+    link_hackatime(linked_late, "p").hackatime_links.update_all(created_at: Time.utc(2026, 11, 11, 16))
+    recorded(linked_late, TODAY - 1, 20 * MINUTE, at: Time.utc(2026, 11, 11, 10), project: "p")
+    unlinked = dau_person("unlinked")
+    recorded(unlinked, TODAY - 1, 20 * MINUTE, at: Time.utc(2026, 11, 11, 10), project: "nothing")
+    onboarded_late = dau_person("onboarded-late")
+    early_link(onboarded_late, "r")
+    onboarded_late.update_columns(onboarded_at: Time.utc(2026, 11, 11, 16))
+    recorded(onboarded_late, TODAY - 1, 20 * MINUTE, at: Time.utc(2026, 11, 11, 10), project: "r")
+
+    assert_equal 0, by_now([ TODAY - 1 ])[TODAY - 1]
+  end
+
+  test "active_by_now keeps the wall-clock time across the daylight saving change (EDT before 1 November, EST after)" do
+    person = dau_person("dst")
+    early_link(person, "p")
+    recorded(person, Date.new(2026, 10, 31), 20 * MINUTE, at: Time.utc(2026, 10, 31, 14, 30), project: "p") # 10:30 EDT: after 10:00 EDT (14:00 UTC)
+    other = dau_person("dst-two")
+    early_link(other, "q")
+    recorded(other, Date.new(2026, 10, 31), 20 * MINUTE, at: Time.utc(2026, 10, 31, 13, 59), project: "q") # 09:59 EDT
+
+    assert_equal 1, by_now([ Date.new(2026, 10, 31) ])[Date.new(2026, 10, 31)]
   end
 end

@@ -9,7 +9,7 @@ module Nps
     module_function
 
     def call(apply: false, now: Time.current)
-      answers = NpsResponse.group(:user_id).maximum(:answered_at)
+      answers = NpsResponse.scored.group(:user_id).maximum(:answered_at) # only a score restarts the clock
       ids = User.analytics_included.where(id: answers.keys).pluck(:id)
       existing = NpsState.where(user_id: ids).index_by(&:user_id)
       counts = Hash.new(0)

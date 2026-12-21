@@ -17,7 +17,7 @@ module MerchTrack
         @claim.lock!
         next @claim if @claim.fulfilled?
 
-        raise NotFulfillable, "A cancelled claim can't be fulfilled." unless @claim.requested?
+        raise NotFulfillable, "A canceled claim can't be fulfilled." unless @claim.requested?
 
         @claim.update!(status: "fulfilled", fulfilled_at: Time.current)
         @claim

@@ -11,7 +11,9 @@ class Notifications::Slack::CheckTest < ActiveSupport::TestCase
 
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("slack:check")
+    admit_slack_ids("U054VC2KM9P", "U0NOBODY1") # the ids the self test sends to below (the real adapter only messages staff ids outside production)
   end
+  teardown { restore_slack_ids }
 
   def check(response: nil, error: nil, token: TOKEN)
     report = nil
@@ -203,8 +205,10 @@ class Notifications::Slack::CheckTest < ActiveSupport::TestCase
     assert_equal "Battletown", manifest.dig("display_information", "name")
     assert_equal "Battletown Bot", manifest.dig("features", "bot_user", "display_name")
     assert_equal false, manifest.dig("features", "bot_user", "always_online")
-    assert_equal({ "org_deploy_enabled" => false, "socket_mode_enabled" => false, "token_rotation_enabled" => false },
+    assert_equal({ "org_deploy_enabled" => false, "socket_mode_enabled" => false, "token_rotation_enabled" => false,
+                   "interactivity" => { "is_enabled" => true, "request_url" => "https://battletown.hackclub.com/slack/interactions" } },
                  manifest["settings"])
+    assert_nil manifest["settings"]["event_subscriptions"]
     assert_equal %w[bot_user], manifest["features"].keys
     assert_operator manifest.dig("display_information", "description").length, :<=, 140
   end

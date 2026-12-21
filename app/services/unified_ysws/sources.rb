@@ -45,7 +45,7 @@ module UnifiedYsws
       images = ship.staff_images.reorder(Arel.sql("COALESCE(staff_position, position), id")).select(:id, :position, :storage_key).to_a
       raise Problem.new("no_screenshot", :review) if images.empty?
 
-      # The same choice the owner's screenshot list marks "Goes to Hack Club if approved".
+      # The first screenshot by slot.
       image = images.first
       raise Problem.new("screenshot_not_in_r2", :review) if image.storage_key.blank?
 

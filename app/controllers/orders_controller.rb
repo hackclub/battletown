@@ -17,7 +17,7 @@ class OrdersController < ApplicationController
   NO_OPTION_CHANGE = "The choices on this order can't be changed any more.".freeze
   # An order the team is looking at (staff put it on hold): the buyer reads it as Requested but has no Change choices or Cancel button, and is told why in
   # words that do not name the hold itself (order_page_test: a hold never shows as such). The order page shows the same line.
-  ORDER_PAUSED = "We're looking at this order, so it can't be changed or cancelled right now. We'll be in touch.".freeze
+  ORDER_PAUSED = "We're looking at this order, so it can't be changed or canceled right now. We'll be in touch.".freeze
 
   include PickedOptions
 
@@ -70,7 +70,7 @@ class OrdersController < ApplicationController
   def cancel
     order = current_user.orders.find(params[:id])
     Orders::Cancel.call(order: order, by: current_user, as: :buyer)
-    notice = order.coins.positive? ? "Order cancelled. Your coins are back." : "Order cancelled."
+    notice = order.coins.positive? ? "Order canceled. Your coins are back." : "Order canceled."
     return render_orders_frame(notice: notice) if orders_frame?
 
     redirect_to back_to(order), notice: notice

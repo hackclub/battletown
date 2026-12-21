@@ -84,6 +84,15 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_nil ship.reload.approved_hours_reason
   end
 
+  test "a cut as small as a rounding still needs a reason, since the Unified YSWS justification states one" do
+    code(@user, D[1], 972) # 0.27 hours, approved in steps of 36 seconds
+    ship = submit_ship(@project)
+    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, now: NOW) }
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, reduction_reason: "Eleven minutes were idle.", now: NOW)
+    assert_equal "Eleven minutes were idle.", ship.reload.approved_hours_reason
+  end
+
   test "approved hours are bounded: above zero, a step multiple, and never above the coded time" do
     ship = three_hour_ship
     [ "0", "-1", "3.25", "3.0001", "1.1", "0.1", "abc", "1,5" ].each do |text|
@@ -92,6 +101,23 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 0, ledger.count
     assert_equal "submitted", ship.reload.status
     assert_equal 2700, Ships::Approve.seconds_from_hours(ship, "0.75")
+  end
+
+  test "a ship shorter than a few steps is approved in finer steps, so the reviewer can lower it" do
+    code(@user, D[1], 972) # 0.27 hours: one 0.25 hour step would leave nothing to choose
+    ship = submit_ship(@project)
+    assert_equal 36, Ships::Config.current.step_seconds_for(ship.coded_seconds)
+    assert_equal 360, Ships::Approve.seconds_from_hours(ship, "0.1")
+    [ "0.105", "0.2699" ].each { |text| assert_raises(Ships::Approve::Invalid, text) { approve(ship, hours: text) } }
+    approve(ship, hours: "0.1")
+    assert_equal 360, ship.reload.approved_seconds
+  end
+
+  test "the step stays the configured one for ships long enough to have ten of them" do
+    config = Ships::Config.current
+    assert_equal 900, config.step_seconds
+    [ 3, 16, 30 ].each { |hours| assert_equal 900, config.step_seconds_for(hours * HOUR), "#{hours} hours" }
+    assert_equal [ 36, 180, 360, 360 ], [ 0.27, 0.5, 1, 2 ].map { |hours| config.step_seconds_for((hours * HOUR).to_i) }
   end
 
   test "hours text with an exponent or an absurd length is refused at once, not computed" do

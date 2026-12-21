@@ -1,11 +1,11 @@
 <%# locals: (sticker:, spend_state:) -%>
 <%# The free signup sticker, offered in a pop-up over the dashboard until it is claimed (it was a banner on the Armoury). It is the Armoury's item
-    pop-up (shop/_item_dialog) under its own class (shop.css styles both alike, and a prize pop-up stays .modal--item): the blue stage with the welcome
+    pop-up (shop/_item_dialog) under its own class (shop.css styles both alike, and a prize pop-up stays data-variant="item" with its own id): the blue stage with the welcome
     stickers standing on it, the white tag across the seam (its heading is the offer, its price is "no coins"), then the card with the two buttons. The
     same <dialog> and modal controller as the guide question; it opens by itself, and once put away (Not now, the close button, Escape, a click
     outside) it stays away for the rest of this browser session (data-modal-remember-value). Claiming is the Armoury's redeem button (shop/_redeem with
     claim: true, hold: false: one click, the same boom as the end of a hold): a posted sticker shows the compact address step above it, and with no address (or Hack Club Auth down) the button opens the sticker's own page. -%>
-<dialog id="sticker-offer-dialog" class="modal modal--sticker" aria-labelledby="sticker-title" closedby="any"
+<dialog id="sticker-offer-dialog" class="dialog" data-variant="item" aria-labelledby="sticker-title" closedby="any"
         data-controller="modal" data-modal-auto-open-value="true" data-modal-remember-value="sticker-offer" data-modal-see-through-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
   <div class="item-sheet">
@@ -13,15 +13,13 @@
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
       <%= render "shared/sticker_art" %>
-      <button type="button" class="btn btn--ghost shop-sheet__close" aria-label="Close" data-action="modal#close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <%= render "shared/dialog_close", label: "Close", action: "modal#close", classes: "shop-sheet__close" %>
     </div>
     <%= render "shop/item_tag", name: "Free sticker", name_tag: :h2, name_id: "sticker-title", price_text: "", tag_class: "item-tag--centered" %>
     <div class="card shop-sheet sticker-offer">
       <div class="shop-sheet__actions sticker-offer__actions">
         <%= render "shop/redeem", prize: sticker, claim: true, hold: false %>
-        <button type="button" class="btn btn--ghost btn--block" data-action="modal#close">Not now</button>
+        <button type="button" class="btn" data-variant="ghost" data-width="block" data-action="modal#close">Not now</button>
       </div>
     </div>
   </div>

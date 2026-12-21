@@ -8,6 +8,20 @@ module ApplicationHelper
   # A YSWS import route of one program: ysws_route(program, :rules) is crescent_rules_path or terra_rules_path (routes.rb makes one set per program).
   def ysws_route(program, name, *args) = public_send("#{program.key}_#{name}_path", *args)
 
+  # The Terra bonus in plain words, from a YswsImport::Milestone::Promise value (the numbers are config/game.yml's): "ship 10 hours here for 15 coins".
+  NBSP = "\u00A0".freeze
+
+  # "15 coins" and "10 hours" with a no-break space, so a wrapped line never strands the number from its word.
+  def terra_coins_text(promise) = "#{promise.coins}#{NBSP}#{'coin'.pluralize(promise.coins)}"
+
+  # "you get 15 coins" as one unbreakable piece, so the last line of the sentence is never just "15 coins.".
+  def terra_you_get_text(promise) = "you#{NBSP}get#{NBSP}#{terra_coins_text(promise)}"
+
+  def terra_hours_text(promise) = "#{promise.hours_needed}#{NBSP}#{'hour'.pluralize(promise.hours_needed)}"
+
+  # Approved hours so far, one decimal and no trailing zero: 0, 4.5, 10.
+  def terra_hours_done_text(promise) = number_with_precision(promise.hours_done, precision: 1, strip_insignificant_zeros: true)
+
   # An absolute URL on the app's public address (APP_URL), for link previews, which must not be relative.
   def public_url(path) = "#{Notifications::Links.base}#{path}"
 
