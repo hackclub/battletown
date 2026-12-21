@@ -18,7 +18,23 @@ module Ships
       draft = ship.review_draft || {}
       answers = (draft["answers"] || {}).select { |key, answer| CARRYABLE.include?(key) && answer == "yes" }
       readme = draft.dig("inputs", "readme")
-      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }), "facts" => facts(draft), "prereview" => prereview(ship) }.compact
+      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }), "facts" => facts(draft), "prereview" => prereview(ship), "final" => final(ship, draft) }.compact
+    end
+
+    FINAL_TEXTS = %w[note approval_message next_time_todos technical_features].freeze
+
+    # What the reviewer had on the page when they pressed Send, kept next to Claude's frozen suggestions ("prereview") so the two can be compared later: every check's final
+    # answer (the draft's own answers over the page's `inputs.checks`, which also hold the ones accepted from a suggestion) and the draft's texts (the to-do note, approval
+    # message, next-time to-dos and technical features as typed). Whitelisted to check keys and the four text fields, capped like the draft itself.
+    def final(ship, draft)
+      inputs = draft["inputs"].is_a?(Hash) ? draft["inputs"] : {}
+      checks = inputs["checks"].is_a?(Hash) ? inputs["checks"] : {}
+      given = draft["answers"].is_a?(Hash) ? draft["answers"] : {}
+      answers = checks.merge(given).select { |key, answer| key.to_s.match?(/\A[a-z]+(_\d{1,3})?\z/) && ReviewDraft::ANSWERS.include?(answer) }
+      texts = FINAL_TEXTS.to_h { |field| [ field, draft[field].to_s.first(Ship::CHANGES_MAX) ] }.compact_blank
+      return nil if answers.empty? && texts.empty?
+
+      { "answers" => answers, "outcome" => ship.status }.merge(texts)
     end
 
     # Claude's frozen suggestions (Ships::ReviewDraft.freeze_prereview), carried over so they outlive the cleared draft and can be compared with the decision.

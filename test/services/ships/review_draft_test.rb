@@ -53,12 +53,17 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_equal({ "demo" => "no", "readme" => "no" }, frozen["suggested"])
     assert_equal "- Fix your playable link", frozen["note"]
 
-    @ship.update_columns(review_draft: {})
-    assert_equal frozen, Ships::ReviewCarry.record(@ship)["prereview"]
+    @ship.update_columns(review_draft: { "answers" => { "demo" => "yes", "quest_19" => "no", "not a key!" => "yes" }, "note" => "- Fix the link", "inputs" => { "checks" => { "name" => "yes", "demo" => "no" } } })
+    record = Ships::ReviewCarry.record(@ship)
+    assert_equal frozen, record["prereview"]
+    assert_equal({ "name" => "yes", "demo" => "yes", "quest_19" => "no" }, record.dig("final", "answers"))
+    assert_equal "- Fix the link", record.dig("final", "note")
+    assert_equal "submitted", record.dig("final", "outcome")
   end
 
   test "a ship nobody pre-reviewed has no frozen copy in its record" do
     assert_nil Ships::ReviewCarry.record(@ship)["prereview"]
+    assert_nil Ships::ReviewCarry.record(@ship)["final"], "an empty draft leaves nothing to keep"
     assert_equal({}, @ship.reload.review_record)
   end
 
