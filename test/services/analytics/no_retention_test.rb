@@ -34,8 +34,11 @@ class AnalyticsNoRetentionTest < ActiveSupport::TestCase
   end
 
   test "there is no retention setting, cron entry or partition job for analytics" do
-    config = files("config/analytics.yml", "config/recurring.yml", ".env.example").map { |path| code_of(path) }.join("\n")
+    config = files("config/analytics.yml", ".env.example").map { |path| code_of(path) }.join("\n")
     assert_no_match(/retention|retain|prune|ttl|expire|partition/i, config)
+    # config/recurring.yml (the Solid Queue timetable) runs the prune tasks of OTHER tables; the only analytics task it may run is the snapshot.
+    recurring = YAML.safe_load_file(ROOT.join("config/recurring.yml"), aliases: true).values.compact.flat_map { |entries| entries.values.flat_map { |entry| Array(entry["args"]) } }
+    assert_equal [ "analytics:snapshot" ], recurring.grep(/analytics/)
     # config/job_schedule.yml does list the prune tasks of OTHER tables (notifications, nps, ship screenshots); no analytics task may be among them.
     scheduled = YAML.safe_load_file(ROOT.join("config/job_schedule.yml")).fetch("jobs").keys
     assert_equal [ "analytics:snapshot" ], scheduled.grep(/analytics/)
