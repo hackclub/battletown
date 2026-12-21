@@ -284,6 +284,44 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal({}, @ship.reload.review_draft)
   end
 
+  test "approving with changes for next time stores them as to-dos, apart from the message, and the review page offers the box" do
+    sign_in_admin
+    travel_to NOW do
+      get "/admin/ships/#{@ship.id}"
+      assert_select "textarea#ship-next-time-todos[form='ship-approve-form'][name='next_time_todos']"
+      assert_select "label[for='ship-next-time-todos']", text: "Changes for next time (optional)"
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "so cool!", next_time_todos: "- Move the playable link to a GitHub release\n\n2. Add a README\u2028with a screenshot" }
+      assert_redirected_to "/admin/ships"
+    end
+    @ship.reload
+    assert_equal "approved", @ship.status
+    assert_equal "so cool!", @ship.approval_message
+    assert_equal [ "Move the playable link to a GitHub release", "Add a README\nwith a screenshot" ], @ship.next_time_todos
+    assert_equal [], @ship.review_todos
+    assert_equal 2, AdminAuditEvent.where(action: "ship_approved").sole.metadata["next_time_todos"]
+  end
+
+  test "too many things for next time sends the page back with what was typed and decides nothing" do
+    sign_in_admin
+    typed = (1..(Ship::TODO_MAX + 1)).map { |n| "Thing #{n}" }.join("\n")
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", next_time_todos: typed } }
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", text: /up to #{Ship::TODO_MAX} things for next time/
+    assert_equal "submitted", @ship.reload.status
+    assert_equal [], @ship.next_time_todos
+  end
+
+  test "the autosave keeps the next-time to-dos in the draft and the page puts them back" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/draft", params: { outcome: "approve", approval_message: "Lovely!", next_time_todos: "- Use a release link" }
+      assert_response :success
+      get "/admin/ships/#{@ship.id}"
+    end
+    assert_equal "- Use a release link", @ship.reload.review_draft["next_time_todos"]
+    assert_select "[data-review-checklist-draft-value*=?]", "Use a release link"
+  end
+
   test "changes needed and reject never carry an approval message, even if one is sent" do
     sign_in_admin
     travel_to NOW do

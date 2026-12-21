@@ -28,6 +28,9 @@ module Ships
       list ? Notes.new(todos: list, quote: nil) : Notes.new(todos: [], quote: text.presence)
     end
 
+    # What a reviewer asked for next time when they approved the ship (`next_time_todos`): each is a box to tick on the next ship, like a to-do above.
+    def next_time(ship) = ship.next_time_todos.map(&:to_s).compact_blank
+
     # The pieces of a text that is a marked list; nil when it is not one (or the pieces would be too small or too many).
     def list_items(text)
       return unless text.match?(LIST_START)

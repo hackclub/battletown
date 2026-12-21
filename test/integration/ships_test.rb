@@ -522,6 +522,22 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result .projects-hint", text: /You coded 3 hours; the reviewer approved 2 hours/
   end
 
+  test "an approved ship lists what the reviewer asked for next time, only when there is something" do
+    three_hours
+    ship = submit_ship(@project)
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, approval_message: "so cool!", now: Time.current) }
+    sign_in_as @user
+    get ship_path(ship)
+    assert_select "h3", text: "For next time", count: 0
+    ship.update_columns(next_time_todos: [ "Move your playable link to a GitHub release", "Add a <b>README</b>" ])
+    get ship_path(ship)
+    assert_select ".ship-result h3", "For next time"
+    assert_select ".ship-result ul.ship-result__todos li", 2
+    assert_select ".ship-result ul.ship-result__todos li", text: "Move your playable link to a GitHub release"
+    assert_select ".ship-result__todos b", 0
+    assert_select ".ship-result blockquote.ship-result__quote", text: /A reviewer said: .so cool!./
+  end
+
   test "an approved ship shows the reviewer's message, escaped, only when there is one" do
     three_hours
     ship = submit_ship(@project)

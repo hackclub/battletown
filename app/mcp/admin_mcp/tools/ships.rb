@@ -182,7 +182,7 @@ module AdminMcp::Tools::Ships
 
     def self.decision(ship)
       { reviewer: AdminMcp::Present.staff(ship.reviewer), reviewed_at: ship.reviewed_at, approved_hours: (AdminMcp::Present.hours(ship.approved_seconds) if ship.approved_seconds),
-        approved_hours_reason: ship.approved_hours_reason, approval_message: ship.approval_message, technical_features: ship.technical_features, reason_or_todos: ship.rejection_reason,
+        approved_hours_reason: ship.approved_hours_reason, approval_message: ship.approval_message, next_time_todos: ship.next_time_todos, technical_features: ship.technical_features, reason_or_todos: ship.rejection_reason,
         review_todos: ship.review_todos, approval_overrides: ship.approval_overrides }
     end
   end
@@ -218,15 +218,16 @@ module AdminMcp::Tools::Ships
            "Saves suggested answers for a waiting ship's checklist into its review draft, without deciding anything: the reviewer opens the ship and sees each " \
            "suggestion tagged \"(Claude: reason)\", changes any with the usual Change button, and presses Send themselves. answers maps check keys (from get_ship's " \
            "checklist) to { answer: yes, no or clear, reason: one line }: clear withdraws YOUR earlier suggestion for that check (a reviewer's answer is never touched). todos is the Changes needed list (one short to-do each, in the player's terms: get_ship's " \
-           "fail_todo is the usual wording), and technical_features the approval's technical features. A check a reviewer already answered, and a to-do note or " \
+           "fail_todo is the usual wording), next_time_todos is for an Approve with a small fault (what to ask for on their next ship; the ship stays approved), and technical_features the approval's technical features. A check a reviewer already answered, and a to-do note or " \
            "technical features a reviewer typed or edited, are never replaced: they come back in answered_by_reviewer and kept_reviewers. A to-do note or technical features " \
            "an earlier pre-review wrote and nobody has edited ARE replaced by the new ones. The same call twice " \
-           "changes nothing. Nobody is told. Answers { suggested, unchanged, withdrawn, answered_by_reviewer, unknown, todos, technical_features, draft }.",
+           "changes nothing. Nobody is told. Answers { suggested, unchanged, withdrawn, answered_by_reviewer, unknown, todos, next_time_todos, technical_features, draft }.",
            { ship_id: { type: "integer", description: "The ship ID." },
              answers: { type: "object", description: "Check key => { answer: \"yes\" | \"no\" | \"clear\" (withdraw your suggestion), reason: one line, at most #{Ships::ReviewDraft::REASON_MAX} characters }.",
                         additionalProperties: { type: "object", properties: { answer: { type: "string", enum: [ *Ships::ReviewDraft::ANSWERS, Ships::ReviewDraft::CLEAR ] }, reason: { type: "string", maxLength: Ships::ReviewDraft::REASON_MAX } },
                                                 required: %w[answer] } },
              todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "The to-do list for Changes needed, one thing each." },
+             next_time_todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "For an APPROVAL with a small fault: what to ask for on their NEXT ship, one thing each (e.g. \"Upload a new screenshot of what this ship added next time\"). The ship stays approved and paid; these become checks on the next review. Fills the Approve box \"Changes for next time\"." },
              technical_features: { type: "string", maxLength: Ship::DESCRIPTION_MAX, description: "What is technically interesting: the hard parts, libraries, algorithms, hardware." } },
            required: %w[ship_id]
 
@@ -234,14 +235,14 @@ module AdminMcp::Tools::Ships
       ship = AdminMcp::Tools::Ships.visible.includes(:user, :project).find(args[:ship_id])
       AdminMcp::Tools::Ships.open_for_review!(ship, caller)
       keys = Ships::ReviewContext.new(ship).checklist.map(&:key)
-      result = Ships::ReviewDraft.suggest!(ship, answers: args[:answers] || {}, keys: keys, by: caller.user, todos: args[:todos], technical_features: args[:technical_features])
+      result = Ships::ReviewDraft.suggest!(ship, answers: args[:answers] || {}, keys: keys, by: caller.user, todos: args[:todos], technical_features: args[:technical_features], next_time_todos: args[:next_time_todos])
       if result.changed
         AdminAudit.record!(actor: caller.user, action: "ship_prereviewed", subject: ship,
                            metadata: { ship_id: ship.id, suggested: result.suggested.join(",").first(200), answered_by_reviewer: result.answered_by_reviewer.join(",").first(200),
-                                       todos: result.note, technical_features: result.technical_features })
+                                       todos: result.note, next_time_todos: result.next_time_todos, technical_features: result.technical_features })
       end
       { suggested: result.suggested, unchanged: result.unchanged, withdrawn: result.withdrawn, answered_by_reviewer: result.answered_by_reviewer, unknown: result.unknown,
-        todos: result.note, technical_features: result.technical_features, draft: result.draft }
+        todos: result.note, next_time_todos: result.next_time_todos, technical_features: result.technical_features, draft: result.draft }
     rescue Ships::ReviewDraft::Invalid => error
       raise AdminMcp::Refused, error.message
     rescue Ships::ReviewDraft::TooLarge

@@ -20,6 +20,13 @@
       <% if @ship.approval_message.present? %>
         <blockquote class="alert ship-result__quote"><%= Ship::APPROVAL_MESSAGE_LEAD_IN %> &ldquo;<%= safe_join(@ship.approval_message.split("\n"), tag.br) %>&rdquo;</blockquote>
       <% end %>
+      <% next_time = Ships::ReviewerNotes.next_time(@ship) %>
+      <% if next_time.any? %>
+        <h3 class="card-title">For next time</h3>
+        <ul class="ship-result__todos">
+          <% next_time.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
+        </ul>
+      <% end %>
       <% confirmed_quests = @breakdown[:quests].positive? ? @ship.ship_quests.confirmed.includes(:quest).order(:id) : [] %>
       <% if confirmed_quests.any? %>
         <p class="ship-result__line">Quests the reviewer confirmed: <%= safe_join(confirmed_quests.map { |row| safe_join([ tag.strong(row.quest.title), quest_tier_pill(row.quest) ], " ") }, ", ") %>. Each one added its percent to the coins of your first <%= Quests::Config.current.bonus_hours_cap %> approved hours.</p>
