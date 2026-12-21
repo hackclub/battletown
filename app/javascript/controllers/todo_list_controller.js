@@ -16,6 +16,7 @@ export default class extends Controller {
     this.element.addEventListener("todo-list:load", this.onLoad)
     this.element.addEventListener("todo-list:mode", this.onMode)
     this.activeValueChanged()
+    this.element.dispatchEvent(new CustomEvent("todo-list:ready")) // a parent that connected first (review-checklist) answers with the state it has
   }
 
   disconnect() {

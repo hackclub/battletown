@@ -141,4 +141,16 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     sleep 0.1 until @ship.reload.status_changes_needed? || Time.now > deadline
     assert_equal [ "Fix the demo link\nthen check it on a phone", "Add a README" ], @ship.review_todos
   end
+
+  # Armand, 2026-12-21: a saved "Changes needed" draft first showed its to-dos as one box of bullet lines, and split into rows only after the page's
+  # fetches came back. The list connects after the review controller, so the first render's events reached nobody.
+  test "a saved changes-needed draft shows its to-dos as separate rows on first paint" do
+    @ship.update_columns(review_draft: { "outcome" => "changes", "note" => "- Fix your playable link\n- Add to your README\n- Commit and push" })
+    visit admin_ship_path(@ship)
+    using_wait_time(0.5) do # short: the rows must not wait for the activity, README or fraud fetches
+      assert_selector ".todo-list__row textarea", count: 3, visible: :visible
+      assert_selector "#review-bar-note", visible: :hidden
+    end
+    assert_equal [ "Fix your playable link", "Add to your README", "Commit and push" ], todo_values
+  end
 end
