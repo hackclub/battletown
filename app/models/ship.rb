@@ -17,14 +17,12 @@
 #
 # Deleted with the user and with the project by the database (ON DELETE CASCADE). `reviewer_id` is a staff user and
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
-# Ships::Withdraw (each locks the ship or the project row); the unique index allows one draft per project and Ship::MAX_OPEN ships open.
+# Ships::Withdraw (each locks the ship or the project row); the unique index allows one draft per project; waiting ships are not limited.
 class Ship < ApplicationRecord
   STATUSES = %w[draft submitted approved rejected changes_needed withdrawn].freeze
   OPEN_STATUSES = %w[draft submitted].freeze
   # The statuses of a decision about a ship that was sent, or a ship still waiting (a draft or a withdrawn ship is neither): what Project#decision_ship reads.
   DECISION_STATUSES = %w[submitted approved rejected changes_needed].freeze
-  # A project can hold this many open ships at once: a waiting ship and a draft, or two waiting ships, so a player can ship again before the first is reviewed.
-  MAX_OPEN = 2
   # The statuses a reviewer sends a ship back with: both carry the reviewer's words in `rejection_reason`.
   SENT_BACK_STATUSES = %w[rejected changes_needed].freeze
   # The statuses whose window is spoken for (a changes-needed or withdrawn ship gives its window back, except a changes-needed one with `hours_spent`:
@@ -375,13 +373,12 @@ class Ship < ApplicationRecord
     errors.add(:boss, "must be set when a ship is submitted") if (submitting || (boss_required && status_submitted?)) && boss_id.nil?
   end
 
-  # At most MAX_OPEN ships open at once per project (one waiting plus one draft, or two waiting), and one draft (the database keeps that one too).
+  # One draft per project (the database keeps that one too). Waiting ships are not limited: the player can ship again before any is reviewed.
   def open_ships_per_project
     return unless project_id
 
     others = self.class.open_now.where(project_id: project_id)
     others = others.where.not(id: id) if persisted?
     errors.add(:base, "This project already has a draft ship") if status_draft? && others.exists?(status: "draft")
-    errors.add(:base, "This project already has #{MAX_OPEN} ships open") if others.count >= MAX_OPEN
   end
 end

@@ -576,13 +576,26 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select ".ship-bar", 0
   end
 
-  test "a ship sent and waiting, with nothing more to ship: view it" do
+  test "a ship sent and waiting, with no new hours: the dashboard is back to keep coding, never the ship" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
     connect_hackatime(@user)
     v2_dashboard
-    assert_select ".stage__next a.stage__cta[href='#{ship_path(ship)}'] .next-step__label", text: "View your ship"
+    assert_select ".stage__next[data-step='wait']"
+    assert_select "a[href='#{ship_path(ship)}']", 0
+    assert_no_match(/View your ship|Your ship is in/, response.body)
+    assert_select "h2#stage-title", text: /of coding until you can ship #{Regexp.escape(project.name)}/
+  end
+
+  test "a draft ship still says continue it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    connect_hackatime(@user)
+    draft = Ships::Submit.call(project: project, submit: false, attributes: { description: "Cows" })
+    v2_dashboard
+    assert_select ".stage__next[data-step='continue'] a.stage__cta[href='#{edit_ship_path(draft)}']", text: /Continue your draft/
+    assert_select "h2#stage-title", text: "You have a draft ship to finish."
   end
 
   test "Hackatime to reconnect: the reconnect step stands where the bar would, with a Ship button above it when one is due" do

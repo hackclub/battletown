@@ -8,7 +8,7 @@
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review<%= " (#{typical_wait})" if typical_wait %>. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
+    <p class="alert projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Approved</h2>

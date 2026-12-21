@@ -79,7 +79,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal 0, Ship.count
   end
 
-  test "a waiting ship does not stop the next one, but a project holds two open ships at most" do
+  test "waiting ships never stop the next one: a third takes only the hours after the second" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
     assert_raises(Ships::Submit::NoHours) { submit_ship(@project) } # nothing new to ship yet
@@ -88,9 +88,31 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert second.persisted?, second.errors.full_messages.to_sentence
     assert_operator second.window_start_date, :>, first.window_end_date, "the second window holds only hours the first does not"
     code(@user, D[11], HOUR)
-    error = assert_raises(Ships::Submit::AlreadyOpen) { submit_ship(@project) }
-    assert_equal first, error.ship
-    assert_equal 2, Ship.count
+    third = submit_ship(@project)
+    assert third.persisted?, third.errors.full_messages.to_sentence
+    assert_operator third.window_start_date, :>, second.window_end_date, "the third window holds only hours the second does not"
+    assert_equal HOUR, third.coded_seconds
+    assert_equal 3, Ship.where(project: @project).count(&:status_submitted?)
+    assert_empty first.window_dates & third.window_dates
+    assert_empty second.window_dates & third.window_dates
+  end
+
+  test "withdrawing the middle of three waiting ships gives its hours back, and nothing sits on two ships" do
+    code(@user, D[9], HOUR)
+    first = submit_ship(@project)
+    code(@user, D[10], HOUR)
+    second = submit_ship(@project)
+    code(@user, D[11], HOUR)
+    third = submit_ship(@project)
+    assert Ships::Withdraw.call(ship: second)
+    window = Ships::Window.call(@project)
+    assert_equal HOUR, window.seconds, "only the withdrawn ship's day is free again"
+    assert_equal [ D[10] ], window.seconds_by_date.keys
+    code(@user, D[12], HOUR)
+    fourth = submit_ship(@project)
+    taken = [ first, third, fourth ].map(&:window_dates)
+    assert_equal taken.flatten.size, taken.flatten.uniq.size, "no day is on two ships"
+    assert_includes fourth.window_dates, D[10]
   end
 
   test "withdrawing reopens the window" do

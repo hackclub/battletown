@@ -107,12 +107,12 @@ class ShipTest < ActiveSupport::TestCase
     assert_includes ship.errors.full_messages.to_sentence, "must be one of your projects"
   end
 
-  test "a project holds one draft and two open ships at most, in the model and in the database" do
+  test "a project holds one draft, and any number of waiting ships, in the model and in the database" do
     build_ship.save!
     draft = build_ship(status: "draft", submitted_at: nil, repo_url: nil)
     assert draft.valid?, "a waiting ship and a draft can stand together"
     draft.save!
-    assert_not build_ship.valid?, "a third open ship is refused"
+    assert build_ship.valid?, "a second and third waiting ship are allowed"
     assert_not build_ship(status: "draft", submitted_at: nil, repo_url: nil).valid?, "and so is a second draft"
     assert_raises(ActiveRecord::RecordNotUnique) { insert_ship_sql!(raw_ship_values(@user, @project).merge(status: "draft", submitted_at: nil)) }
     assert build_ship(status: "withdrawn").valid?, "finished ships do not count as open"

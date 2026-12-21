@@ -104,7 +104,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     patch ship_path(draft), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "submit",
                                       quest_ids: [ "", a.id.to_s ], quest_notes: { a.id.to_s => "Added a help screen: press ?", other.id.to_s => "ignored" } }
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     assert_equal [ [ a.id, "Added a help screen: press ?" ] ], ShipQuest.where(user_id: @user.id).pluck(:quest_id, :note)
   end
 
