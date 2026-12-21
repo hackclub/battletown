@@ -140,8 +140,8 @@ module Ships
     end
 
     def original_check
-      Check.new(key: "original", auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?",
-                fail: "Build your own project, not a copy, fork or one you already shipped")
+      Check.new(key: "original", auto_source: "originality", question: "Is it original: not a fork, a template or a copy, and not hours already counted in another program?",
+                fail: "Build your own project, not a copy or a fork")
     end
 
     # One check per quest the player attached (not one already counted or confirmed): Yes ticks that quest's confirmation in the approve form, so it
