@@ -104,6 +104,37 @@ class ApproveMessageTest < ApplicationSystemTestCase
     assert_equal "i love this so much, good work!", @ship.approval_message
   end
 
+  test "Approve also offers changes for next time as a to-do list: autosaved, restored, sent with the approval, and gone on the other outcomes" do
+    visit admin_ship_path(@ship)
+    pass_everything
+    assert_selector "label[for^=ship-next-time-todos]", text: "Changes for next time (optional)"
+    row = find("[data-review-checklist-target=nextTime] .todo-list__row textarea")
+    row.fill_in(with: "Move your playable link to a GitHub release")
+    row.send_keys(:enter)
+    all("[data-review-checklist-target=nextTime] .todo-list__row textarea").last.fill_in(with: "Add a README")
+    wait_for_draft("next_time_todos", "Move your playable link to a GitHub release\nAdd a README")
+    assert_equal "", @ship.review_draft["approval_message"].to_s, "the to-dos never land in the message"
+
+    visit admin_ship_path(@ship)
+    assert_equal [ "Move your playable link to a GitHub release", "Add a README" ], all("[data-review-checklist-target=nextTime] .todo-list__row textarea").map(&:value), "restored on reload"
+
+    find("[data-review-checklist-target=menu] summary").click if page.has_css?("[data-review-checklist-target=menu] summary", wait: 0)
+    find("[data-review-checklist-target=outcome][data-outcome=changes]").click
+    assert_no_selector "[data-review-checklist-target=nextTime]"
+    find("[data-review-checklist-target=menu] summary").click if page.has_css?("[data-review-checklist-target=menu] summary", wait: 0)
+    find("[data-review-checklist-target=outcome][data-outcome=approve]").click
+    assert_selector "[data-review-checklist-target=nextTime]"
+    assert_no_text "Checking GitHub..."
+    assert_no_text "Checking..."
+    assert_selector "[data-review-checklist-target=send]:not([disabled])", text: "Confirm approval"
+
+    send_and_confirm
+    deadline = Time.now + Capybara.default_max_wait_time
+    sleep 0.1 until @ship.reload.status_approved? || Time.now > deadline
+    assert @ship.status_approved?
+    assert_equal [ "Move your playable link to a GitHub release", "Add a README" ], @ship.next_time_todos
+  end
+
   test "switching outcomes keeps the approve message and the note apart" do
     visit admin_ship_path(@ship)
     pass_everything

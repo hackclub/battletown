@@ -341,6 +341,15 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_equal 1, AdminAuditEvent.where(action: "ship_prereviewed").count, "nothing changed, so no second row"
   end
 
+  test "prereview_ship can suggest next-time to-dos for an approval, which land in the draft's own field" do
+    answer = mcp_tool(@token, "prereview_ship", { ship_id: @ship.id, next_time_todos: [ "Upload a new screenshot of what this ship added next time" ] })
+    assert_not mcp_error?, answer.inspect
+    assert_equal "saved", answer["next_time_todos"]
+    draft = @ship.reload.review_draft
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["next_time_todos"]
+    assert_nil draft["note"], "the Changes needed note is untouched"
+  end
+
   test "prereview_ship refuses a ship that is not waiting, the caller's own ship and a bad answer" do
     assert_match(/not one of/, mcp_tool(@token, "prereview_ship", { ship_id: @ship.id, answers: { name: { answer: "maybe" } } }))
 

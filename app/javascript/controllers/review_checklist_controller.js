@@ -463,7 +463,10 @@ export default class extends Controller {
       this.edited_ = true
     }
     if (typeof draft.approval_message === "string" && draft.approval_message) this.approveText = draft.approval_message
-    if (this.hasNextTimeFieldTarget && typeof draft.next_time_todos === "string" && draft.next_time_todos) this.nextTimeFieldTarget.value = draft.next_time_todos
+    if (this.hasNextTimeFieldTarget && typeof draft.next_time_todos === "string" && draft.next_time_todos) {
+      this.nextTimeFieldTarget.value = draft.next_time_todos
+      this.nextTimeTarget.dispatchEvent(new CustomEvent("todo-list:load")) // the rows were built from an empty box before the draft came back
+    }
     const tech = document.getElementById("ship-technical-features")
     if (tech && draft.technical_features) tech.value = draft.technical_features
     Object.entries(draft.overrides || {}).forEach(([key, reason]) => {
