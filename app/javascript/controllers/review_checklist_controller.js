@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // The staff review checklist and its floating bar. Each check is open (evidence and Yes/No) until answered, then collapses to one line and focus
 // moves to the next unanswered check. Answers live in the page only.
 //
-// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (fraud-like) is No, Changes needed for
+// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (today only the AI check: over a third AI breaks the rule) is No, Changes needed for
 // any other No. Click another outcome to override (then it stays yours). Changes needed and Reject open a message box filled with one bullet per No,
 // until you edit it. Send presses the real form on the page (the approve button, or the reject button after copying the message into its note),
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
