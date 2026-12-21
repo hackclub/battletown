@@ -33,7 +33,7 @@ namespace :ships do
     rows = ships.map do |ship|
       context = Ships::Warnings::Context.from_ship(ship, as_of: ship.submitted_at, http: github, gitea_http: gitea, cupid: -> { Ships::Warnings::Cupid.lookup(ship.demo_url, ship.repo_url, fetch: cupid_fetch) })
       results = Ships::Warnings.call(context, only: only).index_by(&:key)
-      puts "#{ship.id} #{ship.status} #{categories[ship.id].to_a.join('+')} #{results.values.map { |r| "#{r.key}=#{r.status}" }.join(' ')}" if ENV["FACTS"] == "2"
+      puts "#{ship.id} #{ship.status} #{categories[ship.id].to_a.join('+')} #{results.values.map { |r| "#{r.key}=#{r.status}" }.join(' ')}" if ENV["FACTS"].in?(%w[1 2])
       puts "  #{results.values.map { |r| "#{r.key}: #{r.facts.to_json}" }.join("\n  ")}" if ENV["FACTS"] == "1"
       { id: ship.id, status: ship.status, cats: categories[ship.id].to_a, results: results }
     end
