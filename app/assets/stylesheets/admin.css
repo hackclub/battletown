@@ -130,6 +130,8 @@
 .lapse-paint__seg--afk { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--h-off) 45%, #fff) 0 6px, #fff 6px 12px); }
 .lapse-paint__head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-navy); pointer-events: none; }
 .lapse-paint__legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+/* A chip is its key and its badge: clicking it switches the paint, the same as pressing the key. Unstyled so it looks as it did. */
+.lapse-paint__chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .lapse-paint__swatch { display: inline-block; flex: none; width: 0.75em; height: 0.75em; border-radius: var(--radius-full); border: 2px solid var(--h-grey); }
 .lapse-paint__swatch--art { border-color: var(--h-art); background: color-mix(in srgb, var(--h-art) 30%, #fff); }
 .lapse-paint__swatch--code { border-color: var(--h-blue); background: color-mix(in srgb, var(--h-blue) 25%, #fff); }

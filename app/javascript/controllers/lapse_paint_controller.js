@@ -172,6 +172,11 @@ export default class extends Controller {
     this.bar.append(this.layer, this.head)
     this.legend = document.createElement("div")
     this.legend.className = "lapse-paint__legend"
+    // The chips switch too, the same as their keys (the stop chip as 0).
+    this.legend.addEventListener("click", (event) => {
+      const chip = event.target instanceof Element && event.target.closest("[data-paint]")
+      if (chip) this.setPaint(chip.dataset.paint === "none" ? null : chip.dataset.paint)
+    })
     this.player.append(this.bar)
     if (this.video) this.player.append(this.buildControls())
     this.player.append(this.legend)
@@ -415,9 +420,15 @@ export default class extends Controller {
     }
     if (event.key !== "0" && !KEYS[event.key]) return
     event.preventDefault()
-    // What played since the last tick is painted the old color first, so the new color starts exactly where the old one ended: no gap between them.
+    this.setPaint(event.key === "0" ? null : KEYS[event.key])
+  }
+
+  // Every way of switching (the keys 1, 2, 3, 0 and the legend's chips) comes here. What played since the last tick is painted the old color first, so the
+  // new color starts exactly where the old one ended: no gap between them, playing or paused, at any speed.
+  setPaint(kind) {
+    active = this
     if (this.video && !this.video.paused) this.tick()
-    this.paint = event.key === "0" ? null : KEYS[event.key]
+    this.paint = kind
     this.draw()
   }
 
@@ -464,8 +475,8 @@ export default class extends Controller {
     this.segments.forEach(([a, b, kind]) => nodes.push(span(a, b, kind, LABELS[kind])))
     this.layer.replaceChildren(...nodes)
     // The keys are Basecoat kbd; each kind is a badge with a swatch of its color on the bar (plain at rest, the dark info badge while it is the one painting).
-    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span>`)
-    this.legend.innerHTML = `${keys.join(" ")} <kbd class="kbd">0</kbd> Stop <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
+    const keys = Object.entries(KEYS).map(([key, kind]) => `<button type="button" class="lapse-paint__chip" data-paint="${kind}" aria-pressed="${this.paint === kind}"><kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span></button>`)
+    this.legend.innerHTML = `${keys.join(" ")} <button type="button" class="lapse-paint__chip" data-paint="none" aria-pressed="${this.paint === null}"><kbd class="kbd">0</kbd> Stop</button> <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
     const watched = covered(this.seen), painted = covered([...this.segments.map(([a, b]) => [a, b]), ...this.afk])
     this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 ? "Not watched yet." : `Watched ${this.pct(watched)}%, painted ${this.pct(painted)}%. Watch to the end and paint every stretch.`
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"
