@@ -87,6 +87,37 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_empty verdict.possible, "a two-character name is ignored"
   end
 
+  test "a name that is the start of a longer hyphenated or dotted name is not a tie; a name that ends a sentence still is" do
+    seed(code: nil, playable: nil, text: "Hackatime Projects: ToolTest-WebOS 12/12/2026-12/18/2026")
+    assert_empty verdict.possible, "ToolTest is only the front of ToolTest-WebOS"
+    @unified.rows.clear
+
+    seed(code: nil, playable: nil, text: "Hackatime Projects: ToolTest.github.io")
+    assert_empty verdict.possible, "ToolTest is only the front of ToolTest.github.io"
+    @unified.rows.clear
+
+    seed(code: nil, playable: nil, text: "I worked on ToolTest-WebOS and ToolTest.", name: "Sentence")
+    assert_equal [ "Sentence" ], verdict.possible.map(&:program), "ToolTest ends the sentence"
+    @unified.rows.clear
+
+    @ship.update_columns(hackatime_projects: [ "ToolTest-WebOS" ])
+    seed(code: nil, playable: nil, text: "Hackatime Projects: ToolTest-WebOS 12/12/2026-12/18/2026", name: "Exact")
+    assert_equal [ "Exact" ], verdict.possible.map(&:program), "an exact whole name is still a tie"
+  end
+
+  test "a named project whose own date range ended before the window began is not a possible double claim; a later or unparsable range still is" do
+    seed(code: nil, playable: nil, text: "Hackatime Projects: ToolTest 10/12/2026-10/18/2026")
+    assert_empty verdict.possible
+    @unified.rows.clear
+
+    seed(code: nil, playable: nil, text: "Hackatime Projects: Other 10/12/2026-10/18/2026, ToolTest 12/10/2026-12/12/2026", name: "Overlaps")
+    assert_equal [ "Overlaps" ], verdict.possible.map(&:program)
+    @unified.rows.clear
+
+    seed(code: nil, playable: nil, text: "Hackatime Projects: ToolTest sometime in October", name: "No range")
+    assert_equal [ "No range" ], verdict.possible.map(&:program)
+  end
+
   test "the same person with unrelated text is information only: no blocker, a count of their other records since the window began" do
     seed(code: nil, playable: nil, text: "A game about frogs", name: "Other A")
     seed(code: nil, playable: nil, text: "Something else", name: "Other B", approved: "2026-12-12")

@@ -17,7 +17,7 @@ module UnifiedYsws
   module DoubleClaim
     LIVE_FOR = 5.minutes
     UNCHECKED_FOR = 30.seconds
-    CACHE_VERSION = "v2".freeze
+    CACHE_VERSION = "v3".freeze
 
     # kinds: "code_url", "playable_url", "person_project"; ties: the short labels ("same playable link"); phrases: the same ties as they read in a sentence.
     Claim = Data.define(:record_id, :programs, :approved_at, :created_at, :hours, :kinds, :ties, :phrases, :possible, :same_person) do
