@@ -9,9 +9,9 @@
       <span class="lapse-split__seg lapse-split__seg--art"></span>
     </div>
     <label for="lapse-art-end" class="label visually-hidden">Hours of art</label>
-    <input id="lapse-art-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.05" data-lapse-split-target="art" data-action="input->lapse-split#change">
+    <input id="lapse-art-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.01" data-lapse-split-target="art" data-action="input->lapse-split#change">
     <label for="lapse-counted-end" class="label visually-hidden">Hours that count (art plus coding)</label>
-    <input id="lapse-counted-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.05" data-lapse-split-target="counted" data-action="input->lapse-split#change">
+    <input id="lapse-counted-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.01" data-lapse-split-target="counted" data-action="input->lapse-split#change">
     <span class="lapse-split__value lapse-split__value--art" data-lapse-split-target="artLabel"></span>
     <span class="lapse-split__value lapse-split__value--coding" data-lapse-split-target="codingLabel"></span>
   </div>

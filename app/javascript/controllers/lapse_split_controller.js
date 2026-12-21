@@ -40,6 +40,10 @@ export default class extends Controller {
     let counted = parseFloat(this.countedTarget.value) || 0
     if (event.target === this.artTarget) counted = Math.max(counted, art)
     else art = Math.min(art, counted)
+    // The ranges move in hundredths and end at the recorded time rounded to hundredths: the end itself counts as all of it, so no sliver is left "not counted".
+    const end = this.round(this.recordedValue)
+    if (art >= end) art = this.recordedValue
+    if (counted >= end) counted = this.recordedValue
     this.artTarget.value = art
     this.countedTarget.value = counted
     this.cutValue = this.recordedValue - counted
