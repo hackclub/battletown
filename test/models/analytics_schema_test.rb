@@ -14,7 +14,7 @@ class AnalyticsSchemaTest < ActiveSupport::TestCase
     "analytics_events" => %w[id name props occurred_at visit_id user_id dedupe_key],
     "analytics_site_days" => %w[id user_id day],
     "analytics_daily_snapshots" => %w[id day key value],
-    "job_runs" => %w[id name started_at finished_at status error_class error_reason counts]
+    "job_runs" => %w[id name started_at finished_at status error_class error_reason counts revision]
   }.freeze
   PERSONAL_NAME = /ip|agent|ua\b|referrer(?!_kind)|referer|landing|url|path|query|email|name$|slack|hca|address|phone|birth|locale|language|geo|city|country|lat|lng|zone|screen|fingerprint|ident|comment|note|idea|text|body/
 

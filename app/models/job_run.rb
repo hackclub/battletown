@@ -1,6 +1,6 @@
 # One run of a scheduled task: its name, when it started and finished, how it ended and the integer counts it printed. It refers to no person.
 # Never pruned (plans/analytics.md, sections 1.7 and 5). Every scheduled rake task wraps its body in `JobRun.record`; `JobSchedule` reads the rows
-# back to say which tasks have gone quiet.
+# back to say which tasks have gone quiet. `revision` is the code build the process ran (Ops::Revision), so the ops watchdog can see a job stuck on an old image.
 class JobRun < ApplicationRecord
   STATUSES = %w[running ok failed].freeze
   NAME_FORMAT = /\A[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)+\z/
@@ -42,7 +42,7 @@ class JobRun < ApplicationRecord
   end
 
   def self.start(name)
-    create!(name: name, started_at: Time.current, status: "running")
+    create!(name: name, started_at: Time.current, status: "running", revision: Ops::Revision.current)
   rescue StandardError => error
     Rails.logger.error("JobRun: could not record the start of #{name}: #{error.class}")
     nil

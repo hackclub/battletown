@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -516,6 +516,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
     t.string "error_class", limit: 80
     t.string "error_reason", limit: 80
     t.jsonb "counts", default: {}, null: false
+    t.string "revision", limit: 40
     t.index ["name", "started_at"], name: "index_job_runs_on_name_and_started_at", order: { started_at: :desc }
     t.check_constraint "jsonb_typeof(counts) = 'object'::text", name: "job_runs_counts_check"
     t.check_constraint "status::text = ANY (ARRAY['running'::character varying::text, 'ok'::character varying::text, 'failed'::character varying::text])", name: "job_runs_status_check"
@@ -671,6 +672,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_nps_states_on_user_id", unique: true
     t.check_constraint "dismissals_in_a_row >= 0", name: "nps_states_dismissals_check"
+  end
+
+  create_table "ops_states", force: :cascade do |t|
+    t.string "key", limit: 120, null: false
+    t.string "value", limit: 500
+    t.datetime "changed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_ops_states_on_key", unique: true
   end
 
   create_table "order_addresses", force: :cascade do |t|

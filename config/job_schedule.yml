@@ -38,3 +38,5 @@ jobs:
   # the cron line says APPLY=1). Neither is behind the r2_storage flag: objects exist, and must be deleted, whatever the flag says now.
   r2:drain: { interval_minutes: 5 }
   r2:sweep: { interval_minutes: 10080 }
+  # The ops watchdog (Ops::Watchdog): a job on an old build, stuck, failing or near its time limit, and DMs over the daily limit. DMs staff once a day per problem.
+  ops:watchdog: { interval_minutes: 15 }
