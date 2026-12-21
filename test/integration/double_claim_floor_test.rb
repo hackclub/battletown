@@ -711,4 +711,15 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_empty double_claim_default_values
     assert_select ".review-final__cutoff", minimum: 1
   end
+
+  test "after a cutoff, the same person's record approved before the window is a note: the originality check gives no automatic No" do
+    assert_equal :recomputed, run_check(approved: "2026-11-08").status
+    @ship.reload
+    assert_equal D[9], @ship.window_start_date
+    Rails.cache.clear
+    result = Ships::Originality.call(@ship, info: { fork: false })
+    assert_equal [ "clear", [] ], [ result[:status], result[:flags] ]
+    assert_match(/\AContinued project: already in the Unified YSWS DB from Tickets \(approved 2026-11-08, 13\.9 h\)\. This ship counts only 2026-11-09 to 2026-11-09, after that record/, result[:notes].first)
+    assert_no_match(/example\.com/, result.to_json)
+  end
 end
