@@ -30,6 +30,17 @@ const GAP = 2 // seconds left unpainted or unwatched that do not matter (roundin
 // before it (the color that was painting when it played). It stays below SEEK_STEP, so an arrow-key skip is never filled.
 const HEAL_VIDEO = 2.5
 const HEAL_SAVED_BEFORE = Date.UTC(2026, 11, 22, 6) / 1000
+// WebKit (Safari) can stop presenting pictures while the video plays on: currentTime, the clock and the marker keep moving, the picture freezes. Reproduced in
+// Playwright WebKit on a real Lapse recording: setting currentTime to the time it already has (or within the same frame) during playback does it, at 1x to 8x, about
+// two times in three, and only a seek to another frame ends it (pause and play, or another speed, do not). Where requestVideoFrameCallback exists (Safari 15.4+,
+// Chrome) the marker and the counting follow the last picture really presented, not currentTime, and a stretch with no presented picture is neither watched nor
+// painted. No new picture for STALL_MS of wall time while it plays (and has data) is a freeze; every RECOVER_MS of it the video is seeked to another frame:
+// back to just before the last picture shown (so nothing is missed), then half a second ahead, and so on.
+const STALL_MS = 1200
+const RECOVER_MS = 2500
+const REWIND = 0.25 // seconds of video before the last presented picture that a recovery seeks to: more than one frame of any recording
+// A seek while playing to within this of the playhead is the same-frame seek that freezes WebKit's picture, and is no move the eye could see: it is not made.
+const MIN_SEEK = 0.25
 
 // The recording whose keys are live: the last one played or clicked.
 let active = null
@@ -114,6 +125,10 @@ export default class extends Controller {
     this.paint = null
     this.lastT = null
     this.playedTo = null
+    this.shown = null // real seconds of the last picture the video presented (requestVideoFrameCallback); null until one arrives after a play or a seek
+    this.shownAt = null
+    this.playStartedAt = null
+    this.stalled = false
     this.build()
     this.draw()
     this.onKey = (event) => this.key(event)
@@ -130,6 +145,8 @@ export default class extends Controller {
     ;["fullscreenchange", "webkitfullscreenchange"].forEach((name) => document.removeEventListener(name, this.onFullscreen))
     if (this.expanded) this.setOverlay(false)
     clearTimeout(this.timer)
+    if (this.frameId && this.video && this.video.cancelVideoFrameCallback) this.video.cancelVideoFrameCallback(this.frameId)
+    this.frameId = null
     if (active === this) active = null
   }
 
@@ -149,16 +166,21 @@ export default class extends Controller {
       this.video.playbackRate = speed
       ;["play", "pointerdown", "focus"].forEach((name) => this.video.addEventListener(name, () => { active = this }))
       this.video.addEventListener("click", () => this.togglePlay())
-      this.video.addEventListener("play", () => { this.mark(this.now()); this.drawPlay() })
+      this.frames = typeof this.video.requestVideoFrameCallback === "function"
+      this.video.addEventListener("play", () => { this.playStartedAt = performance.now(); this.remark(); this.drawPlay() })
+      // Buffering is not a freeze and counts nothing: counting restarts at the next presented picture.
+      this.video.addEventListener("waiting", () => { this.lastT = null })
+      this.video.addEventListener("playing", () => { this.playStartedAt = performance.now() })
       this.video.addEventListener("timeupdate", () => this.tick())
       // Where continuous playing reached: kept through the pause that comes just before "ended", so the last tick's stretch to the end is counted.
       this.video.addEventListener("pause", () => { this.tick(); this.playedTo = this.lastT; this.lastT = null; this.drawPlay(); this.flush() })
-      this.video.addEventListener("seeking", () => { this.lastT = null; this.playedTo = null })
-      this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else this.mark(this.now()) })
+      this.video.addEventListener("seeking", () => { this.lastT = null; this.playedTo = null; this.shown = null })
+      this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else { this.playStartedAt = performance.now(); this.remark() } })
       this.video.addEventListener("ended", () => { this.drawPlay(); this.finish() })
       ;["loadedmetadata", "durationchange"].forEach((name) => this.video.addEventListener(name, () => this.drawTime()))
       this.video.addEventListener("loadedmetadata", () => this.healOld(), { once: true })
       this.player.appendChild(this.video)
+      this.watchFrames()
     }
     this.bar = document.createElement("div")
     this.bar.className = "lapse-paint__bar"
@@ -291,13 +313,20 @@ export default class extends Controller {
     this.video.defaultPlaybackRate = rate
     this.video.playbackRate = rate
     // The clock under the playhead restarts so the change itself is never counted as a jump.
-    if (!this.video.paused) this.mark(this.now())
+    if (!this.video.paused) this.remark()
     this.drawSpeed()
   }
 
   seekBy(seconds) {
     if (!this.video || !(this.video.duration > 0)) return
-    this.video.currentTime = Math.min(Math.max(this.video.currentTime + seconds, 0), this.video.duration)
+    this.seekTo(Math.min(Math.max(this.video.currentTime + seconds, 0), this.video.duration))
+  }
+
+  // Every seek the viewer makes goes here. While it plays, a seek to the frame it is already on (a click on the playhead, a drag by a pixel, an arrow key stopped
+  // by either end) is left out: WebKit answers it by freezing the picture while the clock runs on.
+  seekTo(time) {
+    if (!this.video.paused && Math.abs(time - this.video.currentTime) < MIN_SEEK) return
+    this.video.currentTime = time
   }
 
   fullElement() { return document.fullscreenElement || document.webkitFullscreenElement || null }
@@ -355,6 +384,64 @@ export default class extends Controller {
     this.lastAt = performance.now()
   }
 
+  // Marks where the picture really is: the last presented one, or currentTime where the browser cannot say. While playing with no picture presented yet (just
+  // after a play or a seek) there is nothing to mark: the first presented picture marks.
+  remark() {
+    const t = this.position()
+    if (t !== null) this.mark(t)
+  }
+
+  playing() { return Boolean(this.video) && !this.video.paused && !this.video.ended }
+
+  // Real seconds into the recording of what the viewer is shown: the last presented picture while it plays (null before the first one), else the playhead.
+  position() {
+    if (this.frames && this.playing()) return this.shown
+    return this.now()
+  }
+
+  // Follows the pictures the video really presents. Each one moves the marker and, after a freeze, restarts the counting where the picture is.
+  watchFrames() {
+    if (!this.frames) return
+    const onFrame = (_time, metadata) => {
+      this.frameId = this.video.requestVideoFrameCallback(onFrame)
+      if (!(this.video.duration > 0)) return
+      this.shown = (metadata.mediaTime / this.video.duration) * this.lengthValue
+      this.shownAt = performance.now()
+      this.shownMedia = metadata.mediaTime
+      this.stalled = false
+      if (this.playing()) {
+        this.head.style.left = `${(this.shown / this.lengthValue) * 100}%`
+        if (this.lastT === null) this.mark(this.shown)
+      }
+    }
+    this.frameId = this.video.requestVideoFrameCallback(onFrame)
+  }
+
+  // True while the video plays but presents no pictures (see STALL_MS). Starts the recovery, and goes on up its steps for as long as the freeze lasts.
+  frozen() {
+    if (!this.frames || !this.playing()) { this.stalled = false; return false }
+    // Buffering shows as a lack of data: that is the network, not a freeze, and nothing is counted while it lasts anyway.
+    if (this.video.readyState < 3) return false
+    const now = performance.now()
+    if (!this.stalled) {
+      if (now - Math.max(this.shownAt || 0, this.playStartedAt || 0) <= STALL_MS) return false
+      this.stalled = true
+      this.stalledAt = now
+      this.recovery = 0
+    }
+    this.lastT = null // what runs by while frozen is not watched and not painted
+    const age = now - this.stalledAt
+    if (document.hidden) return true
+    // Another frame: the same-time seek that caused the freeze would only repeat it. Back before the last picture first, then ahead of the playhead.
+    if (this.recovery === 0 || age > this.recovery * RECOVER_MS) {
+      const back = this.recovery % 2 === 0
+      const target = back ? (this.shownMedia ?? this.video.currentTime) - REWIND : this.video.currentTime + 0.5
+      this.recovery += 1
+      this.video.currentTime = Math.min(Math.max(target, 0), this.video.duration)
+    }
+    return true
+  }
+
   // Real seconds into the recording at the playhead.
   now() {
     const video = this.video
@@ -362,10 +449,12 @@ export default class extends Controller {
   }
 
   tick() {
-    const t = this.now()
-    this.head.style.left = `${(t / this.lengthValue) * 100}%`
+    // The marker and the counting follow what is shown: the last presented picture while it plays, so a frozen picture never lets them run ahead.
+    const t = this.video && !this.video.paused && this.frames ? this.shown : this.now()
+    if (t !== null) this.head.style.left = `${(t / this.lengthValue) * 100}%`
     this.drawTime()
     if (!this.video || (this.video.paused && !this.video.ended)) return
+    if (this.frozen() || t === null) return
     const last = this.lastT
     // Playing but not yet counting (it just started or was skipped to): count from here.
     if (last === null) { this.mark(t); return }
@@ -441,7 +530,7 @@ export default class extends Controller {
   seek(event) {
     if (!this.video || !(this.video.duration > 0)) return
     const rect = this.bar.getBoundingClientRect()
-    this.video.currentTime = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * this.video.duration
+    this.seekTo(Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * this.video.duration)
   }
 
   isComplete() {
