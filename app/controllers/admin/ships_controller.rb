@@ -261,7 +261,7 @@ module Admin
       # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
       lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
       render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known,
-                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { length: split.length_seconds, segments: split.segments, seen: split.seen, afk: split.afk, complete: split.complete? } ] })
+                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { length: split.length_seconds, segments: split.segments, seen: split.seen, afk: split.afk, complete: split.complete?, saved_at: split.updated_at.to_i } ] })
     end
 
     # The repository's README as sanitized HTML, loaded by the review page when the README check is opened so GitHub never slows the page.

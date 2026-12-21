@@ -461,7 +461,7 @@ export default class extends Controller {
     const paint = document.createElement("div")
     paint.className = "lapse-paint"
     paint.dataset.controller = "lapse-paint"
-    const values = { key: row.id, url: this.lapseUrlValue, afkUrl: this.lapseAfkUrlValue, length: Math.max(length, 1), playback: row.playback_url || "", segments: JSON.stringify(saved?.segments || []), seen: JSON.stringify(saved?.seen || []), afk: JSON.stringify(saved?.afk || []), afkKnown: Array.isArray(saved?.afk) }
+    const values = { key: row.id, url: this.lapseUrlValue, afkUrl: this.lapseAfkUrlValue, length: Math.max(length, 1), playback: row.playback_url || "", segments: JSON.stringify(saved?.segments || []), seen: JSON.stringify(saved?.seen || []), afk: JSON.stringify(saved?.afk || []), afkKnown: Array.isArray(saved?.afk), savedAt: saved?.saved_at || 0 }
     Object.entries(values).forEach(([key, value]) => { paint.setAttribute(`data-lapse-paint-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-value`, value) })
     evidence.append(link, paint)
     open.append(heading, evidence)

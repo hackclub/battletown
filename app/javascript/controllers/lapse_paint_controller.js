@@ -24,6 +24,12 @@ const clock = (seconds) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 const GAP = 2 // seconds left unpainted or unwatched that do not matter (rounding, the edge of a frame)
+// Before 2026-12-22 a paint key or a speed change restarted the count at the playhead, so the stretch played since the last timeupdate (about a quarter of a
+// second of video per speed step: two seconds at 8x) was left unwatched and unpainted. Recordings saved before the fix shipped have those slivers healed on
+// load: a gap in what was watched no wider than HEAL_VIDEO seconds of video, between two watched stretches, is filled, and its paint taken from the stretch
+// before it (the color that was painting when it played). It stays below SEEK_STEP, so an arrow-key skip is never filled.
+const HEAL_VIDEO = 2.5
+const HEAL_SAVED_BEFORE = Date.UTC(2026, 11, 22, 6) / 1000
 
 // The recording whose keys are live: the last one played or clicked.
 let active = null
@@ -72,8 +78,32 @@ export const hasGap = (list, length) => {
   return length - cursor > GAP
 }
 
+// Fills the old tick slivers (see HEAL_VIDEO): returns { seen, segments, healed }. maxGap is in real seconds. A gap is only filled where what was watched
+// and what was painted (with AFK) both stop: the mark of the lost stretch. A stretch painted nothing on purpose (0) while watched is left as it is.
+export const heal = (seen, segments, afk, length, maxGap) => {
+  const watched = union(seen)
+  const painted = union([...segments.map(([a, b]) => [a, b]), ...afk])
+  const gaps = []
+  watched.forEach(([, b], index) => {
+    const next = index + 1 < watched.length ? watched[index + 1][0] : length
+    if (next > b && next - b <= maxGap) gaps.push([b, next])
+  })
+  let outSeen = watched, outSegments = segments.map((seg) => [...seg]), healed = false
+  gaps.forEach(([a, b]) => {
+    const paintedInside = painted.some(([x, y]) => x < b && y > a)
+    if (paintedInside) return
+    outSeen = union([...outSeen, [a, b]])
+    const before = outSegments.find(([x, y]) => Math.abs(y - a) < 0.01)
+    const after = outSegments.find(([x]) => Math.abs(x - b) < 0.01)
+    const kind = (before || after)?.[2]
+    if (kind) outSegments = paintRange(outSegments, a, b, kind)
+    healed = true
+  })
+  return { seen: outSeen, segments: outSegments, healed }
+}
+
 export default class extends Controller {
-  static values = { key: String, url: String, afkUrl: String, length: Number, playback: String, segments: Array, seen: Array, afk: Array, afkKnown: Boolean }
+  static values = { key: String, url: String, afkUrl: String, length: Number, playback: String, segments: Array, seen: Array, afk: Array, afkKnown: Boolean, savedAt: Number }
 
   connect() {
     this.segments = this.segmentsValue.map((seg) => [...seg])
@@ -83,6 +113,7 @@ export default class extends Controller {
     this.afkState = this.afkKnown ? "done" : (this.afkUrlValue ? "checking" : "off")
     this.paint = null
     this.lastT = null
+    this.playedTo = null
     this.build()
     this.draw()
     this.onKey = (event) => this.key(event)
@@ -120,11 +151,13 @@ export default class extends Controller {
       this.video.addEventListener("click", () => this.togglePlay())
       this.video.addEventListener("play", () => { this.mark(this.now()); this.drawPlay() })
       this.video.addEventListener("timeupdate", () => this.tick())
-      this.video.addEventListener("pause", () => { this.tick(); this.lastT = null; this.drawPlay(); this.flush() })
-      this.video.addEventListener("seeking", () => { this.lastT = null })
+      // Where continuous playing reached: kept through the pause that comes just before "ended", so the last tick's stretch to the end is counted.
+      this.video.addEventListener("pause", () => { this.tick(); this.playedTo = this.lastT; this.lastT = null; this.drawPlay(); this.flush() })
+      this.video.addEventListener("seeking", () => { this.lastT = null; this.playedTo = null })
       this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else this.mark(this.now()) })
       this.video.addEventListener("ended", () => { this.drawPlay(); this.finish() })
       ;["loadedmetadata", "durationchange"].forEach((name) => this.video.addEventListener(name, () => this.drawTime()))
+      this.video.addEventListener("loadedmetadata", () => this.healOld(), { once: true })
       this.player.appendChild(this.video)
     }
     this.bar = document.createElement("div")
@@ -247,6 +280,8 @@ export default class extends Controller {
   // Any speed counts the same: what was watched is worked out from where the playhead really moved, not from how long it played.
   setSpeed(rate) {
     if (!this.video) return
+    // What played at the old speed is counted first, at the old speed's limit.
+    if (!this.video.paused) this.tick()
     speed = rate
     this.video.defaultPlaybackRate = rate
     this.video.playbackRate = rate
@@ -294,6 +329,21 @@ export default class extends Controller {
 
   syncFull() { this.drawFull() }
 
+  // Real seconds of recording per second of video.
+  ratio() { return this.video && this.video.duration > 0 ? this.lengthValue / this.video.duration : 1 }
+
+  // Heals the slivers the old counting left (HEAL_VIDEO), once the video's length is known, on recordings saved before the fix, and saves the result.
+  healOld() {
+    if (!this.video || !(this.video.duration > 0) || !this.savedAtValue || this.savedAtValue >= HEAL_SAVED_BEFORE || this.seen.length === 0) return
+    const result = heal(this.seen, this.segments, this.afk, this.lengthValue, HEAL_VIDEO * this.ratio())
+    if (!result.healed) return
+    this.seen = result.seen
+    this.segments = result.segments
+    this.draw()
+    this.announce()
+    this.flush()
+  }
+
   // Starts counting from the playhead: the clock and the real time are kept together, so a speed is never mistaken for a skip.
   mark(t) {
     this.lastT = t
@@ -316,16 +366,20 @@ export default class extends Controller {
     if (last === null) { this.mark(t); return }
     if (t <= last) { this.mark(t); return }
     // A jump bigger than the playhead can move at this speed in the time that passed is a skip, not playing: not watched, not painted.
-    const ratio = this.video.duration > 0 ? this.lengthValue / this.video.duration : 1
+    const ratio = this.ratio()
     const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
     if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * ratio) { this.mark(t); return }
     this.cover(last, t)
     this.mark(t)
   }
 
+  // Played to the end: the stretch from the last tick to the end counts, but only when playing reached within a tick or so of it (a skip to the end does not).
   finish() {
-    if (this.lastT !== null) this.cover(this.lastT, this.lengthValue)
+    const from = this.lastT !== null ? this.lastT : this.playedTo
+    const tick = (this.video ? this.video.playbackRate : 1) * this.ratio() // about a second of wall time at this speed
+    if (from !== null && from !== undefined && this.lengthValue - from <= tick * 2 + GAP) this.cover(from, this.lengthValue)
     this.lastT = null
+    this.playedTo = null
     this.flush()
   }
 
@@ -359,10 +413,11 @@ export default class extends Controller {
       else this.seekBy(name === "arrowleft" ? -SEEK_STEP : SEEK_STEP)
       return
     }
-    if (event.key === "0") { this.paint = null } else if (KEYS[event.key]) { this.paint = KEYS[event.key] } else return
+    if (event.key !== "0" && !KEYS[event.key]) return
     event.preventDefault()
-    // Painting starts where the playhead is now.
-    if (this.video && !this.video.paused) this.mark(this.now())
+    // What played since the last tick is painted the old color first, so the new color starts exactly where the old one ended: no gap between them.
+    if (this.video && !this.video.paused) this.tick()
+    this.paint = event.key === "0" ? null : KEYS[event.key]
     this.draw()
   }
 
