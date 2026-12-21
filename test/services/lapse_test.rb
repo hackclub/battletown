@@ -67,6 +67,13 @@ class LapseTest < ActiveSupport::TestCase
     assert_equal [ "/user/query?hackatimeId=42", "/timelapse/findByUser?user=u1" ], calls
   end
 
+  test "gives each recording the time Hackatime counts for it: gaps over two minutes are not work" do
+    beats = [ 0, 60, 120, 4000, 4060 ].map { |offset| beat("t1", "rocket", FROM + offset) }
+    client = FakeClient.new { |first, _last| first == FROM.to_f ? { "heartbeats" => beats } : { "heartbeats" => [] } }
+
+    assert_equal [ 180 ], timelapses(client).rows.map { |row| row[:tracked] }
+  end
+
   test "never matches on the title: a recording named after the project but filed under another is hidden" do
     client = FakeClient.new { |_first, _last| { "heartbeats" => [ beat("t1", "other-game", FROM + 60, title: "rocket"), beat("t2", "rocket", FROM + 120, title: "Level 2") ] } }
 

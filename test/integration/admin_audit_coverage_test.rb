@@ -34,6 +34,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/ships/:id/release" => "lets go of the reviewer's own soft lock when they leave the page; nothing about the ship or the teen changes",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
     "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
+    "PATCH /admin/ships/:id/reviewer_lapse_split" => "saves the reviewer's unsent paint on one Lapse recording as they watch it (and the ship's Lapse totals from it, which they see on the page); the decision is audited",
+    "POST /admin/ships/:id/lapse_afk" => "runs automatic AFK detection on one Lapse recording and stores what it found; nothing about the teen changes, and the decision is audited",
     "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited",
     "POST /admin/messages/preview" => "renders the DM preview from the form as typed; nothing is saved or sent",
     "POST /admin/mcp" => "the admin MCP server (bearer token, not the session): AdminMcp::Tool writes mcp_tool_called before every tool runs, and each write tool its own action; test/integration/admin_mcp_test.rb proves it"
