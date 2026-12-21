@@ -64,6 +64,8 @@ inputs: "container (draft inputs): numbers only (the README size GitHub reports)
 ai_hours: "staff (reviewer) number: hours of a ship counted as AI-written"
 art_hours: "staff (reviewer) number: hours of a ship counted as art"
 lapse_hours: "staff (reviewer) number: hours of Lapse time that count"
+length_seconds: "staff (reviewer) number: the length in seconds of one Lapse recording"
+timelapse_id: "id of a Lapse recording (an opaque word-and-dash id from Lapse), sent by the review page when the reviewer paints it"
 lapse_coding_hours: "staff (reviewer) number: hours of Lapse time that were coding"
 reviewer_ai_hours: "staff (reviewer) number: hours of a ship counted as AI-written"
 order: "the screenshot positions in their new order (numbers only; staff drag reorder)"

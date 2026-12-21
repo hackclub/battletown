@@ -409,8 +409,8 @@ export default class extends Controller {
     this.segments.forEach(([a, b, kind]) => nodes.push(span(a, b, kind, LABELS[kind])))
     this.layer.replaceChildren(...nodes)
     // The keys are Basecoat kbd; each kind is a badge with a swatch of its color on the bar (plain at rest, the dark info badge while it is the one painting).
-    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd>${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span>`)
-    this.legend.innerHTML = `${keys.join(" ")} <kbd>0</kbd> Stop <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
+    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span>`)
+    this.legend.innerHTML = `${keys.join(" ")} <kbd class="kbd">0</kbd> Stop <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
     const watched = covered(this.seen), painted = covered([...this.segments.map(([a, b]) => [a, b]), ...this.afk])
     this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 ? "Not watched yet." : `Watched ${this.pct(watched)}%, painted ${this.pct(painted)}%. Watch to the end and paint every stretch.`
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"

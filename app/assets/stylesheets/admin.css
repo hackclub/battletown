@@ -131,9 +131,9 @@
 .lapse-paint__head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-navy); pointer-events: none; }
 .lapse-paint__legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .lapse-paint__swatch { display: inline-block; flex: none; width: 0.75em; height: 0.75em; border-radius: var(--radius-full); border: 2px solid var(--h-grey); }
-.lapse-paint__swatch--art { background: color-mix(in srgb, var(--h-art) 30%, #fff); }
-.lapse-paint__swatch--code { background: color-mix(in srgb, var(--h-blue) 25%, #fff); }
-.lapse-paint__swatch--off { background: color-mix(in srgb, var(--h-off) 45%, #fff); }
+.lapse-paint__swatch--art { border-color: var(--h-art); background: color-mix(in srgb, var(--h-art) 30%, #fff); }
+.lapse-paint__swatch--code { border-color: var(--h-blue); background: color-mix(in srgb, var(--h-blue) 25%, #fff); }
+.lapse-paint__swatch--off { border-color: var(--h-off); background: color-mix(in srgb, var(--h-off) 45%, #fff); }
 .lapse-paint__status, .lapse-paint__watched { justify-self: start; }
 /* The player: video, paint bar, controls and legend, the one box that goes fullscreen. */
 .lapse-player { display: grid; gap: var(--space-2); }
