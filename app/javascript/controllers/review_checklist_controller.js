@@ -536,7 +536,9 @@ export default class extends Controller {
     this.carried.delete(item.dataset.key)
     this.forgetSuggestion(item.dataset.key)
     this.save()
-    this.focusNext(item)
+    const bare = event.currentTarget.dataset.answer === "no" && item.dataset.questId && this.boxMode === "approve" ? this.bareQuestLine(item.dataset.questTitle) : null
+    if (bare) this.cursorAt(bare.end)
+    else this.focusNext(item)
   }
 
   change(event) {
@@ -575,6 +577,48 @@ export default class extends Controller {
     if (field) field.value = this.currentApproval().trim()
   }
 
+  // An approval's message starts with one line per quest answered No ("The "X" quest wasn't counted because <why>."), so the player is told. The reason is
+  // the pre-review's, when it said No itself; otherwise the line stops at "because " for the reviewer to finish. The lines follow the answers only while the box
+  // holds nothing but them (or nothing): once the reviewer has typed in it, it is theirs and is never overwritten.
+  questMessage() {
+    const reasons = (this.draftValue || {}).reasons || {}
+    const suggested = (this.draftValue || {}).suggested || {}
+    const lines = this.failed().filter((item) => item.dataset.questId).map((item) => {
+      const reason = suggested[item.dataset.key] === "no" ? String(reasons[item.dataset.key] || "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "") : ""
+      return `The "${item.dataset.questTitle}" quest wasn't counted because ${reason}${reason ? "." : ""}`
+    })
+    return lines.join("\n")
+  }
+
+  syncQuestMessage() {
+    const auto = this.questMessage()
+    const same = (a, b) => a.trimEnd() === b.trimEnd()
+    if (this.autoApprove === undefined) this.autoApprove = same(this.approveText, auto) ? auto : "" // a restored message that is exactly the lines is still theirs to follow
+    if (!same(this.approveText, this.autoApprove)) return
+    this.autoApprove = auto
+    if (same(this.approveText, auto)) return
+    this.approveText = auto.slice(0, this.approvalMaxValue)
+    if (this.boxMode === "approve") this.noteTarget.value = this.approveText
+  }
+
+  // The first quest line in the message that still ends at "because" with nothing after it: { title, end: where its text ends in the box }.
+  bareQuestLine(title) {
+    const text = this.currentApproval()
+    let offset = 0
+    for (const line of text.split("\n")) {
+      const match = line.match(/^The "(.*)" quest wasn't counted because\s*$/)
+      if (match && (title === undefined || match[1] === title)) return { title: match[1], end: offset + line.replace(/\s+$/, "").length + 1 }
+      offset += line.length + 1
+    }
+    return null
+  }
+
+  cursorAt(position) {
+    const end = Math.min(position, this.noteTarget.value.length)
+    this.noteTarget.focus()
+    this.noteTarget.setSelectionRange(end, end)
+  }
+
   // A to-do for next time (its own list, kept in its textarea by todo_list_controller): saved with the rest of the draft.
   nextTimeEdited() { this.save() }
 
@@ -583,6 +627,7 @@ export default class extends Controller {
       this.approveText = this.noteTarget.value
       this.syncApproval()
       this.updateCount()
+      this.problem("")
       return this.save()
     }
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
@@ -597,6 +642,13 @@ export default class extends Controller {
     if (outcome === "approve") {
       const button = document.getElementById(this.approveValue)
       if (!button || button.disabled) return
+      const bare = this.bareQuestLine()
+      if (bare) {
+        this.problem(`Say why the "${bare.title}" quest wasn't counted.`)
+        this.cursorAt(bare.end)
+        return
+      }
+      this.problem("")
       // The decision clears the draft, so the final answers are saved first: the server keeps them with the approval.
       clearTimeout(this.timer)
       this.syncApproval()
@@ -724,6 +776,7 @@ export default class extends Controller {
       this.noteTarget.placeholder = APPROVE_PLACEHOLDER
       this.noteTarget.maxLength = this.approvalMaxValue
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
+      this.syncQuestMessage()
       this.syncApproval()
       this.updateCount()
     } else {

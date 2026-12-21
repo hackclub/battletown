@@ -65,7 +65,7 @@
       <% if check.group && (position.zero? || check.group != checks[position - 1].group) %>
         <li class="review-checklist__group" role="presentation"><h2 class="review-checklist__heading"><%= check.group %></h2></li>
       <% end %>
-      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
+      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id, quest_title: check.context[:row]&.quest&.title }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check.question %></h3>
           <div class="review-check__evidence"><%= evidence.call(check) %></div>
