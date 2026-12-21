@@ -34,12 +34,13 @@ module Ships
     module_function
 
     # Result#status is :approved (done now) or :unavailable (not waiting for review any more: nothing was changed).
-    def call(ship:, reviewer:, approved_seconds:, confirmed_quest_ids: [], technical_features: nil, overrides: {}, reduction_reason: nil, approval_message: nil, now: Time.current, config: Config.current)
+    def call(ship:, reviewer:, approved_seconds:, confirmed_quest_ids: [], technical_features: nil, overrides: {}, reduction_reason: nil, approval_message: nil, next_time_todos: nil, now: Time.current, config: Config.current)
       raise OwnShip if ship.user_id == reviewer&.id
 
       seconds = validate!(ship, approved_seconds, config)
       reduction = reduction_reason.to_s.squish
       message = clean_message(approval_message)
+      next_time = next_time_from(next_time_todos)
       limits = Limits.for(ship)
       raise Invalid, "AI use is over a third of the coded time, so this ship is rejected rather than approved." if limits.over_third?
       raise Invalid, "Say what looked AI-generated, since the AI figure was raised." if limits.ai_raised? && ship.reviewer_ai_reason.to_s.strip.empty?
@@ -69,7 +70,7 @@ module Ships
         note = payout_note(credit.unsettled_dates)
         ship.update!(status: "approved", approved_seconds: seconds, reviewer: reviewer, reviewed_at: now, payout_note: note,
                      technical_features: technical_features.to_s.squish.presence, approved_hours_reason: stored_reason,
-                     approval_overrides: ApprovalBlockers.reasons(blockers, overrides), approval_message: message)
+                     approval_overrides: ApprovalBlockers.reasons(blockers, overrides), approval_message: message, next_time_todos: next_time)
         # The reviewer's ticked quests, paid as their own ledger rows in this same transaction (Quests::Bonus). A rejected ship never reaches this.
         quests = Quests::Bonus.call(ship: ship, confirmed_quest_ids: confirmed_quest_ids, now: now)
         result = Result.new(status: :approved, ship: ship, unsettled_dates: credit.unsettled_dates, credit: credit, quests: quests)
@@ -125,6 +126,15 @@ module Ships
       message
     end
 
+    # The "changes for next time" box: one to-do a line, as the Changes needed list is read (Ships::RequestChanges.todo_from). Empty is fine.
+    def next_time_from(text)
+      todos = Ships::TodoText.unique(text.to_s.split(/\r\n?|\n/).map { |line| RequestChanges.todo_from(line) }.compact_blank)
+      raise Invalid, "Ask for up to #{Ship::TODO_MAX} things for next time (this has #{todos.size})." if todos.size > Ship::TODO_MAX
+      raise Invalid, "The list for next time can be up to #{Ship::CHANGES_MAX} characters (this one is #{RequestChanges.reason_from(todos).length})." if RequestChanges.reason_from(todos).length > Ship::CHANGES_MAX
+
+      todos
+    end
+
     def payout_note(dates)
       return if dates.empty?
 
@@ -135,6 +145,6 @@ module Ships
 
     def hours_text(seconds) = format("%.2f", seconds / 3600.0).sub(/\.?0+\z/, "")
 
-    private_class_method :validate!, :clean_message, :payout_note, :step_text, :hours_text
+    private_class_method :validate!, :clean_message, :next_time_from, :payout_note, :step_text, :hours_text
   end
 end

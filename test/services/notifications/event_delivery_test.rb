@@ -98,6 +98,26 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_equal "", Notifications::Message.approval_message_text(ship)
   end
 
+  test "ship_approved with changes for next time ends with a For next time list after the message; without any the text is unchanged" do
+    ship = approved_ship(message: "so cool!")
+    row = queue("ship_approved", ship.id)
+    plain = text_for(row)
+    ship.update_columns(next_time_todos: [ "Move your playable link to a GitHub release", "Add a README\nwith a screenshot <!channel>" ])
+    text = text_for(row)
+    assert text.end_with?(%(\n\nA reviewer said: "so cool!"\n\nFor next time:\n- Move your playable link to a GitHub release\n- Add a README with a screenshot &lt;!channel&gt;)), text
+    ship.update_columns(next_time_todos: [])
+    assert_equal plain, text_for(row)
+    assert_equal "", Notifications::Message.next_time_text(ship)
+  end
+
+  test "the approval email carries the next-time to-dos for its templates, and nothing when there are none" do
+    ship = approved_ship
+    row = queue("ship_approved", ship.id)
+    assert_nil Notifications::Email::Content.build(row, @user)[:next_time]
+    ship.update_columns(next_time_todos: [ "Add a README" ])
+    assert_equal [ "Add a README" ], Notifications::Email::Content.build(row, @user)[:next_time]
+  end
+
   test "a message to the player is escaped for Slack: no channel ping, no user mention, no link" do
     ship = approved_ship
     ship.update_columns(approval_message: "<!channel> hi <@U123> <https://evil.example|click> & *bold* https://example.com/x")

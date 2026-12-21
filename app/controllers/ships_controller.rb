@@ -275,9 +275,19 @@ class ShipsController < ApplicationController
   # instead of the files it sent.
   def render_autosaved(saved)
     images = saved.images.reorder(:position).map { |image| { position: image.position, url: ship_image_path(saved, image.position), alt: image.alt_text(saved.project&.name) } }
-    render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images,
+    render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images, same_shot: same_shot_as_last_ship?(saved),
                    csrf: form_authenticity_token(form_options: { action: ship_path(saved), method: :patch }) }
   end
+
+  # True when one of this draft's saved screenshots is the same picture as one on the project's last ship. The check is the review page's own
+  # (Ships::ReviewContext#screenshot_compare, same sha256 of the stored WebP), so the player is warned of exactly what the reviewer will see.
+  # Only a saved ship can be checked: a picture chosen but not yet autosaved is not on the server yet.
+  def same_shot_as_last_ship?(ship)
+    return false unless ship&.persisted? && feature?(:ship_screenshots)
+
+    Ships::ReviewContext.new(ship).screenshot_compare&.dig(:same) == true
+  end
+  helper_method :same_shot_as_last_ship?
 
   def render_form(ship)
     return render_autosave_errors if autosave?

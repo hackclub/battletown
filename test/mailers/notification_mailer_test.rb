@@ -26,6 +26,19 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   def mail_for(kind) = with_feature(:email) { build(kind).message }
 
+  test "an approval email lists what to do next time in both parts, escaped, and nothing without it" do
+    plain = mail_for("ship_approved")
+    [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/For next time/, body) }
+
+    values = @values["ship_approved"].merge(next_time: [ "Move the link to a GitHub release", "Add <i>a</i> README" ])
+    mail = with_feature(:email) { build("ship_approved", values: values).message }
+    assert_includes mail.text_part.body.to_s, "For next time:\n- Move the link to a GitHub release\n- Add <i>a</i> README"
+    html = mail.html_part.body.to_s
+    assert_includes html, "<strong>For next time</strong>"
+    assert_includes html, "<li>Move the link to a GitHub release</li>"
+    assert_includes html, "Add &lt;i&gt;a&lt;/i&gt; README"
+  end
+
   test "an approval email shows the reviewer's message in both parts, HTML-escaped in the HTML part, and nothing without one" do
     plain = mail_for("ship_approved")
     [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/A reviewer said/, body) }

@@ -148,6 +148,14 @@
     <label class="label" for="review-bar-note" data-review-checklist-target="noteLabel" hidden>Message to the player (optional)</label>
     <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-todo-list-target="field" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
+    <%# Approve only: what to ask for on their NEXT ship. The ship stays approved and paid; these come back as checks on the next review (Ships::Checklist#asked_checks).
+        It is its own to-do list (the same parts as Changes needed), sent with the approve form. -%>
+    <div class="field review-next-time" data-review-checklist-target="nextTime" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>" hidden>
+      <label class="label" for="ship-next-time-todos">Changes for next time (optional)</label>
+      <textarea id="ship-next-time-todos" name="next_time_todos" form="ship-approve-form" class="textarea" rows="3" aria-describedby="ship-next-time-hint" data-todo-list-target="field" data-review-checklist-target="nextTimeField" data-action="input->review-checklist#nextTimeEdited"><%= local_assigns[:form_values]&.dig(:next_time_todos).presence %></textarea>
+      <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
+      <p class="field__hint" id="ship-next-time-hint">One thing per line. They stay approved, and these show up as checks on their next ship.</p>
+    </div>
   </div>
   <div class="review-bar__main">
     <button type="button" class="btn review-bar__collapse" data-variant="cream" data-size="icon" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>

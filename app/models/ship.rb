@@ -111,6 +111,7 @@ class Ship < ApplicationRecord
   validates :rejection_reason, presence: true, if: :sent_back?
   validates :rejection_reason, absence: true, unless: :sent_back?
   validate :review_todos_are_a_short_list
+  validate :next_time_todos_are_a_short_list
   validates :payout_note, length: { maximum: NOTE_MAX }
   # Set by the reviewer on approval: the "Specific Technical Features" the Unified YSWS table asks for.
   validates :technical_features, length: { maximum: DESCRIPTION_MAX }
@@ -253,6 +254,16 @@ class Ship < ApplicationRecord
     errors.add(:review_todos, "only go on a ship that needs changes") unless status_changes_needed?
     errors.add(:review_todos, "can be up to #{TODO_MAX} things") if review_todos.size > TODO_MAX
     errors.add(:review_todos, "must be text") unless review_todos.all? { |item| item.is_a?(String) && item.present? }
+  end
+
+  # What a reviewer asked for next time on an approved ship: the same list rules as review_todos, on an approved ship.
+  def next_time_todos_are_a_short_list
+    return errors.add(:next_time_todos, "must be a list") unless next_time_todos.is_a?(Array)
+    return if next_time_todos.empty?
+
+    errors.add(:next_time_todos, "only go on an approved ship") unless status_approved?
+    errors.add(:next_time_todos, "can be up to #{TODO_MAX} things") if next_time_todos.size > TODO_MAX
+    errors.add(:next_time_todos, "must be text") unless next_time_todos.all? { |item| item.is_a?(String) && item.present? }
   end
 
   def normalize_fields

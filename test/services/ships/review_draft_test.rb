@@ -35,6 +35,23 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_equal @reviewer.id, @ship.review_draft_updated_by_id
   end
 
+  test "a pre-review suggests next-time to-dos for an approval, replaces its own, and never one a reviewer edited" do
+    result = suggest(next_time_todos: [ "Upload a new screenshot of what this ship added next time", "  " ])
+    assert_equal "saved", result.next_time_todos
+    assert result.changed
+    draft = @ship.reload.review_draft
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["next_time_todos"]
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["suggested_fields"]["next_time_todos"]
+    assert_equal "unchanged", suggest(next_time_todos: [ "Upload a new screenshot of what this ship added next time" ]).next_time_todos
+
+    assert_equal "saved", suggest(next_time_todos: [ "Add a README" ]).next_time_todos
+    @ship.update_columns(review_draft: @ship.review_draft.merge("next_time_todos" => "- Their own words"))
+    result = suggest(next_time_todos: [ "Something else" ])
+    assert_equal "kept_reviewers", result.next_time_todos
+    assert_equal "- Their own words", @ship.reload.review_draft["next_time_todos"]
+    assert_nil suggest.next_time_todos
+  end
+
   test "a check a reviewer answered, and a note they wrote, are never replaced" do
     @ship.update_columns(review_draft: { "answers" => { "name" => "no" }, "note" => "- Use your real name", "technical_features" => "" })
     result = suggest(answers: { "name" => { "answer" => "yes" }, "readme" => { "answer" => "yes" } }, todos: [ "Something else" ], technical_features: "Shaders")
