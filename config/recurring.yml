@@ -1,7 +1,7 @@
 # The scheduled rake tasks (UTC), run by Solid Queue inside Puma when SOLID_QUEUE_IN_PUMA=1 (config/puma.rb). Each entry is one ScheduledTaskJob: its args
 # are the rake tasks it runs, in order, in the worker process (a failing task never skips the next). Replaces the Orchard cron jobs, which keep running
 # the build that was live when they were last saved. Production only: development and test run nothing on a schedule.
-# Queues (config/queue.yml): `long` for the slow ones (2 threads), `default` for the rest (3 threads).
+# Queues (config/queue.yml): `long` for the slow ones (2 threads), `default` for the rest (2 threads).
 # config/job_schedule.yml lists the same tasks with their longest normal gap; test/jobs/scheduled_task_job_test.rb keeps both in step with lib/tasks.
 # r2:sweep is a dry run (counts only) until APPLY=1 is set on the web deployment.
 # development and test are listed (empty) on purpose: Solid Queue reads the whole file when the current environment has no key, and would take `production` for a task.
