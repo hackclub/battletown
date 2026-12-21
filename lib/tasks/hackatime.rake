@@ -15,13 +15,14 @@ namespace :hackatime do
         next
       end
 
-      users = User.where(id: HackatimeConnection.where(needs_reconnect: false).select(:user_id))
-      users = users.where(id: Integer(target, 10)) unless target == "all"
+      user_ids = Hackatime::SyncOrder.user_ids(target == "all" ? nil : Integer(target, 10))
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       source = Hackatime::HttpSource.new
       counts = Hash.new(0)
       credited = Hours::Sync::Summary.empty
-      users.find_each do |user|
+      # Least recently synced first, so a run cut short by its time limit still reaches everyone over a few runs (Hackatime::SyncOrder).
+      Hackatime::SyncOrder.each_user(user_ids) do |user|
         started = Time.current
         credited += Hours::Sync.call(user, source: source)
         Projects::AutoSwitch.safely(user, since: started) # the project they started coding on becomes the active one
@@ -47,11 +48,12 @@ namespace :hackatime do
       Bosses::Live.flush_pending
 
       run.merge!(counts)
+      run[:elapsed_seconds] = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).round
       run.merge!(credited_seconds: credited.credited_seconds, credited_days: credited.credited_days, unchanged_days: credited.unchanged_days,
                  capped_days: credited.capped, rejected_days: credited.rejected)
       puts "hackatime:sync users=#{counts[:synced]} needs_reconnect=#{counts[:needs_reconnect]} retry_later=#{counts[:retry_later]} " \
            "credited_seconds=#{credited.credited_seconds} credited_days=#{credited.credited_days} " \
-           "unchanged_days=#{credited.unchanged_days} capped_days=#{credited.capped} rejected_days=#{credited.rejected}"
+           "unchanged_days=#{credited.unchanged_days} capped_days=#{credited.capped} rejected_days=#{credited.rejected} elapsed_seconds=#{run[:elapsed_seconds]}"
     end
   rescue ArgumentError => error
     abort "hackatime:sync failed: #{error.message}"
