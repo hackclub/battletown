@@ -231,7 +231,8 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     user = ready(player("linked"))
     HourEntry.create!(user: user, local_date: user.signed_up_on, seconds: HOUR, source: "hackatime", hackatime_project: "scratch", idempotency_key: SecureRandom.hex(8))
 
-    assert_equal 1, counts(funnel)[:coded], "the default counts every Hackatime project"
+    assert_equal 1, counts(funnel(linked_only: false))[:coded], "the switch off counts every Hackatime project"
+    assert_equal 0, counts(funnel)[:coded], "the default counts linked projects only"
     assert_equal 0, counts(funnel(linked_only: true))[:coded]
     assert funnel(linked_only: true).linked_only
 
