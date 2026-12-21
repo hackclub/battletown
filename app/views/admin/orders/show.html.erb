@@ -27,6 +27,7 @@
             <dt>Choices</dt><dd><%= order.options_labeled %></dd>
           <% end %>
           <dt>Person</dt><dd><%= order.user.display_name.presence || "No name" %></dd>
+          <dt>Email</dt><dd><%= order.user.email.presence || "not set" %></dd>
           <dt>Slack</dt><dd><%= order.user.slack_id.presence || "not set" %></dd>
           <dt>Identity</dt><dd><%= staff_identity_text(order.user) %></dd>
           <% if order.tracking? %>
