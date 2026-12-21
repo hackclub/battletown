@@ -28,7 +28,7 @@ module Ships
       if verdict.nil? || verdict.unchecked?
         notes << "The Unified YSWS DB was not checked"
       else
-        flags.concat(unified_flags(ship, verdict))
+        unified_claims(ship, verdict, flags, notes)
         notes << verdict.more_note if verdict.more_note
         notes << "This player also had #{verdict.recent} #{'record'.pluralize(verdict.recent)} approved in other programs since this ship's window began (#{UnifiedYsws::Row.us_date(ship.window_start_date)})" if verdict.recent.positive?
       end
@@ -36,17 +36,28 @@ module Ships
     end
 
     # One line per record from another program that is tied to the ship by its code URL or playable link, or that could be a double claim.
-    def unified_flags(ship, verdict)
-      verdict.claims.filter_map do |claim|
+    # A record of the SAME person approved before this ship's window began (not `possible`) is a continued project, which Hack Club allows when the hours
+    # are new: a note, never a flag. Another person's earlier record of the same code URL or link is still a flag.
+    def unified_claims(ship, verdict, flags, notes)
+      verdict.claims.each do |claim|
         where = "#{claim.program}#{" (#{claim.approved_at})" if claim.approved_at}"
         if claim.possible
-          "The Unified YSWS DB has a possible double claim: #{claim.sentence(ship.window_start_date).delete_suffix(".")}"
-        elsif claim.kinds.include?("code_url")
-          "The Unified YSWS DB already has this code URL: #{where}"
-        elsif claim.kinds.include?("playable_url")
-          "The Unified YSWS DB already has this playable link: #{where}"
+          flags << "The Unified YSWS DB has a possible double claim: #{claim.sentence(ship.window_start_date).delete_suffix(".")}"
+        elsif claim.kinds.any? { |kind| %w[code_url playable_url].include?(kind) }
+          if claim.same_person
+            notes << continued_note(ship, claim)
+          else
+            flags << (claim.kinds.include?("code_url") ? "The Unified YSWS DB already has this code URL: #{where}" : "The Unified YSWS DB already has this playable link: #{where}")
+          end
         end
       end
+    end
+
+    def continued_note(ship, claim)
+      dated = claim.approved_at ? "approved #{claim.approved_at}" : "added #{claim.created_at}"
+      hours = claim.hours ? ", #{claim.hours.round(1).to_s.delete_suffix('.0')} h" : ""
+      "Continued project: already in the Unified YSWS DB from #{claim.program} (#{dated}#{hours}). " \
+        "This ship counts only #{ship.window_start_date} to #{ship.window_end_date}, after that record"
     end
 
     def demo_duplicates(ship)
