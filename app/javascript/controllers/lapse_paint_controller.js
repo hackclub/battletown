@@ -24,6 +24,23 @@ const clock = (seconds) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 const GAP = 2 // seconds left unpainted or unwatched that do not matter (rounding, the edge of a frame)
+// Before 2026-12-22 a paint key or a speed change restarted the count at the playhead, so the stretch played since the last timeupdate (about a quarter of a
+// second of video per speed step: two seconds at 8x) was left unwatched and unpainted. Recordings saved before the fix shipped have those slivers healed on
+// load: a gap in what was watched no wider than HEAL_VIDEO seconds of video, between two watched stretches, is filled, and its paint taken from the stretch
+// before it (the color that was painting when it played). It stays below SEEK_STEP, so an arrow-key skip is never filled.
+const HEAL_VIDEO = 2.5
+const HEAL_SAVED_BEFORE = Date.UTC(2026, 11, 22, 6) / 1000
+// WebKit (Safari) can stop presenting pictures while the video plays on: currentTime, the clock and the marker keep moving, the picture freezes. Reproduced in
+// Playwright WebKit on a real Lapse recording: setting currentTime to the time it already has (or within the same frame) during playback does it, at 1x to 8x, about
+// two times in three, and only a seek to another frame ends it (pause and play, or another speed, do not). Where requestVideoFrameCallback exists (Safari 15.4+,
+// Chrome) the marker and the counting follow the last picture really presented, not currentTime, and a stretch with no presented picture is neither watched nor
+// painted. No new picture for STALL_MS of wall time while it plays (and has data) is a freeze; every RECOVER_MS of it the video is seeked to another frame:
+// back to just before the last picture shown (so nothing is missed), then half a second ahead, and so on.
+const STALL_MS = 1200
+const RECOVER_MS = 2500
+const REWIND = 0.25 // seconds of video before the last presented picture that a recovery seeks to: more than one frame of any recording
+// A seek while playing to within this of the playhead is the same-frame seek that freezes WebKit's picture, and is no move the eye could see: it is not made.
+const MIN_SEEK = 0.25
 
 // The recording whose keys are live: the last one played or clicked.
 let active = null
@@ -72,8 +89,32 @@ export const hasGap = (list, length) => {
   return length - cursor > GAP
 }
 
+// Fills the old tick slivers (see HEAL_VIDEO): returns { seen, segments, healed }. maxGap is in real seconds. A gap is only filled where what was watched
+// and what was painted (with AFK) both stop: the mark of the lost stretch. A stretch painted nothing on purpose (0) while watched is left as it is.
+export const heal = (seen, segments, afk, length, maxGap) => {
+  const watched = union(seen)
+  const painted = union([...segments.map(([a, b]) => [a, b]), ...afk])
+  const gaps = []
+  watched.forEach(([, b], index) => {
+    const next = index + 1 < watched.length ? watched[index + 1][0] : length
+    if (next > b && next - b <= maxGap) gaps.push([b, next])
+  })
+  let outSeen = watched, outSegments = segments.map((seg) => [...seg]), healed = false
+  gaps.forEach(([a, b]) => {
+    const paintedInside = painted.some(([x, y]) => x < b && y > a)
+    if (paintedInside) return
+    outSeen = union([...outSeen, [a, b]])
+    const before = outSegments.find(([x, y]) => Math.abs(y - a) < 0.01)
+    const after = outSegments.find(([x]) => Math.abs(x - b) < 0.01)
+    const kind = (before || after)?.[2]
+    if (kind) outSegments = paintRange(outSegments, a, b, kind)
+    healed = true
+  })
+  return { seen: outSeen, segments: outSegments, healed }
+}
+
 export default class extends Controller {
-  static values = { key: String, url: String, afkUrl: String, length: Number, playback: String, segments: Array, seen: Array, afk: Array, afkKnown: Boolean }
+  static values = { key: String, url: String, afkUrl: String, length: Number, playback: String, segments: Array, seen: Array, afk: Array, afkKnown: Boolean, savedAt: Number }
 
   connect() {
     this.segments = this.segmentsValue.map((seg) => [...seg])
@@ -83,6 +124,11 @@ export default class extends Controller {
     this.afkState = this.afkKnown ? "done" : (this.afkUrlValue ? "checking" : "off")
     this.paint = null
     this.lastT = null
+    this.playedTo = null
+    this.shown = null // real seconds of the last picture the video presented (requestVideoFrameCallback); null until one arrives after a play or a seek
+    this.shownAt = null
+    this.playStartedAt = null
+    this.stalled = false
     this.build()
     this.draw()
     this.onKey = (event) => this.key(event)
@@ -99,6 +145,8 @@ export default class extends Controller {
     ;["fullscreenchange", "webkitfullscreenchange"].forEach((name) => document.removeEventListener(name, this.onFullscreen))
     if (this.expanded) this.setOverlay(false)
     clearTimeout(this.timer)
+    if (this.frameId && this.video && this.video.cancelVideoFrameCallback) this.video.cancelVideoFrameCallback(this.frameId)
+    this.frameId = null
     if (active === this) active = null
   }
 
@@ -118,14 +166,21 @@ export default class extends Controller {
       this.video.playbackRate = speed
       ;["play", "pointerdown", "focus"].forEach((name) => this.video.addEventListener(name, () => { active = this }))
       this.video.addEventListener("click", () => this.togglePlay())
-      this.video.addEventListener("play", () => { this.mark(this.now()); this.drawPlay() })
+      this.frames = typeof this.video.requestVideoFrameCallback === "function"
+      this.video.addEventListener("play", () => { this.playStartedAt = performance.now(); this.remark(); this.drawPlay() })
+      // Buffering is not a freeze and counts nothing: counting restarts at the next presented picture.
+      this.video.addEventListener("waiting", () => { this.lastT = null })
+      this.video.addEventListener("playing", () => { this.playStartedAt = performance.now() })
       this.video.addEventListener("timeupdate", () => this.tick())
-      this.video.addEventListener("pause", () => { this.tick(); this.lastT = null; this.drawPlay(); this.flush() })
-      this.video.addEventListener("seeking", () => { this.lastT = null })
-      this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else this.mark(this.now()) })
+      // Where continuous playing reached: kept through the pause that comes just before "ended", so the last tick's stretch to the end is counted.
+      this.video.addEventListener("pause", () => { this.tick(); this.settleAtPause(); this.playedTo = this.lastT; this.lastT = null; this.drawPlay(); this.flush() })
+      this.video.addEventListener("seeking", () => { this.lastT = null; this.playedTo = null; this.shown = null })
+      this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else { this.playStartedAt = performance.now(); this.remark() } })
       this.video.addEventListener("ended", () => { this.drawPlay(); this.finish() })
       ;["loadedmetadata", "durationchange"].forEach((name) => this.video.addEventListener(name, () => this.drawTime()))
+      this.video.addEventListener("loadedmetadata", () => this.healOld(), { once: true })
       this.player.appendChild(this.video)
+      this.watchFrames()
     }
     this.bar = document.createElement("div")
     this.bar.className = "lapse-paint__bar"
@@ -139,6 +194,11 @@ export default class extends Controller {
     this.bar.append(this.layer, this.head)
     this.legend = document.createElement("div")
     this.legend.className = "lapse-paint__legend"
+    // The chips switch too, the same as their keys (the stop chip as 0).
+    this.legend.addEventListener("click", (event) => {
+      const chip = event.target instanceof Element && event.target.closest("[data-paint]")
+      if (chip) this.setPaint(chip.dataset.paint === "none" ? null : chip.dataset.paint)
+    })
     this.player.append(this.bar)
     if (this.video) this.player.append(this.buildControls())
     this.player.append(this.legend)
@@ -247,17 +307,26 @@ export default class extends Controller {
   // Any speed counts the same: what was watched is worked out from where the playhead really moved, not from how long it played.
   setSpeed(rate) {
     if (!this.video) return
+    // What played at the old speed is counted first, at the old speed's limit.
+    if (!this.video.paused) this.tick()
     speed = rate
     this.video.defaultPlaybackRate = rate
     this.video.playbackRate = rate
     // The clock under the playhead restarts so the change itself is never counted as a jump.
-    if (!this.video.paused) this.mark(this.now())
+    if (!this.video.paused) this.remark()
     this.drawSpeed()
   }
 
   seekBy(seconds) {
     if (!this.video || !(this.video.duration > 0)) return
-    this.video.currentTime = Math.min(Math.max(this.video.currentTime + seconds, 0), this.video.duration)
+    this.seekTo(Math.min(Math.max(this.video.currentTime + seconds, 0), this.video.duration))
+  }
+
+  // Every seek the viewer makes goes here. While it plays, a seek to the frame it is already on (a click on the playhead, a drag by a pixel, an arrow key stopped
+  // by either end) is left out: WebKit answers it by freezing the picture while the clock runs on.
+  seekTo(time) {
+    if (!this.video.paused && Math.abs(time - this.video.currentTime) < MIN_SEEK) return
+    this.video.currentTime = time
   }
 
   fullElement() { return document.fullscreenElement || document.webkitFullscreenElement || null }
@@ -294,10 +363,83 @@ export default class extends Controller {
 
   syncFull() { this.drawFull() }
 
+  // Real seconds of recording per second of video.
+  ratio() { return this.video && this.video.duration > 0 ? this.lengthValue / this.video.duration : 1 }
+
+  // Heals the slivers the old counting left (HEAL_VIDEO), once the video's length is known, on recordings saved before the fix, and saves the result.
+  healOld() {
+    if (!this.video || !(this.video.duration > 0) || !this.savedAtValue || this.savedAtValue >= HEAL_SAVED_BEFORE || this.seen.length === 0) return
+    const result = heal(this.seen, this.segments, this.afk, this.lengthValue, HEAL_VIDEO * this.ratio())
+    if (!result.healed) return
+    this.seen = result.seen
+    this.segments = result.segments
+    this.draw()
+    this.announce()
+    this.flush()
+  }
+
   // Starts counting from the playhead: the clock and the real time are kept together, so a speed is never mistaken for a skip.
   mark(t) {
     this.lastT = t
     this.lastAt = performance.now()
+  }
+
+  // Marks where the picture really is: the last presented one, or currentTime where the browser cannot say. While playing with no picture presented yet (just
+  // after a play or a seek) there is nothing to mark: the first presented picture marks.
+  remark() {
+    const t = this.position()
+    if (t !== null) this.mark(t)
+  }
+
+  playing() { return Boolean(this.video) && !this.video.paused && !this.video.ended }
+
+  // Real seconds into the recording of what the viewer is shown: the last presented picture while it plays (null before the first one), else the playhead.
+  position() {
+    if (this.frames && this.playing()) return this.shown
+    return this.now()
+  }
+
+  // Follows the pictures the video really presents. Each one moves the marker and, after a freeze, restarts the counting where the picture is.
+  watchFrames() {
+    if (!this.frames) return
+    const onFrame = (_time, metadata) => {
+      this.frameId = this.video.requestVideoFrameCallback(onFrame)
+      if (!(this.video.duration > 0)) return
+      this.shown = (metadata.mediaTime / this.video.duration) * this.lengthValue
+      this.shownAt = performance.now()
+      this.shownMedia = metadata.mediaTime
+      this.stalled = false
+      if (this.playing()) {
+        this.head.style.left = `${(this.shown / this.lengthValue) * 100}%`
+        if (this.lastT === null) this.mark(this.shown)
+      }
+    }
+    this.frameId = this.video.requestVideoFrameCallback(onFrame)
+  }
+
+  // True while the video plays but presents no pictures (see STALL_MS). Starts the recovery, and goes on up its steps for as long as the freeze lasts.
+  frozen() {
+    if (!this.frames || !this.playing()) { this.stalled = false; return false }
+    // Buffering shows as a lack of data: that is the network, not a freeze, and nothing is counted while it lasts anyway.
+    if (this.video.readyState < 3) return false
+    const now = performance.now()
+    if (!this.stalled) {
+      if (now - Math.max(this.shownAt || 0, this.playStartedAt || 0) <= STALL_MS) return false
+      this.stalled = true
+      this.stalledAt = now
+      this.recovery = 0
+    }
+    this.lastT = null // what runs by while frozen is not watched and not painted
+    const age = now - this.stalledAt
+    if (document.hidden) return true
+    // Another frame: the same-time seek that caused the freeze would only repeat it. Back before the last picture first, then ahead of the playhead.
+    if (this.recovery === 0 || age > this.recovery * RECOVER_MS) {
+      const back = this.recovery % 2 === 0
+      const target = back ? (this.shownMedia ?? this.video.currentTime) - REWIND : this.video.currentTime + 0.5
+      this.recovery += 1
+      this.video.currentTime = Math.min(Math.max(target, 0), this.video.duration)
+    }
+    return true
   }
 
   // Real seconds into the recording at the playhead.
@@ -307,25 +449,44 @@ export default class extends Controller {
   }
 
   tick() {
-    const t = this.now()
-    this.head.style.left = `${(t / this.lengthValue) * 100}%`
+    // The marker and the counting follow what is shown: the last presented picture while it plays, so a frozen picture never lets them run ahead.
+    const t = this.video && !this.video.paused && this.frames ? this.shown : this.now()
+    if (t !== null) this.head.style.left = `${(t / this.lengthValue) * 100}%`
     this.drawTime()
     if (!this.video || (this.video.paused && !this.video.ended)) return
+    if (this.frozen() || t === null) return
     const last = this.lastT
     // Playing but not yet counting (it just started or was skipped to): count from here.
     if (last === null) { this.mark(t); return }
     if (t <= last) { this.mark(t); return }
     // A jump bigger than the playhead can move at this speed in the time that passed is a skip, not playing: not watched, not painted.
-    const ratio = this.video.duration > 0 ? this.lengthValue / this.video.duration : 1
+    const ratio = this.ratio()
     const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
     if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * ratio) { this.mark(t); return }
     this.cover(last, t)
     this.mark(t)
   }
 
+  // On pause tick() has nothing to count (the video is already paused), so the stretch played since the last timeupdate is counted here, under the same skip
+  // limit as tick(): without it that stretch was never watched or painted, and playing on from the pause point left a sliver.
+  settleAtPause() {
+    const last = this.lastT
+    if (!this.video || last === null) return
+    const t = this.now()
+    if (t <= last) return
+    const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
+    if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * this.ratio()) return
+    this.cover(last, t)
+    this.mark(t)
+  }
+
+  // Played to the end: the stretch from the last tick to the end counts, but only when playing reached within a tick or so of it (a skip to the end does not).
   finish() {
-    if (this.lastT !== null) this.cover(this.lastT, this.lengthValue)
+    const from = this.lastT !== null ? this.lastT : this.playedTo
+    const tick = (this.video ? this.video.playbackRate : 1) * this.ratio() // about a second of wall time at this speed
+    if (from !== null && from !== undefined && this.lengthValue - from <= tick * 2 + GAP) this.cover(from, this.lengthValue)
     this.lastT = null
+    this.playedTo = null
     this.flush()
   }
 
@@ -359,10 +520,17 @@ export default class extends Controller {
       else this.seekBy(name === "arrowleft" ? -SEEK_STEP : SEEK_STEP)
       return
     }
-    if (event.key === "0") { this.paint = null } else if (KEYS[event.key]) { this.paint = KEYS[event.key] } else return
+    if (event.key !== "0" && !KEYS[event.key]) return
     event.preventDefault()
-    // Painting starts where the playhead is now.
-    if (this.video && !this.video.paused) this.mark(this.now())
+    this.setPaint(event.key === "0" ? null : KEYS[event.key])
+  }
+
+  // Every way of switching (the keys 1, 2, 3, 0 and the legend's chips) comes here. What played since the last tick is painted the old color first, so the
+  // new color starts exactly where the old one ended: no gap between them, playing or paused, at any speed.
+  setPaint(kind) {
+    active = this
+    if (this.video && !this.video.paused) this.tick()
+    this.paint = kind
     this.draw()
   }
 
@@ -375,7 +543,7 @@ export default class extends Controller {
   seek(event) {
     if (!this.video || !(this.video.duration > 0)) return
     const rect = this.bar.getBoundingClientRect()
-    this.video.currentTime = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * this.video.duration
+    this.seekTo(Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * this.video.duration)
   }
 
   isComplete() {
@@ -409,8 +577,8 @@ export default class extends Controller {
     this.segments.forEach(([a, b, kind]) => nodes.push(span(a, b, kind, LABELS[kind])))
     this.layer.replaceChildren(...nodes)
     // The keys are Basecoat kbd; each kind is a badge with a swatch of its color on the bar (plain at rest, the dark info badge while it is the one painting).
-    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span>`)
-    this.legend.innerHTML = `${keys.join(" ")} <kbd class="kbd">0</kbd> Stop <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
+    const keys = Object.entries(KEYS).map(([key, kind]) => `<button type="button" class="lapse-paint__chip" data-paint="${kind}" aria-pressed="${this.paint === kind}"><kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span></button>`)
+    this.legend.innerHTML = `${keys.join(" ")} <button type="button" class="lapse-paint__chip" data-paint="none" aria-pressed="${this.paint === null}"><kbd class="kbd">0</kbd> Stop</button> <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
     const watched = covered(this.seen), painted = covered([...this.segments.map(([a, b]) => [a, b]), ...this.afk])
     this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 ? "Not watched yet." : `Watched ${this.pct(watched)}%, painted ${this.pct(painted)}%. Watch to the end and paint every stretch.`
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"
