@@ -10,11 +10,24 @@ module Ships
     def fetch!(ship, client_factory: ->(connection) { Hackatime::Client.new(connection) })
       return unless ship.status_submitted? && (ship.ai_coding_seconds.nil? || ship.art_seconds.nil? || ship.lapse_seconds.nil?)
 
+      figures = live_figures(ship, client_factory: client_factory)
+      return if figures.nil?
+      return ship.update_columns(ai_coding_seconds: 0, art_seconds: 0, lapse_seconds: 0) if figures == :none
+
+      ai, art, lapse = figures
+      ship.update_columns(ai_coding_seconds: ai, art_seconds: art, lapse_seconds: (lapse if art))
+    rescue Hackatime::Client::Error
+      nil
+    end
+
+    # Hackatime's [ai coding, art, lapse] seconds for the ship's window and projects (art and lapse nil when either could not be read), :none when the ship names no
+    # Hackatime project, or nil when Hackatime cannot be asked. Works for a draft too (the pre-ship warnings ask it before Send). Raises Hackatime::Client::Error.
+    def live_figures(ship, client_factory: ->(connection) { Hackatime::Client.new(connection) })
       connection = ship.user.hackatime_connection
       return if connection.nil? || connection.needs_reconnect?
 
       names = ship.hackatime_projects.map(&:to_s).compact_blank
-      return ship.update_columns(ai_coding_seconds: 0, art_seconds: 0, lapse_seconds: 0) if names.empty?
+      return :none if names.empty?
       return if names.any? { |name| name.include?(",") } # filter_by_project splits on commas, so Hackatime can't be asked
 
       windows = HackatimeDayWindow.where(user_id: ship.user_id, local_date: ship.window_start_date..ship.window_end_date, hackatime_uid: connection.hackatime_uid.to_s)
@@ -38,9 +51,7 @@ module Ships
       designing = seconds.call("designing")
       lapse = seconds.call(LAPSE_CATEGORY)
       art = (designing + lapse unless designing.nil? || lapse.nil?)
-      ship.update_columns(ai_coding_seconds: ai, art_seconds: art, lapse_seconds: (lapse if art))
-    rescue Hackatime::Client::Error
-      nil
+      [ ai, art, lapse ]
     end
 
     # When the previous counting ship on one of `names` was sent, if it ends on this ship's first date (the date they share): its time is on that ship, and a row recorded
