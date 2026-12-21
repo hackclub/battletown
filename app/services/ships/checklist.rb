@@ -42,18 +42,32 @@ module Ships
 
     def limits = @limits ||= Limits.for(@ship)
 
-    # When this ship follows one sent back for changes, each thing the reviewer asked for then is a check at the top: Yes it was done, No sends it back
+    # The ships sent back for changes that this ship's form carried: decided before it was sent, and not answered by a ship sent in between (a ship sent at the
+    # same time, before the decision, holds none of their hours). Oldest first.
+    def answered_ships
+      history = @context.history
+      sent = @ship.submitted_at
+      return [] unless sent
+
+      sent_before = history.select { |entry| entry.id != @ship.id && entry.submitted_at && (entry.submitted_at < sent || (entry.submitted_at == sent && entry.id < @ship.id)) }
+      sent_before.select(&:status_changes_needed?).select do |asked|
+        asked.reviewed_at && asked.reviewed_at < sent &&
+          sent_before.none? { |other| other.id != asked.id && Ship::DECISION_STATUSES.include?(other.status) && other.submitted_at > asked.reviewed_at }
+      end.sort_by(&:id)
+    end
+
+    # When this ship follows ships sent back for changes, each thing the reviewer asked for then is a check at the top: Yes it was done, No sends it back
     # to the player again. A to-do written as free text is one check with the text as the evidence.
     def asked_checks
-      previous = previous_ship
-      return [] unless previous&.status_changes_needed?
-
-      notes = ReviewerNotes.for(previous)
-      asked = notes.todos.presence || [ notes.quote ].compact
       history = @context.history
-      number = history.size - history.index { |entry| entry.id == previous.id }
-      asked.each_with_index.map do |todo, index|
-        Check.new(key: "asked_#{index}", group: "Last time you asked for", question: todo, fail: todo, context: { todo: todo, previous_ship: previous, ship_number: number })
+      counter = -1
+      answered_ships.flat_map do |previous|
+        notes = ReviewerNotes.for(previous)
+        asked = notes.todos.presence || [ notes.quote ].compact
+        number = history.size - history.index { |entry| entry.id == previous.id }
+        asked.map do |todo|
+          Check.new(key: "asked_#{counter += 1}", group: "Last time you asked for", question: todo, fail: todo, context: { todo: todo, previous_ship: previous, ship_number: number })
+        end
       end
     end
 

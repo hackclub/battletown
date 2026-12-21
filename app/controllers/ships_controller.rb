@@ -197,24 +197,27 @@ class ShipsController < ApplicationController
   # The project's latest ship that needed changes (a draft or a withdrawn one is not a decision, and the ship being edited is this one), unless the player
   # has sent a ship since it was decided: that one answered it. The ship whose notes this form asks about. Nil when there is none to answer. With two
   # ships open at once, a waiting ship sent BEFORE the decision does not answer it.
-  def reviewer_notes_source(ship)
+  def reviewer_notes_sources(ship)
     scope = @project.ships.where.not(status: %w[draft withdrawn])
     scope = scope.where.not(id: ship.id) if ship&.persisted?
-    changes = scope.where(status: "changes_needed").order(:id).last
-    return unless changes
-
-    changes unless changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
+    scope.where(status: "changes_needed").order(:id).to_a.reject do |changes|
+      changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).where.not(id: changes.id).exists?
+    end
   end
-  helper_method :reviewer_notes_source
+  helper_method :reviewer_notes_sources
+
+  # The value of a box on the form: its place in the list when one ship was sent back, "<ship id>-<place>" when several were (each has its own list).
+  def reviewer_note_value(sources, source, index) = sources.size > 1 ? "#{source.id}-#{index}" : index.to_s
+  helper_method :reviewer_note_value
 
   def reviewer_notes_ticked = Array(params[:notes_done]).grep(String).to_set
   helper_method :reviewer_notes_ticked
 
   def reviewer_notes_unticked?(ship)
-    source = reviewer_notes_source(ship)
-    return false unless source
-
-    (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(index.to_s) }
+    sources = reviewer_notes_sources(ship)
+    sources.any? do |source|
+      (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(reviewer_note_value(sources, source, index)) }
+    end
   end
 
   # Nothing is saved: the form comes back with what was typed, the ticks kept, and the line beside the list.
