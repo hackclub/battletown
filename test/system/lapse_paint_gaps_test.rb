@@ -19,10 +19,15 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
     window.drive = (() => {
       const paint = #{PAINT}
       const video = paint.video
-      const state = { duration: #{DURATION}, currentTime: 0, paused: true, ended: false, playbackRate: 1 }
+      const state = { duration: #{DURATION}, currentTime: 0, paused: true, ended: false, playbackRate: 1, readyState: 4 }
       Object.keys(state).forEach((name) => Object.defineProperty(video, name, { get: () => state[name], set: (value) => { state[name] = value }, configurable: true }))
       let wall = 1000
       performance.now = () => wall
+      // The fake video presents pictures like a real one: a requestVideoFrameCallback the test answers with a picture of the playhead's time (mediaTime = currentTime).
+      let callback = null
+      video.requestVideoFrameCallback = (cb) => { callback = cb; return 1 }
+      paint.watchFrames()
+      const frame = () => { const cb = callback; callback = null; if (cb) cb(wall, { mediaTime: state.currentTime }) }
       const fire = (name) => video.dispatchEvent(new Event(name))
       const press = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
       const KEYS = { art: "1", code: "2", off: "3", none: "0" }
@@ -30,16 +35,17 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
         paint, video, state, fire, press,
         // The real-seconds position of the playhead.
         at: () => state.currentTime / state.duration * #{LENGTH},
-        play: () => { state.paused = false; fire("play") },
+        frame,
+        play: () => { state.paused = false; fire("play"); frame() },
         // Plays `seconds` of video at the current speed: the wall clock moves with it, then one timeupdate.
-        step: (seconds) => { wall += seconds / state.playbackRate * 1000; state.currentTime = Math.min(state.currentTime + seconds, state.duration); fire("timeupdate") },
-        // The same without the timeupdate: time passes between two ticks.
-        advance: (seconds) => { wall += seconds / state.playbackRate * 1000; state.currentTime = Math.min(state.currentTime + seconds, state.duration) },
+        step: (seconds) => { wall += seconds / state.playbackRate * 1000; state.currentTime = Math.min(state.currentTime + seconds, state.duration); frame(); fire("timeupdate") },
+        // The same without the timeupdate: time passes between two ticks (the pictures keep coming).
+        advance: (seconds) => { wall += seconds / state.playbackRate * 1000; state.currentTime = Math.min(state.currentTime + seconds, state.duration); frame() },
         steps: (count, seconds) => { for (let i = 0; i < count; i++) drive.step(seconds) },
         // Switches the paint by key or by clicking its chip.
         switchTo: (how, kind) => { if (how === "key") press(KEYS[kind]); else paint.legend.querySelector('[data-paint="' + kind + '"]').click() },
         // Playing reached the end: the last timeupdate, then pause, then ended (the media spec's order).
-        finish: () => { state.currentTime = state.duration; fire("timeupdate"); state.paused = true; fire("pause"); state.ended = true; fire("ended") },
+        finish: () => { state.currentTime = state.duration; frame(); fire("timeupdate"); state.paused = true; fire("pause"); state.ended = true; fire("ended") },
         reset: () => { paint.segments = []; paint.seen = []; paint.paint = null; paint.lastT = null; paint.playedTo = null; state.currentTime = 0; state.paused = true; state.ended = false },
         // One run of switches: `how` is "key" or "chip", `mode` "playing" or "paused" (switching before play), `rate` 1 or 8. Every switch is noted with the playhead.
         run: (how, mode, rate) => {
@@ -49,7 +55,7 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
           const marks = []
           const sw = (kind) => { drive.switchTo(how, kind); marks.push([kind, drive.at()]) }
           if (mode === "paused") {
-            state.currentTime = 10; fire("seeking"); fire("seeked")
+            state.currentTime = 10; fire("seeking"); fire("seeked"); drive.frame()
             sw("art"); sw("code") // two switches while paused, no tick between
             drive.play()
           } else {
@@ -250,7 +256,7 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
         d.press("1")
         d.steps(10, 2)
         d.press("ArrowRight") // +5 s of video: 300 real seconds
-        d.fire("seeking"); d.fire("seeked")
+        d.fire("seeking"); d.fire("seeked"); d.frame()
         d.steps(10, 2)
         d.state.paused = true; d.fire("pause") // stops partway: the rest of the video is not played
       JS
