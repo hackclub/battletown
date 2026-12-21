@@ -3,17 +3,17 @@
 # the primary database. `long` is for the slow tasks (the hours sync, the DM decider, the program syncs), `default` for the rest.
 default: &default
   dispatchers:
-    - polling_interval: 1
+    - polling_interval: 5
       batch_size: 500
   workers:
     - queues: long
       threads: 2
       processes: 1
-      polling_interval: 1
+      polling_interval: 5
     - queues: default
-      threads: 3
+      threads: 2
       processes: 1
-      polling_interval: 1
+      polling_interval: 5
 
 development:
   <<: *default
