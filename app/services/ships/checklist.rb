@@ -123,12 +123,13 @@ module Ships
     end
 
     # One check per quest the player attached (not one already counted or confirmed): Yes ticks that quest's confirmation in the approve form, so it
-    # pays; No is a Changes needed note that says what to add or to take the quest off.
+    # pays. No means "approve without this quest": the check is not required, so it neither blocks Approve nor moves the bar to Changes needed, and
+    # its confirmation stays unticked (the quest pays nothing). When something else fails, its fail line can still go in the Changes needed note.
     def quest_checks
       previous = previous_ship
       @context.attached_quests.reject { |row| row.confirmed? || @context.already_counted.include?(row.quest_id) }.map do |row|
         title = row.quest.title
-        Check.new(key: "quest_#{row.quest_id}", quest_id: row.quest_id, question: "Did they really do the \"#{title}\" quest?",
+        Check.new(key: "quest_#{row.quest_id}", quest_id: row.quest_id, question: "Did they really do the \"#{title}\" quest?", required: false,
                   fail: "Add what the \"#{title}\" quest asks for to your project and say where, or remove the quest from your ship",
                   context: { row: row, previous_ship: previous })
       end

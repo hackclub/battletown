@@ -647,12 +647,13 @@ export default class extends Controller {
 
   allPassed() { return this.required().every((item) => this.answers.get(item.dataset.key) === "yes") }
 
-  // The outcome the bar is on: the reviewer's pick, else the one the answers point to (Approve until something is answered No).
+  // The outcome the bar is on: the reviewer's pick, else the one the answers point to (Approve until something is answered No). A quest answered No
+  // means "approve without this quest" (its box stays unticked, so it pays nothing): it never moves the outcome by itself.
   outcome() {
     if (this.manual) return this.manual
     const failed = this.failed()
     if (failed.some((item) => item.dataset.severe === "true")) return "reject"
-    return failed.length ? "changes" : "approve"
+    return failed.some((item) => !item.dataset.questId) ? "changes" : "approve"
   }
 
   // A quest's check is also its confirmation in the approve form: Yes ticks it (the bonus pays), anything else unticks it.
