@@ -47,7 +47,8 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   # --- the queue ---
 
-  test "the list shows requested first, in an admin tool, with the person's name, Slack id and verification" do
+  test "the list shows requested first, in an admin tool, with the person's name, email, Slack id and verification" do
+    @buyer.update_columns(email: "pat.buyer@example.test")
     as_staff
     get admin_orders_path
     assert_response :success
@@ -58,11 +59,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_equal "order-#{@done.id}", rows.last, "the fulfilled order comes after the requested ones"
     assert_select "#order-#{@waiting.id}", text: /Pat Buyer/
     assert_select "#order-#{@waiting.id}", text: /Slack: U0ORDERBUY/
+    assert_select "#order-#{@waiting.id}", text: /Email: pat\.buyer@example\.test/
     assert_select "#order-#{@waiting.id}", text: /Identity: verified/
     assert_select "#order-#{@sticker.id}", text: /Identity: /
     assert_select "#order-#{@waiting.id} a", text: "Open"
     assert_select "tbody button", 0, "cancelling needs a reason, so it lives on the order page"
-    assert_no_match(/address|@example/i, css_select("tbody").text.gsub("Address needed", ""))
+    assert_no_match(/address/i, css_select("tbody").text.gsub("Address needed", ""))
   end
 
   test "queue order is requested, on hold, shipped, then finished" do
@@ -171,12 +173,14 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   # --- one order's page ---
 
   test "the order page shows the facts, the history and only the legal actions" do
+    @buyer.update_columns(email: "pat.buyer@example.test")
     as_staff
     get admin_order_path(@waiting)
     assert_response :success
     assert_select "h1", /Order ##{@waiting.id}/
     assert_select "section[aria-labelledby=order-facts]", text: /Pat Buyer/
     assert_select "section[aria-labelledby=order-facts]", text: /U0ORDERBUY/
+    assert_select "section[aria-labelledby=order-facts]", text: /pat\.buyer@example\.test/
     assert_select "form[action='#{hold_admin_order_path(@waiting)}']"
     assert_select "form[action='#{ship_admin_order_path(@waiting)}']"
     assert_select "form[action='#{fulfil_admin_order_path(@waiting)}']"
