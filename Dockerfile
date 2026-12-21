@@ -53,7 +53,7 @@ COPY . .
 # code always says the same thing. The ops watchdog compares it between the web process and each scheduled job's image.
 ARG GIT_SHA=""
 RUN if [ -n "$GIT_SHA" ]; then echo "$GIT_SHA" | cut -c1-12 > REVISION; \
-    else find app config lib db Gemfile.lock -type f | sort | xargs sha256sum | sha256sum | cut -c1-12 > REVISION; fi
+    else find app config lib db Gemfile.lock -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12 > REVISION; fi
 
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
