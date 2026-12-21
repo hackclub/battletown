@@ -38,7 +38,7 @@ class Dms::StreakSaverTest < ActiveSupport::TestCase
     assert_equal Dashboard::Presenter.percent_text(Game::BonusRamp.bps(4)), vars[:next_bonus]
     assert_equal 15, vars[:mark_minutes]
     assert_equal "A 15-minute", vars[:mark_session]
-    assert_includes vars[:freeze_note], "freeze is used up"
+    assert_equal "", vars[:freeze_note] # no freeze left: nothing is said about it
     assert_equal "streak_saver:2026-12-09", candidate.subject_key
   end
 
@@ -49,7 +49,7 @@ class Dms::StreakSaverTest < ActiveSupport::TestCase
     streak_of(long, 7, through: EVENING)
     candidate = saver(long)
     assert_equal 7, candidate.vars[:streak_days]
-    assert_not_includes candidate.vars[:freeze_note], "used up"
+    assert_equal " you have a streak freeze, which is used if you don't code today :).", candidate.vars[:freeze_note]
   end
 
   test "a streak under 3 days, a day that already counted, no zone or no streak is not a candidate" do

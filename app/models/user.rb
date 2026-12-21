@@ -199,6 +199,17 @@ class User < ApplicationRecord
   # The one project hours should count toward right now (nil until they have one). Other features read this.
   def active_project = projects.find_by(active: true)
 
+  # The player tapped Make active (or Switch back): Projects::AutoSwitch leaves their choice alone (see there), and an automatic switch
+  # they have not seen yet is dropped, since they have now chosen for themselves.
+  def record_active_choice!(at: Time.current)
+    update_columns(active_project_chosen_at: at, active_choice_unsynced: true, auto_switched_from_project_id: nil, auto_switched_to_project_id: nil, auto_switched_at: nil)
+  end
+
+  # The automatic switch has been shown: it is said once.
+  def clear_auto_switch!
+    update_columns(auto_switched_from_project_id: nil, auto_switched_to_project_id: nil, auto_switched_at: nil)
+  end
+
   def coding_day_names
     DAYS.each_with_index.filter_map { |day, index| day if coding_days.anybits?(1 << index) }
   end
@@ -271,7 +282,7 @@ class User < ApplicationRecord
   def prize_still_offered
     return if prize_key.nil? || errors.include?(:prize_key)
 
-    errors.add(:prize_key, "is no longer in the armoury: pick another") unless Prize.find(prize_key)&.active?
+    errors.add(:prize_key, "is no longer in the armoury: pick another") unless Prize.find(prize_key)&.then { |prize| prize.active? && !prize.event? }
   end
 
   # `signed_up_on` is the local date the account was created on, in the user's zone: the game counts hours from it

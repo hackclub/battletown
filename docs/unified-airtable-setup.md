@@ -48,7 +48,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 26 | `Justification - Deflation Justification` | Long text | yes, when fewer hours were approved than coded |
 | 27 | `Justification - Alternate Tracking Method` | Long text | yes, optional, only when Lapse time was counted on the ship: how many hours of Lapse recordings counted as art, as coding, and not at all (`justification_alternate` in `config/airtable.yml`; leave the id blank and it is simply not sent) |
 | 28 | `Justification - Additional Justification` | Long text | yes: who reviewed (their first name) and when, the hours approved, then commits for the ship, AI, art and Lapse figures and "No deflation was applied." when nothing was cut, as a second paragraph; the Battletown reference sentence is the last paragraph |
-| 29 | `Optional - Override Duplicate Justification` | Long text | yes, when the code URL is already in Unified or an earlier Battletown ship of it was approved |
+| 29 | `Optional - Override Duplicate Justification` | Long text | yes, when the code URL or playable link is already in Unified (an earlier record), an earlier Battletown ship of it was approved, or another program's record may include this ship's time (then the facts and the reviewer's typed reason) |
 | 30 | `Optional - Override Age Justification` | Long text | no |
 | 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **ticked** when the row is created, if the row is complete, because `tick_submit` is true in `config/airtable.yml` (the setting now, since 2026-12-14: the base's automation copies the row at once); unticked when `tick_submit` is false or the row is incomplete (a person then ticks it in Airtable) |
 | 32 | `Automation - Error` | Long text | no (the automation writes it) |
@@ -87,14 +87,14 @@ Save Point's base has an automation that sends ticked rows to Unified. **I could
 - **On success:** unticks the box, fills `Automation - First Submitted At`, `Automation - Last Updated At` and `Automation - YSWS Record ID`.
 - **On error:** writes `Automation - Error`.
 
-Ask the Unified YSWS admins to add or enable this automation for "YSWS - Battletown" (it comes with their template). They decide what it checks. Save Point's notes say it refuses a row whose code URL is already in Unified unless `Optional - Override Duplicate Justification` has text, and Battletown fills that field.
+Ask the Unified YSWS admins to add or enable this automation for "YSWS - Battletown" (it comes with their template). They decide what it checks. Save Point's notes say it refuses a row whose code URL or playable link is already in Unified unless `Optional - Override Duplicate Justification` has text, and Battletown fills that field.
 
 ## 5. The token
 
 One token, `AIRTABLE_TOKEN` (already set on Orchard for the NPS push), needs:
 
 - `data.records:read` and `data.records:write` on **YSWS - Battletown**: write creates rows, read is the exact lookup (by `Battletown Ship ID`, or by the reference sentence in Additional Justification) after an unclear failure;
-- `data.records:read` and `data.records:write` on **Unified YSWS Projects DB** `app3A5kJwYqxMLOgh` (already there for NPS). The ship push only **reads** this base: the duplicate lookup by code URL, GET only. The client refuses any write with that config.
+- `data.records:read` and `data.records:write` on **Unified YSWS Projects DB** `app3A5kJwYqxMLOgh` (already there for NPS). The ship push and the approval check only **read** this base: one search per ship (code URL, playable link or the player's email) sent as a POST of the filter in the body to the table's `listRecords` path, which only reads, so the email never travels in a URL. The client refuses every other request with that config, and every write.
 
 No `schema.bases:*` scope: nothing here reads or changes a schema.
 
@@ -148,3 +148,11 @@ Every key must be listed; `ship_id`, `justification_alternate` and `justificatio
 3. `bin/rails unified:backfill` (dry run) prints how many approved ships would be queued.
 4. Turn on `unified_airtable` at `/admin/flipper`, add the cron line `bin/rails unified:push` every 5 minutes, and watch `/admin/unified`.
 5. If you want earlier approvals too: `APPLY=1 bin/rails unified:backfill` (optionally `SINCE=YYYY-MM-DD`).
+
+## Possible double claims (read only)
+
+A record in the Unified YSWS DB from another program (not linked to Battletown's own program record) is a **possible double claim** for a ship when it is tied to the ship (the same code URL, the same playable link, or the same person, by email, whose "Override Hours Spent Justification" or "Description" names one of the ship's Hackatime projects as a whole word) and could include the ship's time (approved on or after the first day of the ship's window; with no approval date its created date; with neither, possible).
+
+- Review: `Ships::ApprovalBlockers` adds the overridable blocker `double_claim` (naming each record, with a link to it) or, when the search could not run, `double_claim_unchecked`. The verdict (record ids, program names, dates, hours, which tie matched; never an email or text) is cached for 5 minutes per ship, 30 seconds when unchecked. The check made from the review path (the review page, the approve request) waits at most 3 seconds to connect and 6 to read (`review_open_timeout_seconds`, `review_read_timeout_seconds`); the push and the audit use 5 and 20. No token (a local or preview server) is a blocker only in production; every other reason it could not run blocks everywhere. The search reads at most 100 records (`lookup_max_records`) and does not page: when it fills that or Airtable sends an offset, Originality and the audit say "more than 100 records matched; only the first 100 were read". `Ships::Originality` shows the same result, and how many other records of the player were approved elsewhere since the window began.
+- Push: with the reviewer's reason on the ship the duplicate justification states the facts and "Reviewer's reason for approving: ..." (no "not claimed again" sentence); without one the row is not sent and goes to a person as `possible_double_claim` on `/admin/unified`, where "Reason to send anyway" and "Send with this reason" keep the reason on the ship (`approval_overrides["double_claim"]`), write the same `ship_approval_overridden` audit row an approval does, and put the row back in the queue. A reason typed only for `double_claim_unchecked` does not count for this. A record approved before the window began keeps the automatic sentence.
+- `bin/rails unified:audit_double_claims` runs the check read only for every submitted or approved ship and prints one line per ship (no email, no name).

@@ -41,7 +41,7 @@ module Ships
 
       def initialize(ship)
         @ship = ship
-        super(ship&.status_draft? ? "this project already has a draft ship" : "this project already has two ships waiting")
+        super("this project already has a draft ship")
       end
     end
     class NotEditable < Refused; end
@@ -108,6 +108,8 @@ module Ships
         saved = @submit ? ship.save(context: :submission) : ship.save
         @after_save&.call(ship) if saved
         outcome = Bosses::Assign.settle(ship) if saved && @submit
+        # A "stuck" survey ask is over once the player has shipped (fails safe: Nps::Asks reports and swallows its own errors).
+        Nps::Asks.moot_stuck_safely(@project.user, now: @now) if saved && @submit
         @ship = ship
       end
       raise refusal if refusal
@@ -116,6 +118,9 @@ module Ships
         announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
         Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
+        # Fraudy's check starts now, so it is usually ready when a reviewer opens the ship. It only writes cache entries and enqueues, never raises, and does
+        # nothing with the flag off.
+        Ships::FraudCheck.request(@ship)
       end
       @ship
     rescue ActiveRecord::RecordNotUnique
@@ -134,8 +139,8 @@ module Ships
       [ nil, error ]
     end
 
-    # A project holds one draft and up to Ship::MAX_OPEN open ships in all: a waiting ship does not stop the next one (the player can ship again
-    # before the first is reviewed; the new window only holds hours no ship has taken). Counted under the project lock taken above.
+    # A project holds one draft, and any number of waiting ships: a waiting ship does not stop the next one (the player can ship again
+    # before the first is reviewed; the new window only holds hours no ship has taken). Checked under the project lock taken above.
     def prepare_ship
       open = @project.ships.open_now.order(:id).to_a
       if @ship
@@ -144,7 +149,6 @@ module Ships
         @ship
       else
         raise AlreadyOpen, open.find(&:status_draft?) if open.any?(&:status_draft?)
-        raise AlreadyOpen, open.first if open.size >= Ship::MAX_OPEN
 
         @project.ships.build(user: @project.user)
       end

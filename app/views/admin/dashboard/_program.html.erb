@@ -33,7 +33,7 @@
 <% boss = data.boss %>
 <div class="admin-boss">
   <% if boss.name %>
-    <label for="admin-boss-hp"><strong><%= boss.name %></strong> <span><%= number_with_delimiter(boss.hp_left) %> of <%= number_with_delimiter(boss.hp) %> HP left</span></label>
+    <label class="label" for="admin-boss-hp"><strong><%= boss.name %></strong> <span><%= number_with_delimiter(boss.hp_left) %> of <%= number_with_delimiter(boss.hp) %> HP left</span></label>
     <meter id="admin-boss-hp" class="admin-boss__meter" min="0" max="<%= boss.hp %>" value="<%= boss.hp_left %>" optimum="<%= boss.hp %>" low="<%= boss.hp / 4 %>"><%= boss.hp_left %> HP left</meter>
   <% else %>
     <strong>No boss is live</strong> <%= link_to "Start the chain", admin_bosses_path %>
@@ -43,12 +43,12 @@
 </div>
 
 <div class="admin-charts">
-  <figure class="admin-chart">
+  <figure class="card admin-chart" data-variant="box">
     <figcaption><span class="admin-chart__name">Ships sent in and approved</span><strong><%= number_with_delimiter(ships.sum(&:submitted)) %> / <%= number_with_delimiter(ships.sum(&:approved)) %></strong><small>14 days</small></figcaption>
     <%= admin_columns(dates, [ { name: "Sent in", values: ships.map(&:submitted), tone: 1 }, { name: "Approved", values: ships.map(&:approved), tone: 5 } ], label: "Ships sent in and approved per day", unit: "ships") %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-1" aria-hidden="true"></i>sent in <i class="admin-split__swatch admin-tone-5" aria-hidden="true"></i>approved</span><span>today</span></p>
   </figure>
-  <figure class="admin-chart">
+  <figure class="card admin-chart" data-variant="box">
     <figcaption><span class="admin-chart__name">Hours approved</span><strong><%= admin_hours(ships.sum(&:approved_seconds)) %></strong><small>14 days</small></figcaption>
     <%= admin_columns(dates, [ { name: "Hours approved", values: ships.map { |day| (day.approved_seconds / 3600.0).round(1) }, tone: 5 } ], label: "Hours approved per day", unit: "h") %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(ships.map(&:approved_seconds).max) %></span><span>today</span></p>
@@ -56,8 +56,8 @@
   <% if data.nps %>
     <% nps = data.nps %>
     <% svg, legend = admin_split([ { label: "Promoters", count: nps.promoters }, { label: "Passives", count: nps.passives }, { label: "Detractors", count: nps.detractors } ], label: "Survey answers") %>
-    <figure class="admin-split admin-split--chart">
-      <figcaption><span class="admin-chart__name"><abbr title="Net Promoter Score: promoters minus detractors, as a percent of answers. One score per person, their newest in the last 30 days.">Survey</abbr></span><strong><%= nps.score.nil? ? "–" : nps.score %></strong><small>score</small></figcaption>
+    <figure class="card admin-split admin-split--chart" data-variant="box">
+      <figcaption><span class="admin-chart__name"><abbr title="Net Promoter Score: promoters minus detractors, as a percent of answers. The big score counts one per person, their newest answer in the last 30 days. The 10 days score counts every answer from the last 10 days.">Survey</abbr></span><strong><%= nps.score.nil? ? "–" : nps.score %></strong><small>score</small><small><%= link_to "10 days: #{nps.recent_score.nil? ? '–' : nps.recent_score}", admin_nps_path(view: "10d") %></small></figcaption>
       <%= svg %>
       <ul class="admin-split__legend">
         <% legend.each do |row| %><li><i class="admin-split__swatch admin-tone-<%= row[:tone] %>" aria-hidden="true"></i><span><%= row[:label] %></span><b><%= number_with_precision(row[:percent], precision: 0) %>%</b><small><%= number_with_delimiter(row[:count]) %></small></li><% end %>
@@ -65,7 +65,7 @@
       </ul>
     </figure>
   <% end %>
-  <figure class="admin-chart admin-chart--plain">
+  <figure class="card admin-chart admin-chart--plain" data-variant="box">
     <figcaption><span class="admin-chart__name">Shop</span><strong><%= number_with_delimiter(data.shop.coins) %></strong><small>coins spent</small></figcaption>
     <p class="admin-shop"><abbr title="Orders paid in coins, not counting canceled or refunded ones."><%= pluralize(number_with_delimiter(data.shop.orders), "order") %></abbr> by <%= pluralize(number_with_delimiter(data.shop.buyers), "person") %></p>
   </figure>

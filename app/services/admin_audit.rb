@@ -71,6 +71,7 @@ module AdminAudit
     ship_changes_needed
     ship_approval_overridden
     ship_snapshot_edited
+    ship_fraud_rechecked
   ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.
@@ -88,6 +89,7 @@ module AdminAudit
     order_address_revealed
     order_address_purged
     order_options_changed
+    orders_sent_to_theseus
   ].freeze
 
   # The boss chain at /admin/bosses: the picture library, the name list, the next-boss settings and "Start the chain". Ids, counts and field
@@ -127,6 +129,9 @@ module AdminAudit
     merch_claim_week_resolved
     feature_flag_changed
     ysws_ships_attached
+    ysws_participants_loaded
+    ship_event_saved
+    ship_event_granted
   ].freeze
 
   # The admin MCP server (AdminMcp, /admin/mcp and /admin/tokens): every tool call (the tool's name and the record ids it named, never text), a

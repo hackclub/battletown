@@ -3,20 +3,25 @@ import { Controller } from "@hotwired/stimulus"
 // The staff review checklist and its floating bar. Each check is open (evidence and Yes/No) until answered, then collapses to one line and focus
 // moves to the next unanswered check. Answers live in the page only.
 //
-// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (fraud-like) is No, Changes needed for
+// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (today only the AI check: over a third AI breaks the rule) is No, Changes needed for
 // any other No. Click another outcome to override (then it stays yours). Changes needed and Reject open a message box filled with one bullet per No,
 // until you edit it. Send presses the real form on the page (the approve button, or the reject button after copying the message into its note),
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
 // Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
 // Reject sends it as the reason (the project can't be shipped again).
 const OPENINGS = { changes: "", reject: "Rejected:" }
-const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+const NOTE_HINTS = { changes: "", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+// The note box keeps a spoken name for screen readers; for Changes needed the name is all there is, no visible hint.
+const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject }
+// The same box carries an approval's optional message to the player. It is plain text and its words are kept apart from the Changes needed / Reject note
+// (this.approveText and this.noteText), so switching outcomes never moves words from one to the other.
+const APPROVE_PLACEHOLDER = "Say something nice"
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
-  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem", "nextTime", "nextTimeField"]
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, defaultReject: String, carry: Object, draftAt: String, draftBy: String, lapseUrl: String, lapseAfkUrl: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -29,6 +34,9 @@ export default class extends Controller {
     this.answers = new Map()
     this.manual = null
     this.edited_ = false
+    this.approveText = document.getElementById("ship-approval-message")?.value || "" // the approval's message; what a refused send brought back, until the draft says otherwise
+    this.noteText = "" // the Changes needed / Reject note while the box shows the approval message
+    this.boxMode = "note" // which of the two the box holds right now: "note" or "approve"
     // Checks the server could answer itself (data-auto="yes|no") start answered; the reviewer can change them.
     this.autos = new Set()
     this.itemTargets.forEach((item) => {
@@ -38,11 +46,33 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.defaultToReject()
     this.applySuggestions()
     this.applyCarry()
     this.render()
     this.loadActivity()
     this.loadReadme()
+    this.loadFraud()
+  }
+
+  // A possible double claim (the server sends the reason): the page opens on Reject with that reason in the box, nothing sent. The reviewer's own
+  // pick or note is kept; a pre-review's to-dos (a note an agent wrote, recorded in suggested_fields) are not theirs and give way to it.
+  defaultToReject() {
+    if (!this.defaultRejectValue || this.manual) return
+    const draft = this.draftValue || {}
+    const theirs = typeof draft.note === "string" && draft.note !== "" && draft.note !== (draft.suggested_fields || {}).note
+    if (theirs) return
+    this.manual = "reject"
+    this.noteTarget.value = this.defaultRejectValue
+    this.edited_ = true
+  }
+
+  // This controller connects before the to-do list inside it, so the first render's mode and load events reached no one. When the list connects it
+  // says so, and gets the state the first render settled on (the saved draft's rows show on first paint, not after the page's fetches return).
+  todoReady() {
+    if (this.todoOn === undefined) return
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
   }
 
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
@@ -63,6 +93,128 @@ export default class extends Controller {
     } catch {
       say("Could not load the README: open it on GitHub.")
     }
+  }
+
+  // Fraudy's check of each Hackatime project, as evidence under the Hackatime check (it never answers that check). Polled every five seconds while the server says a
+  // check is still running, for up to six minutes. Every server string goes in with textContent.
+  async loadFraud() {
+    this.fraudBox = this.element.querySelector('[data-evidence="fraud"]')
+    if (!this.fraudBox || !this.fraudUrlValue) return
+    this.fraudSince = Date.now()
+    await this.fetchFraud("GET")
+  }
+
+  async fetchFraud(method) {
+    clearTimeout(this.fraudTimer)
+    let data
+    try {
+      const options = { method, headers: { Accept: "application/json" }, credentials: "same-origin" }
+      if (method === "POST") options.headers["X-CSRF-Token"] = document.querySelector("meta[name='csrf-token']")?.content || ""
+      const response = await fetch(this.fraudUrlValue, options)
+      if (!response.ok) throw new Error(response.status)
+      data = await response.json()
+    } catch {
+      return this.drawFraud({ failed: true })
+    }
+    if (!this.element.isConnected) return
+    const slow = data.pending && Date.now() - this.fraudSince > 6 * 60 * 1000
+    this.drawFraud(data, slow)
+    if (data.pending && !slow) this.fraudTimer = setTimeout(() => this.fetchFraud("GET"), 5000)
+  }
+
+  recheckFraud() {
+    this.fraudSince = Date.now()
+    this.fetchFraud("POST")
+  }
+
+  // Fraudy's answer is drawn in two places. The Hackatime project pills at the top of the check come from the server (with hidden figure slots and its icons): a scored
+  // project's pill takes its fraud level's color, shows [person] human, [robot] AI and [!] what Fraudy would count, and becomes a link to Fraudy; a project still being
+  // checked shows a small clock. Under the pills this box holds only what a pill cannot say (no heartbeats, an error, no id, no GitHub), one line while anything is
+  // still running, the key to the icons, and "Check again". Every server string goes in with textContent.
+  drawFraud(data, slow = false) {
+    const box = this.fraudBox
+    if (!box) return
+    this.fraudHint ||= box.querySelector("[data-fraud-key]")
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const nameChip = (name) => { const chip = make("span", "badge chip-name", name); chip.dataset.variant = "name"; return chip }
+    box.replaceChildren()
+    box.classList.remove("field__hint")
+    if (data.enabled === false) { box.hidden = true; this.drawFraudChips([], slow); return }
+    const rows = data.failed ? [] : data.checks || []
+    this.drawFraudChips(rows, slow)
+    const line = (...parts) => { const p = document.createElement("p"); parts.forEach((part, index) => { if (index) p.append(" "); p.append(part) }); box.appendChild(p) }
+    if (data.failed) {
+      line("Could not reach the fraud check.")
+    } else if (rows.some((row) => row.state === "unavailable")) {
+      line("No Hackatime id for this player, so Fraudy can't check.")
+    } else if (rows.some((row) => row.state === "no_repo")) {
+      line(rows[0].message || "The code isn't on GitHub, so Fraudy can't check.")
+    } else if (!rows.length) {
+      line("No linked Hackatime project for Fraudy to check.")
+    } else {
+      if (rows.some((row) => row.state === "pending" || row.state === "none")) line(slow ? "Fraudy is taking too long." : "Checking with Fraudy. This can take a couple of minutes.")
+      rows.forEach((row) => {
+        if (row.state === "no_heartbeats") line(nameChip(row.project), "Fraudy found no heartbeats for this project.")
+        if (row.state === "error") line(nameChip(row.project), `Fraudy could not check this: ${row.message || "no reason given"}`)
+      })
+      // The key to the icons only when a pill carries them; otherwise just the reminder that the tiers are not a verdict.
+      if (rows.some((row) => row.state === "scored") && this.fraudHint) { this.fraudHint.hidden = false; box.appendChild(this.fraudHint) }
+      else box.appendChild(make("p", "field__hint", "From Fraudy. Unusual is not proof: you still decide."))
+    }
+    // Nothing can be checked without a Hackatime id, a GitHub repository or a project, so there is nothing to ask again.
+    if (!data.failed && (!rows.length || rows.some((row) => row.state === "unavailable" || row.state === "no_repo"))) return
+    const button = make("button", "btn", "Check again")
+    button.type = "button"
+    button.dataset.variant = "cream"
+    button.dataset.size = "sm"
+    button.addEventListener("click", () => this.recheckFraud())
+    const wrap = document.createElement("p")
+    wrap.appendChild(button)
+    box.appendChild(wrap)
+  }
+
+  // The pills: each one is matched to its project by the exact name the server put on it (data-fraud-project). Anything but a score leaves the pill neutral.
+  drawFraudChips(rows, slow) {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const row = rows.find((candidate) => candidate.project === chip.dataset.fraudProject)
+      const text = (chip.firstChild?.textContent || chip.dataset.fraudProject).trim()
+      const slots = Object.fromEntries([...chip.querySelectorAll("[data-fraud-slot]")].map((slot) => [slot.dataset.fraudSlot, slot]))
+      Object.values(slots).forEach((slot) => { slot.hidden = true })
+      ;["fraud", "fraudTitle"].forEach((key) => delete chip.dataset[key])
+      ;["href", "target", "rel", "title", "aria-label"].forEach((name) => chip.removeAttribute(name))
+      if (!row) return
+      if ((row.state === "pending" || row.state === "none") && !slow) {
+        slots.checking.hidden = false
+        chip.title = "Checking with Fraudy"
+        return chip.setAttribute("aria-label", `${text}. Checking with Fraudy.`)
+      }
+      if (row.state !== "scored") return
+      const figures = { human: row.human_short, ai: row.ai_short, total: row.total_short }
+      const shown = Object.entries(figures).filter(([, value]) => value)
+      shown.forEach(([key, value]) => { slots[key].querySelector("[data-fraud-figure]").textContent = value; slots[key].hidden = false })
+      if (row.prediction) chip.dataset.fraud = row.prediction
+      const said = [figures.human && `${figures.human} human`, figures.ai && `${figures.ai} AI`, figures.total && `Fraudy would count ${figures.total}`].filter(Boolean).join(", ")
+      const title = `${row.label}. ${said ? `${said}. ` : ""}Opens in Fraudy.`
+      chip.title = title
+      chip.setAttribute("aria-label", `${text}. ${title}`)
+      if (row.url) { chip.href = row.url; chip.target = "_blank"; chip.rel = "noopener" }
+    })
+    this.markFigureWraps()
+    if (!this.figureWrapObserver) { this.figureWrapObserver = new ResizeObserver(() => this.markFigureWraps()); this.figureWrapObserver.observe(this.element) }
+  }
+
+  // A pill whose figures have wrapped to a line of their own marks it, so the divider (which sets the ship's own hours apart from Fraudy's figures) is not left starting that line.
+  markFigureWraps() {
+    this.element.querySelectorAll("[data-fraud-project]").forEach((chip) => {
+      const figures = chip.querySelector(".fraud-figs")
+      if (!figures || !chip.firstChild) return chip.removeAttribute("data-figs-wrapped")
+      const range = document.createRange()
+      range.selectNodeContents(chip.firstChild)
+      const rects = range.getClientRects()
+      const lastLine = rects.length ? rects[rects.length - 1] : null
+      const wrapped = lastLine && figures.getBoundingClientRect().top >= lastLine.bottom - 2
+      chip.toggleAttribute("data-figs-wrapped", Boolean(wrapped))
+    })
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -96,14 +248,14 @@ export default class extends Controller {
     if (data.repo === "private") this.auto("public_repo", "no")
 
     const original = data.originality || {}
-    const lines = [...(original.flags || []), ...(original.notes || [])]
-    const continued = (original.notes || []).filter((line) => line.startsWith("Continued project:"))
-    const others = [...(original.flags || []), ...(original.notes || []).filter((line) => !continued.includes(line))]
-    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `${continued.length ? continued.join(" ") : "Nothing found against it."}${others.length ? ` (${others.join("; ")}.)` : ""}`)
+    // The flags are one sentence ("a; b."), and each note (what could not be checked, the player's other records) is a sentence of its own.
+    const flags = original.flags || []
+    const notes = (original.notes || []).map((note) => ` ${note}.`).join("")
+    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${flags.join("; ")}.${notes}` : `Nothing found against it.${notes}`)
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
-    this.drawLapse(data.lapse, data.lapse_checked !== false)
+    this.drawLapse(data.lapse, data.lapse_checked !== false, data.lapse_splits || {})
     this.drawTimeline(data)
     this.render()
   }
@@ -255,35 +407,79 @@ export default class extends Controller {
     scroller.replaceChildren(row)
   }
 
-  // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
-  // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
+  // The player's published timelapses filed under one of the ship's Hackatime projects. Each is its own required check below the Lapse one: the reviewer
+  // watches it to the end, painting every stretch art, code or ineligible (lapse_paint_controller.js), and the check is done by itself when it is watched
+  // and fully painted. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
-  drawLapse(list, checked = true) {
+  drawLapse(list, checked = true, splits = {}) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
+    this.itemTargets.filter((item) => item.dataset.recording).forEach((item) => { this.answers.delete(item.dataset.key); this.autos.delete(item.dataset.key); item.remove() })
     box.replaceChildren()
     if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
     if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
+    box.textContent = `${list.length} recording${list.length === 1 ? "" : "s"} below. Watch each one to the end and press 1 (art), 2 (code) or 3 (ineligible) while it plays to paint that stretch. Idle stretches are marked ineligible for you. Each recording is its own required check, done when it is watched and fully painted.`
+    // The recordings are the checks now: this one only introduces them, and its bar is the total of what was painted.
+    const anchor = box.closest("[data-review-checklist-target='item']")
+    if (anchor) {
+      anchor.dataset.required = "false"
+      const buttons = anchor.querySelector(".review-check__buttons")
+      if (buttons) buttons.hidden = true
+    }
+    window.dispatchEvent(new CustomEvent("lapse-split:lock", { detail: { locked: true } }))
+    let previous = anchor
     list.forEach((row) => {
-      const item = document.createElement("div")
-      item.className = "lapse-item"
-      if (row.playback_url) {
-        const video = document.createElement("video")
-        video.controls = true
-        video.preload = "none"
-        video.src = row.playback_url
-        video.className = "lapse-item__video"
-        item.appendChild(video)
-      }
-      const link = document.createElement("a")
-      link.href = row.url
-      link.target = "_blank"
-      link.rel = "noopener"
-      const minutes = row.duration ? `, ${Math.round(row.duration / 60)} min` : ""
-      link.textContent = `${row.name || "Timelapse"} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${minutes})`
-      item.appendChild(link)
-      box.appendChild(item)
+      const saved = splits[row.id]
+      const item = this.recordingItem(row, saved)
+      previous.after(item)
+      previous = item
+      if (saved?.complete) { this.answers.set(item.dataset.key, "yes"); this.autos.add(item.dataset.key) }
     })
+    this.render()
+  }
+
+  // The required check for one recording: its video and paint bar (lapse_paint_controller.js) in the same markup as the server's checks.
+  recordingItem(row, saved) {
+    const name = row.name || "Timelapse"
+    const item = document.createElement("li")
+    item.className = "review-check"
+    item.dataset.reviewChecklistTarget = "item"
+    Object.assign(item.dataset, { key: `lapse_${row.id}`, required: "true", fail: "", severe: "false", recording: "true" })
+    const open = document.createElement("div")
+    open.className = "review-check__open"
+    const heading = document.createElement("h3")
+    heading.className = "review-check__q"
+    heading.textContent = `Watched all of "${name}" and marked every stretch?`
+    const evidence = document.createElement("div")
+    evidence.className = "review-check__evidence"
+    const link = document.createElement("a")
+    link.href = row.url
+    link.target = "_blank"
+    link.rel = "noopener"
+    const length = saved?.length || row.length || 0
+    link.textContent = `${name} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${Math.round(length / 60)} min of work)`
+    const paint = document.createElement("div")
+    paint.className = "lapse-paint"
+    paint.dataset.controller = "lapse-paint"
+    const values = { key: row.id, url: this.lapseUrlValue, afkUrl: this.lapseAfkUrlValue, length: Math.max(length, 1), playback: row.playback_url || "", segments: JSON.stringify(saved?.segments || []), seen: JSON.stringify(saved?.seen || []), afk: JSON.stringify(saved?.afk || []), afkKnown: Array.isArray(saved?.afk) }
+    Object.entries(values).forEach(([key, value]) => { paint.setAttribute(`data-lapse-paint-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-value`, value) })
+    evidence.append(link, paint)
+    open.append(heading, evidence)
+    const done = document.createElement("p")
+    done.className = "review-check__done"
+    done.hidden = true
+    done.innerHTML = '<span class="review-check__mark" aria-hidden="true"></span> <span class="review-check__label"></span> <strong class="review-check__result"></strong> <span class="review-check__auto small" hidden>(auto)</span>'
+    done.querySelector(".review-check__label").textContent = `Watched and painted "${name}"`
+    item.append(open, done)
+    item.addEventListener("lapse-paint:state", (event) => this.recordingState(item, event.detail.complete))
+    return item
+  }
+
+  // A recording is done when it is watched to the end and has no unpainted stretch; the check answers itself, and un-answers when that stops being true.
+  recordingState(item, complete) {
+    const key = item.dataset.key
+    if (complete) { this.answers.set(key, "yes"); this.autos.add(key) } else { this.answers.delete(key); this.autos.delete(key) }
+    this.render()
   }
 
   // Regular means a commit in each stretch of coding: none in the window is a No, and so is a single gap (or the time after the last commit) that holds
@@ -310,6 +506,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.figureWrapObserver?.disconnect()
+    clearTimeout(this.fraudTimer)
     document.removeEventListener("click", this.closeMenu)
     document.removeEventListener("keydown", this.closeMenu)
     clearTimeout(this.timer)
@@ -329,6 +527,11 @@ export default class extends Controller {
       this.noteTarget.value = draft.note
       this.edited_ = true
     }
+    if (typeof draft.approval_message === "string" && draft.approval_message) this.approveText = draft.approval_message
+    if (this.hasNextTimeFieldTarget && typeof draft.next_time_todos === "string" && draft.next_time_todos) {
+      this.nextTimeFieldTarget.value = draft.next_time_todos
+      this.nextTimeTarget.dispatchEvent(new CustomEvent("todo-list:load")) // the rows were built from an empty box before the draft came back
+    }
     const tech = document.getElementById("ship-technical-features")
     if (tech && draft.technical_features) tech.value = draft.technical_features
     Object.entries(draft.overrides || {}).forEach(([key, reason]) => {
@@ -344,7 +547,9 @@ export default class extends Controller {
     if (text && force) {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn--sm"
+      button.className = "btn"
+      button.dataset.variant = "cream"
+      button.dataset.size = "sm"
       button.textContent = "Save mine anyway"
       button.addEventListener("click", () => { this.force = true; this.save() })
       this.warningTarget.append(" ", button)
@@ -362,7 +567,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.currentNote() : "", approval_message: this.currentApproval(), next_time_todos: this.hasNextTimeFieldTarget ? this.nextTimeFieldTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -396,7 +601,9 @@ export default class extends Controller {
     this.carried.delete(item.dataset.key)
     this.forgetSuggestion(item.dataset.key)
     this.save()
-    this.focusNext(item)
+    const bare = event.currentTarget.dataset.answer === "no" && item.dataset.questId && this.boxMode === "approve" ? this.bareQuestLine(item.dataset.questTitle) : null
+    if (bare) this.cursorAt(bare.end)
+    else this.focusNext(item)
   }
 
   change(event) {
@@ -416,7 +623,78 @@ export default class extends Controller {
     this.save()
   }
 
+  // The two texts the box can hold, whichever one it shows now.
+  currentNote() { return this.boxMode === "note" ? this.noteTarget.value : this.noteText }
+  currentApproval() { return this.boxMode === "approve" ? this.noteTarget.value : this.approveText }
+
+  // Moves the box between the note and the approval's message when the outcome changes sides: what it holds is put away, and the other text comes back.
+  swapBox(mode) {
+    if (mode === this.boxMode) return
+    if (this.boxMode === "note") this.noteText = this.noteTarget.value
+    else this.approveText = this.noteTarget.value
+    this.boxMode = mode
+    this.noteTarget.value = mode === "approve" ? this.approveText : this.noteText
+  }
+
+  // The real approve form carries the message.
+  syncApproval() {
+    const field = document.getElementById("ship-approval-message")
+    if (field) field.value = this.currentApproval().trim()
+  }
+
+  // An approval's message starts with one line per quest answered No ("The "X" quest wasn't counted because <why>."), so the player is told. The reason is
+  // the pre-review's, when it said No itself; otherwise the line stops at "because " for the reviewer to finish. The lines follow the answers only while the box
+  // holds nothing but them (or nothing): once the reviewer has typed in it, it is theirs and is never overwritten.
+  questMessage() {
+    const reasons = (this.draftValue || {}).reasons || {}
+    const suggested = (this.draftValue || {}).suggested || {}
+    const lines = this.failed().filter((item) => item.dataset.questId).map((item) => {
+      const reason = suggested[item.dataset.key] === "no" ? String(reasons[item.dataset.key] || "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "") : ""
+      return `The "${item.dataset.questTitle}" quest wasn't counted because ${reason}${reason ? "." : ""}`
+    })
+    return lines.join("\n")
+  }
+
+  syncQuestMessage() {
+    const auto = this.questMessage()
+    const same = (a, b) => a.trimEnd() === b.trimEnd()
+    if (this.autoApprove === undefined) this.autoApprove = same(this.approveText, auto) ? auto : "" // a restored message that is exactly the lines is still theirs to follow
+    if (!same(this.approveText, this.autoApprove)) return
+    this.autoApprove = auto
+    if (same(this.approveText, auto)) return
+    this.approveText = auto.slice(0, this.approvalMaxValue)
+    if (this.boxMode === "approve") this.noteTarget.value = this.approveText
+  }
+
+  // The first quest line in the message that still ends at "because" with nothing after it: { title, end: where its text ends in the box }.
+  bareQuestLine(title) {
+    const text = this.currentApproval()
+    let offset = 0
+    for (const line of text.split("\n")) {
+      const match = line.match(/^The "(.*)" quest wasn't counted because\s*$/)
+      if (match && (title === undefined || match[1] === title)) return { title: match[1], end: offset + line.replace(/\s+$/, "").length + 1 }
+      offset += line.length + 1
+    }
+    return null
+  }
+
+  cursorAt(position) {
+    const end = Math.min(position, this.noteTarget.value.length)
+    this.noteTarget.focus()
+    this.noteTarget.setSelectionRange(end, end)
+  }
+
+  // A to-do for next time (its own list, kept in its textarea by todo_list_controller): saved with the rest of the draft.
+  nextTimeEdited() { this.save() }
+
   edited() {
+    if (this.boxMode === "approve") {
+      this.approveText = this.noteTarget.value
+      this.syncApproval()
+      this.updateCount()
+      this.problem("")
+      return this.save()
+    }
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
     this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
@@ -429,8 +707,16 @@ export default class extends Controller {
     if (outcome === "approve") {
       const button = document.getElementById(this.approveValue)
       if (!button || button.disabled) return
+      const bare = this.bareQuestLine()
+      if (bare) {
+        this.problem(`Say why the "${bare.title}" quest wasn't counted.`)
+        this.cursorAt(bare.end)
+        return
+      }
+      this.problem("")
       // The decision clears the draft, so the final answers are saved first: the server keeps them with the approval.
       clearTimeout(this.timer)
+      this.syncApproval()
       await this.persist()
       button.click()
       return
@@ -438,7 +724,7 @@ export default class extends Controller {
     this.problem("")
     if (!this.noteTarget.value.trim()) {
       this.problem(outcome === "changes" ? "Add at least one to-do before sending." : "Write a reason before sending.")
-      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
+      ;(this.panelTarget.querySelector(":scope > .todo-list:not([hidden]) textarea") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
@@ -485,12 +771,13 @@ export default class extends Controller {
 
   allPassed() { return this.required().every((item) => this.answers.get(item.dataset.key) === "yes") }
 
-  // The outcome the bar is on: the reviewer's pick, else the one the answers point to (Approve until something is answered No).
+  // The outcome the bar is on: the reviewer's pick, else the one the answers point to (Approve until something is answered No). A quest answered No
+  // means "approve without this quest" (its box stays unticked, so it pays nothing): it never moves the outcome by itself.
   outcome() {
     if (this.manual) return this.manual
     const failed = this.failed()
     if (failed.some((item) => item.dataset.severe === "true")) return "reject"
-    return failed.length ? "changes" : "approve"
+    return failed.some((item) => !item.dataset.questId) ? "changes" : "approve"
   }
 
   // A quest's check is also its confirmation in the approve form: Yes ticks it (the bonus pays), anything else unticks it.
@@ -506,7 +793,7 @@ export default class extends Controller {
     this.syncQuests()
     this.itemTargets.forEach((item) => {
       const answer = this.answers.get(item.dataset.key)
-      item.querySelector(".review-check__open").hidden = !!answer
+      item.querySelector(".review-check__open").hidden = !!answer && !item.dataset.recording
       const done = item.querySelector(".review-check__done")
       done.hidden = !answer
       item.dataset.state = answer || "open"
@@ -536,17 +823,45 @@ export default class extends Controller {
     })
 
     const open = outcome !== "approve"
-    this.panelTarget.hidden = !open
+    this.swapBox(open ? "note" : "approve")
+    this.panelTarget.hidden = false
     if (this.hasFinalTarget) this.finalTarget.hidden = open
+    if (this.hasNextTimeTarget) {
+      const was = this.nextTimeTarget.hidden
+      this.nextTimeTarget.hidden = open
+      if (was && !open) this.nextTimeTarget.dispatchEvent(new CustomEvent("autogrow:refresh", { bubbles: true })) // rows built while hidden have no height yet
+    }
+    if (!open) {
+      if (this.hasNoteHintTarget) this.noteHintTarget.hidden = true
+      this.noteTarget.removeAttribute("aria-label") // the visible label names it
+      if (this.hasNoteLabelTarget) {
+        this.noteLabelTarget.htmlFor = this.noteTarget.id // the to-do list points labels at its first row while it is on
+        this.noteLabelTarget.hidden = false
+      }
+      this.noteTarget.placeholder = APPROVE_PLACEHOLDER
+      this.noteTarget.maxLength = this.approvalMaxValue
+      this.todoOn = false
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
+      this.syncQuestMessage()
+      this.syncApproval()
+      this.updateCount()
+    } else {
+      if (this.hasNoteLabelTarget) this.noteLabelTarget.hidden = true
+      this.noteTarget.placeholder = ""
+    }
     if (open) {
       if (!this.edited_) {
         this.noteTarget.value = this.bullets(outcome, failed)
         this.offered = new Set(failed.map((item) => item.dataset.key))
       } else if (outcome === "changes") this.mergeTodos(failed)
-      if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
-      this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      if (this.hasNoteHintTarget) {
+        this.noteHintTarget.textContent = NOTE_HINTS[outcome]
+        this.noteHintTarget.hidden = !NOTE_HINTS[outcome]
+      }
+      this.noteTarget.setAttribute("aria-label", NOTE_LABELS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
-      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
+      this.todoOn = outcome === "changes"
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
@@ -564,7 +879,7 @@ export default class extends Controller {
   mergeTodos(failed) {
     const norm = (text) => text.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim().toLowerCase()
     if (!this.offered) this.offered = new Set(failed.map((item) => item.dataset.key))
-    let lines = this.noteTarget.value.split("\n")
+    let lines = this.noteTarget.value.split("\n") // a break inside one to-do is U+2028 here (todo_list_controller), so it stays one line
     const failing = new Set(failed.map((item) => item.dataset.key))
     this.itemTargets.forEach((item) => {
       const key = item.dataset.key
@@ -577,11 +892,14 @@ export default class extends Controller {
       const key = item.dataset.key
       if (this.offered.has(key) || !item.dataset.fail) return
       this.offered.add(key)
-      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${item.dataset.fail}`)
+      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${this.wire(item.dataset.fail)}`)
     })
     const text = lines.filter((line, index) => line.trim() !== "" || index < lines.length - 1).join("\n").replace(/^\n+/, "")
     if (text !== this.noteTarget.value) this.noteTarget.value = text.slice(0, this.limitFor("changes"))
   }
+
+  // A to-do the page asks for that has a line break in it (a to-do carried from last time) as one line of the note: the break is U+2028.
+  wire(text) { return text.replace(/\s*\r?\n\s*/g, "\u2028") }
 
   // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
   limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
@@ -592,7 +910,7 @@ export default class extends Controller {
     const seen = new Set()
     failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
     const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
-    let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
+    let text = `${opening}${failed.map((item) => `- ${this.wire(item.dataset.fail)}`).join("\n")}`
     const max = this.limitFor(outcome)
     while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
     return text.slice(0, max)

@@ -2,7 +2,7 @@ module AdminMcp::Tools::Projects
   # The staff projects list (/admin/projects), with each project's counted time (Projects::CodedTime).
   class FindProjects < AdminMcp::Tool
     reads "find_projects", "Find projects",
-          "Projects as the staff list shows them: name, kind, owner (display name and user id), active or archived, the staff review status (unreviewed, " \
+          "Projects as the staff list shows them: name, kind, owner (display name and user id), the staff review status (unreviewed, " \
           "ok, flagged), counted coded hours and links. q matches the start of a word in the name. Newest first. Answers { total, projects }.",
           { q: { type: "string", maxLength: 100, description: "Words of the project name." },
             user_id: { type: "integer", description: "Only this person's projects." },

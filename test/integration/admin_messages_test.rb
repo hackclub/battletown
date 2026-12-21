@@ -27,13 +27,22 @@ class AdminMessagesTest < ActionDispatch::IntegrationTest
     Notifications::Slack.define_singleton_method(:adapter, original)
   end
 
+  test "the index shows the DM health charts: messages per person, DM to ship and mutes" do
+    as_admin(@admin)
+    get admin_messages_path
+    assert_response :success
+    assert_select "#dm-health"
+    assert_select ".admin-dm-health figure.admin-chart", 6
+    assert_select ".admin-dm-health .admin-chart__values text.admin-chart__value"
+  end
+
   test "the index shows each message's lane, the fatigue levels, the held-back table and a swallowed-critical count of zero" do
     as_admin(@admin)
     DmDecision.create!(user: @player, ran_at: Time.current, trigger: "sync", level: "quiet", winner_key: nil, candidates: [ { "key" => "x" } ],
                        suppressed: [ { "key" => "commit_reminder", "lane" => "comfort", "reason" => "budget" } ], state: {})
     get admin_messages_path
     assert_response :success
-    assert_select "#swallowed-critical .badge--success", "0"
+    assert_select "#swallowed-critical .badge[data-variant=success]", "0"
     assert_select "td[data-label=Lane]"
     assert_select "caption", text: "Held back"
     assert_select "td", text: /commit_reminder: budget/
@@ -44,7 +53,7 @@ class AdminMessagesTest < ActionDispatch::IntegrationTest
     DmDecision.create!(user: @player, ran_at: Time.current, trigger: "tick", level: "normal", winner_key: nil, candidates: [], swallowed_critical: true,
                        suppressed: [ { "key" => "ship_costing", "lane" => "critical", "reason" => "engine_declined" } ], state: {})
     get admin_messages_path
-    assert_select "#swallowed-critical .badge--danger", "1"
+    assert_select "#swallowed-critical .badge[data-variant=destructive]", "1"
     assert_select "td", text: /CRITICAL/
   end
 

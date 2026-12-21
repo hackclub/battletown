@@ -12,10 +12,10 @@ class Projects::SaveDetailsTest < ActiveSupport::TestCase
   def save(attributes = {}, **args) = Projects::SaveDetails.call(project: @project, user: @user, attributes: attributes, **args)
 
   test "the details are saved and only the allowed ones" do
-    result = save({ name: "Moon Farm", kind: "tool", idea: "Cows", repo_url: "https://github.com/octo/cat", demo_url: "https://cat.example", status: "archived", active: false, guide_key: "sd" })
+    result = save({ name: "Moon Farm", kind: "tool", idea: "Cows", repo_url: "https://github.com/octo/cat", demo_url: "https://cat.example", active: false, guide_key: "sd" })
     assert result.ok?
     @project.reload
-    assert_equal [ "Moon Farm", "tool", "Cows", "https://github.com/octo/cat", "https://cat.example", "active", nil ], @project.values_at(:name, :kind, :idea, :repo_url, :demo_url, :status, :guide_key)
+    assert_equal [ "Moon Farm", "tool", "Cows", "https://github.com/octo/cat", "https://cat.example", nil ], @project.values_at(:name, :kind, :idea, :repo_url, :demo_url, :guide_key)
     assert @project.active?
   end
 

@@ -8,28 +8,22 @@ module YswsImport
   # their projects are made later, by ImportedShip#ensure_project!.
   #
   # Safe to repeat (a retry, a staff attach): a ship is keyed on its record id in the source, so a ship this person already holds is counted as
-  # existing and gets no second project, and one another account holds is left alone and counted as taken. A person can have Project::MAX_PER_USER
-  # projects, so newest ships come first and the ones that do not fit are not imported. A screenshot that cannot be fetched or read leaves the ship
+  # existing and gets no second project, and one another account holds is left alone and counted as taken. Newest ships come first. A screenshot that cannot be fetched or read leaves the ship
   # without a picture; it never stops the import. All the downloads together get SCREENSHOT_BUDGET seconds, so a slow host cannot hold a sign-in.
   module Importer
     SCREENSHOT_BUDGET = 12
     SCREENSHOT_TIMEOUT = 4
-    Result = Data.define(:created, :taken, :existing, :left_out)
+    Result = Data.define(:created, :taken, :existing)
 
     module_function
 
     def attach!(user:, program:, ships:, source: YswsImport.source, projects: true)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SCREENSHOT_BUDGET
-      created = taken = existing = left_out = 0
-      room = Project::MAX_PER_USER - user.projects.count
+      created = taken = existing = 0
       ships.sort_by { |ship| ship.approved_on || Date.new(1970, 1, 1) }.reverse.each do |ship|
         held = ImportedShip.find_by(ysws: program.key, record_id: ship.record_id)
         if held
           held.user_id == user.id ? existing += 1 : taken += 1
-          next
-        end
-        if projects && room <= 0
-          left_out += 1
           next
         end
 
@@ -39,14 +33,14 @@ module YswsImport
         begin
           ImportedShip.transaction do
             record.save!
-            room -= 1 if projects && record.ensure_project!
+            record.ensure_project! if projects
           end
           created += 1
         rescue ActiveRecord::RecordNotUnique
           taken += 1
         end
       end
-      Result.new(created: created, taken: taken, existing: existing, left_out: left_out)
+      Result.new(created: created, taken: taken, existing: existing)
     end
 
     # The WebP bytes of the ship's screenshot, or nil.

@@ -1,12 +1,9 @@
 module ShipsHelper
-  # A reviewer's to-do line with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text. Put the result OUTSIDE a
-  # <label> that toggles a tick box, or the click toggles the box too.
+  # A reviewer's to-do with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text, and a line break inside the
+  # to-do ("\n") is a <br>. Put the result OUTSIDE a <label> that toggles a tick box, or the click toggles the box too.
   def todo_html(text, link_options = {})
-    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : piece })
+    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : safe_join(piece.split("\n", -1), tag.br) })
   end
-
-  # "usually about 2 days" (Ships::TypicalWait), or nil when there is too little data to say.
-  def typical_wait = Ships::TypicalWait.text
 
   STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Rejected",
                     "changes_needed" => "Changes needed", "withdrawn" => "Withdrawn" }.freeze
@@ -35,11 +32,11 @@ module ShipsHelper
   def ship_status_label(ship) = STATUS_LABELS.fetch(ship.status)
 
   # Badge colour classes per status; the label is always the words, never colour alone.
-  STATUS_BADGES = { "draft" => "badge--muted", "submitted" => "badge--info", "approved" => "badge--success",
-                    "rejected" => "badge--danger", "changes_needed" => "badge--warning", "withdrawn" => "badge--muted" }.freeze
+  STATUS_BADGES = { "draft" => "muted", "submitted" => "info", "approved" => "success",
+                    "rejected" => "destructive", "changes_needed" => "warning", "withdrawn" => "muted" }.freeze
 
   def ship_status_badge(ship)
-    tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")
+    tag.span(ship_status_label(ship), class: "badge ship-status ship-status--#{ship.status}", data: { variant: STATUS_BADGES.fetch(ship.status) })
   end
 
   # The coins a ship of this window pays before any streak bonus, by the same code the payout uses (Coins::ShipPayout): the full rate to the gradient's start,
@@ -58,12 +55,6 @@ module ShipsHelper
     coins = ship_base_coins(window)
     since = window.start_date&.strftime("%b %-d")
     [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", "about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" ].compact.join(" · ")
-  end
-
-  # The folded project details row on the ship form: "Pixel Pup · github.com/you/repo · you.itch.io/pup" (links without https://).
-  def ship_details_summary(project)
-    shorten = ->(url) { url.to_s.sub(%r{\Ahttps?://}i, "").delete_suffix("/").presence }
-    [ project_saved_name(project), shorten.call(project.repo_url), shorten.call(project.demo_url) ].compact_blank.join(" · ")
   end
 
   # "Nov 3 to Nov 9" (or just "Nov 3" for one day).

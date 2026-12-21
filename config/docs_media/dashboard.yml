@@ -1,0 +1,15 @@
+bar-fills:
+  kind: video
+  width: 760
+  height: 160
+  alt: "Screen recording: the progress bar fills smoothly from 8 minutes coded to the Ship mark at 4 hours 30 minutes. The Streak mark turns gold at 15 minutes, and each Commit mark turns pink (due) once its hour has passed with no commit and gold once a commit is found."
+commit-popup:
+  kind: shot
+  width: 1120
+  height: 818
+  alt: "The Commit pop-up for a player whose commits cannot be seen yet: three steps (Connect GitHub, Pick your repo, Commit), a Connect GitHub button and an I don't use GitHub choice underneath."
+dashboard-overview:
+  kind: shot
+  width: 1400
+  height: 875
+  alt: "The whole dashboard part-way through a day: coins and the week strip on top, the streak, the boss with its health bar and the team around it, today's three quests on the right and the progress bar along the bottom."

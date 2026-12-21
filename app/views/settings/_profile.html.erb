@@ -11,7 +11,7 @@
 
   <% name_error = current_user.errors.include?(:profile_name) %>
   <div class="field <%= "field--invalid" if name_error %>">
-    <%= label_tag "profile_name", "Display name" %>
+    <%= label_tag "profile_name", "Display name", class: "label" %>
     <%= text_field_tag "profile_name", current_user.profile_name, class: "input", maxlength: PublicProfile::NAME_MAX, autocomplete: "off",
                        placeholder: current_user.fallback_name,
                        aria: { describedby: [ ("profile-name-error" if name_error), "profile-name-hint" ].compact.join(" "), invalid: (true if name_error) } %>
@@ -34,7 +34,7 @@
   <% end %>
 
   <div class="settings__actions">
-    <%= submit_tag "Save profile settings", class: "btn btn--primary btn--lg" %>
+    <%= submit_tag "Save profile settings", class: "btn", "data-variant": "primary", "data-size": "lg" %>
   </div>
   <%= render "settings/saved", section: "profile" %>
 <% end %>

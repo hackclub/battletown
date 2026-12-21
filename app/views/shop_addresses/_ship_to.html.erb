@@ -3,7 +3,7 @@
     a different country by itself (the first visit picks the primary address), the page redraws once so the grid matches. -%>
 <%= turbo_frame_tag "ship-to-card", class: "ship-to__card" do %>
   <% if @state == :ok %>
-    <label for="ship-to-choice" class="ship-to__label">Ship to</label>
+    <label for="ship-to-choice" class="label ship-to__label">Ship to</label>
     <select id="ship-to-choice" name="address_id" form="ship-to-form" class="select ship-to__select" required data-action="ship-to#submit">
       <% if @selected_id.nil? %><option value="">Choose an address</option><% end %>
       <% @addresses.each do |address| %>

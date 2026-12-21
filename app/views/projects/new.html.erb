@@ -1,0 +1,37 @@
+<% content_for :title, "New project" %>
+<% name_or_project_message = "Give it a name or pick a Hackatime project." %>
+<%# A short form: a name, the Hackatime projects to count time from, or both. A full page, and the same form inside the modal frame (as projects/link). -%>
+<div class="container container--narrow projects projects--narrow stack">
+  <% unless turbo_frame_request? %><p class="projects-back"><%= link_to "Back to your projects", projects_path %></p><% end %>
+  <%= project_modal_frame do %>
+  <div class="stack">
+    <header class="<%= class_names("page-header", "dialog__header": turbo_frame_request?) %>">
+      <%= project_modal_heading("New project") %>
+    </header>
+
+    <div class="<%= turbo_frame_request? ? "" : "card" %>">
+      <%= form_with model: @project, scope: :project, url: projects_path, method: :post, class: "projects-form stack" do |f| %>
+        <% entries = project_error_entries(@project).uniq(&:first) %>
+        <% name_entry = entries.find { |_, field| field == :name } || entries.find { |message, _| message == name_or_project_message } %>
+        <% other_messages = (entries - [ name_entry ]).map(&:first) %>
+        <%= render "projects/errors", record: @project, messages: other_messages if other_messages.any? %>
+        <div class="field">
+          <%= f.label :name, "Project name", class: "label" %>
+          <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", autofocus: true,
+                           "aria-invalid": (name_entry ? "true" : nil), "aria-describedby": [ (name_entry ? "project-name-error" : nil), "project-name-hint" ].compact.join(" ") %>
+          <% if name_entry %><p class="field__error" id="project-name-error" role="alert"><%= name_entry.first %></p><% end %>
+          <p class="field__hint" id="project-name-hint">Leave it empty to use the Hackatime project's name.</p>
+        </div>
+
+        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: [], chosen: @chosen, managed: false, later: true, left_out_linked: @options_left_out_linked, retry_path: new_project_path,
+                   hint: "A project with no Hackatime project yet can be linked later, once you have coded on it." %>
+
+        <div class="projects-actions">
+          <%= button_tag "Add project", type: "submit", class: "btn", "data-variant": "primary", "data-size": "lg" %>
+          <%= link_to "Cancel", projects_path, class: "btn", "data-variant": "ghost", data: { action: "click->modal#close" } %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  <% end %>
+</div>

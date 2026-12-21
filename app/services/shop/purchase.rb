@@ -17,6 +17,8 @@ module Shop
 
     # The key the free signup sticker is stored under; a purchase may not use it (it would block that person's sticker for good).
     RESERVED_KEYS = %w[signup_sticker].freeze
+    # A key that starts like this is an event sticker claim (ShipEvents::Claim): a purchase may not use one, or it would take that claim's one slot per person.
+    RESERVED_PREFIX = "event_sticker:".freeze
 
     # `expected_coins` is the price the buyer was shown (the confirm form sends it back); when given, a different current price
     # is refused with PriceChanged instead of charging it.
@@ -29,7 +31,7 @@ module Shop
     end
 
     def call
-      raise KeyConflict unless @key.present? && @key.length <= Order::KEY_MAX && RESERVED_KEYS.exclude?(@key)
+      raise KeyConflict unless @key.present? && @key.length <= Order::KEY_MAX && RESERVED_KEYS.exclude?(@key) && !@key.start_with?(RESERVED_PREFIX)
 
       picks = Options.parse(@options)
       @user.with_lock do
@@ -39,7 +41,7 @@ module Shop
         Prize.reload! # the price and the archived flag are read again now that the lock is held (the request may have loaded them earlier)
         prize = Prize.find(@prize_key) or raise UnknownPrize
         raise ItemUnavailable unless prize.active?
-        raise FreeItem if prize.free_signup? || prize.coins.zero?
+        raise FreeItem if prize.free_signup? || prize.event? || prize.coins.zero?
         choices = Options::Resolver.call(item_key: prize.key, picks: picks)
         total = choices.total_for(prize.coins)
         raise PriceChanged if @expected_coins && @expected_coins != total

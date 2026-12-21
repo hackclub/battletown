@@ -1,0 +1,4 @@
+<%# locals: (row:) -%>
+<%# The one fact about a project (ProjectsOverviewHelper#overview_fact), in muted text; nothing when there is none. -%>
+<% fact = overview_fact(row) %>
+<% if fact %><p class="ov-fact"><%= fact %></p><% end %>

@@ -29,6 +29,12 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
+    <%# Tailwind + Basecoat (app/assets/tailwind/application.css). FIRST of the stylesheets: its cascade layers are declared before the
+        site's, so the site's own layers and unlayered CSS win every conflict, and a kind that is not switched on has no rules in it at
+        all. Tracked, so a Turbo visit between pages reloads when it changes. See docs/basecoat-port.md. %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= basecoat_kinds_meta %>
+
     <%= yield :head %>
 
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32">
@@ -40,26 +46,47 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body <%= tag.attributes(class: content_for(:body_class).presence) %>>
+  <%# .basecoat carries the Basecoat theme variables (theme/core.css); it is the whole body, so a part works anywhere without a wrapper. %>
+  <body <%= tag.attributes(class: [ "basecoat", content_for(:body_class).presence ].compact.join(" ")) %>>
     <a class="skip-link" href="#main">Skip to main content</a>
+    <%# The one-time "Now on <project>" notice (projects/_auto_switch_toast): early, so the keyboard reaches it at once. %>
+    <%= yield :auto_switch_toast %>
 
     <%# There is no site header: every page is its own top. A page can leave out the footer (content_for :hide_footer): onboarding
         does, so its progress strip is the end of the page, and so do the dashboard and the Armoury. The signed-in links (Dashboard, Armoury, Settings, Sign out, and Admin for staff) are in
         the footer (layouts/_footer_account); the dashboard and the Armoury have their own gear menu instead. %>
 
-    <%# Each flash becomes a toast (controllers/toasts_controller, Notyf). Without JavaScript they stay here as cards at the top
-        (toasts.css), so the message is never lost. Alerts are announced assertively, notices politely. Onboarding shows its flash
-        messages inside the step (and focuses them): see onboardings/_frame. A message that carries a button (Make it active, or
-        Sign in) becomes a toast with a button: the controller keeps its form reachable. A few keys carry data for the page, not a message,
-        and are never shown: the project of "Make it active" and the page a Sign in comes back to (SignInReturn::FLASH). %>
-    <% page_data_flash = [ "activate_project", SignInReturn::FLASH ] %>
+    <%# Each flash is a toast (Basecoat's toast part, theme/toast.css; controllers/toasts_controller). Server-rendered, so without JavaScript
+        they stay here as cards at the top and the message is never lost; with it they get their timer (basecoat.js reads data-duration: 5 s
+        notice and info, 9 s alert and warning, 15 s when the message carries a button), a dismiss cross and the leave animation. Alerts are announced
+        assertively (role="alert"), notices politely (role="status"). Onboarding shows its flash messages inside the step (and focuses them): see
+        onboardings/_frame. A message that carries a button (Make it active, or Sign in) stays reachable. A few keys carry data for the page, not a
+        message, and are never shown: the project of "Make it active" and the page a Sign in comes back to (SignInReturn::FLASH), and the list of orders a Theseus batch could not send (shown in the panel on
+         the staff order queue). %>
+    <% page_data_flash = [ "activate_project", SignInReturn::FLASH, Orders::TheseusBatch::FLASH ] %>
     <% unless content_for?(:flash_in_page) || flash.none? { |type, _| !page_data_flash.include?(type.to_s) } %>
-      <div class="toasts" data-controller="toasts">
+      <div class="toasts" data-controller="toasts" data-action="toasts:dismiss@window->toasts#dismissAll">
         <% flash.each do |type, message| %>
           <% next if page_data_flash.include?(type.to_s) %>
-          <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>" data-toasts-target="message" data-toast-type="<%= type %>"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %>
+          <% body = capture do %><%= message %> <%= flash_make_active_button if type.to_s == "notice" %>
             <%# A signed-out visitor only needs a Sign in after being sent here by a "sign in to continue" alert, so the landing page stays free of one. %>
-            <%= tag.div(render("shared/signup_button", label: "Sign in", css: "btn btn--primary btn--sm", return_to: SignInReturn.path(flash[SignInReturn::FLASH])), class: "flash__action") if type.to_s == "alert" && !signed_in? %></div>
+            <%= tag.div(render("shared/signup_button", label: "Sign in", variant: "primary", size: "sm", return_to: SignInReturn.path(flash[SignInReturn::FLASH])), class: "toast__action") if type.to_s == "alert" && !signed_in? %><% end %>
+          <% action = body.include?("<form") %>
+          <% category = { "notice" => "notice", "alert" => "error", "warning" => "warning" }.fetch(type.to_s, "info") %>
+          <% duration = action ? 15_000 : (%w[alert warning].include?(type.to_s) ? 9_000 : 5_000) %>
+          <div class="toast" data-category="<%= category %>" data-duration="<%= duration %>">
+            <div class="toast-content" role="<%= type.to_s == "alert" ? "alert" : "status" %>" aria-atomic="true">
+              <section><%= body %></section>
+              <footer>
+                <%# The cross is only for a script to use: hidden until toasts_controller runs. A message with no button is read from here, so its cross is out of the tab order and the reading. %>
+                <% if action %>
+                  <button type="button" class="btn" data-variant="bare" data-size="icon-sm" aria-label="Dismiss message" hidden data-toasts-target="dismiss" data-action="toasts#dismiss"></button>
+                <% else %>
+                  <button type="button" class="btn" data-variant="bare" data-size="icon-sm" aria-label="Dismiss message" aria-hidden="true" tabindex="-1" hidden data-toasts-target="dismiss" data-action="toasts#dismiss"></button>
+                <% end %>
+              </footer>
+            </div>
+          </div>
         <% end %>
       </div>
     <% end %>

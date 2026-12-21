@@ -80,7 +80,7 @@ module ShopItems
     def problem_for(key, entry, item, new_item)
       return "is not a map of ships_to, costs and store" unless entry.is_a?(Hash)
       return "not in the shop (no item has this key)" if item.nil? && !new_item
-      return "is the free signup item, which has no costs here" if item&.free_signup?
+      return "is the free signup item, which has no costs here" if item&.coinless?
       return "needs a name to be added" if item.nil? && entry["name"].to_s.strip.empty?
       return "has no costs" unless entry["costs"].is_a?(Hash) && entry["costs"].any?
 

@@ -39,3 +39,6 @@
 *.dump
 
 .DS_Store
+
+# Python caches from the docs recording scripts
+__pycache__/

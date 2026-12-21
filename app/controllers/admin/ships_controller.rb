@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity readme]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -108,6 +108,40 @@ module Admin
       end
     end
 
+    # One Lapse recording's paint, saved while the reviewer watches it (JSON in, JSON out): the stretches painted art, code or ineligible and the stretches
+    # watched, in real seconds (ShipLapseSplit). It rewrites the ship's Lapse totals from all the recordings and answers with them and whether this recording
+    # is complete (watched to the end and fully painted), so the totals bar and the hours slider follow and the recording's required check can be done.
+    def reviewer_lapse_split
+      return head(:forbidden) if @ship.user_id == current_user.id
+      return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
+
+      totals = ShipLapseSplit.save_review(@ship, timelapse_id: params[:timelapse_id], length: params[:length_seconds], segments: json_param(:segments), seen: json_param(:seen))
+      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
+
+      render json: lapse_split_answer(totals, @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s))
+    end
+
+    # Runs AFK detection (Lapse::Afk) on one recording the player has on Lapse and keeps what it found. It reads the whole video, so the page asks for it
+    # once per recording and the answer is kept; `available: false` when ffmpeg is not on this server or the video cannot be read.
+    def lapse_afk
+      return head(:forbidden) if @ship.user_id == current_user.id
+      return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
+
+      row = @ship.lapse_splits.find_by(timelapse_id: params[:timelapse_id].to_s)
+      return render(json: { available: true, afk: row.afk }) if row&.afk
+
+      length = params[:length_seconds].to_i
+      url = Lapse.playback_url(@ship.user, params[:timelapse_id])
+      found = url && length.positive? ? Lapse::Afk.intervals(url, length) : nil
+      return render(json: { available: false }) if found.nil?
+
+      totals = ShipLapseSplit.save_afk(@ship, timelapse_id: params[:timelapse_id], length: length, intervals: found)
+      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
+
+      row = @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s)
+      render json: lapse_split_answer(totals, row).merge(available: true, afk: row.afk)
+    end
+
     # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
     def reviewer_ai
       return head(:forbidden) if @ship.user_id == current_user.id
@@ -127,15 +161,17 @@ module Admin
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
         Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil,
-                            overrides: overrides_param, reduction_reason: params[:approved_hours_reason].is_a?(String) ? params[:approved_hours_reason] : nil).tap do |done|
+                            overrides: overrides_param, reduction_reason: params[:approved_hours_reason].is_a?(String) ? params[:approved_hours_reason] : nil,
+                            approval_message: params[:approval_message].is_a?(String) ? params[:approval_message] : nil,
+                            next_time_todos: params[:next_time_todos].is_a?(String) ? params[:next_time_todos] : nil).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
-                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, hours_reason: done.ship.approved_hours_reason.to_s, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
+                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, hours_reason: done.ship.approved_hours_reason.to_s, approval_note_chars: done.ship.approval_message.to_s.length, next_time_todos: done.ship.next_time_todos.size, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           if done.ship.approval_overrides.any?
             AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
-                               metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
+                               metadata: Ships::ApprovalBlockers.audit_metadata(done.ship))
           end
           @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
@@ -185,7 +221,7 @@ module Admin
     def draft
       return head(:forbidden) if @ship.user_id == current_user.id || !@ship.status_submitted?
 
-      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h
+      body = params.permit(:outcome, :note, :approval_message, :next_time_todos, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h
       dismissed = Array(params[:dismissed]).grep(String).first(50)
       result = Ships::ReviewDraft.save(@ship, body, by: current_user, base: params[:base], force: params[:force].present?, dismissed: dismissed)
       return render(json: { conflict: true, by: result.by, at: result.at.iso8601 }, status: :conflict) if result.is_a?(Ships::ReviewDraft::Conflict)
@@ -202,12 +238,29 @@ module Admin
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
       # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
       lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
-      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known)
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known,
+                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { length: split.length_seconds, segments: split.segments, seen: split.seen, afk: split.afk, complete: split.complete? } ] })
     end
 
     # The repository's README as sanitized HTML, loaded by the review page when the README check is opened so GitHub never slows the page.
     def readme
       render json: Ships::Readme.call(@ship)
+    end
+
+    # Fraudy's check of each of the ship's Hackatime projects (Ships::FraudCheck), loaded by the review page and polled while it runs. A ship still waiting for review
+    # starts any check that is missing; any other ship only shows what is already kept. `enabled` is false when the flag is off or there is no token.
+    def fraud
+      Ships::FraudCheck.request(@ship) if @ship.status_submitted?
+      render json: fraud_payload
+    end
+
+    # "Check again": asks Fraudy afresh for every project. The audit row says how many projects, nothing else.
+    def recheck_fraud
+      if Ships::FraudCheck.enabled?
+        Ships::FraudCheck.request(@ship, force: true)
+        AdminAudit.record!(actor: current_user, action: "ship_fraud_rechecked", subject: @ship, metadata: { ship_id: @ship.id, projects: Ships::FraudCheck.projects_of(@ship).size })
+      end
+      render json: fraud_payload
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
@@ -256,6 +309,13 @@ module Admin
 
     private
 
+    def fraud_payload
+      return { enabled: false, checks: [], pending: false } unless Ships::FraudCheck.enabled?
+
+      checks = Ships::FraudCheck.status(@ship)
+      { enabled: true, checks: checks, pending: checks.any? { |check| check[:state] == "pending" } }
+    end
+
     # The decision (the block calls the service) and its audit row in one transaction, then the review page's draft and the claim are cleared.
     def decide(audit_action)
       ActiveRecord::Base.transaction do
@@ -283,7 +343,7 @@ module Admin
       return Ships::Claim.acquire(@ship, current_user, force: true) if params[:take_over].to_s == "1"
 
       @refused = true
-      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), approval_message: text(:approval_message), next_time_todos: text(:next_time_todos), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
       load_context
       render :show, status: :unprocessable_content
@@ -292,11 +352,21 @@ module Admin
     # A decision the server refused (a bad hours figure, a missing reason, a busy chain): the ship page comes back (422) with the message and the
     # hours, reason and note just typed, instead of a blank form.
     def refuse_with_typed(message)
-      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), approval_message: text(:approval_message), next_time_todos: text(:next_time_todos), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = message
       load_context
       render :show, status: :unprocessable_content
     end
+
+    # A JSON array sent as a string (the paint's segments); anything else is empty.
+    def json_param(key)
+      value = JSON.parse(params[key].to_s)
+      value.is_a?(Array) ? value : []
+    rescue JSON::ParserError
+      []
+    end
+
+    def lapse_split_answer(totals, row) = { lapse_cut: totals[:cut] / 3600.0, lapse_coding: totals[:coding] / 3600.0, complete: row.complete?, segments: row.segments, seen: row.seen }
 
     def text(key) = params[key].is_a?(String) ? params[key] : ""
 

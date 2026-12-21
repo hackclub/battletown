@@ -222,7 +222,7 @@ module Loops
     # once they ship). Hours that count are exactly what pressing Ship would put on a ship, and a staff member's simulated time is left out. If it
     # cannot be worked out for this player, the two fields are left OUT of the row, not blanked: Loops keeps what it had, and the rest still goes.
     def unshipped_fields(user)
-      project, seconds = user.projects.live.filter_map { |candidate| [ candidate, Ships::Window.call(candidate, simulated: false).seconds ] }
+      project, seconds = user.projects.filter_map { |candidate| [ candidate, Ships::Window.call(candidate, simulated: false).seconds ] }
                              .select { |_, secs| secs.positive? }.max_by { |candidate, secs| [ secs, -candidate.id ] }
       hours = (seconds.to_f / 3600).round(1) if seconds
       project = nil unless hours&.positive?

@@ -45,6 +45,42 @@ class AdminPreviousTodosTest < ActionDispatch::IntegrationTest
     assert_select ".review-check[data-key=asked_0] .review-check__severe, .review-check[data-key^=asked][data-severe=true]", 0
   end
 
+  test "a ship after one approved with changes for next time has a check for each, the same as after changes needed" do
+    first = submit_ship(@project)
+    Ships::Approve.call(ship: first, reviewer: @admin, approved_seconds: first.coded_seconds, next_time_todos: "Move your playable link to a GitHub release\nAdd a README", now: Time.current)
+    (10..12).each { |day| code(@teen, D[day], HOUR) }
+    second = submit_ship(@project)
+    get admin_ship_path(second)
+    assert_response :success
+    assert_equal %w[asked_0 asked_1 name], css_select(".review-check").map { |item| item["data-key"] }.first(3)
+    assert_select ".review-checklist__heading", "Last time you asked for"
+    assert_select ".review-check[data-key=asked_0] h3", "Move your playable link to a GitHub release"
+    assert_select ".review-check[data-key=asked_0][data-required=true]"
+    assert_select ".review-check[data-key=asked_0] .review-check__evidence", text: /You asked for this on ship 1/
+  end
+
+  test "a ship after one approved with only a message to the player, or nothing, has no such checks" do
+    first = submit_ship(@project)
+    Ships::Approve.call(ship: first, reviewer: @admin, approved_seconds: first.coded_seconds, approval_message: "this is really cool, thank you for shipping", now: Time.current)
+    (10..12).each { |day| code(@teen, D[day], HOUR) }
+    second = submit_ship(@project)
+    get admin_ship_path(second)
+    assert_select ".review-check[data-key^=asked]", 0
+    assert_select ".review-checklist__heading", 0
+  end
+
+  test "the to-dos asked for next time are asked once: the ship after next has no such checks" do
+    first = submit_ship(@project)
+    Ships::Approve.call(ship: first, reviewer: @admin, approved_seconds: first.coded_seconds, next_time_todos: "Add a README", now: Time.current)
+    (10..12).each { |day| code(@teen, D[day], HOUR) }
+    second = submit_ship(@project)
+    Ships::Approve.call(ship: second, reviewer: @admin, approved_seconds: second.coded_seconds, now: Time.current)
+    (13..15).each { |day| code(@teen, D[day], HOUR) }
+    third = submit_ship(@project)
+    get admin_ship_path(third)
+    assert_select ".review-check[data-key^=asked]", 0
+  end
+
   test "a first ship, or one after an approved or rejected one, has no such checks" do
     first = submit_ship(@project)
     get admin_ship_path(first)

@@ -247,21 +247,16 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, 0 ], figures
   end
 
-  # --- (e) archived or removed links ---
+  # --- (e) removed links ---
 
-  test "a link on an archived project or one that was removed does not count" do
-    archived = dau_person("archived")
-    link_hackatime(archived, "old-proj", status: "archived")
-    hackatime_time(archived, DAY, 20 * MINUTE, project: "old-proj")
+  test "a link that was removed does not count" do
     removed = dau_person("removed")
     project = link_hackatime(removed, "gone-proj")
     hackatime_time(removed, DAY, 20 * MINUTE, project: "gone-proj")
-    assert_equal [ 1, 0, 1 ], figures, "linked and live: counted"
+    assert_equal [ 1, 0, 1 ], figures, "linked: counted"
 
     project.hackatime_links.destroy_all
     assert_equal [ 0, 0, 0 ], figures
-    archived.projects.first.unarchive!
-    assert_equal [ 1, 0, 1 ], figures, "unarchived: counted again"
   end
 
   # --- (f) manual credits, adjustments ---

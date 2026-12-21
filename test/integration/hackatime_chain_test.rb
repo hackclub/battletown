@@ -148,7 +148,7 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
     get "/auth/failure", params: { strategy: "hackatime", message: "invalid_credentials" }
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash", /couldn't connect to Hackatime/i
+    assert_select ".toast", /couldn't connect to Hackatime/i
   end
 
   test "a link started from a page (not the chain) still ends where it always did" do

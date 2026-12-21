@@ -35,6 +35,55 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_equal @reviewer.id, @ship.review_draft_updated_by_id
   end
 
+  test "a pre-review freezes a copy of its suggestions that outlives the draft and carries into the decision's record" do
+    suggest(answers: { "name" => { "answer" => "yes", "reason" => "First and last name." }, "demo" => { "answer" => "no", "reason" => "The link 404s." } }, todos: [ "Fix your playable link" ])
+    # The reviewer answers "demo" and the draft drops that suggestion; the frozen copy keeps it.
+    Ships::ReviewDraft.save(@ship.reload, { "answers" => { "demo" => "yes" }, "note" => "- Fix your playable link" }, by: @reviewer)
+    assert_nil @ship.reload.review_draft.dig("suggested", "demo")
+
+    frozen = @ship.review_record["prereview"]
+    assert_equal({ "name" => "yes", "demo" => "no" }, frozen["suggested"])
+    assert_equal "The link 404s.", frozen.dig("reasons", "demo")
+    assert_equal "- Fix your playable link", frozen["note"]
+    assert frozen["at"].present?
+
+    # A later pre-review adds to it and withdraws one; a reviewer-typed note is never taken for Claude's.
+    suggest(answers: { "readme" => { "answer" => "no", "reason" => "Two lines." }, "name" => { "answer" => "clear" } })
+    frozen = @ship.reload.review_record["prereview"]
+    assert_equal({ "demo" => "no", "readme" => "no" }, frozen["suggested"])
+    assert_equal "- Fix your playable link", frozen["note"]
+
+    @ship.update_columns(review_draft: { "answers" => { "demo" => "yes", "quest_19" => "no", "not a key!" => "yes" }, "note" => "- Fix the link", "inputs" => { "checks" => { "name" => "yes", "demo" => "no" } } })
+    record = Ships::ReviewCarry.record(@ship)
+    assert_equal frozen, record["prereview"]
+    assert_equal({ "name" => "yes", "demo" => "yes", "quest_19" => "no" }, record.dig("final", "answers"))
+    assert_equal "- Fix the link", record.dig("final", "note")
+    assert_equal "submitted", record.dig("final", "outcome")
+  end
+
+  test "a ship nobody pre-reviewed has no frozen copy in its record" do
+    assert_nil Ships::ReviewCarry.record(@ship)["prereview"]
+    assert_nil Ships::ReviewCarry.record(@ship)["final"], "an empty draft leaves nothing to keep"
+    assert_equal({}, @ship.reload.review_record)
+  end
+
+  test "a pre-review suggests next-time to-dos for an approval, replaces its own, and never one a reviewer edited" do
+    result = suggest(next_time_todos: [ "Upload a new screenshot of what this ship added next time", "  " ])
+    assert_equal "saved", result.next_time_todos
+    assert result.changed
+    draft = @ship.reload.review_draft
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["next_time_todos"]
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["suggested_fields"]["next_time_todos"]
+    assert_equal "unchanged", suggest(next_time_todos: [ "Upload a new screenshot of what this ship added next time" ]).next_time_todos
+
+    assert_equal "saved", suggest(next_time_todos: [ "Add a README" ]).next_time_todos
+    @ship.update_columns(review_draft: @ship.review_draft.merge("next_time_todos" => "- Their own words"))
+    result = suggest(next_time_todos: [ "Something else" ])
+    assert_equal "kept_reviewers", result.next_time_todos
+    assert_equal "- Their own words", @ship.reload.review_draft["next_time_todos"]
+    assert_nil suggest.next_time_todos
+  end
+
   test "a check a reviewer answered, and a note they wrote, are never replaced" do
     @ship.update_columns(review_draft: { "answers" => { "name" => "no" }, "note" => "- Use your real name", "technical_features" => "" })
     result = suggest(answers: { "name" => { "answer" => "yes" }, "readme" => { "answer" => "yes" } }, todos: [ "Something else" ], technical_features: "Shaders")
@@ -127,5 +176,13 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_kind_of Ships::ReviewDraft::Conflict, result
     assert_kind_of Ships::ReviewDraft::Saved, Ships::ReviewDraft.save(@ship, { "answers" => { "name" => "no" } }, by: @reviewer, base: 1.hour.ago.iso8601, force: true)
     assert_raises(Ships::ReviewDraft::TooLarge) { Ships::ReviewDraft.save(@ship, { "note" => "x" * 20_000 }, by: @reviewer, force: true) }
+  end
+
+  test "a to-do with a line break goes into the note as U+2028, and the page's note reads back as the same to-do" do
+    result = suggest(todos: [ "Fix the demo\nand say where", "Add a README\r\nwith a\ttab", "  ", "Plain" ])
+    assert_equal "saved", result.note
+    note = @ship.reload.review_draft["note"]
+    assert_equal "- Fix the demo\u2028and say where\n- Add a README\u2028with a tab\n- Plain", note
+    assert_equal [ "Fix the demo\nand say where", "Add a README\nwith a tab", "Plain" ], Ships::RequestChanges.todos_from(preset: "", note: note)
   end
 end

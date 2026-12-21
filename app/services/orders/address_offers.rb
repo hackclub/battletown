@@ -16,13 +16,13 @@ module Orders
   #   :not_available  Hack Club Auth does not offer addresses to this app
   #   :invalid        the request does not name a checkout this person may make (never reaches Hack Club Auth)
   #
-  # `params` takes `purpose` ("checkout", "sticker", "change" or "browse"), then `item` and `draft` (checkout) or `order_id` (change). "browse"
+  # `params` takes `purpose` ("checkout", "sticker", "event_sticker", "change" or "browse"), then `item` and `draft` (checkout) or `order_id` (change). "browse"
   # is the Armoury's "Ship to" list: its offer (draft key "browse") is only read by ShipToController, to learn the chosen address's country. `refresh: true`
   # is the "check again" control: it skips the live offer and asks Hack Club Auth again. The token never leaves this class except as
   # the bearer header of the one call Hca::Me makes, and nothing about an address is logged: only a count.
   class AddressOffers
     FETCH_TIMEOUT = 3 # seconds to connect and to read: it is called from a page, so it must not hang one
-    PURPOSES = %w[checkout sticker change browse].freeze
+    PURPOSES = %w[checkout sticker event_sticker change browse].freeze
     DRAFT_FORMAT = /\A[0-9a-f]{32}\z/
 
     # What the request resolved to: plain values only. `draft_key` is the AddressOffer key (the idempotency key, "sticker" or "order-<id>").
@@ -43,6 +43,7 @@ module Orders
       case purpose
       when "checkout" then checkout_context(user, params)
       when "sticker" then sticker_context(user)
+      when "event_sticker" then event_sticker_context(user)
       when "change" then change_context(user, params)
       when "browse" then Context.new(purpose: "browse", draft_key: "browse", item_key: nil, order_id: nil) # the Armoury's "Ship to"
       end
@@ -146,6 +147,14 @@ module Orders
         return nil unless prize&.requires_shipping? && !Order.exists?(user_id: user.id, kind: "signup_sticker") && Shop::StickerUnlock.new(user).unlocked?
 
         Context.new(purpose: "sticker", draft_key: "sticker", item_key: prize.key, order_id: nil)
+      end
+
+      # The ship event's limited sticker: only for someone who has earned it and not claimed it, and only while it is posted.
+      def event_sticker_context(user)
+        progress = ShipEvents::Progress.for(user)
+        return nil unless progress&.state == :earned && progress.prize&.requires_shipping?
+
+        Context.new(purpose: "event_sticker", draft_key: ShipEvents::Claim::DRAFT_KEY, item_key: progress.prize.key, order_id: nil)
       end
 
       # The order comes from `order_id`, or from the draft key "order-<id>" the page of an order carries.

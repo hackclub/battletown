@@ -1,7 +1,7 @@
 # Fake ships of a YSWS program for tests (YswsImport::Fake.directory, keyed by program and email), set back after each test. Included where needed.
 module YswsImportHelper
   def self.included(base)
-    base.setup { YswsImport::Fake.reset! }
+    base.setup { YswsImport::Fake.reset!; Flipper.enable(:terra_path) } # the Terra path is dark by default: these tests exercise it lit (test/integration/terra_path_off_test.rb covers it dark)
     base.teardown { YswsImport::Fake.reset! }
   end
 
@@ -23,5 +23,5 @@ module YswsImportHelper
 
   def crescent = YswsImport::Program.find("crescent")
 
-  def terra = YswsImport::Program.find("terra")
+  def terra = YswsImport::Program.lookup("terra")
 end

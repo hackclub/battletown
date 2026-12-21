@@ -32,6 +32,9 @@ module Features
     nps_prompt: "NPS prompt in the app (Orpheus)",
     # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
     nps_airtable: "NPS push to Airtable",
+    # Staged survey timing (needs `nps_prompt` to show anything): Orpheus asks when a player reaches a stage (Nps::Asks) instead of 24 hours after onboarding
+    # and every 3 days. Off: the clock is exactly as it was. Asks are opened in the background either way; only showing them is behind this flag.
+    nps_stages: "NPS asks by stage (played, stuck, closing)",
     # The push of approved ships to the YSWS submission base in Airtable (Save Point's path into Unified), create only (UnifiedYsws::Push). Off: no outbox rows, no requests;
     # waiting rows stay. The staff page /admin/unified shows its state either way.
     unified_airtable: "Approved ships push to the Unified YSWS DB",
@@ -41,15 +44,28 @@ module Features
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",
+    # Terra's milestone bonus (YswsImport::Milestone): 15 coins, once, when a person on Terra's own list (loaded at /admin/terra) reaches 10 approved hours here. Off: nothing is
+    # paid, by the approval handler or the catch-up scan; the staff page still takes the list and shows the count.
+    # The whole Terra path (YswsImport.live?("terra")): the /terra landing and its attribution, the /terra/* screens, matching a person to their Terra ships at sign-in, the
+    # dashboard import card and every Terra line a player can read. Off: /terra goes to the normal landing, /terra/* is a 404, sign-in matches nobody to Terra and nobody is
+    # sent to a Terra screen; nothing already imported is touched, and the staff pages (/admin/terra) work as ever. Crescent is never affected. Ships off.
+    terra_path: "Terra path (landing, sign-in match, import screens, dashboard card)",
+    terra_bonus: "Terra milestone bonus (15 coins at 10 hours)",
     # The analytics kill switch: ON means paused. It ships off, which is tracking running (config/analytics.yml); flip it at /admin/flipper
     # if anything looks like a privacy problem, and collection stops within 30 seconds.
     analytics_paused: "Analytics paused (kill switch)",
     # The live-stage kill switch: ON means paused. It ships off, which is live updates running (Bosses::Live pushes the boss stage to every open
     # dashboard); flip it at /admin/flipper and every dashboard goes back to asking every 30 seconds, within a few seconds.
     live_updates_paused: "Live stage updates paused (kill switch)",
+    # The ship event (ShipEvent): the progress bar and prize cell on the dashboard, the claim page and the claim of its limited sticker. Off: nothing is
+    # shown, nothing is claimable and the claim routes answer 404; no ship_events row is read for a player. The staff page /admin/ship_event works either way.
+    ship_event: "Ship event (limited sticker for shipping hours)",
     # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
     # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
-    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"
+    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres",
+    # Fraudy, Hack Club's Fraud Squad: the review page's Hackatime check shows how unusual each Hackatime project's heartbeats look (Ships::FraudCheck), asked for when a
+    # ship is submitted and again when a reviewer opens it. Needs FRAUDY_TOKEN as well. Off (or no token): no request, no cache entry, nothing on the page.
+    fraud_check: "Fraudy check on the review page"
   }.freeze
   NAMES = KNOWN.keys.freeze
   # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.

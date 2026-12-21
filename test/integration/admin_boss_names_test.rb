@@ -52,7 +52,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='boss_names[names]']", text: "gary the GC\nSir Segfault the Unhandled\nThe Null Pointer" # alphabetical, ignoring case
     assert_select "h2", text: /The whole list \(3 names\)/
     assert_select "form input[name='boss_names[add]'][required]", 1
-    assert_select "nav.admin-boss-tabs a[aria-current=page]", text: "Names (3)"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Names (3)"
     assert_select "#boss-names-hint", text: /paste them on new lines/
   end
 
@@ -162,7 +162,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "h2", text: /The whole list \(33 names\)/
     assert_select "h2", text: /34 names/, count: 0
-    assert_select "nav.admin-boss-tabs a", text: "Names (33)"
+    assert_select "nav.admin-filters a", text: "Names (33)"
   end
 
   test "names with invisible or text-direction characters are refused by line number, and letters of any script and emoji are kept" do

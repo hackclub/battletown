@@ -11,11 +11,21 @@ module UnifiedYsws
 
     # The normalised URL, or nil when it is too short to search for (or would not be safe inside a filter formula: Airtable::Client::CODE_KEY).
     def key(url)
-      value = url.to_s.strip.downcase.sub(%r{\A[a-z][a-z0-9+.-]*://}, "").sub(/\Awww\./, "").sub(/[?#].*\z/, "").sub(%r{/+\z}, "")
+      value = plain(url)
       host, owner, repo = value.split("/")
       value = value.sub(%r{/-/.*\z}, "").delete_suffix(".git") # GitLab's "/-/tree/main" pages are not part of the repository's address
       value = [ host, owner, repo.to_s.delete_suffix(".git") ].compact_blank.join("/") if TRIMMED_HOSTS.include?(host) && repo.present?
       value if value.match?(Airtable::Client::CODE_KEY)
     end
+
+    # A playable link's key: lowercase, no scheme, no "www.", no query or fragment, no trailing slash. Nothing else is trimmed (a demo page's path is
+    # part of what it is), so two links match only when these are equal. Nil when it would not be safe inside a filter formula.
+    def playable_key(url)
+      value = plain(url)
+      value if value.match?(Airtable::Client::PLAYABLE_KEY)
+    end
+
+    def plain(url) = url.to_s.strip.downcase.sub(%r{\A[a-z][a-z0-9+.-]*://}, "").sub(/\Awww\./, "").sub(/[?#].*\z/, "").sub(%r{/+\z}, "")
+    private_class_method :plain
   end
 end

@@ -25,6 +25,8 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), reduction_reason: (hours ? "Part of it was idle time" : nil), now: now)
   end
 
+  def approve_with_message(ship, message) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, approval_message: message, now: NOW)
+
   def ledger = CoinTransaction.where(user_id: @user.id).order(:id)
 
   def events(name)
@@ -54,6 +56,71 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 31, Coins::Balance.total(@user)
     assert_nil ship.payout_note
     assert_equal [ { ship_id: ship.id } ], payloads
+  end
+
+  test "a message to the player is stored stripped, with single line breaks kept and runs of blank lines squeezed" do
+    ship = three_hour_ship
+    approve_with_message(ship, "  i love this so much,\r\ngood work!  \n\n\n\n  see you next time\t\u0007 ")
+    assert_equal "i love this so much,\ngood work!\n\nsee you next time", ship.reload.approval_message
+  end
+
+  [ nil, "", "   \n\n  " ].each do |blank|
+    test "no message (#{blank.inspect}) stores nil and approves exactly as before" do
+      ship = three_hour_ship
+      result = approve_with_message(ship, blank)
+      assert result.approved?
+      assert_nil ship.reload.approval_message
+      assert_equal 31, Coins::Balance.total(@user)
+    end
+  end
+
+  test "a message over the limit is refused with nothing changed, and one exactly at the limit is kept" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_message(ship, "x" * (Ship::APPROVAL_MESSAGE_MAX + 1)) }
+    assert_match(/up to #{Ship::APPROVAL_MESSAGE_MAX} characters/, error.message)
+    assert_equal "submitted", ship.reload.status
+    assert_empty ledger
+    assert approve_with_message(ship, "y" * Ship::APPROVAL_MESSAGE_MAX).approved?
+    assert_equal Ship::APPROVAL_MESSAGE_MAX, ship.reload.approval_message.length
+  end
+
+  def approve_with_next_time(ship, text) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, next_time_todos: text, now: NOW)
+
+  test "changes for next time are stored one to-do a line, markers and blanks dropped, duplicates once, and the ship is approved and paid as ever" do
+    ship = three_hour_ship
+    result = approve_with_next_time(ship, "- Move the playable link to a GitHub release\r\n\n  1. Add a README  \n* move the playable link to a github release\nTwo\u2028lines")
+    assert result.approved?
+    assert_equal [ "Move the playable link to a GitHub release", "Add a README", "Two\nlines" ], ship.reload.next_time_todos
+    assert_equal 31, Coins::Balance.total(@user)
+    assert_nil ship.approval_message, "the message to the player is a separate thing"
+  end
+
+  [ nil, "", " \n - \n" ].each do |blank|
+    test "no changes for next time (#{blank.inspect}) stores an empty list" do
+      ship = three_hour_ship
+      assert approve_with_next_time(ship, blank).approved?
+      assert_equal [], ship.reload.next_time_todos
+    end
+  end
+
+  test "more than the to-do limit, or a list over the character limit, is refused with nothing changed" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_next_time(ship, (1..(Ship::TODO_MAX + 1)).map { |n| "Thing #{n}" }.join("\n")) }
+    assert_match(/up to #{Ship::TODO_MAX} things for next time/, error.message)
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_next_time(ship, [ "a" * 1500, "b" * 1500, "c" * 1500 ].join("\n")) }
+    assert_match(/up to #{Ship::CHANGES_MAX} characters/, error.message)
+    assert_equal "submitted", ship.reload.status
+    assert_empty ledger
+  end
+
+  test "the database refuses next-time to-dos on a ship that is not approved" do
+    ship = three_hour_ship
+    assert_raises(ActiveRecord::StatementInvalid) { ship.update_columns(next_time_todos: [ "x" ]) }
+  end
+
+  test "the database refuses a message on a ship that is not approved" do
+    ship = three_hour_ship
+    assert_raises(ActiveRecord::StatementInvalid) { ship.update_columns(approval_message: "hello") }
   end
 
   test "approving again (a double click or a second admin) changes and credits nothing" do

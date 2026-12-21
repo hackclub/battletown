@@ -1,17 +1,20 @@
-<%# The Lapse check's control (limits: Ships::Limits): one bar of the recorded Lapse hours, art first (green), then coding (blue), then the part that does not count (grey). Two handles set the two boundaries. The hours slider listens for lapse-split:change and saves the two figures. -%>
+<%# The ship's Lapse total (limits: Ships::Limits): one bar of the recorded Lapse hours, art first (green), then coding (blue), then the part that does not count
+    (grey). It is the total of what the reviewer painted on each recording (lapse_paint_controller.js), so it is read-only while recordings are listed; with no
+    recordings listed its two handles stay free, as they always were (lapse_split_controller.js). The hours slider listens for lapse-split:change and saves. -%>
 <% recorded = limits.lapse_recorded / 3600.0 %>
-<div class="lapse-split" data-controller="lapse-split" data-lapse-split-recorded-value="<%= recorded %>" data-lapse-split-cut-value="<%= limits.lapse_cut / 3600.0 %>" data-lapse-split-coding-value="<%= limits.lapse_coding / 3600.0 %>">
+<div class="lapse-split" data-controller="lapse-split" data-lapse-split-recorded-value="<%= recorded %>" data-lapse-split-cut-value="<%= limits.lapse_cut / 3600.0 %>" data-lapse-split-coding-value="<%= limits.lapse_coding / 3600.0 %>" data-action="lapse-split:totals@window->lapse-split#totals lapse-split:lock@window->lapse-split#lock">
   <div class="lapse-split__track">
     <div class="lapse-split__bar" aria-hidden="true">
       <span class="lapse-split__seg lapse-split__seg--coding"></span>
       <span class="lapse-split__seg lapse-split__seg--art"></span>
     </div>
-    <label for="lapse-art-end" class="visually-hidden">Hours of art</label>
-    <input id="lapse-art-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.05" data-lapse-split-target="art" data-action="input->lapse-split#change">
-    <label for="lapse-counted-end" class="visually-hidden">Hours that count (art plus coding)</label>
-    <input id="lapse-counted-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.05" data-lapse-split-target="counted" data-action="input->lapse-split#change">
+    <label for="lapse-art-end" class="label visually-hidden">Hours of art</label>
+    <input id="lapse-art-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.01" data-lapse-split-target="art" data-action="input->lapse-split#change">
+    <label for="lapse-counted-end" class="label visually-hidden">Hours that count (art plus coding)</label>
+    <input id="lapse-counted-end" type="range" class="lapse-split__range" min="0" max="<%= recorded.round(2) %>" step="0.01" data-lapse-split-target="counted" data-action="input->lapse-split#change">
     <span class="lapse-split__value lapse-split__value--art" data-lapse-split-target="artLabel"></span>
     <span class="lapse-split__value lapse-split__value--coding" data-lapse-split-target="codingLabel"></span>
   </div>
   <p class="lapse-split__legend" aria-live="polite" data-lapse-split-target="summary"></p>
+  <p class="lapse-split__legend" data-lapse-split-target="hint" hidden>Total of the recordings below: what you painted art, code and ineligible, with idle (AFK) time counted as ineligible.</p>
 </div>

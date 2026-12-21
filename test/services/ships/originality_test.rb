@@ -6,8 +6,6 @@ require_relative "../../support/ships_test_support"
 class Ships::OriginalityTest < ActiveSupport::TestCase
   include ShipsTestSupport
 
-  Entry = UnifiedYsws::Lookup::Entry
-
   setup do
     @user = users(:onboarded)
     @project = make_project(@user)
@@ -16,65 +14,62 @@ class Ships::OriginalityTest < ActiveSupport::TestCase
                          daily_seconds: { "2026-12-12" => 3600, "2026-12-13" => 3600 }, submitted_at: Time.current)
   end
 
-  def entry(approved_at, email: @user.email, hours: nil, programs: [ "beest" ])
-    Entry.new(record_id: "rec#{SecureRandom.hex(4)}", program_ids: [ "recOther" ], program_names: programs, approved_at: approved_at, hours: hours, email: email)
+  def claim(approved_at, same_person: true, hours: nil, programs: [ "beest" ], kinds: [ "code_url" ], possible: nil)
+    possible = approved_at.nil? || Date.iso8601(approved_at) >= Date.new(2026, 12, 12) if possible.nil?
+    UnifiedYsws::DoubleClaim::Claim.new(record_id: "rec#{SecureRandom.hex(4)}", programs: programs, approved_at: approved_at, created_at: nil, hours: hours, kinds: kinds,
+                                        ties: [ "same code URL" ], phrases: [ "the same code URL" ], possible: possible, same_person: same_person)
   end
 
-  def check(*entries) = Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { entries })
+  def check(*claims)
+    verdict = UnifiedYsws::DoubleClaim::Verdict.new(status: :checked, claims: claims, recent: 0, reason: nil)
+    Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_) { verdict })
+  end
 
-  test "the same person's earlier rows in another program are notes: the project was continued, nothing is flagged" do
-    result = check(entry("2026-06-26", hours: 12.0), entry("2026-07-23", hours: 12.0))
+  test "the same person's earlier records in another program are notes: the project was continued, nothing is flagged" do
+    result = check(claim("2026-06-26", hours: 12.0), claim("2026-07-23", hours: 12.0))
     assert_equal "clear", result[:status]
     assert_empty result[:flags]
     assert_equal 2, result[:notes].size
-    assert_equal "Continued project: already in the Unified YSWS DB from beest (approved 2026-07-23, 12 h). This ship counts only 2026-12-12 to 2026-12-13, after that record.", result[:notes].last
+    assert_equal "Continued project: already in the Unified YSWS DB from beest (approved 2026-07-23, 12 h). This ship counts only 2026-12-12 to 2026-12-13, after that record",
+                 result[:notes].last
   end
 
-  test "hours are left out of the note when the entry has none" do
-    assert_equal "Continued project: already in the Unified YSWS DB from beest (approved 2026-07-23). This ship counts only 2026-12-12 to 2026-12-13, after that record.",
-                 check(entry("2026-07-23"))[:notes].first
+  test "hours are left out of the note when the record has none" do
+    assert_equal "Continued project: already in the Unified YSWS DB from beest (approved 2026-07-23). This ship counts only 2026-12-12 to 2026-12-13, after that record",
+                 check(claim("2026-07-23"))[:notes].first
   end
 
-  test "the same person approved on the ship's first day or after it is flagged for the reviewer" do
-    on_day = check(entry("2026-12-12"))
-    assert_equal "flagged", on_day[:status]
-    assert_equal [ "This person's beest record for this code URL was approved 2026-12-12, on or after this ship's first day (2026-12-12): check its hours do not cover the same work" ], on_day[:flags]
-    after = check(entry("2026-12-14"))
-    assert_equal "flagged", after[:status]
-    assert_match(/approved 2026-12-14, on or after this ship's first day \(2026-12-12\)/, after[:flags].first)
+  test "an earlier record of the same person tied by the playable link is a note too" do
+    result = check(claim("2026-07-23", kinds: [ "playable_url" ]))
+    assert_equal [ "clear", [] ], [ result[:status], result[:flags] ]
+    assert_match(/\AContinued project:/, result[:notes].first)
   end
 
-  test "the same person with no readable approval date is flagged" do
-    [ nil, "soon" ].each do |date|
-      result = check(entry(date))
+  test "the same person approved on the ship's first day or after it is still a possible double claim" do
+    [ "2026-12-12", "2026-12-14", nil ].each do |date|
+      result = check(claim(date))
       assert_equal "flagged", result[:status], date.inspect
-      assert_match(/no readable approval date.*first day \(2026-12-12\): check its hours do not cover the same work/, result[:flags].first)
+      assert_match(/possible double claim/, result[:flags].sole)
+      assert_empty result[:notes].grep(/Continued project/)
     end
   end
 
-  test "another person's row, or a row that cannot be matched, is flagged as before" do
-    other = check(entry("2026-07-23", email: "someone.else@example.com"))
+  test "another person's earlier record of the same code URL or link is flagged as before" do
+    other = check(claim("2026-07-23", same_person: false))
     assert_equal [ "The Unified YSWS DB already has this code URL: beest (2026-07-23)" ], other[:flags]
     assert_equal "flagged", other[:status]
-
-    assert_equal "flagged", check(entry("2026-07-23", email: nil))[:status]
-
-    @user.update_columns(email: nil)
-    assert_equal [ "The Unified YSWS DB already has this code URL: beest (2026-07-23)" ], check(entry("2026-07-23", email: "done@example.com"))[:flags]
+    link = check(claim("2026-07-23", same_person: false, kinds: [ "playable_url" ]))
+    assert_equal [ "The Unified YSWS DB already has this playable link: beest (2026-07-23)" ], link[:flags]
   end
 
-  test "a mix of an earlier row of the same person and another person's row is flagged, and the continued note stays" do
-    result = check(entry("2026-07-23", hours: 5.5), entry("2026-05-01", email: "someone.else@example.com", programs: [ "other" ]))
+  test "a mix of an earlier record of the same person and another person's record is flagged, and the continued note stays" do
+    result = check(claim("2026-07-23", hours: 5.5), claim("2026-05-01", same_person: false, programs: [ "other" ]))
     assert_equal "flagged", result[:status]
     assert_equal [ "The Unified YSWS DB already has this code URL: other (2026-05-01)" ], result[:flags]
     assert_match(/\AContinued project: .*beest \(approved 2026-07-23, 5\.5 h\)/, result[:notes].first)
   end
 
-  test "emails match whatever their case, and no email appears in the result" do
-    result = check(entry("2026-07-23", email: " DONE@Example.COM "), entry("2026-12-20", email: "Done@example.com"), entry("2026-01-01", email: "stranger@example.com"))
-    assert_equal "flagged", result[:status]
-    assert_equal 2, result[:flags].size
-    assert_equal 1, result[:notes].count { it.start_with?("Continued project:") }
-    assert_no_match(/example\.com/i, result.to_json)
+  test "the continued note carries no email" do
+    assert_no_match(/example\.com/i, check(claim("2026-07-23")).to_json)
   end
 end

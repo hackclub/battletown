@@ -8,9 +8,15 @@ module Dms
     #   2. gather the candidates (Candidates) and drop the ones the player's level, quiet hours or their session rule out, each with a reason;
     #   3. merge: ship plus commit is one "Commit, then ship" message, ship plus streak-saver one message (ship first); a delight rides as the first line;
     #   4. rank (ship steps, streak saver, then helpful, then delight) and give the first one that passes the spacing and budget rules the turn:
-    #        critical: no daily budget; at least 45 minutes after the last DM unless it replaces a live card
+    #        every message but a ship step: at most `other_per_day` (1) a local day, the engine's and the old reminders together (DailyCap; the intro and results the
+    #          player caused never count). Ship steps are never held by it: they keep their own limit of `ship_per_day` (2) in the ladder, so a day is 3 at most.
+    #          A message waiting in the queue counts like a sent one, so two runs a minute apart cannot both send.
+    #        a ship step is held while the player is on the site (a visit within `dashboard_visit`, 15 minutes): the next run sends it once they have left
+    #        critical: no comfort budget; at least 45 minutes after the last DM, except a ship step that replaces the live card of a DIFFERENT message (the
+    #          heads-up becoming the last call); the same message never goes again inside the gap
     #        comfort / delight: at least 3 hours after any DM but the intro, a budget of 2 a local day (3 a week at the Quiet level), a delight only with what helpful left
-    #   5. offer it through the engine (A/B, holdout and variants as before) and write one DmDecision: candidates, winner, every suppressed one with its reason,
+    #   5. a player with nothing due who has not had the intro yet is offered the intro on its own (they were only ever reached through the gate before)
+    #   6. offer it through the engine (A/B, holdout and variants as before) and write one DmDecision: candidates, winner, every suppressed one with its reason,
     #      and the numbers used. "Swallowed critical" counts a critical need that went unsent for a reason outside the allowed list (quiet hours, level, snooze ...).
     #
     # Everything stays behind each message's own switch, and the dispatcher's NOTIFICATIONS_ENABLED. A player is only ever worked on under a lock: two runs at
@@ -19,7 +25,7 @@ module Dms
       Result = Data.define(:send, :decision, :candidates)
 
       # Reasons a critical candidate may go unsent without it being a bug: it is a deferral or the player's own choice, and the need is still there next run.
-      ALLOWED = "quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending".split.freeze
+      ALLOWED = "quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending daily_cap ship_day_cap ship_backoff on_site".split.freeze
 
       def self.call(user, now: Time.current, trigger: :sync, enabled: nil)
         new(user, now: now, trigger: trigger).call(enabled: enabled)
@@ -47,21 +53,42 @@ module Dms
         Living.reconcile(@state)
         request_sync_near_line
         all = Candidates.gather(@state, @trigger)
-        return nil if all.empty?
+        if all.empty?
+          intro = offer_pending_intro
+          return intro ? Result.new(send: intro, decision: nil, candidates: []) : nil
+        end
 
         hold = Quiet.hold(@now, @state.zone, last_activity_at: @state.last_activity_at)
         passed = all.filter_map { |candidate| candidate unless dropped?(candidate, hold) }
         passed = merge(passed)
         winner, fold = choose(passed)
-        send = winner ? offer(winner, fold) : nil
+        send = winner ? offer(winner, fold) : offer_pending_intro
         decision = record(all, winner, send)
         Result.new(send: send, decision: decision, candidates: all)
+      end
+
+      # Nothing goes this run, but the player never had the intro: the gate in Engine.offer only fires when another message is about to go, so a player nothing is
+      # ever due for was never reached. Offer it when quiet hours and the spacing allow (the intro is outside the daily cap). The DmSend, or nil.
+      def offer_pending_intro
+        return nil unless Dms::Intro.pending?(@user)
+        return nil if Quiet.hold(@now, @state.zone, last_activity_at: @state.last_activity_at)
+
+        last = @state.last_send_at
+        return nil if last && @now - last < @state.config.gap
+
+        Dms::Intro.offer(@user, now: @now)
+      end
+
+      def daily_cap_reached?
+        return @daily_cap_reached if defined?(@daily_cap_reached)
+
+        @daily_cap_reached = DailyCap.reached?(@user, now: @now, config: @state.config)
       end
 
       # A player near the coin line is synced now (at most once a minute: Hackatime::SyncNow), so the last call is not an hour late; the sync runs the decider again.
       def request_sync_near_line
         return unless @trigger == :tick && @state.last_activity_at && @now - @state.last_activity_at <= 90.minutes
-        return unless @state.can_ship? && @state.ship_clock >= @state.config.heads_up_seconds
+        return unless @state.ship_due?
 
         Hackatime::SyncNow.later(@user)
       end
@@ -155,13 +182,14 @@ module Dms
       def gate(candidate)
         state = @state
         config = state.config
+        return :on_site if candidate.need == :ship && state.visited_within?(config.dashboard_visit)
+        return :daily_cap if candidate.need != :ship && daily_cap_reached?
         return :session_active if state.active? && (candidate.idle_only || candidate.need == :streak)
         return :away if state.away? && (candidate.need == :commit || (candidate.need == :ship && candidate.step.to_i < 3 && !candidate.meta["pre_quiet"]))
 
         last = state.last_send_at
         if last && @now - last < config.gap
-          covers_live = candidate.critical? && live_card?
-          return :gap unless covers_live
+          return :gap unless candidate.critical? && replaces_live_card?(candidate)
         end
         return nil if candidate.critical?
 
@@ -174,7 +202,11 @@ module Dms
         nil
       end
 
-      def live_card? = Living.live_cards(@user, now: @now, config: @state.config).any?
+      # The critical message may go inside the gap only when the live card is another message (step two taking over from step one's card). A return of the
+      # message that is already the live card is the same message again, so it waits.
+      def replaces_live_card?(candidate)
+        Living.live_cards(@user, now: @now, config: @state.config).any? { |card| card.dm_message.key != candidate.key }
+      end
 
       def budget_spent?
         spent = @state.sends.select { |send| %w[comfort delight].include?(send.dm_message.lane) && send.dm_message.key != Dms::Intro::KEY && send.host_send_id.nil? }

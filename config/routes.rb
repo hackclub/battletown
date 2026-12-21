@@ -54,19 +54,20 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: %i[show new create] do
+  patch "projects/active", to: "active_projects#update", as: :active_projects # the "Active project" radio group on the projects page; before the :id routes so "active" is not read as an id
+  resources :projects, except: %i[show update] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
       patch :link, action: :save_link
     end
     member do
       patch :activate
-      patch :archive
-      patch :unarchive
       get :link # the short page: just the name and the Hackatime project
       patch :link, action: :save_link
     end
     resources :hackatime_links, only: %i[create destroy]
+    # The edit page: one field (or the Hackatime list) read, changed and saved alone, inside its own Turbo Frame (ProjectFieldsController).
+    resources :fields, controller: "project_fields", param: :field, only: %i[show edit update], constraints: { field: /name|hackatime|repo_url|demo_url|about/ }, format: false
     resources :ships, only: %i[new create]
     get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do
@@ -88,6 +89,10 @@ Rails.application.routes.draw do
   patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
+  # The ship event's limited sticker: the same page and claim as the free sticker above. Not inside a flag constraint (that one asks about nobody, so it
+  # would 404 staff who see the flag through the `admins` group): the controller answers 404 while `ship_event` is off for the person.
+  get "shop/event_sticker", to: "event_sticker_claims#new", as: :new_shop_event_sticker
+  post "shop/event_sticker", to: "event_sticker_claims#create", as: :shop_event_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # A choice's own picture ("White"), the same way; players see it only while the choice is offered (ShopOptionImagesController).
@@ -226,13 +231,18 @@ Rails.application.routes.draw do
   # permanent redirects to that fixed address, so old links and old emails still work; nothing from the request is copied.
   get "privacy", to: redirect(Legal::URL, status: 301), format: false
   get "terms", to: redirect(Legal::URL, status: 301), format: false
-  get "docs/coding-time", to: "pages#coding_time", as: :coding_time_docs
+  # The docs: /docs is the first page and /docs/<slug> the others (only known slugs match). coding_time_docs is the older name
+  # for the coding-time page, which the landing FAQ and the sign-up pledge link to.
+  get "docs", to: "pages#docs", as: :docs, format: false
+  get "docs/coding-time", to: "pages#docs", defaults: { page: "coding-time" }, as: :coding_time_docs, format: false
+  get "docs/:page", to: "pages#docs", as: :docs_section, constraints: { page: Regexp.union(DocsHelper::SLUGS - [ "start" ]) }, format: false
 
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).
   get "auth/hackatime/callback", to: "hackatime_connections#create"
   # GitHub account linking for the dashboard's commit marks (GithubConnectionsController). In development with no GitHub app the POST is answered by the fake.
   get "auth/github/callback", to: "github_connections#create"
+  delete "auth/github/disconnect", to: "github_connections#destroy", as: :disconnect_github
   post "auth/github", to: "github_connections#fake" if Rails.configuration.x.github.dev_fake
   get "auth/failure", to: "sessions#failure"
   # Straight after Hack Club sign-in, when there is no working Hackatime link yet: posts itself on to Hackatime's OAuth.
@@ -284,13 +294,20 @@ Rails.application.routes.draw do
     # The push of approved ships to the Unified YSWS Projects DB: counts and ids, shown whatever its flag says. The two POSTs change Battletown's own
     # outbox only (never Airtable) and write the audit row first.
     get "unified", to: "unified#show", as: :unified, format: false
+    # The ship event (a limited sticker for shipping hours): write it, see the counts, give the sticker by hand. Shown whatever the `ship_event` flag says.
+    resource :ship_event, only: %i[show create update], controller: "ship_events", format: false do
+      post :grants
+    end
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
+    post "unified/send_with_reason", to: "unified#send_with_reason", as: :unified_send_with_reason, format: false
     # Each program's matches (/admin/crescent, /admin/terra): find someone's ships by the email they used there and attach them to a Battletown
     # account by hand; the lookup's status.
     YswsImport::PROGRAMS.each do |program|
       resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: program, as: "#{program}_imports", defaults: { program: program } do
         post :sync, on: :collection
+        # Terra only: staff paste the program's own list of who took part (YswsParticipant).
+        post :participants, on: :collection if YswsImport::PARTICIPANT_PROGRAMS.include?(program)
       end
     end
     # Staff only: simulated time on your OWN account (StaffSimulation), never anyone else's, so no :id. Under /admin/users so that prefix's
@@ -347,6 +364,7 @@ Rails.application.routes.draw do
     resources :orders, only: %i[index show] do
       collection do
         post :export
+        post :send_to_theseus # send every waiting letter-mail order (the free sticker) to Theseus's batch queue and mark each fulfilled
         get :pick_list # counts per combination of choices for one item: a packing aid, no names
       end
       member do
@@ -373,12 +391,16 @@ Rails.application.routes.draw do
         patch :approve
         patch :reviewer_ai
         patch :reviewer_figures
+        patch :reviewer_lapse_split
+        post :lapse_afk
         patch :reject
         patch :request_changes
         patch :draft
         patch :snapshot
         get :activity
         get :readme
+        get :fraud
+        post :fraud, action: :recheck_fraud, as: :recheck_fraud
         post :skip
         post :claim
         post :presence

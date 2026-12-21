@@ -28,7 +28,7 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-total", text: /\d+\s+waiting/
     assert_select "ul.admin-tiles li a.admin-tile[href]", minimum: 5
     assert_select "a.admin-tile[href=?]", admin_orders_path(status: "requested")
-    assert_select "a.admin-tile--hot, a.admin-tile--alert", 0 if Ship.waiting.none? && Order.none?
+    assert_select "a.admin-tile[data-variant~=hot], a.admin-tile[data-variant~=alert]", 0 if Ship.waiting.none? && Order.none?
     assert_select "turbo-frame[loading=lazy]", 4
     assert_select "turbo-frame[loading=lazy]:first-of-type#admin-hours"
   end
@@ -52,7 +52,25 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-stats div", text: /Active yesterday\s*1/
     assert_select ".admin-stats div", text: /Hours coded yesterday\s*0\.7 h/
     assert_select "svg.admin-chart__svg", minimum: 3
+    assert_select ".admin-chart figcaption", text: /Active people\s*0\s*today so far\z/
     assert_no_match(/Secret Name|secret@example/, response.body)
+  end
+
+  test "the active people chart shows each day's count by this time of day: a key and a title per bar" do
+    yesterday = NOW.to_date - 1
+    before = dau_person("before")
+    link_hackatime(before, "p").hackatime_links.update_all(created_at: NOW - 1.week)
+    HourEntry.create!(user: before, local_date: yesterday, seconds: 30 * MINUTE, source: "hackatime", hackatime_project: "p",
+                      recorded_at: NOW - 1.day - 1.hour, idempotency_key: SecureRandom.hex(8))
+    after = dau_person("after")
+    link_hackatime(after, "q").hackatime_links.update_all(created_at: NOW - 1.week)
+    HourEntry.create!(user: after, local_date: yesterday, seconds: 30 * MINUTE, source: "hackatime", hackatime_project: "q",
+                      recorded_at: NOW - 1.day + 1.hour, idempotency_key: SecureRandom.hex(8))
+    as_admin(@admin)
+    get admin_overview_path(:people)
+    assert_select ".admin-chart__keys", text: /by 10:00 EST\s*rest of the day/
+    assert_select "svg.admin-chart__svg rect title", text: "Wed 11 Nov: 2 active, 1 by 10:00 EST"
+    assert_select "svg.admin-chart__svg rect title", text: "Thu 12 Nov (so far): 0 active, 0 by 10:00 EST"
   end
 
   test "the hours section: one figure and one share a stage, the split bar in the same colors, and the cut under it" do

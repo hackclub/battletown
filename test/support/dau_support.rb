@@ -12,11 +12,10 @@ module DauSupport
                  created_at: Time.utc(2026, 1, 1), time_zone: zone, onboarded_at: (Time.utc(2026, 1, 2) if onboarded))
   end
 
-  # A project of the person's with the Hackatime project `name` linked to it. `status: "archived"` tucks the project away afterwards.
-  def link_hackatime(user, name, status: "active")
+  # A project of the person's with the Hackatime project `name` linked to it.
+  def link_hackatime(user, name)
     project = Project.create!(user: user, name: "Project #{name}", kind: "game")
     project.hackatime_links.create!(user_id: user.id, hackatime_project: name, link_method: "manual")
-    project.update_columns(status: "archived", active: false) if status == "archived"
     project
   end
 

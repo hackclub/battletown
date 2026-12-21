@@ -43,6 +43,23 @@ module Dms
 
       def responded?(send) = send.acted_at.present? || send.clicked_at.present? || send.converted_at.present?
 
+      # The ship ladder's version, newest first: [send, :acted or :ignored] for each settled ship message (one still inside its time to be noticed is left out).
+      def ship_outcomes(user, now:, config: Config.current)
+        ids = DmMessage.where(key: ShipLadder::KEYS.values).select(:id)
+        rows = DmSend.includes(:dm_message).where(user_id: user.id, status: "sent", test: false, host_send_id: nil, dm_message_id: ids)
+                     .order(Arel.sql("#{DmSend::STAMP} DESC")).limit(config.ship_backoff_ignored + 3)
+        rows.filter_map { |send| (result = outcome(send, now: now, config: config)) && [ send, result ] }
+      end
+
+      # The last `ship_backoff_ignored` ship messages were all ignored and the player has not shipped since: they get one ship message a cycle (ShipLadder.block_reason).
+      def ship_backed_off?(user, now:, config: Config.current)
+        recent = ship_outcomes(user, now: now, config: config).first(config.ship_backoff_ignored)
+        return false unless recent.size == config.ship_backoff_ignored && recent.all? { |_, result| result == :ignored }
+
+        oldest = recent.last.first
+        !Ship.window_taken.where(user_id: user.id).where("ships.created_at > ?", oldest.sent_at || oldest.created_at).exists?
+      end
+
       # The critical messages' version: the last `count` critical sends settled as ignored (none answered), judged by the same rule.
       def critical_ignored(user, count, now:, config: Config.current)
         rows = DmSend.joins(:dm_message).includes(:dm_message)

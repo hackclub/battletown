@@ -46,11 +46,12 @@ class ImportedShipTest < ActiveSupport::TestCase
     assert_equal 0, users(:onboarded).projects.count
   end
 
-  test "ships beyond the project limit are left out" do
-    ships = (1..(Project::MAX_PER_USER + 2)).map { |i| crescent_ship("rec#{i}", title: "P#{i}", day: Date.new(2026, 11, i)) }
+  test "an import never leaves ships out for lack of room: every ship becomes a project, past ten" do
+    ships = (1..14).map { |i| crescent_ship("rec#{i}", title: "P#{i}", day: Date.new(2026, 11, i)) }
     result = attach(*ships)
-    assert_equal Project::MAX_PER_USER, @user.projects.count
-    assert_equal 2, result.left_out
+    assert_equal 14, result.created
+    assert_equal 14, @user.projects.count
+    assert_equal 14, @user.imported_ships.where.not(project_id: nil).count
   end
 
   test "with projects: false the ships are stored and no project is made" do

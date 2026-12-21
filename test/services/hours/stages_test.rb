@@ -46,8 +46,7 @@ class Hours::StagesTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, 2 * HOUR ], %i[pending unshipped rejected].map { added(it) }
   end
 
-  test "unshipped time on an archived project, an unlinked name, and a staff or simulated player is not counted" do
-    unshipped_project("archived", seconds: 4 * HOUR).update_columns(status: "archived", active: false)
+  test "unshipped time on an unlinked name, and a staff or simulated player is not counted" do
     unshipped_project("sim", seconds: 4 * HOUR, user: make_coder("sim", hca_uid: "sim!stages"))
     loose = make_project(make_coder("loose"), name: "Loose", hackatime: nil)
     code(loose.user, CODED_ON, 4 * HOUR, hackatime: "not-linked")
@@ -92,9 +91,8 @@ class Hours::StagesTest < ActiveSupport::TestCase
     waiting = unshipped_project("waiting", seconds: 2 * HOUR)
     submit_ship(waiting)
     code(waiting.user, CODED_ON + 2, HOUR, hackatime: "pv-waiting")
-    unshipped_project("archived", seconds: 4 * HOUR).update_columns(status: "archived", active: false)
 
-    expected = Project.includes(:user).where(status: "active").select { |project| project.hackatime_links.exists? && !Analytics::Exclusion.uid?(project.user.hca_uid) }
+    expected = Project.includes(:user).select { |project| project.hackatime_links.exists? && !Analytics::Exclusion.uid?(project.user.hca_uid) }
                       .sum { |project| Ships::Window.call(project).seconds }
 
     assert_operator expected, :>, 0
@@ -102,7 +100,7 @@ class Hours::StagesTest < ActiveSupport::TestCase
   end
 
   test "for one project the unshipped total is exactly its Ships::Window" do
-    User.where.not(id: nil).find_each { |user| user.projects.update_all(status: "archived", active: false) } # nobody else holds time
+    HackatimeLink.delete_all # nobody else holds time
     project = unshipped_project("single", seconds: 2 * HOUR)
     approve(submit_ship(project), 2 * HOUR)
     code(project.user, CODED_ON + 2, 75 * 60, hackatime: "pv-single")

@@ -127,7 +127,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     save(Notification::KINDS.index_with { "1" }.merge("ship_reminder" => "0", "link_question" => "0"))
     assert_redirected_to settings_path(anchor: "notifications")
     follow_redirect!
-    assert_select ".flash--notice", /Saved/
+    assert_select ".toast[data-category='notice']", /Saved/
     assert_select "input[name='preferences[ship_reminder]'][checked]", count: 0
     assert_select "input[name='preferences[link_question]'][checked]", count: 0
     assert_select "input[name='preferences[ship_mvp]'][checked]"

@@ -104,7 +104,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     patch ship_path(draft), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "submit",
                                       quest_ids: [ "", a.id.to_s ], quest_notes: { a.id.to_s => "Added a help screen: press ?", other.id.to_s => "ignored" } }
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     assert_equal [ [ a.id, "Added a help screen: press ?" ] ], ShipQuest.where(user_id: @user.id).pluck(:quest_id, :note)
   end
 
@@ -168,7 +168,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/quest bonus coins?/, response.body)
     assert_select ".ship-result strong", text: "Hard one"
-    assert_select ".ship-result .quest-tier--hard", text: "Hard · +15%"
+    assert_select ".ship-result .badge[data-variant=tier-hard]", text: "Hard · +15%"
   end
 
   test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do

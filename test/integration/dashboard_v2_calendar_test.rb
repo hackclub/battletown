@@ -264,7 +264,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
     assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
     assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tue 29 Dec\z/
-    assert_select ".cal-goal .slider__finish", text: "Tue 29 Dec", count: 1, message: "the readout starts on their own pace's day"
+    assert_select ".cal-goal .cal-goal__date", text: "Tue 29 Dec", count: 1, message: "the readout starts on their own pace's day"
     assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thu 31 Dec']", 1
   end
 
@@ -321,7 +321,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_equal "0m", cell(TODAY - 1).at_css(".cal-cell__value").text
   end
 
-  QUERY_BOUND = 33 # dashboard_test.rb's and dashboard_v2_test.rb's: the page, the panel in it, runs no more
+  QUERY_BOUND = 35 # dashboard_test.rb's and dashboard_v2_test.rb's: the page, the panel in it, runs no more
 
   def count_queries
     count = 0

@@ -24,6 +24,8 @@ shared:
     table_id: tblQpkS0I9V2ixBD0
     # The "Battletown" record of the YSWS Programs table, which the NPS rows link to.
     program_record_id: rech8dLRbNGPINPAE
+    # That record's name: /admin/nps reads the program's rows back with it (a formula can only match a linked record by name, never by id).
+    program_name: Battletown
     fields:
       score: fldWbHGO7UQUkYtYu         # "On a scale from 1-10, how likely are you to recommend this YSWS to a friend?" (number)
       program: fldzNjiMkRtN2V7Y0       # "YSWS" (link to the YSWS Programs table)
@@ -121,9 +123,11 @@ shared:
     default_retry_after_seconds: 30
     halt_cooldown_minutes: 10
 
-  # READ ONLY, as Save Point does it (Ship::EarlierShip): before a ship is sent, the rows of the Unified YSWS Projects DB's "Approved Projects"
-  # table that already carry its code URL are read, to write "Optional - Override Duplicate Justification". GET only: the client refuses any write
-  # with this config. Field ids verified against the table on 2026-12-03 (read only).
+  # READ ONLY, as Save Point does it (Ship::EarlierShip): the rows of the Unified YSWS Projects DB's "Approved Projects" table that carry a ship's
+  # code URL, its playable link, or the player's email are read (one search: Airtable::Client#search_unified, a POST to the table's listRecords
+  # path, which only reads), to find a possible double claim before approval (Ships::ApprovalBlockers) and to write "Optional - Override Duplicate
+  # Justification" before a ship is sent. Nothing is written with this config: the client refuses every create, update and other path.
+  # Field ids verified against the table on 2026-12-03 and 2026-12-14 (read only).
   unified_lookup:
     base_id: app3A5kJwYqxMLOgh
     table_id: tblzWWGUYHVH7Zyqf
@@ -136,12 +140,21 @@ shared:
       hours: fldX6BuA83jPVMH3N         # "Override Hours Spent"
       email: fldmqHE7RIvjvglfX         # "Email": only compared in memory to tell a teammate from the same person, never stored or logged
       program_name: fldVa0pJbIqczqwVM  # "YSWS–Name" (rollup)
-    # The code URL field's NAME: Save Point's formula names it.
+      playable_url: fld5plJTA93ugLnI2  # "Playable URL": compared in memory to the ship's demo link (possible double claim, Ships::ApprovalBlockers)
+      hours_justification: fldSMvlh1LIe3m7AX # "Override Hours Spent Justification": read in memory only, to see whether it names the ship's Hackatime project; never stored or logged
+      description: fldoLo6I6AhKO0clK   # "Description": same, in memory only
+      created: fldh8rUhEKOM0uFPt       # "Created": the record's creation time, used when it has no "Approved At"
+    # The code URL field's NAME: Save Point's formula names it. The two names below are the ones the double-claim search's formula needs (a formula can only name a field).
     code_url_field_name: "Code URL"
-    lookup_max_records: 20
+    playable_url_field_name: "Playable URL"
+    email_field_name: "Email"
+    lookup_max_records: 100   # Airtable's page maximum; a search that fills it says more rows may exist (no paging)
     min_interval_seconds: 1.0
     open_timeout_seconds: 5
     read_timeout_seconds: 20
+    # The check made while a reviewer waits (the review page, the approve request) uses these shorter timeouts; the push and the audit use the two above.
+    review_open_timeout_seconds: 3
+    review_read_timeout_seconds: 6
 
   # Loops. Battletown never calls Loops itself: it keeps one row per player current in the "Users" table of Battletown's own base, and Hack Club's
   # email-tools (hackclub/email-tools, which polls the bases it is told to) turns every `Loops - <name>` column into a value on the

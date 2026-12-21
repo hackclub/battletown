@@ -7,12 +7,17 @@ module Dms
     module Recheck
       Verdict = Data.define(:true_now, :note)
 
+      # What a card turns into once the player did it: the fact and nothing more (Armand, 2026-12-16: no claim about the rate, reviews or the work being safe).
+      SHIPPED = "Ship sent ✓".freeze
+      COMMITTED = "Committed ✓".freeze
+
       module_function
 
       # The reason code to cancel a queued dm row with, or nil to send it. Intro and delight messages are always still true.
       def veto(row, user, now:)
         send = DmSend.includes(:dm_message).find_by(id: row.subject_id, user_id: user.id)
         return nil unless send && !send.test
+        return "daily_cap" if DailyCap.breaks_at_send?(send, now: now)
 
         verdict = verdict(send, State.new(user, now: now))
         verdict.true_now ? nil : "no_longer_true"
@@ -31,27 +36,19 @@ module Dms
 
       def commit(send, state)
         project = state.project
-        return Verdict.new(false, "Committed ✓ Thanks, that work is safe now.") unless project && send.subject_key.start_with?("commit:#{project.id}:#{state.last_ship_id}:")
+        return Verdict.new(false, COMMITTED) unless project && send.subject_key.start_with?("commit:#{project.id}:#{state.last_ship_id}:")
 
         result = state.next_step
         return Verdict.new(true, nil) unless result.certain?
 
         done = !result.uncommitted_seconds.positive? || Dms::CommitShipReminder.commit_boundary(state.user, project).to_s != send.subject_key.split(":").last
-        text = send.vars["uncommitted_text"].presence
-        Verdict.new(!done, text ? "Committed ✓ #{text} of coding is safe." : "Committed ✓ Thanks, that work is safe now.")
+        Verdict.new(!done, COMMITTED)
       end
 
       def ship(send, state)
         project = state.project
         shipped = !(project && state.can_ship? && send.subject_key.start_with?("#{ShipLadder.cycle_prefix(state)}:"))
-        Verdict.new(!shipped, shipped_note(state))
-      end
-
-      # What the card turns into once the ship was sent: whether it went before the coin rate started to fall.
-      def shipped_note(state)
-        ship = Ship.window_taken.where(user_id: state.user.id).order(:id).last
-        kept = ship && ship.coded_seconds <= state.game.deflation_start_seconds
-        kept ? "Ship sent ✓ You kept the full rate." : "Ship sent ✓ Shipping early keeps reviews quick."
+        Verdict.new(!shipped, SHIPPED)
       end
 
       def streak(send, state)

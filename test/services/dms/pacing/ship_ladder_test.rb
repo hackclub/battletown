@@ -36,6 +36,39 @@ class Dms::Pacing::ShipLadderTest < ActiveSupport::TestCase
     assert_empty ship_sends
   end
 
+  test "the daily goal being met, with less than 4.5 hours in the window, sends no ship message" do
+    @user.update_columns(pace_minutes: 30) # a goal of 30 minutes, met and then some
+    code_until(at(10), 200) # 3h 20m on the ship clock
+    state = Dms::Pacing::State.new(@user, now: at(10, 30))
+    assert state.goal_met?
+    assert_not state.ship_due?
+    decide_at(@user, at(10, 30))
+    assert_empty ship_sends
+  end
+
+  test "the ship clock reaching 4.5 hours sends the ship message, goal or no goal" do
+    @user.update_columns(pace_minutes: 300) # a goal of 5 hours, not met by 4.5
+    code_until(at(10), 270)
+    state = Dms::Pacing::State.new(@user, now: at(10, 30))
+    assert_not state.goal_met?
+    assert state.ship_due?
+    assert_equal 1, step_of(decide_at(@user, at(10, 30)))
+  end
+
+  test "the DM's ship decision and the dashboard's agree for the same inputs" do
+    [ [ 100, 30 ], [ 269, 30 ], [ 270, 30 ], [ 400, 300 ] ].each_with_index do |(minutes, goal_minutes), i|
+      user = pacing_player(email: "agree#{i}@example.test")
+      connect_hackatime(user)
+      user.update_columns(pace_minutes: goal_minutes)
+      coded(user, from: at(10) - minutes.minutes, minutes: minutes)
+      state = Dms::Pacing::State.new(user, now: at(10, 30))
+      dashboard = Dashboard::NextStep.call(readiness: state.panel.readiness, ship_status: state.panel.ship&.status, window_seconds: state.panel.window_seconds,
+                                           uncommitted_seconds: 0, goal_seconds: goal_minutes * 60, today_seconds: state.today_seconds, mode: :v2)
+      assert_equal dashboard.step == :ship, state.ship_due?, "#{minutes} minutes coded, goal #{goal_minutes}"
+      assert_equal minutes * 60 >= Dashboard::NextStep::LONG_WINDOW, state.ship_due?
+    end
+  end
+
   test "step 1 at 4.5 hours, with a Later button" do
     code_until(at(10), 270)
     send = decide_at(@user, at(10, 30))
@@ -157,8 +190,9 @@ class Dms::Pacing::ShipLadderTest < ActiveSupport::TestCase
   test "the return trigger: a new session after an away gap sends the best step again" do
     code_until(at(10), 285)
     decide_at(@user, at(10, 30)) # step 1
-    code_until(at(18), 10) # back after seven hours away
-    send = decide_at(@user, at(18, 5))
+    DmSend.update_all(retired_at: at(11)) # its card is no longer live (a live card is edited in place instead of a return)
+    code_until(at(32), 10) # back the next morning (08:00), after a night away
+    send = decide_at(@user, at(32, 5))
     assert send, "the new session sends a step again (the return)"
     assert_match(/:r\d+\z/, send.subject_key)
   end

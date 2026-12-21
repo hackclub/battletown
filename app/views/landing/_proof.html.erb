@@ -17,17 +17,17 @@
         <li><%= hackclub_snap(key, "lc-tilt-#{i + 1}") %></li>
       <% end %>
     </ul>
-    <div class="lc-card lc-proof__card"><%= copy %></div>
+    <div class="card lc-card lc-proof__card" data-variant="landing"><%= copy %></div>
   <% when "3" %>
     <div class="lc-proof__cluster" aria-label="Photos from Hack Club events">
       <%= hackclub_snap(:midnight, "lc-snap--big lc-tilt-2") %>
       <%= hackclub_snap(:gadget, "lc-snap--sm lc-snap--a lc-tilt-5") %>
       <%= hackclub_snap(:breadboard, "lc-snap--sm lc-snap--b lc-tilt-3") %>
     </div>
-    <div class="lc-card lc-proof__card"><%= copy %></div>
+    <div class="card lc-card lc-proof__card" data-variant="landing"><%= copy %></div>
   <% else %>
     <div class="lc-proof__layout">
-      <div class="lc-card lc-proof__card"><%= copy %></div>
+      <div class="card lc-card lc-proof__card" data-variant="landing"><%= copy %></div>
       <ul class="lc-proof__side lc-proof__side--l" aria-label="Photos from Hack Club events">
         <% %i[midnight tables campfire].each_with_index do |key, i| %><li><%= hackclub_snap(key, "lc-tilt-#{[ 1, 3, 5 ][i]}") %></li><% end %>
       </ul>

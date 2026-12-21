@@ -45,9 +45,9 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_response :success
     assert_select "h1", "Give feedback"
-    send_feedback(improve: "Faster pages.")
+    send_feedback(score: "8", improve: "Faster pages.")
     assert_redirected_to dashboard_path
-    assert_equal [ "Faster pages." ], NpsResponse.pluck(:improve)
+    assert_equal [ [ 8, "Faster pages." ] ], NpsResponse.pluck(:score, :improve)
   end
 
   # --- who can open it ---
@@ -56,9 +56,9 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_redirected_to root_path
     follow_redirect!
-    assert_select ".flash--alert", text: /Sign up with Hack Club to continue/
-    assert_select ".flash--alert form[action='/auth/hack_club'] input[name=return_to][value='/feedback']", 1
-    assert_select ".flash", count: 1, message: "the return path is page data, never a message of its own"
+    assert_select ".toast[data-category='error']", text: /Sign up with Hack Club to continue/
+    assert_select ".toast[data-category='error'] form[action='/auth/hack_club'] input[name=return_to][value='/feedback']", 1
+    assert_select ".toast", count: 1, message: "the return path is page data, never a message of its own"
 
     sign_in_as @user, return_to: "/feedback"
     assert_redirected_to feedback_path
@@ -88,13 +88,13 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_equal 0, NpsResponse.count
   end
 
-  test "a simulated player sees the page with a note that nothing is recorded, never the question, and sending records nothing" do
+  test "a simulated player sees the page with a note that nothing is recorded, and sending records nothing" do
     person = User.create!(hca_uid: "sim!feedback", onboarded_at: Time.utc(2026, 11, 1))
     sign_in_as person
     get feedback_path
     assert_response :success
     assert_select ".feedback__note[role=note]", text: /staff or test account, so what you send here is not recorded/
-    assert_empty score_question
+    assert_equal 1, score_question.size
     assert_select "textarea#feedback_doing_well"
 
     send_feedback(score: "9", doing_well: "The bosses.")
@@ -114,13 +114,14 @@ class FeedbackTest < ActionDispatch::IntegrationTest
 
   # --- the form ---
 
-  test "the 1 to 10 question is on the page while a prompt is due, as ten labelled radio buttons, beside the two boxes" do
+  test "the 1 to 10 question is on the page, required, as ten labelled radio buttons, beside the two boxes" do
     sign_in_as @user
     get feedback_path
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "fieldset#feedback_score legend", text: /#{Regexp.escape(Nps::Copy::QUESTION)}/
     assert_select "fieldset#feedback_score input[type=radio][name='nps[score]']", 10
+    assert_select "fieldset#feedback_score legend", text: /required/
     assert_select "fieldset#feedback_score label", text: /\A\s*10\s*\z/
     assert_select "#feedback_score_hint", text: "1 = Not likely, 10 = Very likely"
     assert_select "label[for=feedback_doing_well]", "What are we doing well?"
@@ -131,11 +132,11 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_select ".feedback__note", 0, "a player's answer is recorded: no note"
   end
 
-  test "someone who gave a score recently gets the two boxes only" do
+  test "someone who gave a score recently gets the question too: a score is always needed" do
     answered_recently!
     sign_in_as @user
     get feedback_path
-    assert_empty score_question
+    assert_equal 1, score_question.size
     assert_select "textarea#feedback_doing_well"
     assert_select "textarea#feedback_improve"
   end
@@ -165,61 +166,62 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_select "form[action='/feedback']", 1, "coming back is the form again"
     assert_select "footer", 0, "the feedback page has no footer"
-    assert_empty score_question, "the score was just given"
+    assert_equal 1, score_question.size, "a score is needed every time"
   end
 
-  test "text only, with no prompt due: an entry with no score, and the clock is left alone" do
+  test "with no prompt due a score is still needed: it is the day's newest score and the clock restarts" do
     answered_recently!
     before = NpsState.find_by!(user_id: @user.id).last_answered_at
     sign_in_as @user
     send_feedback(score: "3", improve: "More quests.")
     assert_redirected_to dashboard_path
-    assert_equal [ [ nil, "link", "More quests." ] ], NpsResponse.pluck(:score, :source, :improve), "a score sent when none was asked is ignored"
-    assert_equal before.to_i, NpsState.find_by!(user_id: @user.id).last_answered_at.to_i
+    assert_equal [ [ 3, "link", "More quests." ] ], NpsResponse.pluck(:score, :source, :improve)
+    assert_operator NpsState.find_by!(user_id: @user.id).last_answered_at, :>, before + 30.minutes
   end
 
-  test "sending again later the same day adds to the day's entry" do
+  test "sending again later the same day adds the text to the day's entry and the newest score wins" do
     answered_recently!
     sign_in_as @user
-    send_feedback(improve: "More quests.")
-    send_feedback(doing_well: "The art.", improve: "Dark mode.")
+    send_feedback(score: "7", improve: "More quests.")
+    send_feedback(score: "9", doing_well: "The art.", improve: "Dark mode.")
     row = NpsResponse.sole
-    assert_equal [ "The art.", "More quests. / Dark mode." ], [ row.doing_well, row.improve ]
+    assert_equal [ 9, "The art.", "More quests. / Dark mode." ], [ row.score, row.doing_well, row.improve ]
   end
 
   # --- errors, next to their fields ---
 
-  test "nothing filled in while a score is asked: the error is on the question, linked from the summary" do
+  test "nothing filled in: the error is on the question, linked from the summary" do
     sign_in_as @user
     send_feedback(doing_well: "  ", improve: "")
     assert_response :unprocessable_content
-    # The summary links to the first choice: a fieldset cannot take focus.
-    assert_select ".error-summary[role=alert] a[href='#feedback_score_1']", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
-    assert_select "input#feedback_score_1[type=radio]", 1
-    assert_select "fieldset#feedback_score.field--invalid #feedback_score_error", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_select ".error-summary[role=alert] a[href='#feedback_score_1']", Nps::Feedback::SCORE_MESSAGE
+    assert_select "fieldset#feedback_score.field--invalid #feedback_score_error", Nps::Feedback::SCORE_MESSAGE
     assert_equal 0, NpsResponse.count
   end
 
-  test "a score alone sent after the question went away (answered in another tab) says why, next to the first box" do
+  test "a score with no text is refused, says why next to the first box, and keeps the picked score" do
     sign_in_as @user
-    get feedback_path
-    assert_equal 1, score_question.size
-    answered_recently! # Orpheus took a score in another tab meanwhile
-    send_feedback(score: "9")
+    send_feedback(score: "8", doing_well: "", improve: " ")
     assert_response :unprocessable_content
-    assert_select "#feedback_doing_well_error", Nps::Feedback::SCORE_GIVEN_MESSAGE
-    assert_select ".error-summary a[href='#feedback_doing_well']", Nps::Feedback::SCORE_GIVEN_MESSAGE
-    assert_empty score_question
+    assert_select ".error-summary[role=alert] a[href='#feedback_doing_well']", Nps::Feedback::TEXT_REQUIRED_MESSAGE
+    assert_select "#feedback_doing_well_error", Nps::Feedback::TEXT_REQUIRED_MESSAGE
+    assert_select "input#feedback_score_8[checked]", 1
     assert_equal 0, NpsResponse.count
+    send_feedback(score: "8", improve: "More bosses.")
+    assert_redirected_to dashboard_path
+    assert_equal [ [ 8, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
   end
 
-  test "nothing written when no score is asked: the error is on the first box" do
-    answered_recently!
-    sign_in_as @user
-    send_feedback
-    assert_response :unprocessable_content
-    assert_select ".field--invalid #feedback_doing_well_error", Nps::Feedback::EMPTY_MESSAGE
-    assert_select "textarea#feedback_doing_well[aria-invalid=true][aria-describedby~=feedback_doing_well_error]"
+  test "text with no score is refused next to the question, whether or not a prompt is due, and the text stays in its box" do
+    [ false, true ].each do |recent|
+      answered_recently! if recent
+      sign_in_as @user
+      send_feedback(improve: "More quests.")
+      assert_response :unprocessable_content
+      assert_select "#feedback_score_error", Nps::Feedback::SCORE_MESSAGE
+      assert_select "textarea#feedback_improve", "More quests."
+      assert_equal 0, NpsResponse.count
+    end
   end
 
   test "a score that is not 1 to 10 is refused next to the question, and what was typed stays in the boxes" do
@@ -234,7 +236,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
   test "an answer over 300 characters is refused next to that box only" do
     answered_recently!
     sign_in_as @user
-    send_feedback(doing_well: "Fine.", improve: "x" * (NpsResponse::TEXT_MAX + 1))
+    send_feedback(score: "8", doing_well: "Fine.", improve: "x" * (NpsResponse::TEXT_MAX + 1))
     assert_response :unprocessable_content
     assert_select "#feedback_improve_error", Nps::Submit::TEXT_MESSAGE
     assert_select "#feedback_doing_well_error", 0
@@ -246,7 +248,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     answered_recently!
     NpsResponse.create!(user: @user, source: "link", answered_at: 1.minute.ago, prompt_window_date: Date.current, improve: "y" * 1900)
     sign_in_as @user
-    send_feedback(doing_well: "The art.", improve: "z" * 200)
+    send_feedback(score: "8", doing_well: "The art.", improve: "z" * 200)
     assert_response :unprocessable_content
     assert_select "#feedback_improve_error", Nps::DayEntry::FULL_MESSAGE
     assert_select "#feedback_doing_well_error", 0
@@ -304,5 +306,16 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     as_admin(@user)
     get settings_path
     assert_select "footer a[href='/feedback']", 0
+  end
+
+  test "a send from the page stores the visit of the session, and a later send the same day leaves it" do
+    sign_in_as @user
+    get feedback_path, headers: browser_headers("Referer" => "https://slack.com/")
+    visit = AnalyticsVisit.find_by!(visit_key: session[:av])
+    post feedback_path, params: { nps: { score: "8", improve: "Faster pages." } }, headers: browser_headers
+    assert_equal visit.id, NpsResponse.sole.analytics_visit_id
+
+    post feedback_path, params: { nps: { score: "9", doing_well: "The bosses." } }, headers: browser_headers
+    assert_equal visit.id, NpsResponse.sole.analytics_visit_id
   end
 end

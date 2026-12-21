@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 // The approved-hours slider, drawn as one thick bar: orange up to the AI time, green up to the art time, blue from there to the handle and white after it
 // up to everything coded. Blue notches at 25, 50 and 75% of the most the limits allow, a faint "AI max" at a third of the hours, and a marker where the cut
 // puts the most. Three handles: the blue one is the approved hours; the orange one is the AI time and only drags up from Hackatime's figure (a text box then
-// asks what looked AI-generated); the green one is the art time and drags both ways. The orange and green figures are saved as they are let go and the server
+// asks what looked AI-generated); the green one is the art time and drags both ways. Where the two sit together (no art time) a press cannot say which was meant,
+// so the first movement decides: left takes the AI handle down while it has room, right takes the art handle up while it has room. The orange and green figures are saved as they are let go and the server
 // answers with the cap and the deflation reason (Ships::Limits, the Savepoint rules); while dragging, the same rules are worked out here.
 // The blue handle counts steps (0.25 h, or finer on a short ship: Ships::Config#step_seconds_for) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
 export default class extends Controller {
@@ -17,6 +18,12 @@ export default class extends Controller {
     this.artHours = this.artValue
     this.lapseCut = this.lapseCutValue
     this.lapseCoding = this.lapseCodingValue
+    // The art figure before any Lapse is taken out of it (what the server stores as art_hours): Hackatime's, or the reviewer's own. It changes only when the
+    // reviewer moves the art handle, never from a server answer, so the Lapse bars can be dragged back and forth without it drifting.
+    this.grossArt = this.artHours + this.lapseCut + this.lapseCoding
+    this.saving = false
+    this.saveAgain = false
+    this.saveRequested = 0
     this.cut = { ai: false, art: false }
     this.limit = this.hasTopValue && this.topValue > 0 ? Math.min(this.topValue, this.claimedValue) : this.claimedValue
     this.cut = { ai: this.capLabelValue.includes("AI"), art: this.capLabelValue.includes("art") }
@@ -152,6 +159,10 @@ export default class extends Controller {
     if (!onBlue && grabbed && !this.editableValue) return
     event.preventDefault()
     this.dragging = onBlue || !grabbed ? "blue" : grabbed.dataset.handle
+    this.moved = false
+    // The orange and green handles together: the first real movement picks the one to drag.
+    const together = Math.abs(this.at(this.aiHours) - this.at(this.artEnd)) * (box.width - tw) < 3
+    if (this.dragging !== "blue" && together) { this.dragging = "either"; this.pressedAt = event.clientX }
     if (this.dragging === "blue") this.dragBlue(event)
     this.notchesTarget.setPointerCapture?.(event.pointerId)
     this.notchesTarget.addEventListener("pointermove", this.onMove)
@@ -162,6 +173,14 @@ export default class extends Controller {
   dragMove(event) {
     if (!this.dragging) return
     if (this.dragging === "blue") return this.dragBlue(event)
+    if (this.dragging === "either") {
+      const moved = event.clientX - this.pressedAt
+      if (Math.abs(moved) < 2) return
+      const canLower = this.aiHours - this.hackatimeAiValue >= 0.01
+      const canGrow = this.claimedValue - this.aiHours - this.lapseCut > 0.0005
+      this.dragging = moved < 0 ? (canLower ? "ai" : "art") : (canGrow ? "art" : "ai")
+    }
+    this.moved = true
     const box = this.notchesTarget.getBoundingClientRect()
     const width = box.width - this.trackHandleWidth()
     const fraction = (event.clientX - box.left - this.trackHandleWidth() / 2) / width
@@ -177,6 +196,8 @@ export default class extends Controller {
       if (Math.abs(art - this.hackatimeArtValue) < tolerance) art = this.hackatimeArtValue
       this.setFigures(this.aiHours, art)
     }
+    // What the reviewer set is the new base for the art figure (net art plus the Lapse taken out of it).
+    this.grossArt = this.artHours + this.lapseCut + this.lapseCoding
   }
 
   dragEnd(event) {
@@ -187,7 +208,8 @@ export default class extends Controller {
     this.notchesTarget.removeEventListener("pointermove", this.onMove)
     this.notchesTarget.removeEventListener("pointerup", this.onUp)
     this.notchesTarget.removeEventListener("pointercancel", this.onUp)
-    if (was !== "blue") this.save()
+    // A press with no movement changes nothing, so nothing is saved.
+    if (was !== "blue" && this.moved) this.save()
   }
 
   // The blue handle follows the pointer in steps (the range input underneath only takes the keyboard).
@@ -217,10 +239,9 @@ export default class extends Controller {
   // The Lapse check changed how much Lapse counts and how much of it was coding. The art figure here is net of both, so it moves by the difference.
   lapseChanged(event) {
     const { cut, coding } = event.detail
-    const gross = this.artHours + this.lapseCut + this.lapseCoding
     this.lapseCut = cut
     this.lapseCoding = coding
-    this.setFigures(this.aiHours, Math.max(gross - cut - coding, 0))
+    this.setFigures(this.aiHours, Math.max(this.grossArt - cut - coding, 0))
     this.save()
   }
 
@@ -229,14 +250,33 @@ export default class extends Controller {
   saveReason() { this.save() }
   edited() { this.edited_ = true }
 
+  // One save at a time, whoever asks (the handles being let go, the Lapse bars, the Lapse paint): a save asked for while one is out is not sent at once, it goes
+  // after it with the figures as they are by then, so the server writes in the order the reviewer moved things. An answer is used only when no newer save has
+  // been asked for since its request went out (and no handle is being dragged), so the handles, the cap and the reason never jump back to older figures.
   async save() {
     if (!this.hasUrlValue || !this.urlValue) return
-    const body = new URLSearchParams({ ai_hours: this.aiHours, art_hours: this.artHours + this.lapseCut + this.lapseCoding })
+    this.saveRequested += 1
+    if (this.saving) { this.saveAgain = true; return }
+    this.saving = true
+    try {
+      do {
+        this.saveAgain = false
+        await this.send(this.saveRequested)
+      } while (this.saveAgain)
+    } finally {
+      this.saving = false
+    }
+  }
+
+  async send(request) {
+    const art = Math.min(this.grossArt, Math.max(this.claimedValue - this.aiHours, 0))
+    const body = new URLSearchParams({ ai_hours: this.aiHours, art_hours: art })
     if (this.lapseRecordedValue > 0) { body.set("lapse_hours", Math.max(this.lapseRecordedValue - this.lapseCut, 0)); body.set("lapse_coding_hours", this.lapseCoding) }
     if (this.hasAiReasonInputTarget) body.set("ai_reason", this.aiReasonInputTarget.value)
     try {
       const response = await fetch(this.urlValue, { method: "PATCH", headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content || "", Accept: "application/json" }, body })
       const answer = await response.json()
+      if (request !== this.saveRequested || this.dragging) return
       if (!response.ok) return this.say(answer.error || "Not saved")
       this.aiHours = answer.ai
       this.artHours = answer.art
@@ -256,7 +296,7 @@ export default class extends Controller {
       this.render()
       this.element.dispatchEvent(new CustomEvent("hours-slider:saved", { bubbles: true }))
     } catch (error) {
-      this.say("Not saved: check your connection")
+      if (request === this.saveRequested) this.say("Not saved: check your connection")
     }
   }
 

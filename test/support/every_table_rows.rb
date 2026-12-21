@@ -41,6 +41,7 @@ module EveryTableRows
     DayMark.create!(user: user, local_date: Date.new(2026, 11, 1), reached_at: Time.utc(2026, 11, 1, 12), source: "sync")
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
     ImportedShip.create!(user: user, ysws: "crescent", record_id: "recGuard#{user.id}", title: "Guard ship", description: "guard words", project: project)
+    YswsParticipant.create!(ysws: "terra", email_digest: YswsParticipant.digest(user.email)) # Terra's list, by address: no key to users; Privacy::Deleter removes the matching row
     GithubConnection.create!(user: user, github_uid: "1", login: "guard-login", access_token: "guard-github-token", scopes: "read:user", connected_at: Time.current)
     CommitSkip.create!(user: user, project: project)
     HackatimeConnection.create!(user: user, hackatime_uid: "1", access_token: "guard-token", scopes: "profile read", connected_at: Time.current)
@@ -60,6 +61,7 @@ module EveryTableRows
     guard_answer = NpsResponse.create!(user: user, score: 9, doing_well: "guard", improve: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
     NpsAirtablePush.find_or_create_by!(nps_response: guard_answer) # already queued when a test turns the nps_airtable flag on
     NpsState.create!(user: user, last_answered_at: Time.current)
+    NpsAsk.create!(user: user, stage: "played", opened_at: Time.current) # an open staged survey ask: stages, no words
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)
@@ -82,6 +84,11 @@ module EveryTableRows
                          picture_bytes: 12, picture_sha256: "d" * 64)
     # The R2 deletion outbox: an object waiting to be deleted. It belongs to nobody (a random key, counters, times), so it survives a person's deletion
     # untouched and must hold nothing that finds them again.
+    # The ship event's staff grant (the event itself is not personal); the person is also the staff member who granted another's, which is nulled.
+    ShopItem.find_by(key: "event_sticker") || ShopItem.create!(key: "event_sticker", name: ShipEvents::PRIZE_NAME, description: "A limited-edition sticker.", coins: 0, tier: "shop", kind: "event", position: ShopItem.maximum(:position).to_i + 1)
+    guard_event = ShipEvent.create!(key: "guard_event", name: "Guard event", starts_at: Time.utc(2026, 11, 1), ends_at: Time.utc(2026, 11, 8), prize_key: "event_sticker")
+    ShipEventGrant.create!(ship_event: guard_event, user: user, granted_by: users(:new_user), note: "guard")
+    ShipEventGrant.create!(ship_event: guard_event, user: users(:new_user), granted_by: user)
     R2Deletion.create!(object_key: ImageStore::Keys.generate(:ship))
     user
   end

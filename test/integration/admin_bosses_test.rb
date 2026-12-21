@@ -55,7 +55,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin bosses - Battletown"
     assert_select "h2#live-boss-title", text: /Sir Segfault\s*Live/
-    assert_select ".progress__text", text: "380 of 500 HP"
+    assert_select ".meter__text", text: "380 of 500 HP"
     assert_select "progress[value='#{380 * 3600}'][max='#{500 * 3600}']"
     assert_select ".admin-facts", text: /Damage rate in force now\s*12 HP per hour shipped/
     assert_select ".admin-facts", text: /Its own base rate\s*10 HP per hour/
@@ -84,7 +84,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     BossName.create!(name: "Gary")
     as_admin
     get "/admin/bosses"
-    assert_select "nav.admin-boss-tabs[aria-label='Boss chain pages']" do
+    assert_select "nav.admin-filters[aria-label='Boss chain pages']" do
       assert_select "a[aria-current=page]", text: "Chain"
       assert_select "a[href='/admin/bosses/images']", text: "Pictures (2)"
       assert_select "a[href='/admin/bosses/names']", text: "Names (1)"
@@ -102,7 +102,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_select "#boss-no-pictures", text: /No picture is switched on.*built-in picture/m
     assert_select "#boss-no-names", text: /The name list is empty.*called "Boss"/m
     assert_select "#boss-unrecorded", 0
-    assert_select "p.alert", text: /No bosses yet/
+    assert_select "p.empty[data-variant=line]", text: /No bosses yet/
   end
 
   test "with a live boss, an enabled picture and a name the warnings are gone and there is no Start button" do
@@ -233,7 +233,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     make_boss(name: "Boss Two", spawned_at: Time.utc(2026, 11, 15))
     as_admin
     get "/admin/bosses"
-    assert_select "table.admin-table.admin-table--cards" do
+    assert_select "table.admin-table[data-variant~=cards]" do
       assert_select "tbody tr", 2
       assert_select "tbody tr th.admin-card__title", 2
       %w[State Spawned\ (UTC) Defeated\ (UTC) Time\ to\ defeat Health\ (HP) Base\ (HP\ per\ hour) Damage\ (HP)].each do |label|
@@ -241,8 +241,10 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
       end
       assert_select "thead th", 9 # the headings stay for screen readers and the desktop table
     end
-    css = File.read(Rails.root.join("app/assets/stylesheets/admin.css"))
-    assert_includes css, ".admin-table--cards td[data-label]::before", "the card layout the table opts into exists"
+    css = File.read(Rails.root.join("app/assets/tailwind/theme/table.css"))
+    assert_includes css, " td[data-label]::before"
+    assert_select "table.admin-table[data-variant~=cards]"
+    assert_includes css, "[data-variant~=\"cards\"]", "the card layout the table opts into exists"
   end
 
   test "a boss from before the chain that ended without being defeated is labelled so" do

@@ -1,7 +1,7 @@
 <%# Why claiming is locked, and the way out: one line (see shared/_verified_refresh). %>
 <div class="shop-lock" id="merch-verify-note">
   <% if current_user.verification_pending? %>
-    <p class="verify-line">Locked while Hack Club checks your identity</p>
+    <p class="badge verify-line" data-variant="verify">Locked while Hack Club checks your identity</p>
   <% else %>
     <%= render "shared/verified_refresh" %>
   <% end %>

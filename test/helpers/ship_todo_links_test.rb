@@ -29,4 +29,16 @@ class ShipTodoLinksTest < ActionView::TestCase
     lines = [ "Add a README", "  add a  readme ", "Update your name on Hack Club Auth.", "Update your name on [Hack Club Auth](https://x.example/y).", "", "Fix the demo" ]
     assert_equal [ "Add a README", "Update your name on Hack Club Auth.", "Fix the demo" ], Ships::TodoText.unique(lines)
   end
+
+  test "a line break inside a to-do is a br, and the text around it stays escaped" do
+    html = todo_html("Fix <b>this</b>\nthen see https://play.example.com/x\nlast")
+    assert_dom_equal %(Fix &lt;b&gt;this&lt;/b&gt;<br>then see <a target="_blank" rel="noopener noreferrer" href="https://play.example.com/x">play.example.com</a><br>last), html
+    assert_dom_equal "one line", todo_html("one line")
+  end
+
+  test "plain text and the one-line key read a break as a space" do
+    assert_equal "Fix the demo and say where", Ships::TodoText.plain("Fix the demo\nand say where").squish
+    assert_equal Ships::TodoText.key("Fix the demo and say where"), Ships::TodoText.key("Fix the demo\nand  say where")
+    assert_equal [ "Fix the demo\nand say where" ], Ships::TodoText.unique([ "Fix the demo\nand say where", "fix the demo and say where" ])
+  end
 end

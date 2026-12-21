@@ -24,25 +24,23 @@
 
   <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
-  <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
+  <%# The band's top line: the active project's name, one quiet line. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
-    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
-      <span class="stage__edit-name"><%= project.name %></span>
-      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <% end %>
+    <%= render "dashboard/project_entries/menu", project: project %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
-  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+  <% fix_ships = current_user.projects.find(project.id).changes_needed_ships if fix_ship %>
+  <% (fix_ships.presence || [ fix_ship ]).each do |todo_ship| %><%= render "dashboard/changes_todos", ship: todo_ship, several: (fix_ships || []).size > 1 if fix_ship %><% end %>
 
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
-    <%= form_with url: (project ? link_project_path(project.id) : link_projects_path), method: :patch, class: "card next-step next-step--open stage__link stack" do %>
+    <%= form_with url: (project ? link_project_path(project.id) : link_projects_path), method: :patch, class: "card next-step next-step--open stage__link stack", data: { size: "sm" } do %>
       <p class="next-step__title">Pick your project</p>
       <%= render "projects/hackatime_picker", options: options.recent_names, options_ok: options.ok?, options_reason: options.reason, chosen: (options.names.one? ? options.names : []), managed: false, inline: true,
                                               retry_path: dashboard_path, hide_rules: true %>
-      <%= button_tag "Link it", type: "submit", class: "btn btn--primary" %>
+      <%= button_tag "Link it", type: "submit", class: "btn", "data-variant": "primary" %>
     <% end %>
   <% when :guide %>
     <%# One next action, from what Hackatime can tell us: not connected -> connect it; connected but nothing seen -> a plain line: linked, start coding.
@@ -82,6 +80,8 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
+  <%# No active project: the plain "All projects" link under the card. -%>
+  <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>
   <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
   <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>
@@ -94,6 +94,4 @@
         somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
     <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
-  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
-  <%= render "dashboard/slack_toast", d: d %>
 </section>

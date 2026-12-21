@@ -193,4 +193,14 @@ class ShipImages::PlanTest < ActiveSupport::TestCase
     fresh = save_ship(plan(nil, carry_from: rejected))
     assert_equal [ 1, 2 ], stored(fresh).map(&:position)
   end
+
+  test "every stored picture, uploaded or carried, gets its small rendition in the same save" do
+    rejected = rejected_ship_with_images
+    fresh = save_ship(plan({ "1" => slot(bytes: png_bytes(600, 300)) }, carry_from: rejected))
+    stored(fresh).each do |image|
+      thumb = ShipImage.where(id: image.id).pick(:thumb)
+      assert_equal "WEBP", thumb.byteslice(8, 4), "position #{image.position}"
+      assert_operator Vips::Image.webpload_buffer(thumb).width, :<=, 384
+    end
+  end
 end

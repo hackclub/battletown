@@ -119,10 +119,10 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: form(answer: "false")
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     assert_equal [ "submitted", false, nil ], [ ship.status, ship.tutorial_based, ship.made_it_own ]
     assert_equal false, @project.reload.based_on_tutorial
-    follow_redirect!
+    get ship_path(ship)
     assert_select ".ship-dl", text: /Based on a tutorial.*No, your own idea/m
   end
 
@@ -140,7 +140,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".alert[role=status]", text: /Your project details were saved\. The ship has not been sent yet/
     assert_select "[data-controller=focus-errors] #tutorial-own-error", 1
     assert_select "[data-tutorial-toggle-target=error]", 1 # the script drops it as soon as the player types, so it never contradicts the live count
-    assert_select ".alert--success", text: /details were saved/, count: 0
+    assert_select ".alert[data-variant=success]", text: /details were saved/, count: 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
   end
 
@@ -159,7 +159,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     ship = Ship.last
     assert_equal [ "submitted", true, EXPLANATION, LINK ], ship.values_at(:status, :tutorial_based, :made_it_own, :tutorial_url)
     assert_equal [ true, LINK ], @project.reload.values_at(:based_on_tutorial, :tutorial_url)
-    follow_redirect!
+    get ship_path(ship)
     assert_select ".ship-dl", text: /Based on a tutorial.*Yes/m
     assert_select ".ship-dl a[href=?][rel='noopener noreferrer'][target=_blank]", LINK
     assert_select ".ship-dl", text: /Made it your own.*my own sheep/m
@@ -293,6 +293,8 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "form#ship-approve-form"
     assert_select "textarea[name=technical_features][form=ship-approve-form]"
     assert_select "textarea#ship-reject-note"
+    assert_select ".review-check[data-key=ai][data-severe=true][data-fail=?]", Ships::Checklist::AI_REJECTION
+    assert_select ".review-check[data-key=demo][data-severe=false]"
   end
 
   test "the snapshot tab lists the history, and fixing it changes only the description and links and is audited without the words" do

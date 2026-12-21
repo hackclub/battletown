@@ -14,7 +14,7 @@ module AdminOverview
   DAYS = 14
   STUCK_SHOWN = 5
 
-  People = Data.define(:today, :days, :signups, :total_users, :onboarded, :day_one, :retention, :splits, :returning)
+  People = Data.define(:today, :days, :signups, :total_users, :onboarded, :day_one, :retention, :splits, :returning, :active_by_now, :by_now_label)
   # day: the sign-up date (their own local date); signed_up and coded are people.
   DayOne = Data.define(:date, :signed_up, :coded)
   Splits = Data.define(:verification, :referrals, :prizes, :kinds)
@@ -34,20 +34,23 @@ module AdminOverview
   # total_seconds: all approved time; per_day_seconds: the average of the 7 complete days before today; days_left: to the program end (nil when unset).
   Pace = Data.define(:total_seconds, :per_day_seconds, :days_left, :ends_on, :projected_seconds)
   Shop = Data.define(:orders, :coins, :buyers)
-  Nps = Data.define(:promoters, :passives, :detractors, :score)
+  Nps = Data.define(:promoters, :passives, :detractors, :score, :recent_score)
 
   module_function
 
-  def people(today: AdminClock.today)
+  def people(today: AdminClock.today, now: Time.current)
     stats = AdminStats.call(today: today)
     Features.preload(:returning)
+    metrics = AdminMetrics.new(today: today, minimum_seconds: quick_seconds)
+    days = metrics.daily(DAYS)
     People.new(
       today: today,
-      days: AdminMetrics.new(today: today, minimum_seconds: quick_seconds).daily(DAYS),
+      days: days,
       signups: stats.signups_per_day, total_users: stats.total_users, onboarded: stats.onboarded,
-      day_one: day_one(today), retention: AdminMetrics.new(today: today, minimum_seconds: quick_seconds).retention,
+      day_one: day_one(today), retention: metrics.retention,
       splits: Splits.new(verification: stats.verification, referrals: stats.referral_sources, prizes: stats.prizes, kinds: stats.project_kinds),
-      returning: (ReturningMetrics.call(today: today) if Features.enabled?(:returning))
+      returning: (ReturningMetrics.call(today: today) if Features.enabled?(:returning)),
+      active_by_now: metrics.active_by_now(days.map(&:date), now: now).values, by_now_label: AdminClock.time(now)
     )
   end
 
@@ -154,12 +157,14 @@ module AdminOverview
     Shop.new(orders: orders_count.to_i, coins: coins.to_i, buyers: buyers.to_i)
   end
 
-  # The survey as it is now: one score per person (their newest answer in the last 30 days), split into the usual three groups. nil while the survey is off.
+  # The survey as it is now: one score per person (their newest answer in the last 30 days), split into the usual three groups, plus the
+  # score over every answer in the last 10 days. nil while the survey is off.
   def nps
     return unless Features.enabled?(:nps)
 
     tally = ::Nps::Stats.tally(::Nps::Stats.latest_per_person)
-    Nps.new(promoters: tally.promoters, passives: tally.passives, detractors: tally.detractors, score: tally.nps)
+    Nps.new(promoters: tally.promoters, passives: tally.passives, detractors: tally.detractors, score: tally.nps,
+            recent_score: ::Nps::Stats.recent.nps)
   end
 
   def boss

@@ -7,13 +7,17 @@ module Hackatime
   #   result.ok?    # false: no connection, it needs reconnecting, or Hackatime did not answer: the page shows the dropdown switched off, with the reason
   #   result.reason # nil when ok; :not_connected (no connection, or it needs reconnecting) or :unavailable (Hackatime did not answer)
   #   result.names  # sorted, de-duplicated, without any name this person has already linked
+  #   result.left_out_linked? # whether a name Hackatime offered was left out only because it is linked to another of their projects
   #
   # `project:` keeps the names linked to THAT project in the list (a form that edits the project shows them ticked); names linked to any
   # other of their projects stay out. `timeout:` (seconds) shortens the open and read timeouts, for pages a person is waiting on.
   class ProjectNames
-    Result = Data.define(:ok, :names, :reason, :seconds, :last_heartbeat) do
-      def initialize(ok:, names:, reason: nil, seconds: {}, last_heartbeat: {}) = super
+    Result = Data.define(:ok, :names, :reason, :seconds, :last_heartbeat, :left_out_linked) do
+      def initialize(ok:, names:, reason: nil, seconds: {}, last_heartbeat: {}, left_out_linked: false) = super
       def ok? = ok
+
+      # True when Hackatime offered at least one name that was left out of `names` because it is linked to another of this person's projects.
+      def left_out_linked? = left_out_linked
 
       # The names coded on most recently first (the likely project on top), by Hackatime's most_recent_heartbeat. Ties go to the most coding time,
       # then the alphabetical order of `names`; names with no heartbeat time go last. With no times at all (Hackatime sent names only) this is `names` unchanged.
@@ -41,11 +45,13 @@ module Hackatime
       connection = @user.hackatime_connection
       return failed(:not_connected) if connection.nil? || connection.needs_reconnect?
 
+      return dev_result if Rails.env.development? && connection.access_token == Hca::DevFake::HACKATIME_TOKEN
+
       body = @client_factory.call(connection).get_json("/api/v1/authenticated/projects", start_date: window_start.iso8601(3),
                                                        end_date: Time.current.iso8601(3), include_archived: "true")
       projects = Array(body["projects"])
-      names = usable(projects)
-      Result.new(ok: true, names: names, seconds: seconds_for(projects, names), last_heartbeat: last_heartbeat_for(projects, names))
+      names, left_out = usable(projects)
+      Result.new(ok: true, names: names, seconds: seconds_for(projects, names), last_heartbeat: last_heartbeat_for(projects, names), left_out_linked: left_out)
     rescue Client::AuthError
       failed(:not_connected)
     rescue Client::Error
@@ -53,6 +59,15 @@ module Hackatime
     end
 
     private
+
+    # Development only, for the fake Hackatime link a dev login gets (Hca::DevFake): there is no Hackatime to ask, so the names are the Hackatime
+    # projects on the player's own ledger entries (the dev time page and the demo seed write them).
+    def dev_result
+      rows = HourEntry.where(user_id: @user.id).where.not(hackatime_project: nil).group(:hackatime_project).sum(:seconds)
+      projects = rows.map { |name, seconds| { "name" => name, "total_seconds" => seconds } }
+      names, left_out = usable(projects)
+      Result.new(ok: true, names: names, seconds: seconds_for(projects, names), left_out_linked: left_out)
+    end
 
     # Hackatime's total_seconds for each kept name (the biggest when a name repeats); a project it gave no number for has none.
     def seconds_for(projects, names)
@@ -99,13 +114,15 @@ module Hackatime
       [ floor, today - RECENT_DAYS.days ].min
     end
 
+    # [the names to offer, whether a name that would otherwise be offered was left out because it is linked to another of their projects].
     def usable(projects)
       taken = HackatimeLink.where(user_id: @user.id)
       taken = taken.where.not(project_id: @project.id) if @project&.persisted?
       linked = taken.pluck(:hackatime_project).to_set
       names = projects.filter_map { |project| project["name"].to_s.strip if project.is_a?(Hash) }
-      names.uniq.select { |name| name.length <= HackatimeLink::NAME_MAX && name.match?(HackatimeLink::NAME_FORMAT) && !linked.include?(name) }
-           .sort_by { |name| [ name.downcase, name ] }.first(MAX_NAMES)
+      linkable = names.uniq.select { |name| name.length <= HackatimeLink::NAME_MAX && name.match?(HackatimeLink::NAME_FORMAT) }
+      offered = linkable.reject { |name| linked.include?(name) }.sort_by { |name| [ name.downcase, name ] }.first(MAX_NAMES)
+      [ offered, linkable.any? { |name| linked.include?(name) } ]
     end
   end
 end

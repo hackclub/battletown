@@ -248,7 +248,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       ship = create_with(pic(1, jpeg_with_gps_exif(60, 40)), pic(3), action: "submit")
-      assert_redirected_to ship_path(ship)
+      assert_redirected_to dashboard_path
       images = stored(ship)
       assert_equal [ 1, 3 ], images.map(&:position)
       assert(images.all? { |image| image.content.byteslice(8, 4) == "WEBP" && image.user_id == @user.id })
@@ -270,7 +270,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
                                                     images: pic(1).merge("2" => { file: upload_file("<svg/>", name: "logo.png", type: "image/png") }) }
       end
       assert_response :unprocessable_content
-      assert_select ".alert--danger li", text: /Screenshot 2: That doesn't look like a PNG, JPEG, WebP or GIF/
+      assert_select ".alert[data-variant=destructive] li", text: /Screenshot 2: That doesn't look like a PNG, JPEG, WebP or GIF/
       assert_select "textarea", text: /Kept words/
     end
   end
@@ -281,8 +281,8 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft",
                                                   images: pic(1, png_bytes(6000, 6000)).merge("6" => { file: upload_file(png_bytes) }) }
       assert_response :unprocessable_content
-      assert_select ".alert--danger li", text: /Screenshot 1: That picture is too large/
-      assert_select ".alert--danger li", text: /You can add up to 5 screenshots/
+      assert_select ".alert[data-variant=destructive] li", text: /Screenshot 1: That picture is too large/
+      assert_select ".alert[data-variant=destructive] li", text: /You can add up to 5 screenshots/
       assert_equal 0, Ship.count
     end
   end
@@ -403,6 +403,57 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "flag on: ?size=thumb serves the small rendition through the same checks (owner yes, stranger and staff-added no)" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      ShipImage.where(ship_id: ship.id).update_all(thumb: webp_bytes(8, 4))
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal webp_bytes(8, 4).b, response.body.b
+      assert_equal "private, no-store", response.headers["Cache-Control"]
+      get ship_image_path(ship, 1)
+      assert_operator response.body.bytesize, :>, 0
+      assert_not_equal webp_bytes(8, 4).b, response.body.b, "the full picture is still the full picture"
+
+      ShipImage.where(ship_id: ship.id).update_all(staff_added: true)
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+
+      ShipImage.where(ship_id: ship.id).update_all(staff_added: false)
+      sign_out
+      sign_in_as @other
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+      sign_out
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :not_found
+    end
+  end
+
+  test "flag on: a picture stored before renditions existed gets one made, saved and served" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      assert_nil ShipImage.where(ship_id: ship.id).pick(:thumb)
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal "WEBP", response.body.byteslice(8, 4)
+      assert_equal response.body.b, ShipImage.where(ship_id: ship.id).pick(:thumb).b, "kept for next time"
+    end
+  end
+
+  test "an undecodable stored picture still answers its thumb request with the picture itself" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      ShipImage.where(ship_id: ship.id).update_all(content: "not a picture", byte_size: 13)
+      sign_in_as @user
+      get ship_image_path(ship, 1, size: "thumb")
+      assert_response :success
+      assert_equal "not a picture", response.body
+    end
+  end
+
   test "flag on: an admin can see a submitted ship's pictures but not a draft's" do
     with_feature(:ship_screenshots) do
       ship = ship_with_image
@@ -503,17 +554,21 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- nothing else embeds a screenshot ---
+  # --- where else a screenshot is embedded ---
 
-  test "flag on: the dashboard and the projects list (with its ship history) never embed a screenshot" do
+  # Armand's request (2026-12-15): the projects pages show the picture a player already submitted (Projects::Pictures, test/integration/project_pictures_test.rb).
+  # The dashboard still never embeds one.
+  test "flag on: the dashboard never embeds a screenshot; the projects list shows only the player's own, as a decorative thumbnail" do
     with_feature(:ship_screenshots) do
-      ship_with_image
+      ship = ship_with_image
       sign_in_as @user
-      [ dashboard_path, projects_path ].each do |path|
-        get path
-        assert_response :success
-        assert_no_match(%r{/ships/\d+/images/}, response.body, path)
-      end
+      get dashboard_path
+      assert_response :success
+      assert_no_match(%r{/ships/\d+/images/}, response.body)
+      get projects_path
+      assert_response :success
+      assert_select "img[src=?]", ship_image_path(ship, 1, size: "thumb"), 1 # the small rendition, not the full picture
+      assert_select "img[src*='/images/'][alt='']", 1
     end
   end
 
@@ -550,6 +605,49 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       travel_to(31.days.from_now) { result = ShipImages::Prune.call }
       assert_equal 1, result.withdrawn
       assert_equal 0, ShipImage.count
+    end
+  end
+  # --- the form warns when the screenshot is the same as the last ship's (same check as the review page's "new screenshot" question) ---
+
+  def autosave_form(images) = { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", autosave: "1", images: images }
+
+  SAME_SHOT_WARNING = "This is the same screenshot as your last ship."
+
+  test "flag on: a draft whose screenshot is the same as the last ship's is warned, on the page and in the autosave answer" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(30, 20))), headers: { "Accept" => "application/json" }
+      get edit_ship_path(Ship.find(response.parsed_body["ship_id"]))
+      assert_select "p.ship-shots__same:not([hidden])", text: /#{SAME_SHOT_WARNING}/
+    end
+  end
+
+  test "flag on: a draft with a different screenshot is not warned" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(77, 44))), headers: { "Accept" => "application/json" }
+      get edit_ship_path(Ship.find(response.parsed_body["ship_id"]))
+      assert_select "p.ship-shots__same[hidden]"
+      assert_select "p.ship-shots__same:not([hidden])", 0
+    end
+  end
+
+  test "flag on: the autosave answer says whether the screenshot is the same as the last ship's" do
+    ship_with_image
+    (10..12).each { |day| code(@user, Date.new(2026, 11, day), HOUR) } # hours for the next ship
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(30, 20))), headers: { "Accept" => "application/json" }
+      assert_equal true, response.parsed_body["same_shot"]
+    end
+    Ship.where(status: "draft").destroy_all
+    with_feature(:ship_screenshots) do
+      post project_ships_path(@project), params: autosave_form(pic(1, png_bytes(77, 44))), headers: { "Accept" => "application/json" }
+      assert_equal false, response.parsed_body["same_shot"]
     end
   end
 end

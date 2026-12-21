@@ -189,7 +189,7 @@ module ShipImages
         return
       end
 
-      processed = Processor.call(slot.upload, config: @config)
+      processed = Processor.call(slot.upload, config: @config, thumbnail: true)
       @replacements << Replacement.new(position: slot.position, processed: processed, alt: slot.alt)
     rescue Rejected => error
       @errors << "#{label}: #{error.message}"
@@ -229,9 +229,16 @@ module ShipImages
     def store(ship, picture)
       processed = picture.processed
       ShipImage.create!(ImageStore::Slots::SHIP.attributes_for(processed, picture.staged).merge(
-        ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt,
+        ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt, thumb: processed.thumb,
         staff_added: @staff_edit, staff_position: (ShipImage.where(ship_id: ship.id, staff_removed: false).count + 1 if @staff_edit)
       ))
+    end
+
+    # The small rendition of a carried picture, or nil when its bytes will not decode (the picture is still carried; its rendition is made when asked for).
+    def thumbnail_or_nil(bytes)
+      Processor.thumbnail(bytes)
+    rescue Vips::Error
+      nil
     end
 
     def staged_keys = Array(@prepared).filter_map { |picture| picture.staged.stored&.key }
@@ -256,7 +263,7 @@ module ShipImages
       bytes = source.image_bytes
       return unless bytes
 
-      Processed.new(content: bytes, width: source.width, height: source.height, byte_size: source.byte_size, sha256: source.sha256)
+      Processed.new(content: bytes, width: source.width, height: source.height, byte_size: source.byte_size, sha256: source.sha256, thumb: thumbnail_or_nil(bytes))
     end
   end
 end

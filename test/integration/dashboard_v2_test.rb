@@ -234,8 +234,8 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
   # --- the default screen: the top row, the day strip, the prize cell, the streak chip ---
 
   # The player's own hours on a project that can ship: `window` seconds of coding since the last ship (recorded, so the ship window and the marks have something to read).
-  def coding(window)
-    @user.update_columns(pace_minutes: 60, prize_key: "tshirt")
+  def coding(window, pace: 300)
+    @user.update_columns(pace_minutes: pace, prize_key: "tshirt")
     project = make_project(@user)
     connect_hackatime(@user)
     code(@user, @today - 1, window) if window.positive?
@@ -381,21 +381,54 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     v2_dashboard
     assert_select ".stage__next[data-step='wait'] .ship-bar", 1
     bar = css_select("progress#ship-progress").first
-    assert_equal Dashboard::NextStep::LONG_WINDOW.to_i.to_s, bar["max"]
+    assert_equal "18000", bar["max"], "the bar runs to the daily goal (5h here)"
     assert_equal "7500", bar["value"]
     assert_equal "ship-marks-words", bar["aria-describedby"]
     assert_select "label[for=ship-progress].visually-hidden", text: "Coding on Space Farm today"
-    assert_match(/\A2h 05m coded on Space Farm today, of 4h 30m to ship\z/, bar.text.strip)
-    assert_select "p#ship-marks-words.visually-hidden", text: /Streak mark, 15m.*Commit mark, 1h.*Commit mark, 2h.*Commit mark, 3h.*Ship mark, 4h 30m: not yet\./
+    assert_match(/\A2h 05m coded on Space Farm today, of 5h daily goal\z/, bar.text.strip)
+    assert_select "p#ship-marks-words.visually-hidden", text: /Streak mark, 15m.*Commit mark, 1h.*Commit mark, 2h.*Commit mark, 3h.*Ship mark, 4h 30m: not yet\..*Daily goal mark, 5h: not yet\./
     marks = css_select("ol.ship-marks > li.ship-mark")
-    assert_equal %w[streak commit commit commit ship], marks.map { |li| li["class"][/ship-mark--(\w+)/, 1] }
-    assert_equal [ "5.56", "22.22", "44.44", "66.67", "100.0" ], marks.map { |li| li["data-goal-mark-percent-value"] }
+    assert_equal %w[streak commit commit commit goal], marks.map { |li| li["class"][/ship-mark--(\w+)/, 1] }, "the ship mark (4h 30m) is 30m from the goal's end and joined to it"
+    assert_equal [ "5.0", "20.0", "40.0", "60.0", "100.0" ], marks.map { |li| li["data-goal-mark-percent-value"] }
     assert marks.all? { |li| li["data-controller"] == "goal-mark" }
-    assert_select ".ship-now[data-controller=goal-mark][data-goal-mark-percent-value='46.3']", text: "2h 05m"
+    assert_select ".ship-now[data-controller=goal-mark][data-goal-mark-percent-value='41.67']", text: "2h 05m"
     assert_select ".stage__next [style]", 0
   end
 
-  test "the commit marks: gold for a commit found in its hour, pink due when the hour passed with none, neutral while GitHub cannot be seen" do
+  test "the ship mark moves left by the time coded before today: 2h 30m earlier puts it at 2h, and its words say both" do
+    coding(0)
+    code(@user, @today - 1, 2 * 3600 + 30 * 60)
+    v2_dashboard
+    assert_equal %w[streak commit ship commit goal], css_select("ol.ship-marks > li.ship-mark").map { |li| li["class"][/ship-mark--(\w+)/, 1] }, "the commit marks on both sides of the ship mark stay; the 2h one is joined to it"
+    assert_select "li.ship-mark--ship.ship-mark--align-center[data-goal-mark-percent-value='40.0'] small", text: "2h"
+    assert_select "li.ship-mark--ship b", text: /Ship · Commit/
+    assert_select "p#ship-marks-words", text: /Ship mark, 2h today \(4h 30m since your last ship\): not yet\. Commit mark, 2h.*Commit mark, 3h.*Daily goal mark, 5h/
+    assert_select "progress#ship-progress[max='18000']", 1
+  end
+
+  test "with 4h 30m coded before today the ship mark is at the start, pink, and its label starts there" do
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i + 300)
+    v2_dashboard
+    assert_select "li.ship-mark--ship.ship-mark--align-start.is-due[data-goal-mark-percent-value='0.0']", 1
+    assert_select "li.ship-mark--goal", 1, "the daily goal's end stays"
+    assert_select "p#ship-marks-words", text: /Ship mark, now \(4h 30m since your last ship\): reached, time to ship\./
+  end
+
+  test "a 1h goal: the bar ends at the daily goal, the ship mark is off the bar, and the goal mark turns done once today reaches it" do
+    coding(0, pace: 60)
+    code(@user, @today, 30 * 60)
+    v2_dashboard
+    assert_select "progress#ship-progress[max='3600'][value='1800']", 1
+    assert_equal %w[streak goal], css_select("ol.ship-marks > li.ship-mark").map { |li| li["class"][/ship-mark--(\w+)/, 1] }
+    assert_select "li.ship-mark--goal.ship-mark--align-end[data-goal-mark-percent-value='100.0'] b", text: /Commit · Daily goal/
+    assert_select "li.ship-mark--goal.is-done", 0
+    code(@user, @today, 30 * 60)
+    get dashboard_path
+    assert_select "li.ship-mark--goal.is-done", 1
+    assert_select "p#ship-marks-words", text: /Daily goal mark, 1h: reached\./
+  end
+
+  test "the commit marks: gold for a commit found for them, pink due for the latest passed with none, grey missed for an earlier one, neutral while GitHub cannot be seen" do
     Rails.configuration.x.github.client_id = "test-client"
     coding(0)
     code_at = ->(hour, minute) { HourEntry.create!(user: @user, local_date: @today, seconds: 3600, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: Time.utc(@today.year, @today.month, @today.day, hour, minute)) }
@@ -415,7 +448,15 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "p#ship-marks-words", text: /Commit mark, 1h: commit found\..*Commit mark, 2h: due, no commit found yet\..*Commit mark, 3h: not yet\./
     unseen = Github::Result.new(status: :no_connection, commits: [], repo: nil)
     stub_method(Github::Commits, :since, ->(**) { unseen }) { get dashboard_path }
-    assert_select "li.ship-mark--commit.is-due, li.ship-mark--commit.is-done", 0, "no commits can be seen: no mark is pink or gold"
+    assert_select "li.ship-mark--commit.is-due, li.ship-mark--commit.is-done, li.ship-mark--commit.is-missed", 0, "no commits can be seen: no mark is pink, gold or grey"
+    # No commit at all, and coding has passed the 2h mark: the 1h mark is missed (a quiet grey pill, same place as "due"), the 2h mark is the one due.
+    none = Github::Result.new(status: :ok, commits: [], repo: "octo/cat")
+    HourEntry.create!(user: @user, local_date: @today, seconds: 600, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: Time.utc(@today.year, @today.month, @today.day, 11))
+    stub_method(Github::Commits, :since, ->(**) { none }) { get dashboard_path }
+    assert_equal [ [ "is-missed" ], [ "is-due" ], [] ], css_select("li.ship-mark--commit").map { |li| li["class"].split & %w[is-done is-due is-missed] }
+    assert_select "li.ship-mark--commit.is-missed .ship-mark__due--missed", text: "missed", count: 1
+    assert_select "li.ship-mark--commit.is-due .ship-mark__due", text: "due", count: 1
+    assert_select "p#ship-marks-words", text: /Commit mark, 1h: missed, no commit found\..*Commit mark, 2h: due, no commit found yet\..*Commit mark, 3h: not yet\./
   end
 
   test "the streak mark turns gold once today's streak day counts" do
@@ -440,11 +481,10 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     coding(0)
     code(@user, @today, Dashboard::NextStep::LONG_WINDOW.to_i + 300)
     v2_dashboard
-    assert_select "li.ship-mark--ship.is-due", 1
+    assert_select "li.ship-mark--goal.is-due", 1, "the ship mark (4h 30m) is joined to the goal's end, and due"
     bar = css_select("progress#ship-progress").first
-    assert_equal bar["max"], bar["value"]
-    assert_select ".ship-now", text: "4h 35m"
-    assert_select "li.ship-mark--ship.is-due .ship-mark__due", text: "due", count: 1
+    assert_equal "4h 35m", css_select(".ship-now").first.text.strip
+    assert_select "li.ship-mark--goal.is-due .ship-mark__due", text: "due", count: 1
     assert_select "li.ship-mark--streak .ship-mark__due", 0, "the streak mark never says due"
   end
 
@@ -455,14 +495,16 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_match(/\.stage--v2 \.week-day__dow \{[^}]*color: var\(--color-muted-on-light\)/, sheet, "the weekday over a cream day cell is dark")
     assert_match(/\.stage--v2 \.cal__panel \{[^}]*--color-text-muted: var\(--color-muted-on-light\)/, sheet, "the calendar panel's small print is dark")
     assert_match(/\.stage--v2 \.stage__quest-rows \.quest-row__title \{ font-size: 1rem; \}/, sheet, "the Quests card's titles fit its narrow column")
-    assert_match(/@media \(min-width: 64rem\) and \(max-width: 73\.99rem\) \{\s*\.stage--v2 \.stage__quest-rows \{ margin-block-start: 3\.75rem; \}/, sheet, "up to about 1170px the card starts under the centred boss bar, not beside it")
+    assert_match(/@media \(min-width: 64rem\) and \(max-width: 89\.99rem\), \(min-width: 64rem\) and \(max-height: 46\.24rem\) \{\s*\.stage--v2 \.stage__quest-rows \{ display: none; \}/, sheet, "up to 90rem (1440px) or under 740px tall the card would reach under the centred boss bar, so the marker and its sheet stand in for it")
     assert_match(/\.stage--v2 \.ship-spot \.next-step__row \{[^}]*inline-size: auto/, sheet, "the Ship button is the small one under the bar")
   end
 
-  test "the project's name is a link to its page above the bar" do
+  test "the project's name is a menu button above the bar, and the menu holds the link to its page" do
     project = coding(600)
     v2_dashboard
-    assert_select ".stage__next a.stage__edit[href='#{edit_project_path(project.id, from: "dashboard")}'][aria-label='Edit Space Farm'] .stage__edit-name", text: "Space Farm"
+    assert_select ".stage__next summary.stage__edit .stage__edit-name", text: "Space Farm"
+    assert_select ".stage__next .project-switch a[role=menuitem][href=?]", edit_project_path(project.id, from: "dashboard"), text: "Edit this project"
+    assert_select ".stage__gear-bar .account-menu__items a[role=menuitem][href=?]", projects_path, text: "Projects"
   end
 
   # --- the one spot for a button ---
@@ -534,13 +576,26 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select ".ship-bar", 0
   end
 
-  test "a ship sent and waiting, with nothing more to ship: view it" do
+  test "a ship sent and waiting, with no new hours: the dashboard is back to keep coding, never the ship" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
     connect_hackatime(@user)
     v2_dashboard
-    assert_select ".stage__next a.stage__cta[href='#{ship_path(ship)}'] .next-step__label", text: "View your ship"
+    assert_select ".stage__next[data-step='wait']"
+    assert_select "a[href='#{ship_path(ship)}']", 0
+    assert_no_match(/View your ship|Your ship is in/, response.body)
+    assert_select "h2#stage-title", text: /of coding until you can ship #{Regexp.escape(project.name)}/
+  end
+
+  test "a draft ship still says continue it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    connect_hackatime(@user)
+    draft = Ships::Submit.call(project: project, submit: false, attributes: { description: "Cows" })
+    v2_dashboard
+    assert_select ".stage__next[data-step='continue'] a.stage__cta[href='#{edit_ship_path(draft)}']", text: /Continue your draft/
+    assert_select "h2#stage-title", text: "You have a draft ship to finish."
   end
 
   test "Hackatime to reconnect: the reconnect step stands where the bar would, with a Ship button above it when one is due" do
@@ -702,12 +757,12 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     project = coding(16_500) # 4h 35m
     v2_dashboard
     presenter = ship_presenter
-    assert_select "dialog#ship-dialog.modal--ship[aria-labelledby='ship-dialog-title'][closedby=any]", 1
+    assert_select "dialog#ship-dialog[aria-labelledby='ship-dialog-title'][closedby=any]", 1
     assert_select "dialog#ship-dialog[data-controller='modal ship-prompt'][data-ship-prompt-key-value='ship-parked:#{project.id}:0']", 1
     assert_select "#ship-dialog h2#ship-dialog-title", text: "Time to ship"
     assert_select "#ship-dialog .ship-modal__big", text: "Send Space Farm to a reviewer."
     assert_select "#ship-dialog .ship-modal__sub b", text: "4 hours 35 minutes"
-    assert_equal "Ship within 25m more coding to keep reviews quick.", presenter.ship_warning
+    assert_equal "Ship now, within 25m more coding.", presenter.ship_warning
     assert_select "#ship-dialog p#ship-dialog-warning", text: presenter.ship_warning
     coins = Dashboard::ShipEstimate.coins(presenter)
     assert_operator coins, :>, 30
@@ -753,7 +808,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     coding(16_500)
     v2_dashboard
     assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding on this project."
-    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship within 25m more coding to keep reviews quick."
+    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship now, within 25m more coding."
   end
 
   test "a later ship says since your last ship, with the full-rate warning, and the key follows the last ship" do
@@ -765,7 +820,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     code(@user, @today - 1, 16_500)
     v2_dashboard
     assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding since your last ship."
-    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip within 25m more coding to keep the full \d+ coins an hour\. Hours past \d+h earn less\.\z/
+    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip now, within 25m more coding to keep the full \d+ coins an hour\. Hours past \d+h earn less\.\z/
     assert_select "dialog#ship-dialog[data-ship-prompt-key-value='ship-parked:#{project.id}:#{ship.id}']", 1
   end
 
@@ -792,7 +847,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
 
   # --- the query budget (the old page's QUERY_BOUND holds with the flag on) ---
 
-  QUERY_BOUND = 33 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
+  QUERY_BOUND = 35 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
 
   def count_queries
     count = 0

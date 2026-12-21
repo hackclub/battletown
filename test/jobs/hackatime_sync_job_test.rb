@@ -27,6 +27,18 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
     assert_kind_of Hackatime::HttpSource, kwargs[:source]
   end
 
+  test "after the sync the job runs the automatic project switch, and a failure there is only logged" do
+    user = users(:onboarded)
+    switched = []
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { Hours::Sync::Summary.empty }) do
+        stub_method(Projects::AutoSwitch, :safely, ->(who, **kwargs) { switched << [ who, kwargs[:since] ] }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_equal [ user ], switched.map(&:first)
+    assert_kind_of Time, switched.first.last
+  end
+
   test "later does nothing while the hours source is not http" do
     user = User.new(id: 1)
     assert_no_enqueued_jobs { Hackatime::SyncNow.later(user) }

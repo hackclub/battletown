@@ -22,17 +22,17 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the page is titled Settings and has one h1 and the two sections, each named by its own heading" do
+  test "the page is titled Settings and has one h1 and the three sections, each named by its own heading" do
     sign_in_as @user
     get settings_path
     assert_response :success
     assert_select "title", "Settings - Battletown"
     assert_select "h1", count: 1, text: "Settings"
-    { "notifications" => "Notifications", "profile" => "Name and picture" }.each do |id, heading|
+    { "notifications" => "Notifications", "profile" => "Name and picture", "github" => "GitHub" }.each do |id, heading|
       assert_select "section##{id}[aria-labelledby='#{id}-heading']"
       assert_select "h2##{id}-heading", text: heading
     end
-    assert_select "section", count: 2
+    assert_select "section", count: 3
     assert_select "#hackatime, [class*='hackatime']", 0, "Hackatime is not a section of Settings"
     assert_select "nav[aria-label='On this page']", 0
     assert_select ".settings__jump", 0
@@ -56,7 +56,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     patch settings_notifications_path, params: { preferences: { ship_approved: "0" } }
     assert_redirected_to settings_path(anchor: "notifications")
     follow_redirect!
-    assert_select ".flash--notice", /Saved/
+    assert_select ".toast[data-category='notice']", /Saved/
     assert_select "input[name='preferences[ship_approved]'][checked]", 0
   end
 
@@ -108,12 +108,12 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_path(anchor: "profile")
     assert_equal "Cool Kid", @user.reload.profile_name
     follow_redirect!
-    assert_select ".flash--notice", /Other players see you as Cool Kid/
+    assert_select ".toast[data-category='notice']", /Other players see you as Cool Kid/
     assert_select "#profile input[name=profile_name][value='Cool Kid']", 1
     patch settings_profile_path, params: { profile_name: "" }
     assert_nil @user.reload.profile_name
     follow_redirect!
-    assert_select ".flash--notice", /Other players see you as #{PublicProfile.handle_for(@user.public_slug)}/
+    assert_select ".toast[data-category='notice']", /Other players see you as #{PublicProfile.handle_for(@user.public_slug)}/
   end
 
   test "the address never changes when the name does" do

@@ -140,7 +140,7 @@ module ShopItems
     def merge_problems(merge, items, context)
       into = items[merge[:into]]
       return [ "not in the shop (no item has this key)" ] if into.nil?
-      return [ "is the free signup item, which has no choices" ] if into.free_signup?
+      return [ "is the free signup item, which has no choices" ] if into.coinless?
       return [ "is archived" ] unless into.active
 
       found = text_problems(merge) + option_list_problems(merge)
@@ -222,7 +222,7 @@ module ShopItems
     def variant_problems(key, variant, into, existing, context)
       return [ "#{key} is not in the shop (no item has this key)" ] if variant.nil?
       return [ "#{key} is the kept item: its own choice has `from_item: null`" ] if variant.id == into.id
-      return [ "#{key} is the free signup item" ] if variant.free_signup?
+      return [ "#{key} is the free signup item" ] if variant.coinless?
 
       found = []
       different = %i[requires_shipping ships_to blocked_countries higher_value tier].reject { |field| Array(variant.public_send(field)) == Array(into.public_send(field)) }
@@ -283,7 +283,9 @@ module ShopItems
 
       differences = kept.to_h { |region, cents| [ region, costs.fetch(region) - cents ] }
       unless differences.values.uniq.one?
-        listed = differences.map { |region, cents| "#{region} #{format('%.2f', cents / 100.0)}" }.join(", ")
+        order = ShopItems::Costs::Config.current.regions # the costs come back in no set order, so list them in the file's
+        listed = differences.sort_by { |region, _| [ order.index(region) || order.size, region ] }
+                            .map { |region, cents| "#{region} #{format('%.2f', cents / 100.0)}" }.join(", ")
         return [ nil, "#{source.key} does not cost one flat amount more than #{into.key} in every region (#{listed}): a choice's extra cost is the same everywhere" ]
       end
       return [ nil, "#{source.key} costs Hack Club less than #{into.key}: keep the cheapest item and merge the others into it" ] if differences.values.first.negative?

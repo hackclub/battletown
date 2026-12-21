@@ -45,16 +45,20 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     fake
   end
 
+  def field_page(field, **params) = get(edit_project_field_path(@project, field, **params), headers: { "Turbo-Frame" => "field_#{field}" })
+
+  def save_field(field, project_params = {}, **extra) = patch(project_field_path(@project, field), params: { project: project_params }.merge(extra))
+
   # --- the same fields on both pages ---
 
-  test "the edit page and the ship page carry the same details fields" do
+  test "the edit page's rows and the ship page carry the same details fields" do
     three_hours
     fields = lambda do |path|
       get path
       assert_response :success
       css_select("form [name^='project[']").map { |field| field["name"] }.sort
     end
-    edit_fields = fields.call(edit_project_path(@project))
+    edit_fields = ProjectFieldsController::FIELDS.flat_map { |field| fields.call(edit_project_field_path(@project, field)) }.sort
     ship_fields = fields.call(new_project_ship_path(@project))
     assert_equal %w[project[demo_url] project[idea] project[kind] project[name] project[repo_url]], edit_fields
     # The ship page asks for the name, the two links and the tutorial question; the project's type and idea are edited on the edit page.
@@ -64,11 +68,11 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   end
 
   test "the git link says a ship needs it on the edit page too, and the project field is not confused with the ship's description" do
-    get edit_project_path(@project)
+    get edit_project_field_path(@project, "repo_url")
     assert_select "label[for=project_repo_url]", "Git link (you need one to ship)"
+    get edit_project_field_path(@project, "about")
     assert_select "label[for=project_idea]", "What is this project? (optional)"
     assert_select "#project-idea-hint", /what you built in each ship is written when you ship/
-    assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
   end
 
   test "the name, the two links and the coding time are sections of the ship form" do
@@ -119,44 +123,51 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select ".alert", /To change what you sent, withdraw it below and send it again/
   end
 
-  test "the edit page is not multipart and never takes a screenshot; the ship page's form posts to the ship address" do
+  test "the edit page's row forms are not multipart and never take a screenshot; the ship page's form posts to the ship address" do
     three_hours
-    get edit_project_path(@project)
-    assert_select "form[action=?]:not([enctype])", project_path(@project)
+    get edit_project_field_path(@project, "name")
+    assert_select "form[action=?]:not([enctype])", project_field_path(@project, "name")
     assert_select "input[type=file]", 0
     get new_project_ship_path(@project)
     assert_select "form.ship-form[action=?]", project_ships_path(@project)
   end
 
   test "a multipart PATCH to the project is no upload path for the screenshot limits" do
-    refute Rack::Attack.ship_upload?(Rack::Request.new(Rack::MockRequest.env_for("/projects/#{@project.id}", method: "PATCH", "CONTENT_TYPE" => "multipart/form-data; boundary=x")))
+    refute Rack::Attack.ship_upload?(Rack::Request.new(Rack::MockRequest.env_for("/projects/#{@project.id}/fields/name", method: "PATCH", "CONTENT_TYPE" => "multipart/form-data; boundary=x")))
     assert Rack::Attack.ship_upload?(Rack::Request.new(Rack::MockRequest.env_for("/projects/#{@project.id}/ships", method: "POST", "CONTENT_TYPE" => "multipart/form-data; boundary=x")))
   end
 
   # --- editing ---
 
-  test "the edit page saves every detail and the Hackatime projects together" do
+  test "each row of the edit page saves its own detail, and the Hackatime row the links" do
     serve_projects([ "space-farm", "space-farm-api", "other" ])
-    patch project_path(@project), params: { project: details, hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "space-farm-api" ] } }
-    assert_redirected_to projects_path
+    save_field("name", { name: "Space Farm 2" })
+    save_field("about", { kind: "website", idea: "Cows, but on the web" })
+    save_field("repo_url", { repo_url: REPO })
+    save_field("demo_url", { demo_url: "https://play.example.com/farm" })
+    patch project_field_path(@project, "hackatime"), params: { hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "space-farm-api" ] } }
+    assert_redirected_to edit_project_path(@project)
     @project.reload
     assert_equal [ "Space Farm 2", "website", "Cows, but on the web", REPO, "https://play.example.com/farm" ], @project.values_at(:name, :kind, :idea, :repo_url, :demo_url)
     assert_equal [ "space-farm", "space-farm-api" ], @project.hackatime_project_names
   end
 
   test "saving details says which project was saved" do
-    patch project_path(@project), params: { project: details }
+    save_field("name", { name: "Space Farm 2" })
     follow_redirect!
-    assert_select ".flash", "Saved Space Farm 2."
+    assert_select ".toast", "Saved Space Farm 2."
   end
 
   test "the edit form labels the name (optional) and the type, and both forms show examples (not a bare https://) in the link fields" do
     three_hours
-    get edit_project_path(@project)
+    get edit_project_field_path(@project, "name")
     assert_select "label[for=project_name]", "Project name"
     assert_select "input#project_name[aria-required]", 0
+    get edit_project_field_path(@project, "about")
     assert_select "label[for=project_kind]", "Type of project"
+    get edit_project_field_path(@project, "demo_url")
     assert_select "input#project_demo_url[placeholder='https://your-project.example.com']", 1
+    get edit_project_field_path(@project, "repo_url")
     assert_select "input#project_repo_url[placeholder='https://github.com/you/your-repo']", 1
     get new_project_ship_path(@project)
     assert_select "input#project_name", 1
@@ -165,36 +176,36 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   end
 
   test "a blank name on the edit page is saved: the project shows as Your project until it has a name" do
-    patch project_path(@project), params: { project: details(name: "  ") }
+    save_field("name", { name: "  " })
     assert_response :see_other
     assert_equal "", @project.reload.name
     follow_redirect!
-    assert_select ".flash", "Saved Your project."
-    assert_select ".project__name", "Your project"
+    assert_select ".toast", "Saved Your project."
+    assert_select "h1", "Your project"
   end
 
   test "a name too long on the edit page says one thing to fix" do
-    patch project_path(@project), params: { project: details(name: "x" * 61) }
+    save_field("name", { name: "x" * 61 })
     assert_response :unprocessable_content
-    assert_select ".projects-errors .alert__title", "One thing to fix"
-    assert_select ".projects-errors li", /Name is too long/
+    assert_select "#project_name_error.field__error", /Name is too long/ # the error sits beside its field
+    assert_select "input#project_name[aria-invalid=true][aria-describedby=project_name_error]"
   end
 
-  test "each project card labels its type" do
-    get projects_path
-    assert_select ".project .project__kind", /\AType: .+ Game\z/
+  test "the type is saved and shown: the Projects page no longer prints it, so the edit page's About row does" do
+    get project_field_path(@project, "about"), headers: { "Turbo-Frame" => "field_about" }
+    assert_select "#field_about", /Game/
   end
 
   test "unticking a Hackatime project unlinks it and remembers the no" do
     @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm-old", link_method: "manual")
-    patch project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { managed: "1", shown: [ "space-farm", "space-farm-old" ], hackatime_projects: [ "space-farm" ] } }
+    patch project_field_path(@project, "hackatime"), params: { hackatime_link: { managed: "1", shown: [ "space-farm", "space-farm-old" ], hackatime_projects: [ "space-farm" ] } }
     assert_equal [ "space-farm" ], @project.reload.hackatime_project_names
     assert @project.link_suggestions.find_by!(hackatime_project: "space-farm-old").declined?
   end
 
   test "the picker posts the names it shows, so a save can only unlink what the form listed" do
     @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm-old", link_method: "manual")
-    get edit_project_path(@project)
+    get edit_project_field_path(@project, "hackatime")
     assert_select "input[type=hidden][name='hackatime_link[shown][]']", 2
     assert_select "input[type=hidden][name='hackatime_link[shown][]'][value=space-farm-old]", 1
   end
@@ -202,12 +213,12 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "a stale form does not unlink a project that was linked after the page loaded" do
     # The page was built when only space-farm was linked and listed; another tab then linked space-farm-late.
     @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm-late", link_method: "manual")
-    patch project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { managed: "1", shown: [ "space-farm" ], hackatime_projects: [ "space-farm" ] } }
-    assert_redirected_to projects_path
+    patch project_field_path(@project, "hackatime"), params: { hackatime_link: { managed: "1", shown: [ "space-farm" ], hackatime_projects: [ "space-farm" ] } }
+    assert_redirected_to edit_project_path(@project)
     assert_equal [ "space-farm", "space-farm-late" ], @project.reload.hackatime_project_names
     assert_nil @project.link_suggestions.find_by(hackatime_project: "space-farm-late"), "and it is not remembered as declined"
     # a form that says nothing about what it showed removes nothing either
-    patch project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { managed: "1", hackatime_projects: [ "space-farm" ] } }
+    patch project_field_path(@project, "hackatime"), params: { hackatime_link: { managed: "1", hackatime_projects: [ "space-farm" ] } }
     assert_equal [ "space-farm", "space-farm-late" ], @project.reload.hackatime_project_names
   end
 
@@ -217,39 +228,34 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_equal [ "space-farm", "space-farm-late" ], @project.reload.hackatime_project_names
   end
 
-  test "a form that does not carry the list never changes the links" do
-    patch project_path(@project), params: { project: details }
-    assert_redirected_to projects_path
+  test "a row that is not the Hackatime row never changes the links" do
+    save_field("name", { name: "Space Farm 2" }, hackatime_link: { managed: "1", hackatime_projects: [] })
+    assert_redirected_to edit_project_path(@project)
     assert_equal [ "space-farm" ], @project.reload.hackatime_project_names
-    patch project_path(@project), params: { project: details, hackatime_link: { hackatime_project: "typed-one" } }
-    assert_equal [ "space-farm", "typed-one" ], @project.reload.hackatime_project_names, "a typed name only ever adds"
   end
 
   test "a bad detail or a bad link saves nothing at all" do
     other = make_project(@user, name: "Other", hackatime: "taken")
-    patch project_path(@project), params: { project: details(repo_url: "https://gitlab.com/a"), hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "fresh" ] } }
+    save_field("repo_url", { repo_url: "https://gitlab.com/a" })
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", /Git link should be a link to your repository/
-    assert_select "input[name='project[name]'][value='Space Farm 2']", 1, "what was typed is kept"
-    assert_select "input[name='hackatime_link[hackatime_projects][]'][value=fresh]", 0 # no Hackatime connection: only the linked names are listed
-    @project.reload
-    assert_equal [ "Space Farm", [ "space-farm" ] ], [ @project.name, @project.hackatime_project_names ]
+    assert_select "#project_repo_url_error", /Git link should be a link to your repository/
+    assert_select "input[name='project[repo_url]'][value=?]", "https://gitlab.com/a" # what was typed is kept
+    assert_nil @project.reload.repo_url
 
-    patch project_path(@project), params: { project: details, hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "taken" ] } }
+    patch project_field_path(@project, "hackatime"), params: { hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "taken" ] } }
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", /taken is already linked to #{other.name}/
-    @project.reload
-    assert_equal [ "Space Farm", [ "space-farm" ] ], [ @project.name, @project.hackatime_project_names ], "the details are not kept without the links"
+    assert_select "[role=alert], .field__error, .projects-errors", text: /taken is already linked to #{other.name}/
+    assert_equal [ "space-farm" ], @project.reload.hackatime_project_names
   end
 
   test "the picker lists the project's own links first, ticked, then the ones Hackatime offers, minus other projects' names" do
     make_project(@user, name: "Other", hackatime: "taken")
     serve_projects([ "space-farm", "zeta", "alpha", "taken" ])
-    get edit_project_path(@project)
+    get edit_project_field_path(@project, "hackatime")
     boxes = css_select("input[name='hackatime_link[hackatime_projects][]']")
     assert_equal [ "space-farm", "alpha", "zeta" ], boxes.map { |box| box["value"] }
     assert_equal [ true, false, false ], boxes.map { |box| box["checked"].present? }
-    assert_select "#hackatime-rules-hint", /Unticking a project stops counting/
+    assert_select "#hackatime-rules-hint", 0 # the edit page leaves the notes about what counts to the ship page
   end
 
   # --- the ship page ---
@@ -261,7 +267,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_post.merge(hackatime_link: { managed: "1", hackatime_projects: [ "space-farm" ] })
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     @project.reload
     assert_equal [ "Space Farm 2", REPO ], [ @project.name, @project.repo_url ]
     assert_equal [ "submitted", REPO, "https://play.example.com/farm", "Built the cow physics." ], ship.values_at(:status, :repo_url, :demo_url, :description)
@@ -281,7 +287,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_equal [ "another-name" ], @project.reload.hackatime_project_names
     assert_equal "Space Farm 2", @project.name
     follow_redirect!
-    assert_select ".flash", /Details saved/
+    assert_select ".toast", /Details saved/
     assert_select "form.ship-form", 1, "the ship form appears once there is time to ship"
     assert_select ".ship-line", /2 hours · Not sent yet/
 
@@ -307,8 +313,8 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     post project_ships_path(@project), params: ship_post(ship: { description: "" })
     assert_response :unprocessable_content
     assert_select ".projects-errors li", text: /Description needs a few words/
-    assert_select ".projects-errors .alert__title", /This ship was not sent yet\. Your project details were saved/ # not a green all-is-well line: the ship itself failed
-    assert_select ".alert--success", 0
+    assert_select ".projects-errors [data-title]", /This ship was not sent yet\. Your project details were saved/ # not a green all-is-well line: the ship itself failed
+    assert_select ".alert[data-variant=success]", 0
     assert_select ".alert[role=status]", text: /Your project details were saved/, count: 0 # said once, in the box's title
     assert_select "input[name='project[name]'][value='Space Farm 2']"
     assert_equal [ "Space Farm 2", REPO ], @project.reload.values_at(:name, :repo_url)
@@ -334,7 +340,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[repo_url]'][value=?]", REPO
 
     patch ship_path(draft), params: ship_post(project: details(repo_url: "https://github.com/octo/space-farm-v2", idea: "Updated"), ship: { description: "Now with cows" })
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     draft.reload
     @project.reload
     assert_equal "submitted", draft.status
@@ -364,8 +370,8 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     three_hours
     post project_ships_path(@project), params: ship_post
     ship = Ship.last
-    patch project_path(@project), params: { project: details(repo_url: "https://github.com/octo/renamed", name: "Renamed") }
-    assert_redirected_to projects_path
+    save_field("repo_url", { repo_url: "https://github.com/octo/renamed" })
+    assert_redirected_to edit_project_path(@project)
     assert_equal REPO, ship.reload.repo_url
     assert_equal "https://github.com/octo/renamed", @project.reload.repo_url
   end

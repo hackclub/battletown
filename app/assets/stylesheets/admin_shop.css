@@ -2,7 +2,6 @@
 .admin-shop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .admin-shop-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-shop-table .admin-actions { flex-wrap: nowrap; }
-.admin-shop-table .admin-actions .btn { white-space: nowrap; }
 .admin-shop-counts { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .admin-form__readonly { margin: 0; }
 .admin-shop-facts { --grid-min: 9rem; margin: 0; }
@@ -10,8 +9,6 @@
 .admin-shop-edit > * { min-width: 0; }
 .admin-shop-edit .admin-form-card { max-width: none; }
 .admin-shop-preview { max-width: 20rem; }
-/* Staff pages tint every .card's text; the preview must look exactly like the shop's blue card, so it keeps the card's own colours. */
-.admin-page .admin-shop-preview .card--chunky { color: var(--color-bg); }
 .admin-shop-preview .shop-item__image[hidden], .admin-shop-preview [hidden] { display: none; }
 .admin-shop-archive h2 { margin-top: 0; }
 @media (min-width: 64rem) {
@@ -36,7 +33,6 @@
 .admin-options__table .input { min-width: 6rem; }
 .admin-options__table td.admin-table__num .input { max-width: 7rem; }
 .admin-options__row--archived th, .admin-options__row--archived td { color: var(--color-text-muted); }
-.admin-options__archived > summary { cursor: pointer; font-weight: 700; min-height: var(--tap-size); display: flex; align-items: center; }
 .admin-options__archived .stack { margin-top: var(--space-3); }
 .admin-shop-options-link h2 { margin-top: 0; }
 /* The staff change-choices form on an order (the fieldsets are the buyer's own, shop.css .shop-options*), and the choices line in the queue.
@@ -45,14 +41,14 @@
 .admin-history__changes { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 .admin-order-choices { display: inline-block; }
 
-/* The choices table on a phone is one card per choice (admin.css .admin-table--cards): the name box full width, then each number beside its label, then the
+/* The choices table on a phone is one card per choice (theme/table.css, data-variant="cards"): the name box full width, then each number beside its label, then the
    actions in a row that wraps, so Used by, Save, Up, Down, Archive and Delete are all in view. */
 @media (max-width: 40rem) {
-  .admin-options__table.admin-table--cards th[scope=row] { display: grid; gap: var(--space-1); }
-  .admin-options__table.admin-table--cards .input { min-width: 0; inline-size: 100%; }
-  .admin-options__table.admin-table--cards td.admin-table__num .input { inline-size: 7rem; max-inline-size: 7rem; }
-  .admin-options__table.admin-table--cards td.admin-table__num { align-items: center; }
-  .admin-options__table.admin-table--cards .admin-actions { inline-size: 100%; }
+  .admin-options__table[data-variant~="cards"] th[scope=row] { display: grid; gap: var(--space-1); }
+  .admin-options__table[data-variant~="cards"] .input { min-width: 0; inline-size: 100%; }
+  .admin-options__table[data-variant~="cards"] td.admin-table__num .input { inline-size: 7rem; max-inline-size: 7rem; }
+  .admin-options__table[data-variant~="cards"] td.admin-table__num { align-items: center; }
+  .admin-options__table[data-variant~="cards"] .admin-actions { inline-size: 100%; }
   .admin-options__add { grid-template-columns: minmax(0, 1fr); }
   .admin-options__add .btn { justify-self: stretch; }
 }
