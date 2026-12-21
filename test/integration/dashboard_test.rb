@@ -369,7 +369,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
     get dashboard_path
-    assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
+    assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", 0, "a ship waiting for review never takes the step"
   end
 
   # --- a ship sent back for changes ---
@@ -414,7 +414,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     again = submit_ship(project)
     get_ok = dashboard
     assert_select ".stage__next[data-step='fix']", 0
-    assert_select ".stage a.stage__cta[href='#{ship_path(again)}']", "View your ship"
+    assert_select ".stage a.stage__cta[href='#{ship_path(again)}']", 0, "a ship waiting for review never takes the step"
   end
 
   # --- Hackatime not connected, with a project already linked ---
@@ -773,7 +773,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "a button in the next-step spot hides today's progress bar" do
-    fill_in_everything(@user) # a ship is sent: its button shows
+    fill_in_everything(@user) # a ship is sent (it takes no button), then a draft is started: its button shows
+    code(@user, @today, 3600)
+    Ships::Submit.call(project: @user.projects.last, submit: false, attributes: { description: "Cows" })
     dashboard
     assert_select ".stage__cta", 1
     assert_select "#dash-goal", 0

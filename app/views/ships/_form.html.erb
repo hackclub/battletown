@@ -17,7 +17,7 @@
 <% end %>
 <% if form_shown %>
   <% coins = ship_base_coins(window, user: project.user, config: config) %>
-  <% notes_ship = reviewer_notes_source(ship) %>
+  <% notes_ships = reviewer_notes_sources(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
   <% choices = board ? board.choices_for(ship, carry: local_assigns[:carry]) : [] %>
   <% quest_config = Quests::Config.current %>
@@ -51,9 +51,11 @@
         <div class="ship-sheet__open" data-ship-form-target="openList">
           <h2 class="ship-sheet__heading">Not done <span class="badge ship-pill" data-variant="count" data-ship-form-target="openCount">0 to do</span></h2>
           <%# The sections, in the order they are asked. Each starts here; the controller files it under Done once it is finished. -%>
-          <% if notes_ship %>
+          <% if notes_ships.any? %>
             <%= render "ships/item", key: "notes", order: 0, label: "Reviewer's to-dos" do %>
-              <%= render "ships/reviewer_notes", notes_ship: notes_ship, error: @reviewer_notes_error %>
+              <% notes_ships.each_with_index do |notes_ship, place| %>
+                <%= render "ships/reviewer_notes", notes_ship: notes_ship, notes_ships: notes_ships, error: (@reviewer_notes_error if place.zero?) %>
+              <% end %>
             <% end %>
           <% end %>
 
@@ -168,7 +170,7 @@
           <%# Each line goes to its section (the same ids ships/_item gives them); ship_form_controller.js scrolls there smoothly and focuses the first thing to do. -%>
           <% todo_line = ->(key, text) { tag.li(data: { todo: key }) { link_to("#ship-item-#{key}", class: "ship-left__link", data: { action: "ship-form#goto", key: key }) { safe_join([ tag.span("", class: "ship-ring", "aria-hidden": "true"), tag.span(text, class: "ship-left__text") ]) } } } %>
           <ul class="ship-left" data-ship-form-target="left">
-            <% if notes_ship %><%= todo_line.call("notes", "Tick what the reviewer asked") %><% end %>
+            <% if notes_ships.any? %><%= todo_line.call("notes", "Tick what the reviewer asked") %><% end %>
             <%= todo_line.call("built", "What you built") %>
             <% if shots_on %><%= todo_line.call("shots", "Add a screenshot") %><% end %>
             <%= todo_line.call("code", "README says how to run it") %>

@@ -30,7 +30,8 @@
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
-  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+  <% fix_ships = current_user.projects.find(project.id).changes_needed_ships if fix_ship %>
+  <% (fix_ships.presence || [ fix_ship ]).each do |todo_ship| %><%= render "dashboard/changes_todos", ship: todo_ship, several: (fix_ships || []).size > 1 if fix_ship %><% end %>
 
   <% case stage.cta %>
   <% when :link %>

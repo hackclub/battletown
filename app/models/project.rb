@@ -100,6 +100,12 @@ class Project < ApplicationRecord
   # ship again" starts. Nil when there is none.
   def changes_needed_ship = decided_ship("changes_needed")
 
+  # Every changes-needed ship the player has not answered yet, oldest first: all their to-dos are still to do.
+  def changes_needed_ships
+    found = self.class.decision_ships(ships.where(status: Ship::DECISION_STATUSES).select(:id, :status, :reviewed_at, :submitted_at).to_a, "changes_needed")
+    ships.where(id: found.map(&:id)).order(:id).to_a
+  end
+
   def decided_ship(status)
     found = self.class.decision_ship(ships.where(status: Ship::DECISION_STATUSES).select(:id, :status, :reviewed_at, :submitted_at).to_a, status)
     found && ships.find(found.id)
@@ -108,12 +114,13 @@ class Project < ApplicationRecord
 
   # The newest ship with `status` among `ships` (any order; each needs id, status, reviewed_at and submitted_at), unless a ship was sent after it was
   # decided. Works on ships already loaded, so a page of cards asks the database nothing more.
-  def self.decision_ship(ships, status)
-    decided = ships.select { |ship| ship.status == status }.max_by(&:id)
-    return unless decided
+  def self.decision_ship(ships, status) = decision_ships(ships, status).last
 
-    answered = ships.any? { |ship| ship.id != decided.id && Ship::DECISION_STATUSES.include?(ship.status) && decided.reviewed_at && ship.submitted_at && ship.submitted_at > decided.reviewed_at }
-    decided unless answered
+  # Every ship with `status` that no ship sent after it was decided has answered, oldest first (two ships sent back at once both still need their fixes).
+  def self.decision_ships(ships, status)
+    ships.select { |ship| ship.status == status }.sort_by(&:id).reject do |decided|
+      ships.any? { |ship| ship.id != decided.id && Ship::DECISION_STATUSES.include?(ship.status) && decided.reviewed_at && ship.submitted_at && ship.submitted_at > decided.reviewed_at }
+    end
   end
 
   # Names of the Hackatime projects linked to this project, in link order.
