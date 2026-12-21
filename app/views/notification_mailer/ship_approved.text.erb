@@ -4,6 +4,10 @@ Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:h
 <% if @values[:reduction] -%>
 <%= @values[:reduction] %>
 <% end -%>
+<% if @values[:approval_message] -%>
+
+<%= Ship::APPROVAL_MESSAGE_LEAD_IN %> "<%= @values[:approval_message] %>"
+<% end -%>
 <% if @values[:lines] && @values[:lines].size > 1 -%>
 
 <% @values[:lines].each do |label, amount| -%>
