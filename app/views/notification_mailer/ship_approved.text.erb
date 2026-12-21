@@ -8,6 +8,13 @@ Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:h
 
 <%= Ship::APPROVAL_MESSAGE_LEAD_IN %> "<%= @values[:approval_message] %>"
 <% end -%>
+<% if @values[:next_time] -%>
+
+For next time:
+<% @values[:next_time].each do |todo| -%>
+- <%= todo.squish %>
+<% end -%>
+<% end -%>
 <% if @values[:lines] && @values[:lines].size > 1 -%>
 
 <% @values[:lines].each do |label, amount| -%>

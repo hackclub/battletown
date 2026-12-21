@@ -6,6 +6,7 @@ module Ships
   #   answers             { check key => "yes" | "no" } a reviewer gave (Ships::Checklist keys)
   #   outcome, note       the outcome they picked and the message (a Changes needed note is one to-do a line)
   #   approval_message    the optional message to the player for an approval, kept apart from `note` so switching outcomes never moves words between them
+  #   next_time_todos     the optional "changes for next time" for an approval, one to-do a line (like `note` for Changes needed, but its own so outcomes never share words)
   #   technical_features, overrides, inputs
   # and, kept apart so they are never taken for a reviewer's own work, a pre-review's suggestions:
   #   suggested           { check key => "yes" | "no" }; reasons: { check key => one line }; suggested_by ("claude"), suggested_at
@@ -14,7 +15,7 @@ module Ships
   # The page shows a suggestion as answered, tagged "(Claude: reason)", until a reviewer answers or changes that check. Its autosave never sends the
   # suggestion keys: `save` keeps them, minus the checks the reviewer has now answered or dismissed.
   module ReviewDraft
-    KEYS = %w[answers outcome note approval_message technical_features overrides inputs].freeze
+    KEYS = %w[answers outcome note approval_message next_time_todos technical_features overrides inputs].freeze
     SUGGESTION_KEYS = %w[suggested reasons suggested_by suggested_at suggested_fields].freeze
     FIELDS = %w[note technical_features].freeze
     MAX_BYTES = 10_000

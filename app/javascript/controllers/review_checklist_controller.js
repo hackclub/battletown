@@ -20,7 +20,7 @@ const APPROVE_PLACEHOLDER = "Say something nice"
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem", "nextTime", "nextTimeField"]
   static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -463,6 +463,7 @@ export default class extends Controller {
       this.edited_ = true
     }
     if (typeof draft.approval_message === "string" && draft.approval_message) this.approveText = draft.approval_message
+    if (this.hasNextTimeFieldTarget && typeof draft.next_time_todos === "string" && draft.next_time_todos) this.nextTimeFieldTarget.value = draft.next_time_todos
     const tech = document.getElementById("ship-technical-features")
     if (tech && draft.technical_features) tech.value = draft.technical_features
     Object.entries(draft.overrides || {}).forEach(([key, reason]) => {
@@ -498,7 +499,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.currentNote() : "", approval_message: this.currentApproval(),
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.currentNote() : "", approval_message: this.currentApproval(), next_time_todos: this.hasNextTimeFieldTarget ? this.nextTimeFieldTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -571,6 +572,9 @@ export default class extends Controller {
     if (field) field.value = this.currentApproval().trim()
   }
 
+  // A to-do for next time (its own list, kept in its textarea by todo_list_controller): saved with the rest of the draft.
+  nextTimeEdited() { this.save() }
+
   edited() {
     if (this.boxMode === "approve") {
       this.approveText = this.noteTarget.value
@@ -600,7 +604,7 @@ export default class extends Controller {
     this.problem("")
     if (!this.noteTarget.value.trim()) {
       this.problem(outcome === "changes" ? "Add at least one to-do before sending." : "Write a reason before sending.")
-      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) textarea") || this.noteTarget).focus()
+      ;(this.panelTarget.querySelector(":scope > .todo-list:not([hidden]) textarea") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
@@ -702,6 +706,11 @@ export default class extends Controller {
     this.swapBox(open ? "note" : "approve")
     this.panelTarget.hidden = false
     if (this.hasFinalTarget) this.finalTarget.hidden = open
+    if (this.hasNextTimeTarget) {
+      const was = this.nextTimeTarget.hidden
+      this.nextTimeTarget.hidden = open
+      if (was && !open) this.nextTimeTarget.dispatchEvent(new CustomEvent("autogrow:refresh", { bubbles: true })) // rows built while hidden have no height yet
+    }
     if (!open) {
       if (this.hasNoteHintTarget) this.noteHintTarget.hidden = true
       this.noteTarget.removeAttribute("aria-label") // the visible label names it

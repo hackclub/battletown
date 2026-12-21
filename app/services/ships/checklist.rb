@@ -43,13 +43,22 @@ module Ships
     def limits = @limits ||= Limits.for(@ship)
 
     # When this ship follows one sent back for changes, each thing the reviewer asked for then is a check at the top: Yes it was done, No sends it back
-    # to the player again. A to-do written as free text is one check with the text as the evidence.
+    # to the player again. A to-do written as free text is one check with the text as the evidence. A ship that was approved with "changes for next time"
+    # asks the same way (its approval and message are not carried: only those to-dos).
     def asked_checks
       previous = previous_ship
-      return [] unless previous&.status_changes_needed?
+      return [] unless previous
 
-      notes = ReviewerNotes.for(previous)
-      asked = notes.todos.presence || [ notes.quote ].compact
+      asked = if previous.status_changes_needed?
+        notes = ReviewerNotes.for(previous)
+        notes.todos.presence || [ notes.quote ].compact
+      elsif previous.status_approved?
+        ReviewerNotes.next_time(previous)
+      else
+        []
+      end
+      return [] if asked.empty?
+
       history = @context.history
       number = history.size - history.index { |entry| entry.id == previous.id }
       asked.each_with_index.map do |todo, index|
