@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // The staff review checklist and its floating bar. Each check is open (evidence and Yes/No) until answered, then collapses to one line and focus
 // moves to the next unanswered check. Answers live in the page only.
 //
-// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (fraud-like) is No, Changes needed for
+// The bar picks an outcome for you: Approve when every required check is Yes, Reject when a "severe" check (today only the AI check: over a third AI breaks the rule) is No, Changes needed for
 // any other No. Click another outcome to override (then it stays yours). Changes needed and Reject open a message box filled with one bullet per No,
 // until you edit it. Send presses the real form on the page (the approve button, or the reject button after copying the message into its note),
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
@@ -21,7 +21,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem", "nextTime", "nextTimeField"]
-  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, defaultReject: String, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -46,12 +46,33 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.defaultToReject()
     this.applySuggestions()
     this.applyCarry()
     this.render()
     this.loadActivity()
     this.loadReadme()
     this.loadFraud()
+  }
+
+  // A possible double claim (the server sends the reason): the page opens on Reject with that reason in the box, nothing sent. The reviewer's own
+  // pick or note is kept; a pre-review's to-dos (a note an agent wrote, recorded in suggested_fields) are not theirs and give way to it.
+  defaultToReject() {
+    if (!this.defaultRejectValue || this.manual) return
+    const draft = this.draftValue || {}
+    const theirs = typeof draft.note === "string" && draft.note !== "" && draft.note !== (draft.suggested_fields || {}).note
+    if (theirs) return
+    this.manual = "reject"
+    this.noteTarget.value = this.defaultRejectValue
+    this.edited_ = true
+  }
+
+  // This controller connects before the to-do list inside it, so the first render's mode and load events reached no one. When the list connects it
+  // says so, and gets the state the first render settled on (the saved draft's rows show on first paint, not after the page's fetches return).
+  todoReady() {
+    if (this.todoOn === undefined) return
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
   }
 
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
@@ -775,6 +796,7 @@ export default class extends Controller {
       }
       this.noteTarget.placeholder = APPROVE_PLACEHOLDER
       this.noteTarget.maxLength = this.approvalMaxValue
+      this.todoOn = false
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
       this.syncQuestMessage()
       this.syncApproval()
@@ -794,7 +816,8 @@ export default class extends Controller {
       }
       this.noteTarget.setAttribute("aria-label", NOTE_LABELS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
-      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
+      this.todoOn = outcome === "changes"
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]

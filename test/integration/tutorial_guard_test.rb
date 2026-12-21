@@ -293,6 +293,8 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "form#ship-approve-form"
     assert_select "textarea[name=technical_features][form=ship-approve-form]"
     assert_select "textarea#ship-reject-note"
+    assert_select ".review-check[data-key=ai][data-severe=true][data-fail=?]", Ships::Checklist::AI_REJECTION
+    assert_select ".review-check[data-key=demo][data-severe=false]"
   end
 
   test "the snapshot tab lists the history, and fixing it changes only the description and links and is audited without the words" do
