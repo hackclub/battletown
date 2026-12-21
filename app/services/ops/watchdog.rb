@@ -11,7 +11,7 @@ module Ops
   #   DM limit      in the last 24 hours, a person got more than one capped non-ship DM or more than two ship-ladder DMs in one local day
   class Watchdog
     # The Orchard step timeout of each job, in seconds (the cron table in the deploy runbook); a job not listed here has DEFAULT_TIMEOUT.
-    TIMEOUTS = { "hackatime:sync" => 3000, "game:settle" => 1500, "dms:decide" => 900, "notifications:dispatch" => 1800 }.freeze
+    TIMEOUTS = { "hackatime:sync" => 3000, "game:settle" => 1500, "dms:decide" => 1500, "notifications:dispatch" => 1800 }.freeze
     DEFAULT_TIMEOUT = 900
     NEAR_LIMIT = 0.8
     MIN_STALE_BUILD_MINUTES = 30
