@@ -1,7 +1,7 @@
 module Ops
   # Looks for production faults that would otherwise sit unnoticed for days, and tells staff once a day about each (a Slack DM to every id in ADMIN_SLACK_IDS).
   # Run every 15 minutes by `ops:watchdog`. It reads job_runs, config/job_schedule.yml (through JobSchedule), the DM tables and the revision the web booted
-  # on; it writes only the OpsState rows that remember what it already sent. Alerts name jobs, counts and user ids, never a person's name or message.
+  # on; it writes the OpsState rows that remember what it already sent, and closes job runs Orchard killed (see close_killed_runs). Alerts name jobs, counts and user ids, never a person's name or message.
   #
   #   stale build   a job's newest run came from a different build than the web is on, and the web has been on its build longer than the job's interval
   #                 (at least 30 minutes), so the job's image was not updated with the web's
@@ -22,6 +22,7 @@ module Ops
     SHIP_PER_DAY = 2
     OTHER_PER_DAY = 1
     ID_LIST_LIMIT = 10
+    KILLED_AFTER = 2 # a run still `running` after this many times its time limit was killed by Orchard
 
     Problem = Data.define(:key, :message)
     Result = Data.define(:problems, :alerted)
@@ -37,7 +38,9 @@ module Ops
 
     def call
       problems = job_problems + dm_problems
-      Result.new(problems: problems, alerted: alert(problems))
+      alerted = alert(problems)
+      close_killed_runs # after the alert, so the run that closes a row still reports it
+      Result.new(problems: problems, alerted: alerted)
     end
 
     # Every problem found now, each with a stable key (one alert a day per key).
@@ -51,6 +54,21 @@ module Ops
     end
 
     private
+
+    # JobRun.record never writes the end of a run Orchard killed (a timeout or a deleted pod), so its row stays `running` for good. Close each one past twice
+    # its limit as failed, ending it at start plus the limit; a slow run inside twice the limit may still finish, so it is left alone.
+    # Later runs then see it through the `failing` check instead of `running_too_long`.
+    def close_killed_runs
+      JobRun.where(status: "running").find_each do |run|
+        limit = self.class.timeout_for(run.name)
+        next unless @now - run.started_at > limit * KILLED_AFTER
+
+        run.update!(status: "failed", error_class: "KilledByOrchard", finished_at: run.started_at + limit,
+                    error_reason: "Orchard stopped this run at its time limit before it could finish.")
+      rescue StandardError => error
+        Rails.logger.warn("Ops::Watchdog: could not close a killed run: #{error.class.name}")
+      end
+    end
 
     def web_revision = @web_revision ||= Ops::Revision.web || false
 

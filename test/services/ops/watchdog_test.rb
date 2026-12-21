@@ -106,6 +106,43 @@ class Ops::WatchdogTest < ActiveSupport::TestCase
     assert_match(/3000s/, result.problems.find { |problem| problem.key == "running_too_long:hackatime:sync" }.message)
   end
 
+  test "a run still running past twice its limit is closed as killed, ending at start plus the limit, and the alert still goes out" do
+    run = ran("hackatime:sync", at: NOW - 3.hours, status: "running", finished: false) # limit 3000s, so 6000s is 100 minutes
+
+    result = problems
+
+    assert_includes keys(result), "running_too_long:hackatime:sync"
+    assert_equal 1, result.alerted
+    assert_match(/running past its 3000s limit/, @adapter.calls.first[:text])
+    run.reload
+    assert_equal "failed", run.status
+    assert_equal "KilledByOrchard", run.error_class
+    assert_predicate run.error_reason, :present?
+    assert_equal run.started_at + 3000, run.finished_at
+  end
+
+  test "a run past its limit but inside twice the limit is reported and left running" do
+    run = ran("hackatime:sync", at: NOW - 60.minutes, status: "running", finished: false)
+
+    assert_includes keys(problems), "running_too_long:hackatime:sync"
+    run.reload
+    assert_equal "running", run.status
+    assert_nil run.finished_at
+    assert_nil run.error_class
+  end
+
+  test "the next run sees a closed killed run through the failing check, not running_too_long" do
+    JobRun.where(name: "game:settle").delete_all
+    ran("game:settle", at: NOW - 4.hours, status: "running", finished: false)
+    ran("game:settle", at: NOW - 3.hours, status: "running", finished: false)
+    problems
+
+    later = problems(now: NOW + 1.minute)
+
+    assert_not_includes keys(later), "running_too_long:game:settle"
+    assert_includes keys(later), "failing:game:settle"
+  end
+
   test "a job whose last two runs did not succeed is failing, and the message counts them" do
     JobRun.where(name: "hackatime:sync").delete_all
     ran("hackatime:sync", at: NOW - 4.hours)

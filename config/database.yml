@@ -19,7 +19,10 @@ default: &default
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   # Every thread that can hold a connection at once: the Puma threads (RAILS_MAX_THREADS, config/puma.rb), plus Action Cable's workers (4, which
   # look up the player and the boss when a socket connects; every open dashboard reconnects at once after a deploy) and the in-process job threads
-  # (2, config/environments/production.rb, and 1 more for FraudCheckJob's own adapter, which holds a connection through a call that can take minutes). Connections are opened only when needed, so an idle process holds few.
+  # (2, config/environments/production.rb, and 1 more for FraudCheckJob's own adapter, which holds a connection through a call that can take minutes).
+  # Solid Queue (SOLID_QUEUE_IN_PUMA=1) forks from Puma, so its processes have pools of their own; the largest needs its 2 worker threads plus 2 for polling and
+  # heartbeat (config/queue.yml), well inside this. Run in Puma's own process (solid_queue_mode :async) the two pools, the dispatcher and the scheduler
+  # would add up to about 12, which the +7 and the Puma threads together still cover. Connections are opened only when needed, so an idle process holds few.
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 7 %>
 
 

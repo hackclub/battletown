@@ -57,12 +57,14 @@ Rails.application.configure do
   # db/cache_migrate). Rack::Attack counters have their own table (config/initializers/postgres_counter_store.rb).
   config.cache_store = :solid_cache_store
 
-  # Active Job keeps the in-process :async adapter: Solid Queue has no database configured (see config/database.yml and the
-  # SOLID_QUEUE_IN_PUMA note in config/puma.rb). Its thread pool would otherwise grow to the machine's processor count (the node's,
+  # Active Job keeps the in-process :async adapter. Solid Queue is used by one class only, ScheduledTaskJob (the scheduled rake tasks in
+  # config/recurring.yml, run when SOLID_QUEUE_IN_PUMA=1; see config/puma.rb), and its tables are in the primary database. Its thread pool would otherwise grow to the machine's processor count (the node's,
   # not this container's CPU limit), and a burst of Slack picture fetches after a deploy would take CPU and database connections from
   # the request threads. Two job threads are plenty for these small jobs; config/database.yml counts them in every pool.
   config.active_job.queue_adapter = ActiveJob::QueueAdapters::AsyncAdapter.new(min_threads: 0, max_threads: 2)
   # config.active_job.queue_adapter = :solid_queue
+  # A finished scheduled task leaves no Solid Queue row behind (about 600 a day otherwise, with nothing pruning them); JobRun keeps the history.
+  config.solid_queue.preserve_finished_jobs = false
 
   # Action Cable's default worker pool, stated so config/database.yml can count it: these threads run the socket handshake and subscriptions.
   config.action_cable.worker_pool_size = 4

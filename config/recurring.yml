@@ -1,0 +1,91 @@
+# The scheduled rake tasks (UTC), run by Solid Queue inside Puma when SOLID_QUEUE_IN_PUMA=1 (config/puma.rb). Each entry is one ScheduledTaskJob: its args
+# are the rake tasks it runs, in order, in the worker process (a failing task never skips the next). Replaces the Orchard cron jobs, which keep running
+# the build that was live when they were last saved. Production only: development and test run nothing on a schedule.
+# Queues (config/queue.yml): `long` for the slow ones (2 threads), `default` for the rest (2 threads).
+# config/job_schedule.yml lists the same tasks with their longest normal gap; test/jobs/scheduled_task_job_test.rb keeps both in step with lib/tasks.
+# r2:sweep is a dry run (counts only) until APPLY=1 is set on the web deployment.
+# development and test are listed (empty) on purpose: Solid Queue reads the whole file when the current environment has no key, and would take `production` for a task.
+development: {}
+test: {}
+
+production:
+  unified_push:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "unified:push" ]
+    schedule: "*/5 * * * *"
+  loops_sync:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "loops:sync" ]
+    schedule: "*/5 * * * *"
+  admin_warm:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "admin:warm" ]
+    schedule: "*/5 * * * *"
+  notifications_dispatch:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "notifications:dispatch" ]
+    schedule: "*/5 * * * *"
+  r2_drain:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "r2:drain" ]
+    schedule: "*/5 * * * *"
+  terra_pay_milestones:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "terra:pay_milestones" ]
+    schedule: "*/15 * * * *"
+  dms_decide:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "dms:decide" ]
+    schedule: "*/15 * * * *"
+  notifications_ship_reminders:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "notifications:ship_reminders" ]
+    schedule: "*/15 * * * *"
+  ops_watchdog:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "ops:watchdog" ]
+    schedule: "*/15 * * * *"
+  ysws_sync:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "crescent:sync", "terra:sync" ]
+    schedule: "20 * * * *"
+  analytics_snapshot:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "analytics:snapshot" ]
+    schedule: "45 * * * *"
+  game_settle_hackatime_sync:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "game:settle", "hackatime:sync[all]" ]
+    schedule: "7 * * * *"
+  nps_open_closing:
+    class: ScheduledTaskJob
+    queue: default
+    args: [ "nps:open_closing" ]
+    schedule: "15 5 * * *"
+  notifications_schedule_all:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "notifications:schedule_all" ]
+    schedule: "50 9 * * *"
+  daily_cleanup:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "privacy:purge_tokens", "notifications:prune" ]
+    schedule: "30 4 * * *"
+  r2_sweep:
+    class: ScheduledTaskJob
+    queue: long
+    args: [ "r2:sweep" ]
+    schedule: "30 12 * * 0"
