@@ -34,6 +34,10 @@ class Ship < ApplicationRecord
   # The reviewer's to-do list for a ship sent back for changes (one line each, joined into `rejection_reason`): room for every check a review can fail.
   CHANGES_MAX = 4000
   NOTE_MAX = 300
+  # What a reviewer may tell the player when approving (`approval_message`); the review page and the database check the same limit.
+  APPROVAL_MESSAGE_MAX = 700
+  # What leads the message wherever the player reads it (Slack, email, the ship page).
+  APPROVAL_MESSAGE_LEAD_IN = "A reviewer said:".freeze
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
   # setting an admin may save can make a submit fail. The database checks the same range.
@@ -87,6 +91,7 @@ class Ship < ApplicationRecord
   validates :window_start_date, :window_end_date, presence: true
   validates :rejection_reason, length: { maximum: ->(ship) { ship.status_changes_needed? ? CHANGES_MAX : REASON_MAX } }
   validates :approved_hours_reason, length: { maximum: 800 }
+  validates :approval_message, length: { maximum: APPROVAL_MESSAGE_MAX }
   SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
 
   # The staff view of a snapshot field: the reviewer's correction when there is one, else what the player wrote. Never shown to the player.

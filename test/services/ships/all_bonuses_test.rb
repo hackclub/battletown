@@ -64,6 +64,18 @@ class AllBonusesTest < ActiveSupport::TestCase
     Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", confirmed_quest_ids: [ @quest.id ], now: NOW)
   end
 
+  test "a quest the reviewer answered No is not a required check, and approving without confirming it works and pays no quest" do
+    check = Ships::ReviewContext.new(@ship).checklist.find { |c| c.quest_id == @quest.id }
+    assert check, "the attached quest has a check"
+    assert_equal false, check.required, "a No on a quest means approve without it, so it must not block Approve"
+    assert_equal false, check.severe
+
+    result = Ships::Approve.call(ship: @ship, reviewer: @reviewer, approved_seconds: @ship.coded_seconds, reduction_reason: "Fewer hours", confirmed_quest_ids: [], now: NOW)
+    assert result.approved?
+    assert_equal 0, CoinTransaction.where(user_id: @user.id, kind: "quest_reward").count
+    assert_nil ShipQuest.find_by!(ship_id: @ship.id, quest_id: @quest.id).coin_transaction_id
+  end
+
   test "one approval pays base, boosted streak bonus, team bonus and quest reward, each once and with the right amount" do
     result = approve
     assert result.approved?

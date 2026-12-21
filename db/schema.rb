@@ -1065,6 +1065,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
     t.jsonb "confirmations", default: {}, null: false
     t.boolean "boss_counted", default: false, null: false
     t.integer "boss_hit_seconds", default: 0, null: false
+    t.string "approval_message", limit: 700
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
@@ -1079,6 +1080,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
     t.check_constraint "(status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text])) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
     t.check_constraint "NOT boss_counted OR status::text = 'changes_needed'::text", name: "ships_boss_counted_check"
     t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text]))", name: "ships_hours_spent_rejected_check"
+    t.check_constraint "approval_message IS NULL OR status::text = 'approved'::text AND char_length(btrim(approval_message::text)) >= 1", name: "ships_approval_message_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
     t.check_constraint "boss_hit_seconds >= 0", name: "ships_boss_hit_seconds_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
