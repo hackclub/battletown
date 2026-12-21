@@ -18,7 +18,10 @@ module Ships
       def local_date(time) = time.in_time_zone(zone).to_date
 
       # The first moment of the window: the start of the first day with coding.
-      def window_start = zone.local(days.first[0].year, days.first[0].month, days.first[0].day).beginning_of_day if days.any?
+      def window_start
+        first = days.first&.first
+        zone.local(first.year, first.month, first.day).beginning_of_day if first
+      end
 
       # `as_of`: now before Send, a ship's submitted_at when backtesting. Reads the ship's own figures; the repository is asked through `source`.
       def self.from_ship(ship, as_of: Time.current, http: Github::Api.method(:get), gitea_http: nil, ai_seconds: :ship, cupid: nil, double_claim: nil)
