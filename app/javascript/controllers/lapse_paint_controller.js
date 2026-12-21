@@ -152,7 +152,7 @@ export default class extends Controller {
       this.video.addEventListener("play", () => { this.mark(this.now()); this.drawPlay() })
       this.video.addEventListener("timeupdate", () => this.tick())
       // Where continuous playing reached: kept through the pause that comes just before "ended", so the last tick's stretch to the end is counted.
-      this.video.addEventListener("pause", () => { this.tick(); this.playedTo = this.lastT; this.lastT = null; this.drawPlay(); this.flush() })
+      this.video.addEventListener("pause", () => { this.tick(); this.settleAtPause(); this.playedTo = this.lastT; this.lastT = null; this.drawPlay(); this.flush() })
       this.video.addEventListener("seeking", () => { this.lastT = null; this.playedTo = null })
       this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else this.mark(this.now()) })
       this.video.addEventListener("ended", () => { this.drawPlay(); this.finish() })
@@ -374,6 +374,19 @@ export default class extends Controller {
     const ratio = this.ratio()
     const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
     if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * ratio) { this.mark(t); return }
+    this.cover(last, t)
+    this.mark(t)
+  }
+
+  // On pause tick() has nothing to count (the video is already paused), so the stretch played since the last timeupdate is counted here, under the same skip
+  // limit as tick(): without it that stretch was never watched or painted, and playing on from the pause point left a sliver.
+  settleAtPause() {
+    const last = this.lastT
+    if (!this.video || last === null) return
+    const t = this.now()
+    if (t <= last) return
+    const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
+    if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * this.ratio()) return
     this.cover(last, t)
     this.mark(t)
   }
