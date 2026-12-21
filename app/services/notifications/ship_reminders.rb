@@ -36,11 +36,13 @@ module Notifications
 
       scanned = 0
       queued = 0
-      candidates.find_each do |project|
-        scanned += 1
-        queued += 1 if check(project, now)
-      rescue StandardError => e
-        Rails.logger.warn("notifications.ship_reminders error=#{e.class.name}")
+      HackatimeNameFloor.reading_flag_once do # one Flipper read for the whole scan, not one per window
+        candidates.find_each do |project|
+          scanned += 1
+          queued += 1 if check(project, now)
+        rescue StandardError => e
+          Rails.logger.warn("notifications.ship_reminders error=#{e.class.name}")
+        end
       end
       Rails.logger.info("notifications.ship_reminders scanned=#{scanned} queued=#{queued}")
       Result.new(scanned: scanned, queued: queued)

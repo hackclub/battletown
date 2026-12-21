@@ -19,8 +19,8 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
-    before_action :refuse_while_held, only: %i[approve reject request_changes]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk lift_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
+    before_action :refuse_while_held, only: %i[approve reject request_changes lift_cutoff]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
@@ -46,6 +46,7 @@ module Admin
 
     def show
       Ships::AiCoding.fetch!(@ship)
+      apply_cutoff
       load_context
     end
 
@@ -153,6 +154,27 @@ module Admin
       else
         redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
       end
+    end
+
+    # Staff say another program's earlier claim was not the same work: the cutoff stops counting and every waiting ship it changed gets its hours back (a ship that
+    # is no longer waiting keeps what it has, and its Undo is refused). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
+    # only after that transaction has committed.
+    def lift_cutoff
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      reason = params[:reason].is_a?(String) ? params[:reason] : ""
+      record_id = params[:record_id].is_a?(String) ? params[:record_id].presence : nil
+      lifted = ActiveRecord::Base.transaction do
+        Ships::DoubleClaimFloor.lift!(@ship, actor: current_user, reason: reason, record_id: record_id).tap do |found|
+          AdminAudit.record!(actor: current_user, action: "ship_double_claim_cutoff_lifted", subject: @ship, metadata: { ship_id: @ship.id, record_id: record_id.to_s.first(40), cutoffs: found.count, ships: found.moves.map { |move| move.ship.id }.join(","), reason: reason.squish.first(200) }) if found.count.positive?
+        end
+      end
+      Ships::DoubleClaimFloor.announce(lifted)
+      redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
+    rescue ArgumentError => error
+      redirect_to admin_ship_path(@ship), alert: error.message
+    rescue Bosses::Chain::Busy
+      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end
 
     def approve
@@ -400,12 +422,33 @@ module Admin
 
     def skipped_ids = Array(session[:skipped_ships]).grep(Integer)
 
+    # What Undo did, in words: how many ships got their hours back, and what happens to one that had been sent back.
+    def lift_notice(lifted)
+      return "There was no cutoff to undo." if lifted.count.zero?
+
+      restored = lifted.moves.count { |move| move.status == :restored }
+      note = +"Cutoff undone."
+      note << " #{restored} #{'ship'.pluralize(restored)} counted all #{restored == 1 ? 'its' : 'their'} hours again." if restored.positive?
+      note
+    end
+
     def holder_name(ship) = ship.claimed_by&.display_name.presence || "Another reviewer"
+
+    # Behind the flag `double_claim_floor`: a possible double claim found now moves the ship's hours before the page is read (the job after submit usually did
+    # it already, and this is the fallback). Never fails the page.
+    def apply_cutoff
+      return unless HackatimeNameFloor.enabled? && @ship.status_submitted?
+
+      @ship.reload if Ships::DoubleClaimFloor.call(@ship).changed?
+    rescue StandardError => error
+      Rails.logger.warn("double_claim_floor page check failed (#{error.class})")
+    end
 
     def load_context
       @review = Ships::ReviewContext.new(@ship)
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
+      @cutoffs = Ships::DoubleClaimFloor.notes(@ship) # not behind the flag: a note and its Undo stay while the change rows exist
       @history = @review.history
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)

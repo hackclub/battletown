@@ -65,7 +65,10 @@ module Features
     r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres",
     # Fraudy, Hack Club's Fraud Squad: the review page's Hackatime check shows how unusual each Hackatime project's heartbeats look (Ships::FraudCheck), asked for when a
     # ship is submitted and again when a reviewer opens it. Needs FRAUDY_TOKEN as well. Off (or no token): no request, no cache entry, nothing on the page.
-    fraud_check: "Fraudy check on the review page"
+    fraud_check: "Fraudy check on the review page",
+    # Another program's earlier claim on the same work moves the time a Hackatime name counts from (Ships::DoubleClaimFloor, HackatimeNameFloor). Off: no cutoff is
+    # found, applied or read, and every window is what it was before.
+    double_claim_floor: "Leave out time another program already counted"
   }.freeze
   NAMES = KNOWN.keys.freeze
   # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.

@@ -44,7 +44,8 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
     fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
     ship_event: [], # the ship event: its claim routes sit outside a flag constraint (that one asks about nobody, so it would hide them from staff who see the flag through the admins group); the controller answers 404 and the services return nothing while it is off; /admin/ship_event works either way
-    r2_storage: [] # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
+    r2_storage: [], # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
+    double_claim_floor: [] # another program's earlier claim moves a name's counts-from date (Ships::DoubleClaimFloor): no routes of its own; staff's undo route works with the flag off
   }.freeze
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.

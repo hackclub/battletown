@@ -60,6 +60,7 @@
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert" data-variant="warning" role="status" data-review-checklist-target="warning" hidden></p>
+<%= render "admin/ships/cutoff_notes", ship: ship, cutoffs: local_assigns[:cutoffs] %>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
     <ol class="review-checklist__list">
     <% checks.each_with_index do |check, position| %>

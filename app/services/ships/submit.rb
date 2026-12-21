@@ -118,6 +118,7 @@ module Ships
         announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
         Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
+        queue_double_claim_check
         # Fraudy's check starts now, so it is usually ready when a reviewer opens the ship. It only writes cache entries and enqueues, never raises, and does
         # nothing with the flag off.
         Ships::FraudCheck.request(@ship)
@@ -131,6 +132,14 @@ module Ships
     end
 
     private
+
+    # Another program may have counted this time already (flag `double_claim_floor`). A queue failure never errors a saved ship: the review page runs the same
+    # check when a reviewer opens it.
+    def queue_double_claim_check
+      ShipsDoubleClaimFloorJob.perform_later(@ship.id) if HackatimeNameFloor.enabled?
+    rescue StandardError => error
+      Rails.logger.error("double_claim_floor job not queued ship=#{@ship.id} error=#{error.class}")
+    end
 
     # Runs the block; a Refused is handed back instead of raised, so the details saved before it are not rolled back.
     def attempt
@@ -193,17 +202,7 @@ module Ships
       ship.boss_hit_seconds = boss_hit_seconds(window)
     end
 
-    # The seconds of this window that already hit a boss on an earlier ship: a changes-needed ship whose boss had fallen (`boss_counted`) stays in
-    # that boss's damage, and its hours go out again with the fix. Per date, the most any such ship held there, never more than this window holds.
-    # Frozen on the ship, so the damage of a boss never moves afterwards.
-    def boss_hit_seconds(window)
-      names = window.hackatime_projects
-      earlier = Ship.boss_counted_overlapping(user_id: @project.user_id, project_id: @project.id, names: names, extra: [ :daily_seconds ])
-      return 0 if earlier.empty?
-
-      held = earlier.each_with_object(Hash.new(0)) { |(_, _, daily), by_date| daily.each { |date, seconds| by_date[date] = [ by_date[date], seconds.to_i ].max } }
-      window.seconds_by_date.sum { |date, seconds| [ seconds, held[date.iso8601] ].min }
-    end
+    def boss_hit_seconds(window) = BossHit.seconds(user_id: @project.user_id, project_id: @project.id, names: window.hackatime_projects, seconds_by_date: window.seconds_by_date)
 
     # The tutorial guard: the ship keeps its own copy of the answer, like the links. An answer sent with this save (the project's, just
     # saved) is copied onto the ship; with none sent, a ship that has no answer yet takes the project's earlier one (nil when never asked).

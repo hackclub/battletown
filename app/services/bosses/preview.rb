@@ -43,6 +43,7 @@ module Bosses
     # out (a ship is already on its way, or no damage would follow); Hours::Stages, which wants every hour that is on no ship, takes them out of
     # the query (`blocked: false`), so a waiting ship's later hours still count there.
     BLOCKERS_MARK = "/*blockers*/".freeze
+    FLOORS_MARK = "/*FLOORS*/".freeze
     BLOCKERS = <<~SQL.squish.freeze
       AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
       AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
@@ -55,7 +56,8 @@ module Bosses
     SQL = <<~SQL.squish.freeze
       WITH links AS (
         SELECT hackatime_links.project_id, projects.user_id, hackatime_links.hackatime_project AS name,
-               GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date)) AS first_date
+               GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date),
+                        /*FLOORS*/) AS first_date
         FROM hackatime_links
         JOIN projects ON projects.id = hackatime_links.project_id
         JOIN users ON users.id = projects.user_id
@@ -176,7 +178,16 @@ module Bosses
     def sql_for(ships_config, hours_config, blocked: true)
       bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
                                                             staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
-      bound.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
+      bound.sub(FLOORS_MARK) { floors_sql }.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
+    end
+
+    # The latest standing cutoff of the name (HackatimeNameFloor, flag `double_claim_floor`) as one more lower bound of the first counted date, mirroring Ships::Window.
+    # With the flag off, or the table not there yet, the text does not mention the table at all (even a `WHERE FALSE` fails on a missing one).
+    def floors_sql
+      return "NULL" unless HackatimeNameFloor.enabled? && HackatimeNameFloor.table_ready?
+
+      "(SELECT MAX(floors.cutoff_date) + #{HackatimeNameFloor::DAYS_AFTER_CUTOFF.to_i} FROM hackatime_name_floors floors WHERE floors.user_id = projects.user_id " \
+        "AND floors.hackatime_project = hackatime_links.hackatime_project AND floors.lifted_at IS NULL)"
     end
 
     # The unshipped hours as damage: times the multiplier, floored, then capped at the health left. The percent is the difference of two floors,

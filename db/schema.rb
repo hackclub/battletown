@@ -447,6 +447,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
     t.check_constraint "link_method::text = ANY (ARRAY['manual'::character varying::text, 'auto_repo'::character varying::text, 'confirmed'::character varying::text])", name: "hackatime_links_method_check"
   end
 
+  create_table "hackatime_name_floors", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "hackatime_project", limit: 120, null: false
+    t.date "cutoff_date", null: false
+    t.string "cutoff_source", limit: 20, default: "approved_at", null: false
+    t.string "source_record_id", limit: 40, null: false
+    t.string "program", limit: 200
+    t.decimal "other_hours", precision: 8, scale: 2
+    t.datetime "lifted_at"
+    t.bigint "lifted_by_id"
+    t.string "lifted_reason", limit: 200
+    t.jsonb "date_history", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "hackatime_project", "source_record_id"], name: "index_name_floors_on_person_name_record", unique: true
+    t.index ["user_id"], name: "index_hackatime_name_floors_on_user_id"
+    t.check_constraint "(lifted_at IS NULL) = (lifted_reason IS NULL)", name: "name_floors_lift_check"
+    t.check_constraint "cutoff_source::text = 'approved_at'::text", name: "name_floors_source_check"
+  end
+
   create_table "hca_credentials", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.text "access_token", null: false
@@ -947,6 +967,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
     t.index ["object_key"], name: "index_r2_deletions_pending_on_object_key", unique: true, where: "(deleted_at IS NULL)"
     t.check_constraint "attempts >= 0", name: "r2_deletions_attempts_check"
     t.check_constraint "object_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text", name: "r2_deletions_object_key_check"
+  end
+
+  create_table "ship_cutoff_changes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "ship_id", null: false
+    t.string "outcome", limit: 20, null: false
+    t.integer "seconds_before", null: false
+    t.integer "seconds_after", null: false
+    t.jsonb "snapshot", default: {}, null: false
+    t.datetime "restored_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ship_id"], name: "index_ship_cutoff_changes_on_ship_id", unique: true
+    t.index ["user_id"], name: "index_ship_cutoff_changes_on_user_id"
+    t.check_constraint "outcome::text = ANY (ARRAY['recomputed'::character varying, 'empty'::character varying, 'unreproducible'::character varying]::text[])", name: "ship_cutoff_changes_outcome_check"
   end
 
   create_table "ship_event_grants", force: :cascade do |t|
@@ -1537,6 +1572,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "hackatime_links", "users", on_delete: :cascade
+  add_foreign_key "hackatime_name_floors", "users", on_delete: :cascade
   add_foreign_key "hca_credentials", "users", on_delete: :cascade
   add_foreign_key "hour_entries", "users", on_delete: :cascade
   add_foreign_key "imported_ships", "projects", on_delete: :cascade
@@ -1567,6 +1603,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   add_foreign_key "quest_completions", "coin_transactions", on_delete: :cascade
   add_foreign_key "quest_completions", "quests", on_delete: :cascade
   add_foreign_key "quest_completions", "users", on_delete: :cascade
+  add_foreign_key "ship_cutoff_changes", "ships", on_delete: :cascade
+  add_foreign_key "ship_cutoff_changes", "users", on_delete: :cascade
   add_foreign_key "ship_event_grants", "ship_events", on_delete: :cascade
   add_foreign_key "ship_event_grants", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "ship_event_grants", "users", on_delete: :cascade

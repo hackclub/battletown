@@ -16,8 +16,12 @@ module Ships
       names = ship.hackatime_projects.presence || ship.project.hackatime_links.pluck(:hackatime_project)
       return [] if names.empty?
 
-      by_name = HourEntry.where(user_id: ship.user_id, hackatime_project: names, local_date: ship.window_start_date..ship.window_end_date).group(:hackatime_project).sum(:seconds)
-      names.map { |name| [ name, by_name.fetch(name, 0).to_i ] }
+      # A name another program already counted (flag `double_claim_floor`) is read from its own first counted date, so this agrees with the recomputed ship.
+      floors = ship.status_submitted? || ship.status_changes_needed? ? HackatimeNameFloor.counts_from(ship.user_id, names) : {}
+      names.map do |name|
+        from = [ ship.window_start_date, floors[name] ].compact.max
+        [ name, HourEntry.where(user_id: ship.user_id, hackatime_project: name, local_date: from..ship.window_end_date).sum(:seconds).to_i ]
+      end
     end
 
     def quests? = @quests ||= Features.enabled?(:quests, ship.user)

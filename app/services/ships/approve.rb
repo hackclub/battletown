@@ -65,6 +65,9 @@ module Ships
         ship.lock!
         next result = Result.new(status: :unavailable, ship: ship, unsettled_dates: [], credit: nil, quests: Quests::Bonus::Result.none) unless ship.status_submitted?
 
+        # The hours may have moved since they were checked above (Ships::DoubleClaimFloor rewrites a waiting ship): check again on the locked row, so more is never paid than is coded.
+        validate!(ship, seconds, config)
+
         credit = Coins::ApproveShip.call(user: ship.user, ship_reference: ship, approved_seconds: seconds, window_dates: ship.window_dates,
                                          hours_since_previous_ship_before_window: 0, first_ship: ship.first_on_project?, source: SnapshotSource.new(ship), now: now)
         note = payout_note(credit.unsettled_dates)

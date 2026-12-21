@@ -71,6 +71,7 @@ module AdminAudit
     ship_changes_needed
     ship_approval_overridden
     ship_snapshot_edited
+    ship_double_claim_cutoff_lifted
     ship_fraud_rechecked
   ].freeze
 

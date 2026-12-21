@@ -29,6 +29,9 @@
 <figure class="card admin-split admin-split--chart" data-variant="box">
   <figcaption><span class="admin-chart__name">Hours by stage</span><strong><%= admin_hours(stages.total) %></strong><small>counted</small></figcaption>
   <%= svg %>
+  <% if stages.elsewhere.positive? %>
+    <p class="admin-split__note">counted elsewhere: <%= admin_hours(stages.elsewhere) %> · approved in another program for the same work, so on no ship here</p>
+  <% end %>
   <% if stages.cut.positive? %>
     <p class="admin-split__note">cut in review: <%= admin_hours(stages.cut) %> · <%= admin_hours(stages.deflated) %> deflated, <%= admin_hours(stages.rejected) %> in rejected ships</p>
   <% end %>

@@ -52,6 +52,10 @@
      and sit close under it. */
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="note"] { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="note"] p + p { margin-top: var(--space-1); font-weight: 500; }
+  /* double-claim cutoff: "cutoff", the info look as a reviewer note with concentric corners. The inset is the checklist cards' own (1px border plus --space-4); the
+     inner radius is the answered checks' Change button (0.75rem) and the note's own radius is that plus the inset, so the buttons and the reason field (theme/fields.css)
+     are concentric with the note's corners. The note is a grid: one line (words and buttons), then the reason form once opened. */
+  :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="cutoff"] { --cut-inner: 0.75rem; --cut-gap: var(--space-2); --cut-pad: var(--space-4); --alert-radius: calc(var(--cut-inner) + var(--cut-pad)); padding: var(--cut-pad); display: grid; gap: var(--cut-gap); }
   /* bcp3/shop: "inherit", the info look with the surrounding text color instead of the blue ink (the profile's "This is your profile as other players see it" note). */
   :where(.basecoat:not(.basecoat-ground)) .alert[data-variant="inherit"] { color: inherit; }
 

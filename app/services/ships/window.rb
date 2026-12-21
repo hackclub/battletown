@@ -14,6 +14,9 @@ module Ships
   # projects' time are never included; manual and adjustment entries that carry a name follow the same per-name rule.
   # Dates are the frozen local dates on the entries, so time zones and daylight saving are already settled there.
   #
+  # A name another program already counted (HackatimeNameFloor, behind the flag `double_claim_floor`) also counts only from its floor date, whatever the ships
+  # say: the time up to the other program's cutoff is never on a window.
+  #
   # `hackatime_projects` is every name linked to the project when the window was read: Ships::Submit freezes it on
   # the ship as the names that ship covers up to its `end_date`.
   #
@@ -93,19 +96,52 @@ module Ships
     end
 
     # The ledger rows inside the window: for each linked name, the rows no counting ship owns (see "Who owns a row" below), never before the first counted date.
-    def entries(project, names, config, simulated, ships = nil)
+    def entries(project, names, config, simulated, ships = nil, floors: nil, recorded_until: nil)
       ships ||= relevant_ships(project)
+      floors ||= HackatimeNameFloor.counts_from(project.user_id, names) # another program already counted a name up to a date (flag double_claim_floor)
       rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
+      rows = rows.where("hour_entries.recorded_at <= ?", recorded_until) if recorded_until
       rows = rows.without_staff_simulation unless simulated
       owned = ownership(project, ships, names)
       names.map do |name|
         scope = rows.where(hackatime_project: name)
+        scope = scope.where(local_date: floors[name]..) if floors[name]
         mine = ships.select { |ship| ship.names_for(project, names).include?(name) }
         counting = mine.select(&:counting)
         next scope if counting.empty?
 
         free_pieces(name, mine, counting, owned).map { |piece| piece.on(scope) }.reduce(:or)
       end.reduce(:or)
+    end
+
+    # The time `ship` held when it was submitted, as { local date => seconds }, worked out again from the ledger by the very rules `call` used: the same names, the
+    # same ownership by the user's EARLIER ships, nothing recorded after the ship was submitted, and, when `floors` is given ({ name => first counted date }, {} for
+    # none), those cutoffs. Used by Ships::DoubleClaimFloor, which only rewrites a waiting ship when this reproduces the numbers the ship was frozen with. A ship that
+    # a cutoff already changed still counts with its ORIGINAL window for the ships after it (the ones on `ship_cutoff_changes`), because that is what they were
+    # submitted against. Nil for a ship with no names or no submit time.
+    def replay(ship, floors:, config: Ships::Config.current)
+      names = Array(ship.hackatime_projects)
+      return nil if names.empty? || ship.submitted_at.nil?
+
+      ships = replay_ships(ship)
+      entries(ship.project, names, config, true, ships, floors: floors, recorded_until: ship.submitted_at).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+    end
+
+    # `relevant_ships` as it stood when `ship` was submitted: only the user's EARLIER ships, a ship a cutoff changed at its original dates.
+    def replay_ships(ship)
+      kept = "status IN ('submitted', 'approved', 'rejected') OR hours_spent OR (status IN ('changes_needed', 'withdrawn') AND boss_id IS NOT NULL)"
+      changes = ShipCutoffChange.live.where(user_id: ship.user_id).index_by(&:ship_id)
+      earlier = Ship.where(user_id: ship.user_id).where.not(id: ship.id).where("submitted_at < ?", ship.submitted_at)
+      earlier.where(kept).or(earlier.where(id: changes.keys))
+             .pluck(:id, :project_id, :hackatime_projects, :window_start_date, :window_end_date, :submitted_at, :status, :hours_spent, :daily_seconds)
+             .map do |id, project_id, names, from, to, at, status, spent, daily|
+        if (change = changes[id])
+          Held.new(id: id, project_id: project_id, names: names, from: Date.iso8601(change.snapshot["window_start_date"]), to: Date.iso8601(change.snapshot["window_end_date"]),
+                   at: at, counting: true, daily: change.snapshot["daily_seconds"] || {})
+        else
+          Held.new(id: id, project_id: project_id, names: names, from: from, to: to, at: at, counting: %w[submitted approved rejected].include?(status) || spent, daily: daily || {})
+        end
+      end
     end
 
     # WHO OWNS A ROW. A ship took the rows of its dates (first to last) that no ship holding its hours owned when it was sent, and on its last date only those recorded
@@ -247,6 +283,6 @@ module Ships
                  hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze,
                  first_ship: first_ship) # no ship of this project counts yet: its coin deflation starts later
     end
-    private_class_method :entries, :ownership, :region, :settle, :matches_frozen?, :free_pieces, :relevant_ships, :subtract_pieces, :minus, :build
+    private_class_method :entries, :replay_ships, :ownership, :region, :settle, :matches_frozen?, :free_pieces, :relevant_ships, :subtract_pieces, :minus, :build
   end
 end

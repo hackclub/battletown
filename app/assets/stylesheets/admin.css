@@ -178,6 +178,19 @@
 .review-check__pair { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-3); }
 .review-check__pair figure { margin: 0; display: grid; gap: var(--space-2); }
 .review-check__pair .review-check__shot { max-width: min(100%, 20rem); }
+/* The cutoff note (the alert's "cutoff" variant, theme/alert.css, draws the box, its concentric corners and the field's corner): the page only places the line, the buttons and the field row. */
+/* Outside the checklist (a decided ship) the note sits under the round back button (3.5rem, absolute at the top left) then the page's own section gap (--space-6) follows. */
+.review-cutoff-slot { padding-top: calc(3.5rem + var(--space-6)); } /* margins on the page's direct children are set by .admin-page, so the clearance is padding; the section gap after it is the page's own */
+.review-cutoff-slot .review-final__cutoff:last-child { margin-bottom: 0; } /* the page is a grid with its own gap and margin between sections: the note's own bottom margin would only add to it */
+.review-final__cutoff-line { display: flex; align-items: center; gap: var(--cut-gap); }
+.review-final__cutoff-line p { flex: 1 1 auto; min-width: 0; margin: 0; }
+.review-final__cutoff-line .btn { flex: none; }
+.review-final__undo { display: none; gap: var(--space-2); margin: 0; }
+.review-final__cutoff[data-open] .review-final__undo { display: grid; }
+.review-final__undo-row { display: flex; gap: var(--cut-gap); align-items: stretch; }
+.review-final__undo-row .input { flex: 1 1 auto; min-width: 0; }
+.review-final__undo-row .btn { flex: none; }
+@media (max-width: 30rem) { .review-final__cutoff-line, .review-final__undo-row { flex-wrap: wrap; } .review-final__cutoff-line p { flex-basis: 100%; } .review-final__undo-row .input { flex-basis: 100%; } }
 .review-final { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .review-final[hidden] { display: none; }
 
