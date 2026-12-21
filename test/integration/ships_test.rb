@@ -364,13 +364,16 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_params
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     assert_equal "submitted", ship.status
     assert_equal 3 * HOUR, ship.coded_seconds
     follow_redirect!
+    assert_select ".toast", text: "Ship sent. Keep coding: your next hours go into your next ship."
+    assert_no_match(/usually about|View your ship|Your ship is in/, response.body)
+    get ship_path(ship)
     assert_select ".badge", "Waiting for review"
     assert_select "button", text: "Withdraw ship"
-    assert_select ".toast", text: /submitted/
+    assert_no_match(/usually about/, response.body)
 
     # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
@@ -379,6 +382,30 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_params
     end
     assert_response :unprocessable_content
+  end
+
+  test "a third ship goes out while two wait, and takes only the hours after the second" do
+    sign_in_as @user
+    ships = [ 7, 9 ].map do |day|
+      code(@user, D[day], HOUR)
+      post project_ships_path(@project), params: ship_params
+      assert_redirected_to dashboard_path
+      Ship.order(:id).last
+    end
+    assert_equal [ "submitted", "submitted" ], ships.map(&:status)
+    code(@user, D[11], HOUR)
+    get new_project_ship_path(@project)
+    assert_response :success
+    assert_no_match(/already has two ships/, flash[:notice].to_s)
+    assert_difference -> { Ship.count }, 1 do
+      post project_ships_path(@project), params: ship_params
+    end
+    third = Ship.order(:id).last
+    assert_redirected_to dashboard_path
+    assert_equal "submitted", third.status
+    assert_equal HOUR, third.coded_seconds
+    assert_operator third.window_start_date, :>, ships.last.window_end_date
+    assert_equal 3, Ship.where(project: @project, status: "submitted").count
   end
 
   test "a form with problems is sent back with friendly messages and what was typed" do
@@ -435,7 +462,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_response :success
     patch ship_path(draft), params: ship_params(description: "Now with cows")
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     assert_equal "submitted", draft.reload.status
     assert_equal "Now with cows", draft.description
 

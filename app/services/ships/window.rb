@@ -137,7 +137,7 @@ module Ships
     end
 
     # { name => [date ranges] }: the dates of ships that gave their window back that no counting ship covers, and that lie before a counting ship's last
-    # date (so "after the last date" would lose them). Only possible while a project holds two open ships; with one at a time a given-back window is
+    # date (so "after the last date" would lose them). Only possible while a project holds more than one waiting ship; with one at a time a given-back window is
     # always after the last counting ship, and the result is empty.
     def holes_in(names, ships)
       released = ships.reject(&:last)

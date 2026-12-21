@@ -23,8 +23,6 @@ class ShipsController < ApplicationController
     open = @project.ships.open_now.order(:id).to_a
     draft = open.find(&:status_draft?)
     return redirect_to(edit_ship_path(draft), notice: "This project already has a draft ship.") if draft
-    # A waiting ship does not stop the next one; two waiting ships do.
-    return redirect_to(ship_path(open.first), notice: "This project already has two ships waiting for review.") if open.size >= Ship::MAX_OPEN
 
     @ship = @project.ships.build(user: current_user, repo_url: @project.repo_url, demo_url: @project.demo_url)
     prefill_from_rejected
@@ -164,9 +162,10 @@ class ShipsController < ApplicationController
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       return render_autosaved(saved) if autosave?
 
-      wait = Ships::TypicalWait.text
-      notice = submitting ? "Ship submitted. A staff member will review it#{" (#{wait})" if wait}. You can keep coding and ship again any time." : "Draft saved."
-      redirect_to ship_path(saved), notice: notice, status: :see_other
+      # A sent ship goes back to the dashboard, which is already the keep-coding state; a draft save stays on the ship page.
+      return redirect_to(dashboard_path, notice: "Ship sent. Keep coding: your next hours go into your next ship.", status: :see_other) if submitting
+
+      redirect_to ship_path(saved), notice: "Draft saved.", status: :see_other
     else
       @ship = saved
       @details_saved = @project.errors.empty? # the details went in even though the ship did not

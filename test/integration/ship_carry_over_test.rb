@@ -106,30 +106,15 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='ship[description]']", text: /Built the cow physics/, count: 0
   end
 
-  test "waiting copy says a typical wait or nothing, never soon, and does not promise the next ship opens later" do
+  test "waiting copy never gives a review time or says soon, and does not promise the next ship opens later" do
     sign_in_as @user
     ship = send_with_quest(make_quest(starts_on: TODAY))
     get ship_path(ship)
     assert_select ".projects-lead", text: /Waiting for review/
     assert_no_match(/\bsoon\b/, response.body.scan(/Waiting for review[^<]*/).join)
     assert_select ".projects-lead", text: /ship again any time/
-
-    original = Ships::TypicalWait.method(:text)
-    Ships::TypicalWait.define_singleton_method(:text) { "usually about 2 days" }
-    begin
-      get ship_path(ship)
-      assert_select ".projects-lead", text: /usually about 2 days/
-    ensure
-      Ships::TypicalWait.define_singleton_method(:text, original)
-    end
-  end
-
-  test "the typical wait is rounded and needs enough decided ships" do
-    assert_equal "usually under 2 hours", Ships::TypicalWait.phrase(3000)
-    assert_equal "usually about 5 hours", Ships::TypicalWait.phrase(5 * 3600)
-    assert_equal "usually about 2 days", Ships::TypicalWait.phrase(47 * 3600)
-    assert_equal "usually about 3 days", Ships::TypicalWait.phrase(71 * 3600)
-    assert_nil Ships::TypicalWait.text, "no decided ships means no number"
+    assert_no_match(/usually about|\(usually/, response.body)
+    assert_select ".projects-lead", text: /\AWaiting for review\. /
   end
 
   test "after a rejection the dashboard's next step is to start the next project, and the rejected ship stays reachable" do
@@ -152,7 +137,7 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     first = send_with_quest(make_quest(starts_on: TODAY))
     get dashboard_path
-    assert_select ".stage a.stage__cta[href=?]", ship_path(first), text: /View your ship/ # nothing new to ship yet
+    assert_select ".stage a.stage__cta[href=?]", ship_path(first), count: 0 # nothing new to ship yet: keep coding, never the waiting ship
 
     (16..18).each { |day| code(@user, D[day], 7200) } # past 4.5 hours: the dashboard prompts the next ship (rule 2) while the first waits
     get dashboard_path
@@ -163,7 +148,7 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_predicate second, :status_submitted?
     assert_empty first.window_dates & second.window_dates
     get dashboard_path
-    assert_select ".stage a.stage__cta[href=?]", ship_path(second), text: /View your ship/
+    assert_select ".stage a.stage__cta[href=?]", ship_path(second), count: 0
 
     get edit_project_path(@project)
     assert_select "a[href=?]", ship_path(first)
