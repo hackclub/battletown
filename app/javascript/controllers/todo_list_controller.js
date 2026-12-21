@@ -45,8 +45,11 @@ export default class extends Controller {
     if (!this.activeValue) return
     const lines = this.lines().filter((line, index, all) => all.findIndex((other) => other.toLowerCase() === line.toLowerCase()) === index)
     if (this.hasRowsTarget && this.rowsTarget.children.length && this.values().join("\n") === lines.join("\n")) return
-    this.rowsTarget.replaceChildren()
-    ;(lines.length ? lines : [""]).forEach((text) => this.build(text))
+    // Patched in place: a row that is already there keeps its node (and focus), only its text changes; rows are added or dropped at the end.
+    const want = lines.length ? lines : [""]
+    const have = this.inputs()
+    want.forEach((text, index) => { if (have[index]) { if (have[index].value !== text) have[index].value = text } else this.build(text) })
+    have.slice(want.length).forEach((input) => input.closest(".todo-list__row").remove())
     const label = this.element.querySelector(`label[for="${this.fieldTarget.id}"]`)
     if (label) label.htmlFor = this.inputs()[0].id = `${this.fieldTarget.id}-row-0`
     this.refresh(false)
