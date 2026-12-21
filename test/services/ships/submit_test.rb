@@ -97,6 +97,24 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_empty second.window_dates & third.window_dates
   end
 
+  test "withdrawing the middle of three waiting ships gives its hours back, and nothing sits on two ships" do
+    code(@user, D[9], HOUR)
+    first = submit_ship(@project)
+    code(@user, D[10], HOUR)
+    second = submit_ship(@project)
+    code(@user, D[11], HOUR)
+    third = submit_ship(@project)
+    assert Ships::Withdraw.call(ship: second)
+    window = Ships::Window.call(@project)
+    assert_equal HOUR, window.seconds, "only the withdrawn ship's day is free again"
+    assert_equal [ D[10] ], window.seconds_by_date.keys
+    code(@user, D[12], HOUR)
+    fourth = submit_ship(@project)
+    taken = [ first, third, fourth ].map(&:window_dates)
+    assert_equal taken.flatten.size, taken.flatten.uniq.size, "no day is on two ships"
+    assert_includes fourth.window_dates, D[10]
+  end
+
   test "withdrawing reopens the window" do
     code(@user, D[9], HOUR)
     ship = submit_ship(@project)

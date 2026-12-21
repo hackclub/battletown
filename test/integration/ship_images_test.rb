@@ -248,7 +248,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       ship = create_with(pic(1, jpeg_with_gps_exif(60, 40)), pic(3), action: "submit")
-      assert_redirected_to ship_path(ship)
+      assert_redirected_to dashboard_path
       images = stored(ship)
       assert_equal [ 1, 3 ], images.map(&:position)
       assert(images.all? { |image| image.content.byteslice(8, 4) == "WEBP" && image.user_id == @user.id })

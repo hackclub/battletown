@@ -594,7 +594,8 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     connect_hackatime(@user)
     draft = Ships::Submit.call(project: project, submit: false, attributes: { description: "Cows" })
     v2_dashboard
-    assert_select ".stage__next[data-step='continue'] a.stage__cta[href='#{edit_ship_path(draft)}']"
+    assert_select ".stage__next[data-step='continue'] a.stage__cta[href='#{edit_ship_path(draft)}']", text: /Continue your draft/
+    assert_select "h2#stage-title", text: "You have a draft ship to finish."
   end
 
   test "Hackatime to reconnect: the reconnect step stands where the bar would, with a Ship button above it when one is due" do

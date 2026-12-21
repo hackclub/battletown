@@ -538,7 +538,7 @@ module Dashboard
 
       window = Ships::Window.call(active)
       links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
-      recent = active.ships.newest_first.limit(20).to_a # every ship the step could be about 
+      recent = active.ships.newest_first.limit(20).to_a # every ship the step could be about
       latest = recent.first
       open_ships = recent.select(&:open?)
       # The ship the step is about: a rejection closes the project, then a ship sent back that still needs its fix (unless a draft is already started),

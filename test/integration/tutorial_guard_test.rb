@@ -119,10 +119,10 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: form(answer: "false")
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     assert_equal [ "submitted", false, nil ], [ ship.status, ship.tutorial_based, ship.made_it_own ]
     assert_equal false, @project.reload.based_on_tutorial
-    follow_redirect!
+    get ship_path(ship)
     assert_select ".ship-dl", text: /Based on a tutorial.*No, your own idea/m
   end
 
@@ -159,7 +159,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     ship = Ship.last
     assert_equal [ "submitted", true, EXPLANATION, LINK ], ship.values_at(:status, :tutorial_based, :made_it_own, :tutorial_url)
     assert_equal [ true, LINK ], @project.reload.values_at(:based_on_tutorial, :tutorial_url)
-    follow_redirect!
+    get ship_path(ship)
     assert_select ".ship-dl", text: /Based on a tutorial.*Yes/m
     assert_select ".ship-dl a[href=?][rel='noopener noreferrer'][target=_blank]", LINK
     assert_select ".ship-dl", text: /Made it your own.*my own sheep/m
