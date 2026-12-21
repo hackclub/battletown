@@ -495,6 +495,20 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result .projects-hint", text: /You coded 3 hours; the reviewer approved 2 hours/
   end
 
+  test "an approved ship shows the reviewer's message, escaped, only when there is one" do
+    three_hours
+    ship = submit_ship(@project)
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
+    sign_in_as @user
+    get ship_path(ship)
+    assert_select ".ship-result__quote", 0
+    ship.update_columns(approval_message: "i love this so much,\ngood work! <b>x</b> & more")
+    get ship_path(ship)
+    assert_select ".ship-result blockquote.ship-result__quote", text: /A reviewer said: .i love this so much,\s*good work! <b>x<\/b> & more./
+    assert_select ".ship-result__quote b", 0
+    assert_includes response.body, "&lt;b&gt;x&lt;/b&gt;"
+  end
+
   # --- the ship history on the projects page (there is no ships list) ---
 
   # The project's own page holds its ship history ("Ships (n)"): the whole page of the last request, as one element to search in.

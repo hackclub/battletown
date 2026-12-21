@@ -13,12 +13,15 @@ const OPENINGS = { changes: "", reject: "Rejected:" }
 const NOTE_HINTS = { changes: "", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The note box keeps a spoken name for screen readers; for Changes needed the name is all there is, no visible hint.
 const NOTE_LABELS = { changes: "What should they fix?", reject: NOTE_HINTS.reject }
+// The same box carries an approval's optional message to the player. It is plain text and its words are kept apart from the Changes needed / Reject note
+// (this.approveText and this.noteText), so switching outcomes never moves words from one to the other.
+const APPROVE_PLACEHOLDER = "Say something nice"
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
-  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem"]
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -31,6 +34,9 @@ export default class extends Controller {
     this.answers = new Map()
     this.manual = null
     this.edited_ = false
+    this.approveText = document.getElementById("ship-approval-message")?.value || "" // the approval's message; what a refused send brought back, until the draft says otherwise
+    this.noteText = "" // the Changes needed / Reject note while the box shows the approval message
+    this.boxMode = "note" // which of the two the box holds right now: "note" or "approve"
     // Checks the server could answer itself (data-auto="yes|no") start answered; the reviewer can change them.
     this.autos = new Set()
     this.itemTargets.forEach((item) => {
@@ -456,6 +462,7 @@ export default class extends Controller {
       this.noteTarget.value = draft.note
       this.edited_ = true
     }
+    if (typeof draft.approval_message === "string" && draft.approval_message) this.approveText = draft.approval_message
     const tech = document.getElementById("ship-technical-features")
     if (tech && draft.technical_features) tech.value = draft.technical_features
     Object.entries(draft.overrides || {}).forEach(([key, reason]) => {
@@ -491,7 +498,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.currentNote() : "", approval_message: this.currentApproval(),
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -545,7 +552,32 @@ export default class extends Controller {
     this.save()
   }
 
+  // The two texts the box can hold, whichever one it shows now.
+  currentNote() { return this.boxMode === "note" ? this.noteTarget.value : this.noteText }
+  currentApproval() { return this.boxMode === "approve" ? this.noteTarget.value : this.approveText }
+
+  // Moves the box between the note and the approval's message when the outcome changes sides: what it holds is put away, and the other text comes back.
+  swapBox(mode) {
+    if (mode === this.boxMode) return
+    if (this.boxMode === "note") this.noteText = this.noteTarget.value
+    else this.approveText = this.noteTarget.value
+    this.boxMode = mode
+    this.noteTarget.value = mode === "approve" ? this.approveText : this.noteText
+  }
+
+  // The real approve form carries the message.
+  syncApproval() {
+    const field = document.getElementById("ship-approval-message")
+    if (field) field.value = this.currentApproval().trim()
+  }
+
   edited() {
+    if (this.boxMode === "approve") {
+      this.approveText = this.noteTarget.value
+      this.syncApproval()
+      this.updateCount()
+      return this.save()
+    }
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
     this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
@@ -560,6 +592,7 @@ export default class extends Controller {
       if (!button || button.disabled) return
       // The decision clears the draft, so the final answers are saved first: the server keeps them with the approval.
       clearTimeout(this.timer)
+      this.syncApproval()
       await this.persist()
       button.click()
       return
@@ -665,8 +698,25 @@ export default class extends Controller {
     })
 
     const open = outcome !== "approve"
-    this.panelTarget.hidden = !open
+    this.swapBox(open ? "note" : "approve")
+    this.panelTarget.hidden = false
     if (this.hasFinalTarget) this.finalTarget.hidden = open
+    if (!open) {
+      if (this.hasNoteHintTarget) this.noteHintTarget.hidden = true
+      this.noteTarget.removeAttribute("aria-label") // the visible label names it
+      if (this.hasNoteLabelTarget) {
+        this.noteLabelTarget.htmlFor = this.noteTarget.id // the to-do list points labels at its first row while it is on
+        this.noteLabelTarget.hidden = false
+      }
+      this.noteTarget.placeholder = APPROVE_PLACEHOLDER
+      this.noteTarget.maxLength = this.approvalMaxValue
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
+      this.syncApproval()
+      this.updateCount()
+    } else {
+      if (this.hasNoteLabelTarget) this.noteLabelTarget.hidden = true
+      this.noteTarget.placeholder = ""
+    }
     if (open) {
       if (!this.edited_) {
         this.noteTarget.value = this.bullets(outcome, failed)
