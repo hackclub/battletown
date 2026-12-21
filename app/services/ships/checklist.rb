@@ -51,7 +51,7 @@ module Ships
       return [] unless sent
 
       sent_before = history.select { |entry| entry.id != @ship.id && entry.submitted_at && (entry.submitted_at < sent || (entry.submitted_at == sent && entry.id < @ship.id)) }
-      sent_before.select(&:status_changes_needed?).reject { |asked| DoubleClaimFloor.returned?(asked) }.select do |asked| # a ship the cutoff sent back asked for nothing: the note on this page already says what happened
+      sent_before.select(&:status_changes_needed?).select do |asked|
         asked.reviewed_at && asked.reviewed_at < sent &&
           sent_before.none? { |other| other.id != asked.id && Ship::DECISION_STATUSES.include?(other.status) && other.submitted_at > asked.reviewed_at }
       end.sort_by(&:id)

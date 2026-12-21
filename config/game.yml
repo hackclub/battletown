@@ -207,13 +207,11 @@ shared:
       - Make the hours match what is in the project
       - Add more to the project and ship again
       - *tutorial_rejection_reason
-    # DRAFT COPY (Armand to rewrite): the one to-do a ship gets when another program already counted all of its time (Ships::DoubleClaimFloor), and the line a
-    # reviewer reads when part of it was left out. {program}, {hours}, {date}, {old_hours} and {new_hours} are filled in. The to-do is at most 1000 characters.
-    double_claim_todo: "The hours on this ship were already counted in {program} ({hours} hours approved {date}). The same hours can't count in two programs, so they won't count here. Keep building and ship again once you've added new work"
+    # DRAFT COPY (Armand to rewrite): the line a reviewer reads when part of a ship's time was left out because another program already counted it
+    # (Ships::DoubleClaimFloor). {program}, {hours}, {date}, {old_hours} and {new_hours} are filled in.
     double_claim_cutoff_line: "{hours} h were approved in {program} on {date} for the same repository or link. Time up to {date} is left out, so this ship counts {new_hours} h (was {old_hours} h)."
-    # The same note for the other things that can have happened to the ship (DRAFT copy for Armand): sent back with nothing left, waiting for a reviewer to send it back,
+    # The same note for the other things that can have happened to the ship (DRAFT copy for Armand): nothing left (the ship stays in the queue and opens on Reject),
     # and hours that could not be recalculated by themselves.
-    double_claim_returned_line: "{hours} h were approved in {program} on {date} for the same repository or link, and none of this ship's hours are left, so it was sent back."
     double_claim_empty_line: "{hours} h were approved in {program} on {date} for the same repository or link, and none of this ship's {old_hours} h are left."
     double_claim_unreproducible_line: "{hours} h were approved in {program} on {date} for the same repository or link, but this ship's hours could not be recalculated automatically, so they are unchanged. Check the time up to {date} yourself."
     # Quick reasons offered to a reviewer when rejecting. A rejection is final (the project can never be shipped again), so none of these

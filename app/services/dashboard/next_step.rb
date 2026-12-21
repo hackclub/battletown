@@ -63,7 +63,7 @@ module Dashboard
       project = presenter.project
       progress = Dashboard::CommitProgress.load(user: user, project: user.active_project, window_seconds: project&.window_seconds.to_i, now: now, fresh: fresh, quick: true)
       today = presenter.today
-      call(readiness: project&.readiness, ship_status: project&.ship&.fix_status, window_seconds: project&.window_seconds.to_i,
+      call(readiness: project&.readiness, ship_status: project&.ship&.status, window_seconds: project&.window_seconds.to_i,
            uncommitted_seconds: progress.uncommitted_seconds, goal_seconds: today.goal_minutes * 60, today_seconds: today.seconds, commit_known: progress.known)
     end
 

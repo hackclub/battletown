@@ -34,6 +34,6 @@ class CreateHackatimeNameFloors < ActiveRecord::Migration[8.1]
       t.datetime :restored_at
       t.timestamps
     end
-    add_check_constraint :ship_cutoff_changes, "outcome IN ('recomputed', 'returned', 'empty_pending', 'unreproducible')", name: "ship_cutoff_changes_outcome_check"
+    add_check_constraint :ship_cutoff_changes, "outcome IN ('recomputed', 'empty', 'unreproducible')", name: "ship_cutoff_changes_outcome_check"
   end
 end

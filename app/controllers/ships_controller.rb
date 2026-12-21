@@ -200,9 +200,7 @@ class ShipsController < ApplicationController
   def reviewer_notes_sources(ship)
     scope = @project.ships.where.not(status: %w[draft withdrawn])
     scope = scope.where.not(id: ship.id) if ship&.persisted?
-    asked = scope.where(status: "changes_needed").pluck(:id)
-    # A ship the cutoff sent back asked for nothing: it must not hide an older ship's unanswered to-dos, so it is left out when picking.
-    scope.where(id: asked - Ships::DoubleClaimFloor.returned_ids(asked).to_a).order(:id).to_a.reject do |changes|
+    scope.where(status: "changes_needed").order(:id).to_a.reject do |changes|
       changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).where.not(id: changes.id).exists?
     end
   end

@@ -971,7 +971,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.datetime "updated_at", null: false
     t.index ["ship_id"], name: "index_ship_cutoff_changes_on_ship_id", unique: true
     t.index ["user_id"], name: "index_ship_cutoff_changes_on_user_id"
-    t.check_constraint "outcome::text = ANY (ARRAY['recomputed'::character varying, 'returned'::character varying, 'empty_pending'::character varying, 'unreproducible'::character varying]::text[])", name: "ship_cutoff_changes_outcome_check"
+    t.check_constraint "outcome::text = ANY (ARRAY['recomputed'::character varying, 'empty'::character varying, 'unreproducible'::character varying]::text[])", name: "ship_cutoff_changes_outcome_check"
   end
 
   create_table "ship_event_grants", force: :cascade do |t|

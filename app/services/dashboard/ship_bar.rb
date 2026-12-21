@@ -72,7 +72,7 @@ module Dashboard
     # [status, commits] as Github::Commits sees them, or a status of our own when nothing is asked: :opted_out ("I don't use GitHub") and :manual (a link to another git host).
     def self.commits_for(presenter, project)
       # GitHub is not asked for a ship that needs changes (NextStep), and the marks stay neutral. (Read from the project: the stage is built from this bar.)
-      return [ :skipped, [] ] if project.readiness != :no_link && project.ship&.fix_status == "changes_needed"
+      return [ :skipped, [] ] if project.readiness != :no_link && project.ship&.status == "changes_needed"
       return [ :opted_out, [] ] if presenter.user.github_opted_out?
       return [ :manual, [] ] if presenter.manual_commit?
 

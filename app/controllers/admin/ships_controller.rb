@@ -19,8 +19,8 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures lift_cutoff return_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
-    before_action :refuse_while_held, only: %i[approve reject request_changes lift_cutoff return_cutoff]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures lift_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
+    before_action :refuse_while_held, only: %i[approve reject request_changes lift_cutoff]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
@@ -123,7 +123,7 @@ module Admin
     end
 
     # Staff say another program's earlier claim was not the same work: the cutoff stops counting and every waiting ship it changed gets its hours back (a ship that
-    # was sent back stays sent back, and its Undo is refused). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
+    # is no longer waiting keeps what it has, and its Undo is refused). A typed reason, audited with the ship, in one transaction with the change; the boss stage is told
     # only after that transaction has committed.
     def lift_cutoff
       return head(:forbidden) if @ship.user_id == current_user.id
@@ -139,26 +139,6 @@ module Admin
       redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
     rescue ArgumentError => error
       redirect_to admin_ship_path(@ship), alert: error.message
-    rescue Bosses::Chain::Busy
-      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
-    end
-
-    # (Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY off) The ship has nothing left after the cutoff: send it back with the standard to-do. The reviewer who presses
-    # it becomes the ship's reviewer and the claim goes, as when changes are asked for; the player is told once the transaction has committed.
-    def return_cutoff
-      return head(:forbidden) if @ship.user_id == current_user.id
-
-      returned = ActiveRecord::Base.transaction do
-        Ships::DoubleClaimFloor.return_empty!(@ship, reviewer: current_user).tap do |done|
-          next unless done
-
-          AdminAudit.record!(actor: current_user, action: "ship_double_claim_returned", subject: @ship, metadata: { ship_id: @ship.id })
-          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
-          Ships::Claim.release(@ship)
-        end
-      end
-      Ships::DoubleClaimFloor.notify_returned(@ship) if returned
-      redirect_to admin_ship_path(@ship), notice: (returned ? "Sent back to the teen with the standard to-do." : "This ship was not waiting with nothing left, so nothing was changed.")
     rescue Bosses::Chain::Busy
       redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end

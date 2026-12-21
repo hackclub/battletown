@@ -3,7 +3,6 @@ module Ships
   #
   #   Ships::DoubleClaimFloor.call(ship)                     # find, store and apply the cutoff for a waiting ship (the job after submit, the review page, the rake task)
   #   Ships::DoubleClaimFloor.lift!(ship, actor:, reason:)   # staff say the match was wrong (Undo, on a WAITING ship): the cutoff stops counting and every waiting ship it changed is put back
-  #   Ships::DoubleClaimFloor.return_empty!(ship, reviewer:)  # (AUTO_RETURN_WHEN_EMPTY off, the default) a reviewer sends an emptied ship back with the standard to-do
   #
   # WHAT SETS A CUTOFF: a record of another program in the Unified YSWS DB (UnifiedYsws::DoubleClaim, read only, never raises) that is a POSSIBLE double claim,
   # was APPROVED (a record with no approval date has not counted any hours yet, so it removes nothing: `cutoff_date`) and is tied by the same code URL or the
@@ -21,21 +20,16 @@ module Ships
   #   on purpose; this service is the only writer of those columns after submit. window_end_date is kept so the name's coverage does not move. If the ship's
   #   boss is still alive its hit is worked out again; if it has fallen the boss accounting stays exactly as it was (the defeat and slayer credit stand, the hours stay
   #   spent on that boss) while the coded hours, the coins and the Unified hours drop. Nothing was paid yet: a waiting ship has no payout.
-  # - nothing is left: AUTO_RETURN_WHEN_EMPTY (false today) true returns the ship for changes with the one standard to-do (config ships.double_claim_todo): hours_spent false so its
-  #   window is free, boss_counted true only when its boss had fallen (as Ships::Reject.decide), the cutoff stays so the next ship counts only new time. False leaves
-  #   it waiting: the reviewer sees the note and one button that returns it.
+  # - nothing is left: the ship is NOT held and NOT sent back. It keeps its numbers (the ones it was submitted with, restored if an earlier cut had changed them) and stays
+  #   in the queue with a note ("outcome empty"). Its window still starts before the other program's approval, so the `double_claim` blocker (Ships::ApprovalBlockers) still
+  #   stands, and the review page opens with Reject as the default (data-review-checklist-default-reject-value). The reviewer decides; nothing is automatic.
   # Each WAITING ship a cutoff changed has a ShipCutoffChange with its numbers from before (the ORIGINAL ones, from before the first cut, even when a second record
   # later empties it), so Undo restores every one of them. A ship that is not waiting (sent back, approved, rejected) only keeps the cutoff, which the next window
-  # read honors: Undo is refused on it and a lift started from another ship leaves it exactly as it is; an approved ship is never touched. A held ship (nothing left,
-  # waiting for the reviewer) cannot be approved: Ships::ApprovalBlockers stops it until the reviewer sends it back or Undoes the cutoff.
+  # read honors: Undo is refused on it and a lift started from another ship leaves it exactly as it is; an approved ship is never touched.
   module DoubleClaimFloor
     STRONG_TIES = %w[code_url playable_url].freeze
-    # True: a ship with nothing left is returned by itself. False: it is held for the reviewer, who sees the note and a button (`return_empty!`).
-    # Armand chose false on 2026-12-16 ("Hold for one click"); the constant stays so it can be flipped back.
-    AUTO_RETURN_WHEN_EMPTY = false
-
     Result = Data.define(:status, :ship, :before, :after) do
-      def changed? = %i[recomputed returned].include?(status)
+      def changed? = status == :recomputed
     end
     # One ship a run changed, for what happens after the transaction commits.
     Move = Data.define(:ship, :status, :before, :after)
@@ -161,7 +155,7 @@ module Ships
       daily = Window.replay(ship, floors: floors)
       before = base_daily(base)
       if change
-        return if daily == ship.daily_seconds_by_date && change.outcome != "empty_pending" # already as it should be
+        return if daily == ship.daily_seconds_by_date && change.outcome != "empty" # already as it should be
       else
         return if daily == before # nothing of this ship is cut
       end
@@ -201,21 +195,14 @@ module Ships
       before = base["coded_seconds"].to_i
       case plan.kind
       when :unreproducible
-        return if plan.change && plan.change.outcome != "unreproducible" # a live recomputed, held or returned change is never overwritten: Undo needs its snapshot
+        return if plan.change && plan.change.outcome != "unreproducible" # a live recomputed or empty change is never overwritten: Undo needs its snapshot
 
         save_change(ship, "unreproducible", base, before, before, plan.change)
         Move.new(ship: ship, status: :unreproducible, before: before, after: before)
       when :empty
-        fallen = boss_fallen?(ship)
         restore(ship, base, now) if ship.coded_seconds != before || ship.daily_seconds_by_date != base_daily(base) # an earlier cut left partial numbers: the ship holds its ORIGINAL ones again, the snapshot Undo restores
-        if AUTO_RETURN_WHEN_EMPTY
-          give_back(ship, now, fallen: fallen)
-          save_change(ship, "returned", base, before, 0, plan.change)
-          Move.new(ship: ship, status: :returned, before: before, after: 0)
-        else
-          save_change(ship, "empty_pending", base, before, 0, plan.change)
-          Move.new(ship: ship, status: :empty_pending, before: before, after: 0)
-        end
+        save_change(ship, "empty", base, before, 0, plan.change)
+        Move.new(ship: ship, status: :empty, before: before, after: 0)
       when :recomputed
         fallen = boss_fallen?(ship)
         after = plan.daily.values.sum
@@ -251,26 +238,9 @@ module Ships
       row
     end
 
-    # Nothing is left: the standard to-do, the window free again, no boss hit. The frozen numbers stay on the returned ship as they were. As Ships::Reject.decide:
-    # the ship only keeps its place in its boss's damage (boss_counted) when that boss had already fallen.
-    def give_back(ship, now, fallen:, reviewer: nil)
-      floor = HackatimeNameFloor.standing.where(user_id: ship.user_id, hackatime_project: ship.hackatime_projects).order(cutoff_date: :desc, id: :desc).first
-      todo = format_copy(Config.current.double_claim_todo, program: floor&.program.presence || "another program", hours: hours_number(floor&.other_hours),
-                                                          date: short_date(floor&.cutoff_date || Date.current))
-      # The same columns RequestChanges writes, but a legacy ship that no longer validates (an old link) must still go back: callbacks run, validations do not.
-      ship.assign_attributes(status: "changes_needed", rejection_reason: RequestChanges.reason_from([ todo ]), review_todos: [ todo ], reviewer: reviewer, reviewed_at: now,
-                             hours_spent: false, boss_counted: fallen)
-      ship.save!(validate: false)
-    end
-
-    # After the transaction has committed: each returned ship is told its player (the decision notifications), and the boss stage hears about the new hours.
+    # After the transaction has committed: the boss stage hears about the new hours.
     def finish(moves)
-      moves.each do |move|
-        next unless %i[recomputed returned restored].include?(move.status)
-
-        notify_returned(move.ship) if move.status == :returned
-        Bosses::Live.ship_submitted(move.ship) unless move.status == :returned
-      end
+      moves.each { |move| Bosses::Live.ship_submitted(move.ship) if %i[recomputed restored].include?(move.status) }
     end
 
     # Staff say the match was wrong. Marks the standing cutoff of ONE record on the ship's names lifted (`record_id`; nil lifts every record standing on them), with
@@ -287,7 +257,6 @@ module Ships
       Ship.transaction do
         lock_user(ship)
         ship.lock!
-        raise ArgumentError, "This ship was sent back, and it stays sent back." if returned?(ship)
         raise ArgumentError, "Undo is only for a ship that is waiting for review." unless ship.status_submitted?
 
         now ||= Time.current
@@ -308,7 +277,7 @@ module Ships
       ShipCutoffChange.live.where(user_id: user_id).order(:ship_id).flat_map do |change|
         ship = Ship.find(change.ship_id)
         floors = HackatimeNameFloor.counts_from(user_id, Array(ship.hackatime_projects), force: true)
-        if change.outcome == "returned" || !ship.status_submitted?
+        if !ship.status_submitted?
           [] # a ship that was sent back, approved or decided stays as it is
         elsif ship.status_submitted? && change.outcome == "recomputed"
           moves = [ write(Plan.new(ship, :restore, change.snapshot, nil, change), now) ]
@@ -319,7 +288,7 @@ module Ships
         elsif ship.status_submitted? && floors.any? && (plan = plan_ship(ship, floors: floors))
           [ write(plan, now) ]
         else
-          change.update!(restored_at: now) if floors.empty? # held for a reviewer, or not reproducible: nothing of the ship to put back
+          change.update!(restored_at: now) if floors.empty? # nothing left, or not reproducible: nothing of the ship to put back
           []
         end
       end.compact
@@ -329,44 +298,6 @@ module Ships
     def announce(lifted)
       lifted.moves.each { |move| Bosses::Live.ship_submitted(move.ship) if move.ship.status_submitted? }
     end
-
-    # (AUTO_RETURN_WHEN_EMPTY off, the default) A reviewer sends the emptied ship back with the standard to-do; they become the ship's reviewer, as when they ask
-    # for changes. Returns true when it did. The decision notification is NOT sent here: the caller sends it with `notify_returned` once its own transaction has
-    # committed.
-    def return_empty!(ship, reviewer: nil, now: nil)
-      returned = false
-      Ship.transaction do
-        lock_user(ship)
-        ship.lock!
-        change = ShipCutoffChange.live.find_by(ship_id: ship.id, outcome: "empty_pending")
-        next unless change && ship.status_submitted?
-
-        now ||= Time.current
-        give_back(ship, now, fallen: boss_fallen?(ship), reviewer: reviewer)
-        change.update!(outcome: "returned")
-        returned = true
-      end
-      returned
-    end
-
-    # The decision notifications (the player's message and email) for a ship sent back; after commit.
-    def notify_returned(ship) = ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: ship.id)
-
-    # True for a ship the cutoff itself sent back with nothing left (a live change row says it was returned): no reviewer asked for anything, and its hours are not
-    # "still yours". Read from the row, never from the to-do text. A lifted cutoff is no longer live, so the ship reads as an ordinary changes-needed one again.
-    # Not behind the flag (a ship returned while it was on stays returned when it is turned off), but behind the table (the code can be deployed before its migration).
-    def returned?(ship) = ship.status_changes_needed? && HackatimeNameFloor.table_ready? && ShipCutoffChange.live.where(ship_id: ship.id, outcome: "returned").exists?
-
-    # The ids among `ship_ids` that the cutoff sent back, in ONE query: the dashboard and the ship form ask once per page, not once per card.
-    def returned_ids(ship_ids)
-      ids = Array(ship_ids).compact
-      return Set.new if ids.empty? || !HackatimeNameFloor.table_ready?
-
-      ShipCutoffChange.live.where(ship_id: ids, outcome: "returned").pluck(:ship_id).to_set
-    end
-
-    # The same by ship id, for the dashboard's summary (which holds no Ship).
-    def returned_id?(ship_id) = ship_id.present? && HackatimeNameFloor.table_ready? && ShipCutoffChange.live.where(ship_id: ship_id, outcome: "returned").exists?
 
     # "Dec 14", with the year only for another year: the format the rest of the app's pages use.
     def short_date(date, today = Date.current) = date.strftime(date.year == today.year ? "%b %-d" : "%b %-d, %Y")
@@ -381,7 +312,7 @@ module Ships
     # What `call` would do, written nowhere (the rake task's dry run, which works with the flag off too): nil when Unified could not be read or no record sets a
     # cutoff, else { claims: [[record id, program, date, hours]], ships: [{ ship:, status:, before:, after: }] }. It goes by the very plan APPLY follows: the same
     # per-name cutoffs (the stored ones and the found ones, the latest per name), the same `plan_ship` for EVERY waiting ship of the person that they touch (not
-    # only this one), and `reshipped?` for a ship in changes needed. `status` is :held, :returned, :recomputed, :unreproducible or :floors_only (a changes-needed
+    # only this one), and `reshipped?` for a ship in changes needed. `status` is :empty, :recomputed, :unreproducible or :floors_only (a changes-needed
     # ship only has the cutoff stored). Reads fresh (the cached verdict is left alone) and writes nothing.
     def plan(ship)
       return unless ship.status_submitted? || (ship.status_changes_needed? && !reshipped?(ship))
@@ -399,7 +330,7 @@ module Ships
         planned = plan_ship(waiting, floors: floors.slice(*Array(waiting.hackatime_projects)))
         next unless planned
 
-        status = { unreproducible: :unreproducible, empty: (AUTO_RETURN_WHEN_EMPTY ? :returned : :held), recomputed: :recomputed, restore: nil }.fetch(planned.kind)
+        status = { unreproducible: :unreproducible, empty: :empty, recomputed: :recomputed, restore: nil }.fetch(planned.kind)
         { ship: waiting, status: status, before: planned.base["coded_seconds"].to_i, after: planned.daily&.values&.sum || planned.base["coded_seconds"].to_i } if status
       end
       listed = [ { ship: ship, status: :floors_only, before: ship.coded_seconds, after: ship.coded_seconds } ] if ship.status_changes_needed?
@@ -418,7 +349,7 @@ module Ships
     end
 
     # The cutoffs that moved this ship, for the review page, one per record: [{ record_id:, outcome:, program:, other_hours:, date:, before:, after: }], from the
-    # ship's live change, whatever the ship's status (a returned ship keeps its note, with no Undo) and whatever the flag says.
+    # ship's live change, whatever the ship's status (a ship that is no longer waiting keeps its note, with no Undo) and whatever the flag says.
     def notes(ship)
       return [] unless HackatimeNameFloor.table_ready?
 
@@ -440,6 +371,6 @@ module Ships
 
     def result(status, ship, before = nil, after = nil) = Result.new(status: status, ship: ship, before: before, after: after)
     private_class_method :cutoffs, :apply, :lock_user, :store, :recompute_user, :plan_ship, :reproduces?, :current_numbers, :base_daily, :write, :boss_fallen?, :boss_hit, :restore,
-                         :save_change, :give_back, :finish, :restore_user, :hours_number, :result, :follow_later_dates, :standing_on?, :hypothetical_floors, :waiting_ships_touched
+                         :save_change, :finish, :restore_user, :hours_number, :result, :follow_later_dates, :standing_on?, :hypothetical_floors, :waiting_ships_touched
   end
 end

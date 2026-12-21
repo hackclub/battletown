@@ -64,7 +64,7 @@ namespace :unified do
       if apply
         outcome = Ships::DoubleClaimFloor.call(ship)
         totals[outcome.status] += 1
-        label = outcome.status == :empty_pending ? "held for review (nothing left, a reviewer sends it back)" : outcome.status
+        label = outcome.status == :empty ? "nothing left (the reviewer gets a note; the ship opens on Reject)" : outcome.status
         puts "ship #{ship.id} #{label}#{" #{Ships::Limits.format(outcome.before)} h -> #{Ships::Limits.format(outcome.after)} h" if outcome.before}" unless %i[none skipped].include?(outcome.status)
       else
         plan = Ships::DoubleClaimFloor.plan(ship)
@@ -75,7 +75,7 @@ namespace :unified do
         plan[:ships].each do |entry|
           next unless listed.add?(entry[:ship].id)
 
-          says = { held: "nothing left: held for review, a reviewer sends it back", returned: "nothing left: returned for changes", recomputed: "hours moved",
+          says = { empty: "nothing left: stays in the queue with a note, opens on Reject", recomputed: "hours moved",
                    unreproducible: "its hours cannot be recalculated exactly: left as it is", floors_only: "only the cutoff is stored" }.fetch(entry[:status])
           puts "ship #{entry[:ship].id} #{entry[:ship].status}: #{records}; #{Ships::Limits.format(entry[:before])} h -> #{Ships::Limits.format(entry[:after])} h (#{says})"
         end

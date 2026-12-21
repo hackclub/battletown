@@ -127,65 +127,6 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal "1 hour", UnifiedYsws::Row.hours_text(UnifiedYsws::Row.hours(@ship))
   end
 
-  test "nothing left: the ship goes back with the one to-do, hits no boss, pays nothing, and the next ship counts only new time" do
-    automatic_return_on
-    result = run_check(approved: "2026-11-09")
-    assert_equal :returned, result.status
-    @ship.reload
-    assert_equal "changes_needed", @ship.status
-    assert_equal [ "The hours on this ship were already counted in Tickets (13.9 hours approved Nov 9). The same hours can't count in two programs, so they won't count here. Keep building and ship again once you've added new work" ], @ship.review_todos
-    assert_not @ship.boss_counted
-    assert_not @ship.hours_spent
-    assert_equal 0, boss_seconds
-    assert_equal 0, CoinTransaction.where(reference_type: "Ship", reference_id: @ship.id).count
-    assert_equal 0, Ships::Window.call(@project).seconds
-
-    code(@user, D[10], HOUR, hackatime: "ToolTest")
-    assert_equal HOUR, Ships::Window.call(@project).seconds, "only the time after the cutoff counts"
-    next_ship = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
-    assert_equal [ HOUR, D[10] ], [ next_ship.coded_seconds, next_ship.window_start_date ]
-  end
-
-  test "a ship the cutoff returned shows only the to-do, with no reviewer line, no hours-are-yours line and no fix button; an ordinary changes-needed ship is unchanged" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    sign_in_as_player
-    get ship_path(@ship)
-    assert_response :success
-    assert_select "#ship-result-heading", text: "Changes needed"
-    assert_select ".ship-result__todos li", count: 1
-    assert_select ".ship-result", text: /A reviewer asked for this/, count: 0
-    assert_select ".ship-result", text: /Your hours are still yours/, count: 0
-    assert_select "a", text: "Fix and ship again", count: 0
-    assert Ships::DoubleClaimFloor.returned?(@ship)
-
-    # Its change no longer live (as when staff lifted it): the ordinary changes-needed page is back.
-    ShipCutoffChange.live.update_all(restored_at: Time.current)
-    assert_not Ships::DoubleClaimFloor.returned?(@ship)
-    get ship_path(@ship)
-    assert_select ".ship-result", text: /A reviewer asked for this/
-    assert_select "a", text: "Fix and ship again"
-  end
-
-  test "the DM and the email of a ship the cutoff returned leave out the ship-again line and the button" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    row = Notification.new(user_id: @user.id, kind: "ship_changes_needed", subject_id: @ship.id)
-    content = Notifications::Message.content(row, @user)
-    assert_includes content.text, "\u2022 The hours on this ship were already counted in Tickets (13.9 hours approved Nov 9). The same hours can't count in two programs, so they won't count here."
-    assert_not_includes content.text, "Do those and ship again"
-    assert_empty content.blocks.select { |block| block[:type] == "actions" }
-
-    values = Notifications::Email::Content.build(row, @user)
-    assert values[:cutoff]
-    html = with_feature(:email) { NotificationMailer.with(user: @user, values: values).ship_changes_needed.message }
-    text = (html.text_part || html).body.decoded
-    assert_not_includes text, "ship again whenever"
-    assert_not_includes text, "Your hours are still yours"
-    assert_not_includes text, "reviewer asked"
-    assert_not_includes html.html_part.body.decoded, "Ship it again"
-  end
-
   test "a person-and-project-name tie alone sets no cutoff and the reviewer blocker stays" do
     @answer = [ record("fields" => nil).merge("fields" => { @config.field(:program) => [ RECORD ], @config.field(:program_name) => "Tickets", @config.field(:approved_at) => "2026-11-08",
                                                            @config.field(:hours) => 2, @config.field(:email) => PLAYER_EMAIL, @config.field(:description) => "Made with ToolTest" }) ]
@@ -266,20 +207,20 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     ENV.delete("APPLY")
   end
 
-  test "the rake task says an emptied ship is held for review, in the dry run and with APPLY=1" do
+  test "the rake task says an emptied ship stays in the queue and opens on Reject, in the dry run and with APPLY=1" do
     Rails.application.load_tasks unless Rake::Task.task_defined?("unified:apply_double_claim_cutoffs")
     @answer = [ record(approved: "2026-11-09") ]
     task = Rake::Task["unified:apply_double_claim_cutoffs"]
     out, = capture_io { task.reenable; task.invoke }
-    assert_match(/ship #{@ship.id} submitted: .*nothing left: held for review/, out)
-    assert_no_match(/returned/, out)
+    assert_match(/ship #{@ship.id} submitted: .*nothing left: stays in the queue with a note, opens on Reject/, out)
+    assert_no_match(/returned|sent back|held/, out)
     assert_equal "submitted", @ship.reload.status
 
     Rails.cache.clear
     ENV["APPLY"] = "1"
     out, = capture_io { task.reenable; task.invoke }
-    assert_match(/ship #{@ship.id} held for review/, out)
-    assert_no_match(/returned/, out)
+    assert_match(/ship #{@ship.id} nothing left \(the reviewer gets a note; the ship opens on Reject\)/, out)
+    assert_no_match(/returned|sent back|held/, out)
     assert_equal "submitted", @ship.reload.status
   ensure
     ENV.delete("APPLY")
@@ -319,11 +260,11 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal [ "double_claim" ], Ships::ApprovalBlockers.call(@ship).map(&:key), "the reviewer's own blocker stands"
   end
 
-  test "B: two waiting ships of one person, one record: both are held, both show the note, one Undo restores both" do
+  test "B: two waiting ships of one person, one record: both are changed, both show the note, one Undo restores both" do
     second = second_ship_on_same_name
     assert_equal 2, Ship.where(user: @user, status: "submitted").count
     assert_equal [ 3 * HOUR, 2 * HOUR ], [ @ship.reload.coded_seconds, second.reload.coded_seconds ]
-    assert_equal :empty_pending, run_check(approved: "2026-11-10").status, "every day of the first ship is on or before the cutoff"
+    assert_equal :empty, run_check(approved: "2026-11-10").status, "every day of the first ship is on or before the cutoff"
     assert_equal [ "submitted", "submitted" ], [ @ship.reload.status, second.reload.status ], "held for the reviewer, not sent back"
     assert_equal 2, ShipCutoffChange.live.count
     assert_equal 1, HackatimeNameFloor.count, "one record, one name, one row"
@@ -344,12 +285,11 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   end
 
   test "C: the stored cutoff follows the record's approval date and never touches an approved ship" do
-    automatic_return_on
     run_check(approved: "2026-11-08")
     assert_equal HOUR, @ship.reload.coded_seconds
     run_check(approved: "2026-11-09")
     assert_equal D[9], HackatimeNameFloor.sole.cutoff_date, "the row follows the record"
-    assert_equal [ "changes_needed", 0 ], [ @ship.reload.status, ShipCutoffChange.sole.seconds_after ]
+    assert_equal [ "submitted", 0 ], [ @ship.reload.status, ShipCutoffChange.sole.seconds_after ]
     assert_equal 1, HackatimeNameFloor.count
   end
 
@@ -392,8 +332,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal @ship.daily_seconds_by_date, Ships::Window.replay(@ship, floors: {})
   end
 
-  test "E: a ship whose boss has fallen keeps its boss accounting when it is recomputed and when it is returned" do
-    automatic_return_on
+  test "E: a ship whose boss has fallen keeps its boss accounting when it is recomputed and when nothing is left" do
     Boss.where(id: @ship.boss_id).update_all(defeated_at: Time.current, ended_at: Time.current)
     defeated_at = Boss.find(@ship.boss_id).defeated_at
     hit = @ship.reload.boss_hit_seconds
@@ -405,21 +344,10 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
 
     Rails.cache.clear
     @answer = [ record(approved: "2026-11-09") ]
-    assert_equal :returned, Ships::DoubleClaimFloor.call(@ship.reload).status
-    assert @ship.reload.boss_counted, "the fallen boss's hours stay spent on it"
+    assert_equal :empty, Ships::DoubleClaimFloor.call(@ship.reload).status
+    assert_equal "submitted", @ship.reload.status
+    assert_equal [ hit, 3 * HOUR ], [ @ship.boss_hit_seconds, @ship.coded_seconds ], "nothing is rewritten on a ship the cutoff empties"
     assert_equal defeated_at.to_i, Boss.find(@ship.boss_id).defeated_at.to_i
-  end
-
-  test "E: a live boss loses the hit when the ship is returned, and the return stays: Undo is refused" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    assert_not @ship.reload.boss_counted
-    error = assert_raises(ArgumentError) { Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game") }
-    assert_match(/stays sent back/, error.message)
-    @ship.reload
-    assert_equal [ "changes_needed", false ], [ @ship.status, @ship.hours_spent ]
-    assert_equal 1, HackatimeNameFloor.standing.count
-    assert Ships::DoubleClaimFloor.returned?(@ship)
   end
 
   test "F: the lift runs inside one transaction and announces afterwards; Undo is refused while another reviewer holds the claim" do
@@ -431,18 +359,6 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal HOUR, @ship.reload.coded_seconds, "nothing changed"
     assert_equal 1, ShipCutoffChange.live.count
-  end
-
-  test "F: a POST to lift on a returned ship is refused with a plain line and changes nothing" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    sign_in_admin
-    patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
-    follow_redirect!
-    assert_match(/stays sent back/, response.body)
-    assert_equal "changes_needed", @ship.reload.status
-    assert_equal 1, HackatimeNameFloor.standing.count
-    assert Ships::DoubleClaimFloor.returned?(@ship)
   end
 
   test "G: with the flag off the boss query never mentions the floor table, and a missing table does not raise" do
@@ -472,25 +388,6 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal [ [ @ship.id, 3 * HOUR, HOUR, :recomputed ] ], plan[:ships].map { |entry| [ entry[:ship].id, entry[:before], entry[:after], entry[:status] ] }
     @answer = []
     assert_equal :none, Ships::DoubleClaimFloor.call(@ship).status, "a cached verdict from the dry run would still say there is a record"
-  end
-
-  test "I: by default, an emptied ship waits and the reviewer sends it back with one button" do
-    begin
-      assert_equal :empty_pending, run_check(approved: "2026-11-09").status
-      assert_equal "submitted", @ship.reload.status
-      sign_in_admin
-      get admin_ship_path(@ship)
-      assert_select ".review-final__return button, .review-final__return input[type=submit]", minimum: 1
-      patch return_cutoff_admin_ship_path(@ship)
-      assert_equal "changes_needed", @ship.reload.status
-      assert Ships::DoubleClaimFloor.returned?(@ship)
-    end
-  end
-
-  test "I: with automatic return switched on, the same case returns the ship by itself" do
-    automatic_return_on
-    assert_equal :returned, run_check(approved: "2026-11-09").status
-    assert_equal "changes_needed", @ship.reload.status
   end
 
   test "J: hours a cutoff leaves out are their own stage, and the stages add up" do
@@ -526,58 +423,6 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal 1, ShipCutoffChange.count
   end
 
-  test "a cutoff return asks nothing to fix: the dashboard has no fix step or box, Projects has no fix line, the ship form has no tick line; an ordinary changes-needed ship is unchanged" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    sign_in_as_player
-    get dashboard_path
-    assert_response :success
-    assert_select ".changes-todos", count: 0
-    assert_no_match(/Your ship needs changes/, response.body)
-    assert_no_match(/Fix and ship again/, response.body)
-    get projects_path
-    assert_no_match(/Fix and ship again/, response.body)
-    get edit_project_path(@project)
-    assert_select ".project__ships-fix", count: 0
-    assert_no_match(/A reviewer asked for changes to a ship/, response.body)
-    get new_project_ship_path(@project, from: @ship.id)
-    assert_response :success
-    assert_select ".reviewer-notes", count: 0
-    assert_no_match(/Tick what the reviewer asked/, response.body)
-
-    ShipCutoffChange.live.update_all(restored_at: Time.current)
-    @ship.update_columns(review_todos: [ "Make the demo link open" ], rejection_reason: "Make the demo link open")
-    get dashboard_path
-    assert_select ".changes-todos__title", text: "Changes from your reviewer"
-    assert_select ".changes-todos input[type=checkbox]", minimum: 1
-    get edit_project_path(@project)
-    assert_select ".project__ships-reason", text: "A reviewer asked for:"
-  end
-
-  test "an earlier ship the cutoff returned is not shown as something a reviewer asked for" do
-    automatic_return_on
-    code(@user, D[10], HOUR, hackatime: "ToolTest")
-    run_check(approved: "2026-11-09")
-    second = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
-    assert_equal "changes_needed", @ship.reload.status
-    assert_empty Ships::ReviewContext.new(second).checklist.select { |check| check.group == "Last time you asked for" }
-  end
-
-  test "R13: a held ship cannot be approved, with or without a typed reason; Undo or Send it back first" do
-    run_check(approved: "2026-11-09")
-    assert_equal "empty_pending", ShipCutoffChange.live.sole.outcome
-    blocker = Ships::ApprovalBlockers.call(@ship).find { |item| item.key == "double_claim_held" }
-    assert blocker
-    assert_not blocker.overridable
-    sign_in_admin
-    patch approve_admin_ship_path(@ship), params: { approved_hours: "3", overrides: { double_claim_held: "I know", double_claim: "I know" } }
-    assert_equal "submitted", @ship.reload.status, "no typed reason lifts it"
-    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: @ship, reviewer: @admin, approved_seconds: 3 * HOUR, confirmed_quest_ids: [], overrides: { "double_claim_held" => "x" }) }
-    assert_equal "submitted", @ship.reload.status
-    Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game")
-    assert_nil Ships::ApprovalBlockers.call(@ship).find { |item| item.key == "double_claim_held" }
-  end
-
   test "R14: a ship a second record empties holds its ORIGINAL numbers, and Undo in either order ends with them" do
     first = record(approved: "2026-11-07")
     second = record(approved: "2026-11-09", id: second_record)
@@ -588,10 +433,10 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal [ 2 * HOUR, D[8] ], [ @ship.reload.coded_seconds, @ship.window_start_date ]
     @answer = [ first, second ]
     Rails.cache.clear
-    assert_equal :empty_pending, Ships::DoubleClaimFloor.call(@ship.reload).status
-    assert_equal originals, [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ], "held with its original numbers, not the partial ones"
+    assert_equal :empty, Ships::DoubleClaimFloor.call(@ship.reload).status
+    assert_equal originals, [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ], "left with its original numbers, not the partial ones"
     change = ShipCutoffChange.live.sole
-    assert_equal [ "empty_pending", 3 * HOUR ], [ change.outcome, change.snapshot["coded_seconds"] ]
+    assert_equal [ "empty", 3 * HOUR ], [ change.outcome, change.snapshot["coded_seconds"] ]
 
     Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: second_record)
     assert_equal [ 2 * HOUR, D[8] ], [ @ship.reload.coded_seconds, @ship.window_start_date ], "R1 still cuts the first day"
@@ -611,7 +456,7 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     Rails.cache.clear
     Ships::DoubleClaimFloor.call(@ship.reload)
     Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: RECORD)
-    assert_equal "empty_pending", ShipCutoffChange.live.sole.outcome, "R2 still takes everything"
+    assert_equal "empty", ShipCutoffChange.live.sole.outcome, "R2 still takes everything"
     assert_equal 3 * HOUR, @ship.reload.coded_seconds
     Ships::DoubleClaimFloor.lift!(@ship, actor: @admin, reason: "Different game", record_id: second_record)
     assert_equal [ 3 * HOUR, D[7], D[9] ], [ @ship.reload.coded_seconds, @ship.window_start_date, @ship.window_end_date ]
@@ -656,18 +501,6 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
   # ---- Round 4 ----
 
   def second_record = "recSECONDREC0000000"
-
-  test "R1: a returned ship keeps its note as plain information, with no Undo" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    assert_equal "changes_needed", @ship.reload.status
-    sign_in_admin
-    get admin_ship_path(@ship)
-    assert_response :success
-    assert_select ".review-final__cutoff", minimum: 1
-    assert_select ".review-final__cutoff button", text: "Undo", count: 0
-    assert_select "form[action=?]", lift_cutoff_admin_ship_path(@ship), count: 0
-  end
 
   test "R2: a ship submitted under a standing cutoff still reproduces after a new record, a moved date and an Undo" do
     floor = floor!(cutoff: D[7], id: second_record)
@@ -766,24 +599,9 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal 3 * HOUR, @ship.reload.coded_seconds
   end
 
-  test "R6: returned? is behind the table, not the flag; notes stay with the flag off" do
-    automatic_return_on
+  test "R6: Undo of an emptied ship works with the flag off" do
     run_check(approved: "2026-11-09")
-    Flipper.disable(:double_claim_floor)
-    assert Ships::DoubleClaimFloor.returned?(@ship.reload)
-    assert_equal 1, Ships::DoubleClaimFloor.notes(@ship).size
-    sign_in_admin
-    get admin_ship_path(@ship)
-    assert_select ".review-final__cutoff", minimum: 1
-    stub_method(HackatimeNameFloor, :table_ready?, -> { false }) do
-      assert_not Ships::DoubleClaimFloor.returned?(@ship)
-      assert_empty Ships::DoubleClaimFloor.notes(@ship)
-    end
-  end
-
-  test "R6: Undo of a held ship works with the flag off" do
-    run_check(approved: "2026-11-09")
-    assert_equal "empty_pending", ShipCutoffChange.live.sole.outcome
+    assert_equal "empty", ShipCutoffChange.live.sole.outcome
     Flipper.disable(:double_claim_floor)
     sign_in_admin
     patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
@@ -791,64 +609,16 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_equal 0, HackatimeNameFloor.standing.count
   end
 
-  test "R11: the dashboard reads a cutoff return as no fix ship: the bar asks GitHub, the summary says no reviewer asked, an ordinary one is unchanged" do
-    automatic_return_on
-    run_check(approved: "2026-11-09")
-    presenter = Dashboard::Presenter.new(user: @user)
-    ship = presenter.project.ship
-    assert_equal [ true, nil ], [ ship.cutoff_returned, ship.fix_status ]
-    assert_not_equal "This ship needs changes before it can be approved.", ship.message
-    assert_not_equal :skipped, Dashboard::ShipBar.send(:commits_for, presenter, presenter.project).first
-
-    ShipCutoffChange.live.update_all(restored_at: Time.current)
-    @ship.update_columns(review_todos: [ "Make the demo link open" ], rejection_reason: "Make the demo link open")
-    presenter = Dashboard::Presenter.new(user: @user)
-    ship = presenter.project.ship
-    assert_equal [ false, "changes_needed", "This ship needs changes before it can be approved." ], [ ship.cutoff_returned, ship.fix_status, ship.message ]
-    assert_equal :skipped, Dashboard::ShipBar.send(:commits_for, presenter, presenter.project).first
-  end
-
-  test "R12: a newer cutoff return does not hide an older ship's unanswered to-dos" do
-    code(@user, D[10], HOUR, hackatime: "ToolTest")
-    @ship.update_columns(status: "changes_needed", review_todos: [ "Make the demo link open" ], rejection_reason: "Make the demo link open", reviewed_at: 1.hour.from_now, hours_spent: true)
-    newer = Ships::Submit.call(project: @project, attributes: ship_attrs(repo_url: "https://github.com/zanethedev/tooltest", demo_url: "https://zanethedev.github.io/One-Thing", tutorial_based: false), submit: true)
-    newer.update_columns(status: "changes_needed", review_todos: [ "Standard" ], rejection_reason: "Standard", reviewed_at: Time.current)
-    ShipCutoffChange.create!(ship_id: newer.id, user_id: @user.id, outcome: "returned", snapshot: {}, seconds_before: HOUR, seconds_after: 0)
-    assert Ships::DoubleClaimFloor.returned?(newer.reload)
-    sign_in_as_player
-    get new_project_ship_path(@project)
-    assert_response :success
-    assert_select ".reviewer-notes", minimum: 1
-    assert_match(/Make the demo link open/, response.body)
-  end
-
-  test "R8: a busy boss chain is a friendly message on Undo and on Send it back, not an error" do
-    run_check(approved: "2026-11-09")
+  test "R8: a busy boss chain is a friendly message on Undo, not an error" do
+    run_check(approved: "2026-11-08")
     sign_in_admin
     busy = ->(*) { raise Bosses::Chain::Busy }
     stub_method(Bosses::Chain, :defeated?, busy) do
-      patch return_cutoff_admin_ship_path(@ship)
-      assert_redirected_to admin_ship_path(@ship)
-      assert_match(/busy/, flash[:alert])
       patch lift_cutoff_admin_ship_path(@ship), params: { reason: "Different game" }
       assert_redirected_to admin_ship_path(@ship)
       assert_match(/busy/, flash[:alert])
     end
     assert_equal "submitted", @ship.reload.status
-  end
-
-  test "R8: Send it back makes the reviewer the ship's reviewer, releases the claim, and tells the player only after commit" do
-    run_check(approved: "2026-11-09")
-    sign_in_admin
-    @ship.update_columns(claimed_by_id: @admin.id, claimed_at: Time.current)
-    baseline = ActiveRecord::Base.connection.open_transactions
-    depths = []
-    subscription = ActiveSupport::Notifications.subscribe("ship_changes_needed.battletown") { depths << ActiveRecord::Base.connection.open_transactions }
-    patch return_cutoff_admin_ship_path(@ship)
-    ActiveSupport::Notifications.unsubscribe(subscription)
-    @ship.reload
-    assert_equal [ "changes_needed", @admin.id, nil ], [ @ship.status, @ship.reviewer_id, @ship.claimed_by_id ]
-    assert_equal [ baseline ], depths, "the notification fires outside the controller's transaction"
   end
 
   test "R8: Undo of a recomputed ship on a fallen boss leaves the boss accounting alone" do
@@ -862,24 +632,13 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_operator reduced, :<=, hit
   end
 
-  test "R9: a legacy ship that no longer validates is still sent back, never aborting the run" do
-    automatic_return_on
-    Ship.class_eval { def legacy_probe = errors.add(:base, "an old link") }
-    Ship.validate :legacy_probe
-    assert_not @ship.reload.valid?, "the legacy ship no longer validates"
-    assert_equal :returned, run_check(approved: "2026-11-09").status
-    assert_equal "changes_needed", @ship.reload.status
-  ensure
-    Ship.skip_callback(:validate, :legacy_probe)
-  end
-
   test "R10: the dry run lists every ship APPLY touches by the same plan, and a second APPLY changes nothing" do
     Rails.application.load_tasks unless Rake::Task.task_defined?("unified:apply_double_claim_cutoffs")
     second = second_ship_on_same_name
     @answer = [ record(approved: "2026-11-09") ]
     task = Rake::Task["unified:apply_double_claim_cutoffs"]
     out, = capture_io { task.reenable; task.invoke }
-    assert_match(/ship #{@ship.id} submitted: .*nothing left: held for review/, out)
+    assert_match(/ship #{@ship.id} submitted: .*nothing left: stays in the queue with a note, opens on Reject/, out)
     assert_match(/ship #{second.id} submitted: .*2 h -> 1 h \(hours moved\)/, out, "the person's other waiting ship is listed too")
     assert_equal 1, out.scan(/ship #{second.id} /).size, "each ship once"
     assert_equal [ 0, "submitted", "submitted" ], [ HackatimeNameFloor.count, @ship.reload.status, second.reload.status ]
@@ -889,8 +648,8 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     ENV["APPLY"] = "1"
     Rails.cache.clear
     capture_io { task.reenable; task.invoke }
-    assert_empty messages, "no player message for a held ship"
-    assert_equal [ "empty_pending", "recomputed" ], [ ShipCutoffChange.live.find_by(ship_id: @ship.id).outcome, ShipCutoffChange.live.find_by(ship_id: second.id).outcome ]
+    assert_empty messages, "no player message for an emptied ship"
+    assert_equal [ "empty", "recomputed" ], [ ShipCutoffChange.live.find_by(ship_id: @ship.id).outcome, ShipCutoffChange.live.find_by(ship_id: second.id).outcome ]
     before = [ @ship.reload.attributes, second.reload.attributes, ShipCutoffChange.pluck(:id, :updated_at), HackatimeNameFloor.pluck(:id, :updated_at) ]
     Rails.cache.clear
     out, = capture_io { task.reenable; task.invoke }
@@ -900,18 +659,56 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.unsubscribe(subscription) if subscription
   end
 
-  # The default holds an emptied ship for the reviewer; tests of the returned path switch the constant on and it is put back after the test.
-  def automatic_return_on
-    old = Ships::DoubleClaimFloor::AUTO_RETURN_WHEN_EMPTY
-    Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
-    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, true)
-    @auto_return_was = old
+
+  # ---- No hold, no "Send it back": a ship with nothing left opens on Reject; a ship with hours left clears the blocker ----
+
+  def double_claim_default_values = css_select("[data-review-checklist-default-reject-value]").map { |node| node["data-review-checklist-default-reject-value"] }
+
+  test "nothing left: the ship stays waiting with its numbers, nothing is sent, the double-claim blocker stands, and the review page opens on Reject" do
+    messages = []
+    subscription = ActiveSupport::Notifications.subscribe("ship_changes_needed.battletown") { |*, payload| messages << payload }
+    assert_equal :empty, run_check(approved: "2026-11-09").status
+    @ship.reload
+    assert_equal [ "submitted", 3 * HOUR, D[7] ], [ @ship.status, @ship.coded_seconds, @ship.window_start_date ]
+    assert_empty messages
+    assert_empty @ship.review_todos.to_a
+    assert_equal "empty", ShipCutoffChange.live.sole.outcome
+    keys = Ships::ApprovalBlockers.call(@ship).map(&:key)
+    assert_includes keys, "double_claim"
+    assert_not_includes keys, "double_claim_held"
+
+    sign_in_admin
+    get admin_ship_path(@ship)
+    assert_response :success
+    assert_equal 1, double_claim_default_values.size, "the checklist opens on Reject"
+    assert_match(/\ARejected:\n- Tickets approved 13\.9 hours on 11\/9\/2026/, double_claim_default_values.first)
+    assert_select ".review-final__cutoff", minimum: 1
+    assert_no_match(/Send it back/, response.body)
+    assert_no_match(/waits for the reviewer|held for review/, response.body)
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscription) if subscription
   end
 
-  teardown do
-    next unless defined?(@auto_return_was)
+  test "nothing left, then rejected: the cutoff stays, and the player's next ship counts only new time" do
+    run_check(approved: "2026-11-09")
+    sign_in_admin
+    patch reject_admin_ship_path(@ship), params: { reason_note: "Double dipping: the same hours were approved in Tickets." }
+    assert_equal "rejected", @ship.reload.status
+    assert_equal 1, HackatimeNameFloor.standing.count
+  end
 
-    Ships::DoubleClaimFloor.send(:remove_const, :AUTO_RETURN_WHEN_EMPTY)
-    Ships::DoubleClaimFloor.const_set(:AUTO_RETURN_WHEN_EMPTY, @auto_return_was)
+  test "partly covered: only the hours after the approval count, the double-claim blocker clears on its own, and the review page does not open on Reject" do
+    assert_equal :recomputed, run_check(approved: "2026-11-08").status
+    @ship.reload
+    assert_equal [ "submitted", HOUR, D[9] ], [ @ship.status, @ship.coded_seconds, @ship.window_start_date ]
+    keys = Ships::ApprovalBlockers.call(@ship).map(&:key)
+    assert_not_includes keys, "double_claim"
+    assert_not_includes keys, "double_claim_held"
+
+    sign_in_admin
+    get admin_ship_path(@ship)
+    assert_response :success
+    assert_empty double_claim_default_values
+    assert_select ".review-final__cutoff", minimum: 1
   end
 end

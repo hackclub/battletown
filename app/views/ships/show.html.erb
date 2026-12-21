@@ -52,12 +52,10 @@
     </section>
   <% when "changes_needed" %>
     <% notes = Ships::ReviewerNotes.for(@ship) %>
-    <%# Sent back by the double-claim cutoff with nothing left (read from the cutoff rows): no reviewer asked for this and the time is not coming back, so only the to-do shows. -%>
-    <% cutoff_return = Ships::DoubleClaimFloor.returned?(@ship) %>
     <section class="card ship-result ship-result--changes stack" data-variant="ring-warning" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Changes needed</h2>
       <% if notes.todos.any? %>
-        <% unless cutoff_return %><p>A reviewer asked for this before you ship again:</p><% end %>
+        <p>A reviewer asked for this before you ship again:</p>
         <ul class="ship-result__todos">
           <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
         </ul>
@@ -68,13 +66,11 @@
       <% if @ship.rejected_as_tutorial? %>
         <p>Starting from a tutorial is a great way to learn, and now the fun part: make it yours. Add your own features, change the design, or use your own data, then ship again.</p>
       <% end %>
-      <% unless cutoff_return %>
-        <p>Your hours are still yours: fix it and ship the same hours again.</p>
-        <% if @ship.boss_counted? %>
-          <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
-        <% end %>
-        <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
+      <p>Your hours are still yours: fix it and ship the same hours again.</p>
+      <% if @ship.boss_counted? %>
+        <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
       <% end %>
+      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
     </section>
   <% when "rejected" %>
     <section class="card ship-result ship-result--rejected stack" data-variant="ring-danger" aria-labelledby="ship-result-heading">

@@ -67,7 +67,6 @@ module Ships
 
         # The hours may have moved since they were checked above (Ships::DoubleClaimFloor rewrites a waiting ship): check again on the locked row, so more is never paid than is coded.
         validate!(ship, seconds, config)
-        raise Invalid, ApprovalBlockers::HELD_MESSAGE if ApprovalBlockers.held_for_cutoff?(ship) # a cutoff may have emptied it since the page was read
 
         credit = Coins::ApproveShip.call(user: ship.user, ship_reference: ship, approved_seconds: seconds, window_dates: ship.window_dates,
                                          hours_since_previous_ship_before_window: 0, first_ship: ship.first_on_project?, source: SnapshotSource.new(ship), now: now)

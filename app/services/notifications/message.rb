@@ -25,16 +25,13 @@ module Notifications
       values = values_for(row, user)
       return nil if values.nil?
 
-      template = values[:cutoff] ? config.template("#{row.kind}_cutoff") : config.template(row.kind)
-      Dms::Content.with_buttons(render(template, values), buttons_for(row, user, values, config))
+      Dms::Content.with_buttons(render(config.template(row.kind), values), buttons_for(row, user, values, config))
     end
 
     # Buttons by kind. The first link of a kind is its main action (primary). Answer buttons (team request, link question) go first and are handled by
     # ButtonHandler (prefix "notif"); their value says which row they answer and who they were sent to.
     def buttons_for(row, user, values, config)
       kind = row.kind
-      return [] if values[:cutoff] # sent back by the double-claim cutoff: nothing to fix and ship again
-
       label = config.button_label(kind)
       link = values[:link]
       case kind
@@ -174,15 +171,14 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
       return nil unless ship
 
-      { project: short(ship.project.display_name), reason: changes_text(ship, cutoff: Ships::DoubleClaimFloor.returned?(ship)), link: Links.fix_ship(ship), cutoff: Ships::DoubleClaimFloor.returned?(ship) }
+      { project: short(ship.project.display_name), reason: changes_text(ship), link: Links.fix_ship(ship) }
     end
 
-    # `cutoff`: the one standard to-do of a ship the double-claim cutoff returned, said whole (the DM has no button to the ship page for it).
-    def changes_text(ship, cutoff: false)
+    def changes_text(ship)
       notes = Ships::ReviewerNotes.for(ship)
       return sentence(notes.quote) if notes.todos.empty?
 
-      lines = notes.todos.first(TODO_LIMIT).map { |todo| "\u2022 #{clip(Ships::TodoText.plain(todo.to_s.squish.gsub(MARKDOWN_LINK, '\\1')), cutoff ? Ship::REASON_MAX : REASON_MAX)}" }
+      lines = notes.todos.first(TODO_LIMIT).map { |todo| "\u2022 #{clip(Ships::TodoText.plain(todo.to_s.squish.gsub(MARKDOWN_LINK, '\\1')), REASON_MAX)}" }
       more = notes.todos.size - TODO_LIMIT
       lines << "\u2026and #{more} more on your ship page." if more.positive?
       lines.join("\n")

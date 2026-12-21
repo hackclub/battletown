@@ -1,17 +1,14 @@
-<%# The reviewer note for what a cutoff did to this ship (Ships::DoubleClaimFloor.notes): one note per record, on a waiting ship (inside its checklist) and on a returned or
-    otherwise decided one (under its numbers). A ship that is not waiting (sent back, approved) keeps the note as plain information: Undo belongs to the held and the recomputed waiting ship. -%>
+<%# The reviewer note for what a cutoff did to this ship (Ships::DoubleClaimFloor.notes): one note per record, on a waiting ship (inside its checklist) and on a decided
+    one (under its numbers). A ship that is not waiting (sent back, approved) keeps the note as plain information: Undo belongs to the waiting ship. -%>
 <% undoable_ship = ship.status_submitted? %>
 <% Array(cutoffs).each do |cut| %>
-  <% undoable = undoable_ship && cut[:outcome] != "returned" %>
+  <% undoable = undoable_ship %>
   <%# One calm line and an Undo button (the small button of the answered checks). The reason field opens only when Undo is pressed (the reveal controller). What the
-      line says follows what happened to the ship (cut[:outcome]). When nothing is left and the ship is not sent back by itself, one button sends it. -%>
-  <% line = { "recomputed" => :double_claim_cutoff_line, "returned" => :double_claim_returned_line, "empty_pending" => :double_claim_empty_line, "unreproducible" => :double_claim_unreproducible_line }.fetch(cut[:outcome]) %>
+      line says follows what happened to the ship (cut[:outcome]). -%>
+  <% line = { "recomputed" => :double_claim_cutoff_line, "empty" => :double_claim_empty_line, "unreproducible" => :double_claim_unreproducible_line }.fetch(cut[:outcome]) %>
   <div class="alert review-final__cutoff" data-variant="cutoff" role="note" data-controller="reveal">
     <div class="review-final__cutoff-line">
       <p><%= Ships::DoubleClaimFloor.format_copy(Ships::Config.current.public_send(line), program: cut[:program], hours: (cut[:other_hours] ? Ships::Limits.format((cut[:other_hours].to_f * 3600).round) : "some"), date: Ships::DoubleClaimFloor.short_date(cut[:date]), new_hours: Ships::Limits.format(cut[:after].to_i), old_hours: Ships::Limits.format(cut[:before].to_i)) %></p>
-      <% if cut[:outcome] == "empty_pending" && ship.status_submitted? %>
-        <%= button_to "Send it back", return_cutoff_admin_ship_path(ship), method: :patch, class: "btn", "data-variant": "primary", "data-size": "sm", form: { class: "review-final__return" } %>
-      <% end %>
       <% if undoable %>
         <button type="button" class="btn" data-variant="cream" data-size="sm" aria-expanded="false" aria-controls="cutoff-undo-<%= ship.id %>-<%= cut[:record_id] %>" data-action="reveal#toggle">Undo</button>
       <% end %>

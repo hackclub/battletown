@@ -25,11 +25,7 @@ module Dashboard
 
     CoinsPanel = Data.define(:total, :spendable, :total_text, :spendable_text, :show_spendable, :locked, :verification_status, :has_orders)
 
-    # `cutoff_returned`: the double-claim cutoff sent this ship back with nothing left (no reviewer asked for anything, so nothing is to be fixed).
-    ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open, :cutoff_returned) do
-      # The status the next step and the bar go by: a cutoff return asks the player for nothing, so it reads as no fix ship.
-      def fix_status = cutoff_returned ? nil : status
-    end
+    ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
     # `window_start` is the first local date with coding in the window (nil when empty), `last_ship_id` the project's newest ship that took a window (nil when there is none,
     # so what "since your last ship" means), `hackatime_names` the linked Hackatime names the window was read from, `window_today_seconds` the part of the window coded
@@ -548,15 +544,13 @@ module Dashboard
       # The ship the step is about: a rejection closes the project, then a ship sent back that still needs its fix (unless a draft is already started),
       # else the newest. A project can hold a draft and any number of waiting ships: the draft, or the newest ship, is what the step is about.
       rejected = Project.decision_ship(recent, "rejected")
-      returned = Ships::DoubleClaimFloor.returned_ids(recent.select(&:status_changes_needed?).map(&:id)) # one query for the page: the ships the cutoff sent back
-      fixable = recent.reject { |ship| returned.include?(ship.id) } # a cutoff return is not a fix ship (nothing to fix: keep coding)
-      shown = rejected || (Project.decision_ship(fixable, "changes_needed") unless open_ships.any?(&:status_draft?)) || latest
+      shown = rejected || (Project.decision_ship(recent, "changes_needed") unless open_ships.any?(&:status_draft?)) || latest
       readiness = project_readiness(links, window, open_ships, rejected)
       ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
                        readiness: readiness, reason: readiness_reason(readiness),
-                       can_ship: readiness == :ready, ship: shown && ship_summary(shown, returned.include?(shown.id)),
+                       can_ship: readiness == :ready, ship: shown && ship_summary(shown),
                        details_needed: active.repo_url.blank?, first_ship: window.first_ship, window_start: window.start_date,
                        last_ship_id: recent.find(&:window_taken?)&.id, hackatime_names: links,
                        window_today_seconds: window.seconds_by_date[today_date].to_i)
@@ -581,18 +575,18 @@ module Dashboard
       end
     end
 
-    def ship_summary(ship, cutoff_returned = false)
+    def ship_summary(ship)
       label = ShipsHelper::STATUS_LABELS.fetch(ship.status)
       message = case ship.status
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
       when "submitted" then "Your ship is waiting for review. Keep coding: you can ship again any time."
       when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
-      when "changes_needed" then cutoff_returned ? ship.rejection_reason.to_s : "This ship needs changes before it can be approved."
+      when "changes_needed" then "This ship needs changes before it can be approved."
       when "rejected" then "This ship was rejected, so this project can't be shipped again."
       else "You withdrew this ship. The time you coded is free for your next one."
       end
       ShipSummary.new(id: ship.id, status: ship.status, label: label, message: message,
-                      reason: (ship.rejection_reason if ship.sent_back?), open: ship.open?, cutoff_returned: cutoff_returned)
+                      reason: (ship.rejection_reason if ship.sent_back?), open: ship.open?)
     end
 
     # "2 hours 5 minutes", "less than a minute".
