@@ -267,7 +267,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_post.merge(hackatime_link: { managed: "1", hackatime_projects: [ "space-farm" ] })
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     @project.reload
     assert_equal [ "Space Farm 2", REPO ], [ @project.name, @project.repo_url ]
     assert_equal [ "submitted", REPO, "https://play.example.com/farm", "Built the cow physics." ], ship.values_at(:status, :repo_url, :demo_url, :description)
@@ -340,7 +340,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[repo_url]'][value=?]", REPO
 
     patch ship_path(draft), params: ship_post(project: details(repo_url: "https://github.com/octo/space-farm-v2", idea: "Updated"), ship: { description: "Now with cows" })
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     draft.reload
     @project.reload
     assert_equal "submitted", draft.status

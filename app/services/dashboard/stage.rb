@@ -121,7 +121,7 @@ module Dashboard
       when :commit then presenter.manual_commit? ? "Time to commit your work." : "Time to commit your work to GitHub."
       when :ship then sentence("You have enough coding time to ship #{project.name}")
       when :connect_github then presenter.ship_bar.connect_step == :pick_repo ? "Pick your repository so your commits show on the bar." : "Connect GitHub so your commits show on the bar."
-      when :continue, :view then "Your ship is in. Nice work."
+      when :continue, :view then "You have a draft ship to finish."
       else wait_headline
       end
     end

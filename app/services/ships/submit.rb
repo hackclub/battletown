@@ -41,7 +41,7 @@ module Ships
 
       def initialize(ship)
         @ship = ship
-        super(ship&.status_draft? ? "this project already has a draft ship" : "this project already has two ships waiting")
+        super("this project already has a draft ship")
       end
     end
     class NotEditable < Refused; end
@@ -139,8 +139,8 @@ module Ships
       [ nil, error ]
     end
 
-    # A project holds one draft and up to Ship::MAX_OPEN open ships in all: a waiting ship does not stop the next one (the player can ship again
-    # before the first is reviewed; the new window only holds hours no ship has taken). Counted under the project lock taken above.
+    # A project holds one draft, and any number of waiting ships: a waiting ship does not stop the next one (the player can ship again
+    # before the first is reviewed; the new window only holds hours no ship has taken). Checked under the project lock taken above.
     def prepare_ship
       open = @project.ships.open_now.order(:id).to_a
       if @ship
@@ -149,7 +149,6 @@ module Ships
         @ship
       else
         raise AlreadyOpen, open.find(&:status_draft?) if open.any?(&:status_draft?)
-        raise AlreadyOpen, open.first if open.size >= Ship::MAX_OPEN
 
         @project.ships.build(user: @project.user)
       end

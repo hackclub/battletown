@@ -136,7 +136,7 @@ module ProjectsHelper
       ShippingLine.new(:continue_draft, "You have a draft ship.", "Continue the draft", edit_ship_path(draft))
     elsif project.hackatime_links.none?
       ShippingLine.new(:needs_hackatime, "It can't be shipped until a Hackatime project is linked.", nil, nil)
-    elsif open_ships.size < Ship::MAX_OPEN && !window.empty?
+    elsif !window.empty?
       ShippingLine.new(:ship, "#{Dashboard::Duration.compact(window.seconds, pad: true)} not shipped yet.", "Go to the ship page", new_project_ship_path(project))
     elsif (waiting = open_ships.find(&:status_submitted?))
       ShippingLine.new(:view_ship, "A ship is waiting for review.", "View the ship", ship_path(waiting))
