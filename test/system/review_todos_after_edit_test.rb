@@ -141,4 +141,23 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     sleep 0.1 until @ship.reload.status_changes_needed? || Time.now > deadline
     assert_equal [ "Fix the demo link\nthen check it on a phone", "Add a README" ], @ship.review_todos
   end
+
+  # Armand, 2026-12-21: a saved "Changes needed" draft first showed its to-dos as one box of bullet lines, and split into rows only after the page's
+  # fetches came back. The list connects after the review controller, so the first render's events reached nobody.
+  test "a saved changes-needed draft shows its to-dos as separate rows on first paint, and the rows stay the same nodes" do
+    @ship.update_columns(review_draft: { "outcome" => "changes", "note" => "- Fix your playable link\n- Add to your README\n- Commit and push" })
+    visit admin_ship_path(@ship)
+    rows = "document.querySelectorAll('.review-bar__panel > .todo-list .todo-list__row textarea')"
+    using_wait_time(0.5) do # short: the rows must not wait for the activity, README or fraud fetches
+      assert_selector ".review-bar__panel > .todo-list .todo-list__row textarea", count: 3, visible: :visible
+      assert_selector "#review-bar-note", visible: :hidden
+    end
+    page.execute_script("window.__todoRows = [...#{rows}]; window.__todoLog = []; new MutationObserver((m) => window.__todoLog.push(m.length)).observe(document.querySelector('.review-bar__panel > .todo-list .todo-list__rows'), { childList: true })")
+    assert_no_text "Checking GitHub..."
+    assert_no_text "Checking..."
+    sleep 1 # the page's own fetches settle
+    # A check the page answers No by itself once its fetches return (GitHub not reached) adds its own to-do at the end: that is a new row, not a rebuild.
+    assert_equal [ "Fix your playable link", "Add to your README", "Commit and push" ], evaluate_script("[...#{rows}].map((row) => row.value)").first(3)
+    assert evaluate_script("window.__todoRows.every((row, index) => row === [...#{rows}][index])"), "the first rows were rebuilt after first paint"
+  end
 end

@@ -8,7 +8,8 @@ module Ships
   # A Check:
   #   key          the answer's key in the review draft (`answers`, `suggested`)
   #   question     what the page asks; fail: the to-do a No puts on the Changes needed list
-  #   required     approving waits for it to be Yes; severe: a No points the outcome at Reject (none is severe today)
+  #   required     approving waits for it to be Yes; severe: a No points the outcome at Reject, and its fail is
+  #                the reason the rejection note gives (only the AI check is severe today)
   #   auto         "yes" or "no" when the server answers it itself (the reviewer can change it); auto_source: the check the page answers from the
   #                review activity once it loads ("repo", "commits", "originality")
   #   group        a heading shown above it ("Last time you asked for"); quest_id: the quest a quest check confirms
@@ -121,10 +122,12 @@ module Ships
                 fail: "Describe in your ship what you built in those hours, or ship again once the project matches the time")
     end
 
+    # Over a third AI breaks the rule, so a No here is a rejection, not a to-do: the bar picks Reject and the note reads "Rejected:" then this line.
+    # (A reviewer can still pick Approve by hand and lower the hours for the AI.)
+    AI_REJECTION = "Your project breaks our rule that at most a third of a project can be made with AI. You're free to ship a project you coded yourself though :)"
+
     def ai_check
-      over = limits.over_third?
-      Check.new(key: "ai", question: "Was this made with a third or less AI?", auto: (over ? "no" : nil),
-                fail: (over ? "Rewrite the AI-made parts yourself so AI is a third or less of the project" : "Rewrite the AI-generated parts yourself and ship again"))
+      Check.new(key: "ai", question: "Was this made with a third or less AI?", severe: true, auto: (limits.over_third? ? "no" : nil), fail: AI_REJECTION)
     end
 
     def public_repo_check

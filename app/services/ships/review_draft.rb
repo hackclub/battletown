@@ -121,10 +121,30 @@ module Ships
           fields.empty? ? draft.delete("suggested_fields") : draft["suggested_fields"] = fields
           raise TooLarge if draft.to_json.bytesize > MAX_BYTES
 
-          ship.update_columns(review_draft: draft, review_draft_updated_at: Time.current, review_draft_updated_by_id: by.id)
+          ship.update_columns(review_draft: draft, review_draft_updated_at: Time.current, review_draft_updated_by_id: by.id,
+                              review_record: freeze_prereview(ship.review_record, suggested: suggested, reasons: reasons, withdrawn: result[:withdrawn], texts: { "note" => note, "technical_features" => tech, "next_time_todos" => next_time }, draft: draft))
         end
         Suggestion.new(**result, note: note, technical_features: tech, next_time_todos: next_time, changed: changed, draft: draft)
       end
+    end
+
+    # A frozen copy of what a pre-review suggested, kept in ships.review_record["prereview"]. The draft loses a suggestion once the reviewer answers that check, and is
+    # cleared when the ship is decided (Ships::ReviewCarry.record keeps this copy), so without it nobody could later compare Claude's suggestions with what the reviewer sent.
+    # It accumulates over repeated pre-reviews: a check keeps the last suggestion made for it (unless withdrawn), a text field the last text Claude put there.
+    # { "suggested" => { key => yes|no }, "reasons" => { key => line }, "note" => the to-dos as the page's note, "technical_features", "next_time_todos", "at" }
+    def freeze_prereview(record, suggested:, reasons:, withdrawn:, texts:, draft:)
+      record = record.is_a?(Hash) ? record.deep_dup : {}
+      kept = record["prereview"].is_a?(Hash) ? record["prereview"] : {}
+      all = kept.fetch("suggested", {}).merge(suggested).except(*withdrawn)
+      all_reasons = kept.fetch("reasons", {}).merge(reasons).slice(*all.keys)
+      fields = (draft["suggested_fields"] || {})
+      frozen = { "suggested" => all, "reasons" => all_reasons, "at" => Time.current.utc.iso8601 }
+      FIELDS.each do |field|
+        text = fields[field].presence if texts[field] == "saved"
+        text ||= kept[field]
+        frozen[field] = text if text.present?
+      end
+      record.merge("prereview" => frozen)
     end
 
     def parse(key, given)
