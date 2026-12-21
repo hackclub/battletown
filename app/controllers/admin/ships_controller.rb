@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk lift_cutoff approve reject request_changes skip claim presence release draft snapshot activity readme fraud recheck_fraud]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk lift_cutoff approve reject request_changes reopen skip claim presence release draft snapshot activity readme fraud recheck_fraud]
     before_action :refuse_while_held, only: %i[approve reject request_changes lift_cutoff]
 
     def index
@@ -236,6 +236,23 @@ module Admin
       refuse_with_typed(error.message)
     rescue Bosses::Chain::Busy
       refuse_with_typed("The boss chain is busy. Try again in a moment.")
+    end
+
+    # REOPEN: a ship that was sent back (changes needed or rejected) by mistake goes back to the queue as a waiting ship (Ships::Reopen). Never an approved one.
+    def reopen
+      previous = @ship.status
+      reopened = ActiveRecord::Base.transaction do
+        Ships::Reopen.call(ship: @ship, reviewer: current_user).tap do |done|
+          AdminAudit.record!(actor: current_user, action: "ship_reopened", subject: @ship, metadata: { ship_id: @ship.id, previous_status: previous }) if done
+        end
+      end
+      if reopened
+        redirect_to admin_ship_path(@ship), notice: "Back in review. Approve it, reject it or ask for changes below.", status: :see_other
+      else
+        redirect_to admin_ship_path(@ship), alert: "Nothing was changed.", status: :see_other
+      end
+    rescue Ships::Reopen::Refused => error
+      redirect_to admin_ship_path(@ship), alert: error.message, status: :see_other
     end
 
     # Autosave of the review page's unsent work (checklist answers, the outcome picked, the message, technical features). Last save wins, but a save
