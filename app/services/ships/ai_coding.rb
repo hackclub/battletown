@@ -22,6 +22,11 @@ module Ships
       to = windows.maximum(:ends_at)
       return if from.nil? || to.nil?
 
+      # The day windows are whole days, but the ship's coded time starts after the previous ship's (Ships::Window), so a ship that shares its first date with the
+      # previous one asks only for what came after that ship was sent. Otherwise its AI, art and Lapse figures would include the previous ship's time.
+      cutoff = previous_cutoff(ship, names)
+      from = [ from, cutoff ].max if cutoff && cutoff < to
+
       client = client_factory.call(connection)
       seconds = ->(category) do
         body = client.get_json("/api/v1/users/my/stats", start_date: from.utc.iso8601(3), end_date: (to - 0.001).utc.iso8601(3),
@@ -36,6 +41,14 @@ module Ships
       ship.update_columns(ai_coding_seconds: ai, art_seconds: art, lapse_seconds: (lapse if art))
     rescue Hackatime::Client::Error
       nil
+    end
+
+    # When the previous counting ship on one of `names` was sent, if it ends on this ship's first date (the date they share): its time is on that ship, and a row recorded
+    # after that moment belongs to this one (the same cut Ships::Window makes). Nil when no ship shares the date.
+    def previous_cutoff(ship, names)
+      Ship.window_taken.where(user_id: ship.user_id, window_end_date: ship.window_start_date).where.not(id: ship.id).where("ships.id < ?", ship.id)
+          .select { |other| other.hackatime_projects.empty? ? other.project_id == ship.project_id : (other.hackatime_projects & names).any? }
+          .filter_map(&:submitted_at).max
     end
 
     # The slider's two draggable handles: the reviewer's AI figure (never below Hackatime's) and art figure (either way). A figure equal to Hackatime's
