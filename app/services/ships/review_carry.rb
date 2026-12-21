@@ -18,7 +18,13 @@ module Ships
       draft = ship.review_draft || {}
       answers = (draft["answers"] || {}).select { |key, answer| CARRYABLE.include?(key) && answer == "yes" }
       readme = draft.dig("inputs", "readme")
-      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }), "facts" => facts(draft) }
+      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }), "facts" => facts(draft), "prereview" => prereview(ship) }.compact
+    end
+
+    # Claude's frozen suggestions (Ships::ReviewDraft.freeze_prereview), carried over so they outlive the cleared draft and can be compared with the decision.
+    def prereview(ship)
+      frozen = ship.review_record.is_a?(Hash) ? ship.review_record["prereview"] : nil
+      frozen.presence if frozen.is_a?(Hash)
     end
 
     # The checks a reviewer's page showed when the ship was decided, as the Unified YSWS justification reads them (UnifiedYsws::Justification): every

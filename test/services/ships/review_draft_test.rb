@@ -35,6 +35,33 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_equal @reviewer.id, @ship.review_draft_updated_by_id
   end
 
+  test "a pre-review freezes a copy of its suggestions that outlives the draft and carries into the decision's record" do
+    suggest(answers: { "name" => { "answer" => "yes", "reason" => "First and last name." }, "demo" => { "answer" => "no", "reason" => "The link 404s." } }, todos: [ "Fix your playable link" ])
+    # The reviewer answers "demo" and the draft drops that suggestion; the frozen copy keeps it.
+    Ships::ReviewDraft.save(@ship.reload, { "answers" => { "demo" => "yes" }, "note" => "- Fix your playable link" }, by: @reviewer)
+    assert_nil @ship.reload.review_draft.dig("suggested", "demo")
+
+    frozen = @ship.review_record["prereview"]
+    assert_equal({ "name" => "yes", "demo" => "no" }, frozen["suggested"])
+    assert_equal "The link 404s.", frozen.dig("reasons", "demo")
+    assert_equal "- Fix your playable link", frozen["note"]
+    assert frozen["at"].present?
+
+    # A later pre-review adds to it and withdraws one; a reviewer-typed note is never taken for Claude's.
+    suggest(answers: { "readme" => { "answer" => "no", "reason" => "Two lines." }, "name" => { "answer" => "clear" } })
+    frozen = @ship.reload.review_record["prereview"]
+    assert_equal({ "demo" => "no", "readme" => "no" }, frozen["suggested"])
+    assert_equal "- Fix your playable link", frozen["note"]
+
+    @ship.update_columns(review_draft: {})
+    assert_equal frozen, Ships::ReviewCarry.record(@ship)["prereview"]
+  end
+
+  test "a ship nobody pre-reviewed has no frozen copy in its record" do
+    assert_nil Ships::ReviewCarry.record(@ship)["prereview"]
+    assert_equal({}, @ship.reload.review_record)
+  end
+
   test "a pre-review suggests next-time to-dos for an approval, replaces its own, and never one a reviewer edited" do
     result = suggest(next_time_todos: [ "Upload a new screenshot of what this ship added next time", "  " ])
     assert_equal "saved", result.next_time_todos
