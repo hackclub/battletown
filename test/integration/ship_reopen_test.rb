@@ -61,6 +61,17 @@ class ShipReopenTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", reopen_admin_ship_path(@ship), count: 0
   end
 
+  test "a changes-needed ship that kept its place in a defeated boss's damage can be reopened and stops being marked as counted" do
+    sign_in_admin
+    patch request_changes_admin_ship_path(@ship), params: { reason_note: "Commit more" }
+    @ship.reload.update_columns(boss_counted: true)
+    get admin_ship_path(@ship)
+    assert_select "form[action=?]", reopen_admin_ship_path(@ship)
+    patch reopen_admin_ship_path(@ship)
+    assert_equal "submitted", @ship.reload.status
+    assert_not @ship.boss_counted?
+  end
+
   test "a rejected ship can be reopened and gives the project back" do
     sign_in_admin
     patch reject_admin_ship_path(@ship), params: { reason_note: "Looks copied" }
