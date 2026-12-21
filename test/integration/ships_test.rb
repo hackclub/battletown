@@ -654,7 +654,8 @@ class ShipsTest < ActionDispatch::IntegrationTest
     more = count_queries { get projects_path }
     assert_response :success
     assert_select "li.ov-row, section.ov-active", 3
-    assert_equal one + 6, more, "each extra project costs the same three window queries, and its ships cost none"
+    # Three window queries a project, and one read of its rows for each window of a project that has a ship given back (withdrawn): it never grows with the ships.
+    assert_equal one + 9, more, "each extra project costs a fixed number of queries, and its ships cost none"
   end
 
   # A second and third project with several finished ships each, on top of the first one's waiting ship.

@@ -113,6 +113,8 @@ module Ships
     # date, the late rows of each ship's last date, and the rows of a ship that was sent back or withdrawn. So the hours of a released ship come back exactly once, also
     # when its dates are shared with ships sent before and after it, and no row is ever on two ships (see `ownership`).
     Piece = Data.define(:from, :to, :lo, :hi) do
+      def covers?(date, recorded_at) = date.between?(from, to) && (lo.nil? || recorded_at > lo) && (hi.nil? || recorded_at <= hi)
+
       # Dates from..to, rows recorded after `lo` (nil: any) and at or before `hi` (nil: any).
       def on(scope)
         found = scope.where(local_date: from..to)
@@ -138,6 +140,7 @@ module Ships
 
     def ownership(project, ships, linked)
       owned = {}
+      ledger = Ledger.new(project, ships, linked)
       ordered = ships.sort_by { |ship| [ ship.at || EPOCH, ship.id ] }
       ordered.each_with_index do |ship, index|
         names = ship.names_for(project, linked)
@@ -145,9 +148,25 @@ module Ships
 
         around = ordered.first(index).select { |other| other.to && other.from && other.to >= ship.from && other.from <= ship.to && (other.names_for(project, linked) & names).any? }
         certain, unsure = around.partition(&:counting)
-        owned[ship.id] = settle(project, ship, names, certain, unsure.last(UNSURE_LIMIT), owned)
+        owned[ship.id] = settle(ledger, ship, names, certain, unsure.last(UNSURE_LIMIT), owned)
       end
       owned
+    end
+
+    # The user's rows for the names in play, read once and only when a ship sent back or withdrawn makes it matter.
+    class Ledger
+      def initialize(project, ships, linked)
+        @project = project
+        @names = (linked + ships.flat_map(&:names)).uniq
+        @ships = ships
+      end
+
+      def rows
+        @rows ||= begin
+          dates = @ships.filter_map(&:from) + @ships.filter_map(&:to)
+          dates.empty? ? [] : HourEntry.where(user_id: @project.user_id, hackatime_project: @names, local_date: dates.min..dates.max).pluck(:hackatime_project, :local_date, :recorded_at, :seconds)
+        end
+      end
     end
 
     def region(ship, names, alive, owned)
@@ -160,26 +179,28 @@ module Ships
       end
     end
 
-    def settle(project, ship, names, certain, unsure, owned)
-      return region(ship, names, certain, owned) if unsure.empty?
+    def settle(ledger, ship, names, certain, unsure, owned)
+      base = region(ship, names, certain, owned)
+      # Only a released ship whose rows the ship could have taken makes a difference.
+      unsure = unsure.select { |other| base.any? { |name, pieces| (taken = owned.fetch(other.id, {}).fetch(name, [])).any? && pieces.any? { |piece| subtract_pieces(piece, taken) != [ piece ] } } }
+      return base if unsure.empty?
 
       (0..unsure.size).each do |size|
         unsure.combination(size) do |alive|
           candidate = region(ship, names, certain + alive, owned)
-          return candidate if matches_frozen?(project, ship, candidate)
+          return candidate if matches_frozen?(ledger, ship, candidate)
         end
       end
-      region(ship, names, certain, owned)
+      base
     end
 
     # Whether the rows of `candidate` add up, date by date, to the seconds the ship froze.
-    def matches_frozen?(project, ship, candidate)
-      scope = HourEntry.where(user_id: project.user_id, local_date: ship.from..ship.to)
-      conditions = candidate.flat_map { |name, pieces| pieces.map { |piece| piece.on(scope.where(hackatime_project: name)) } }
-      return ship.daily.values.all? { |seconds| seconds.to_i.zero? } if conditions.empty?
-
-      found = conditions.reduce(:or).group(:local_date).sum(:seconds).select { |_, seconds| seconds != 0 }.transform_keys(&:iso8601)
-      found == ship.daily.select { |_, seconds| seconds.to_i != 0 }.transform_values(&:to_i)
+    def matches_frozen?(ledger, ship, candidate)
+      found = Hash.new(0)
+      ledger.rows.each do |name, date, recorded_at, seconds|
+        found[date.iso8601] += seconds if candidate.fetch(name, []).any? { |piece| piece.covers?(date, recorded_at) }
+      end
+      found.select { |_, seconds| seconds != 0 } == ship.daily.select { |_, seconds| seconds.to_i != 0 }.transform_values(&:to_i)
     end
 
     def free_pieces(name, mine, counting, owned)
