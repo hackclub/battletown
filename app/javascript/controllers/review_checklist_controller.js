@@ -54,6 +54,14 @@ export default class extends Controller {
     this.loadFraud()
   }
 
+  // This controller connects before the to-do list inside it, so the first render's mode and load events reached no one. When the list connects it
+  // says so, and gets the state the first render settled on (the saved draft's rows show on first paint, not after the page's fetches return).
+  todoReady() {
+    if (this.todoOn === undefined) return
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
+  }
+
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
   async loadReadme() {
     const body = this.element.querySelector("[data-readme]")
@@ -775,6 +783,7 @@ export default class extends Controller {
       }
       this.noteTarget.placeholder = APPROVE_PLACEHOLDER
       this.noteTarget.maxLength = this.approvalMaxValue
+      this.todoOn = false
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: false } }))
       this.syncQuestMessage()
       this.syncApproval()
@@ -794,7 +803,8 @@ export default class extends Controller {
       }
       this.noteTarget.setAttribute("aria-label", NOTE_LABELS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
-      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
+      this.todoOn = outcome === "changes"
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: this.todoOn } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
