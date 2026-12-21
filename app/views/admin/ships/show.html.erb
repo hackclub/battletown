@@ -51,6 +51,16 @@
       </div>
     <% end %>
 
+    <%# A ship sent back by mistake can go back to the queue (Ships::Reopen); an approved one never can (its coins went out). -%>
+    <% if ship.sent_back? && !ship.boss_counted? && ship.user_id != current_user.id %>
+      <div class="alert admin-warning" data-variant="warning" role="note">
+        <p class="admin-warning__title" data-title><%= ship.status_rejected? ? "This ship was rejected" : "This ship was sent back for changes" %></p>
+        <p>Decided by mistake? Put it back in review: its reason is cleared and the review form comes back as if it had just been sent.</p>
+        <%= button_to "Send back to review", reopen_admin_ship_path(ship), method: :patch, class: "btn", "data-variant": "cream",
+                      data: { turbo_confirm: "Put this ship back in review? #{ship.status_rejected? ? 'The rejection and its reason are cleared, and the project can be shipped again.' : 'The to-dos the player was given are cleared.'} The player is not told." } %>
+      </div>
+    <% end %>
+
     <%# Two tabs: Snapshot (what was shipped, every submission of this project, and a fix-up form) and Review (the checks, the floating bar, the forms). %>
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
     <%# With one snapshot (a first ship, no earlier versions) History would only repeat the Review tab, so there is no switcher: the Review tab's own snapshot is the editable one. -%>

@@ -396,6 +396,7 @@ Rails.application.routes.draw do
         post :lapse_afk
         patch :reject
         patch :request_changes
+        patch :reopen
         patch :draft
         patch :snapshot
         get :activity

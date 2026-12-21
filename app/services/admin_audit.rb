@@ -69,6 +69,7 @@ module AdminAudit
   # The ship review page: a ship sent back as "changes needed", an approval that lifted a blocker with a typed reason, and a fix to a submission's snapshot.
   SHIP_REVIEW_ACTIONS = %w[
     ship_changes_needed
+    ship_reopened
     ship_approval_overridden
     ship_snapshot_edited
     ship_double_claim_cutoff_lifted
