@@ -1,4 +1,4 @@
-<%# locals: (prize:, total:, goal:, swap: false) -%>
+<%# locals: (prize:, total:, goal:, swap: false, auto_open_key: nil) -%>
 <%# One item's pop-up on the Armoury: the site's own native <dialog> (modal_controller.js: backdrop click, Escape, nothing left open in Turbo's cache).
     The Armoury tile's link opens it by this id (shop_item_controller.js); that link is the item page, so without JavaScript it simply goes there.
     From the top: a blue stage in perspective with the photo (backdrop removed, as on the tile) standing on it, the white tag across the seam, then the
@@ -14,8 +14,11 @@
 <% aimed = goal if swap && mine %>
 <% picker = (Shop::Options::Form.for_item(prize, picks: (mine ? goal.picks : {}), id_prefix: "shop-item-#{prize.key}-") if !swap && option_choices_in_popup?(prize)) %>
 <% price = aimed&.coins || picker&.floor_total || prize.coins %>
+<%# `auto_open_key` (the dashboard passes it): once you can afford your goal this pop-up opens by itself, once under that key (prize_ready_controller.js). -%>
+<% ready_key = auto_open_key if aimed && total >= price %>
 <dialog class="dialog" data-variant="item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
-        data-controller="modal" data-modal-see-through-value="true" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+        data-controller="modal<%= " prize-ready" if ready_key %>" data-modal-see-through-value="true" <%= tag.attributes(data: { prize_ready_key_value: ready_key }) if ready_key %>
+        data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <%= tag.div class: "item-sheet", data: (option_picker_data(picker, balance: total, art: "cutout", meter: true, saved: (option_picks_signature(picker.picks) if mine)) if picker) do %>
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>
@@ -67,7 +70,7 @@
                          aria: { describedby: (hours_id if hours_left_text || picker) } %>
       <% end %>
       <div class="shop-sheet__actions">
-        <%= render "shop/item_action", prize: prize, total: total, goal: goal, swap: swap, picker: picker %>
+        <%= render "shop/item_action", prize: prize, total: total, goal: goal, swap: swap, picker: picker, price: price %>
       </div>
     </div>
   <% end %>
