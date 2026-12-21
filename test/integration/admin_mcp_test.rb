@@ -1,12 +1,14 @@
 require "test_helper"
 require_relative "../support/admin_mcp_helpers"
 require_relative "../support/ships_test_support"
+require_relative "../support/fraudy_helper"
 
 # The admin MCP server (Admin::McpController, AdminMcp): who may use it, how a call is audited and fenced, and every tool.
 class AdminMcpTest < ActionDispatch::IntegrationTest
   include AdminSignIn
   include AdminMcpHelpers
   include ShipsTestSupport
+  include FraudyHelper
 
   TOOLS = %w[admin_summary audit_log describe_schema find_people find_projects find_ships funnel get_person get_project get_ship get_ship_screenshot
              list_orders list_quests mark_order_shipped metrics prereview_ship query_sql set_reviewer_ai set_reviewer_figures].freeze
@@ -248,6 +250,39 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_nil ship.dig("repository", "commits", 0, "coded_hours_before")
   end
 
+  test "get_ship has no fraud entry with the flag off, and asks for nothing" do
+    connect_hackatime(@teen)
+    ship = with_review_sources { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+    assert_not ship.key?("fraud")
+    assert_nil Rails.cache.read(Ships::FraudCheck.cache_key(@ship.reload, "4321", @ship.hackatime_projects.first))
+  end
+
+  test "get_ship gives Fraudy's answer per project with the flag on" do
+    connect_hackatime(@teen)
+    project = @ship.hackatime_projects.first
+    with_feature(:fraud_check) do
+      Ships::FraudCheck.request(@ship)
+      Ships::FraudCheck.run(@ship, client: FakeClient.new(scored), lookup: ->(_) { nil })
+      ship = with_review_sources { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+      fraud = ship["fraud"]
+      assert_equal false, fraud["pending"]
+      assert_equal "From Fraudy. Unusual is not proof: the reviewer still decides. If pending is true, read the ship again in a minute.", fraud["note"]
+      assert_equal [ { "project" => project, "state" => "scored", "level" => "Suspicious", "human_hours" => 10.0, "ai_hours" => 3.0, "counted_hours" => 8.67,
+                       "fraudy_url" => Fraudy.url_for("4321", project) } ], fraud["projects"]
+      assert_not_includes ship.to_json, FraudyHelper::TOKEN
+    end
+  end
+
+  test "get_ship while Fraudy is still being asked says pending, and asks once without waiting" do
+    connect_hackatime(@teen)
+    with_feature(:fraud_check) do
+      ship = with_review_sources { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+      assert_equal true, ship.dig("fraud", "pending")
+      assert_equal [ "pending" ], ship.dig("fraud", "projects").pluck("state")
+      assert_nil ship.dig("fraud", "projects", 0, "level")
+    end
+  end
+
   test "get_ship works out the longest stretch and idle gap from the Hackatime spans" do
     base = Time.utc(2026, 11, 9, 9).to_f
     spans = [ [ base, base + 3600 ], [ base + 3600 + 4 * 3600, base + 3600 + 4 * 3600 + 7200 ] ]
@@ -304,6 +339,15 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     again = mcp_tool(@token, "prereview_ship", args)
     assert_equal %w[demo], again["unchanged"]
     assert_equal 1, AdminAuditEvent.where(action: "ship_prereviewed").count, "nothing changed, so no second row"
+  end
+
+  test "prereview_ship can suggest next-time to-dos for an approval, which land in the draft's own field" do
+    answer = mcp_tool(@token, "prereview_ship", { ship_id: @ship.id, next_time_todos: [ "Upload a new screenshot of what this ship added next time" ] })
+    assert_not mcp_error?, answer.inspect
+    assert_equal "saved", answer["next_time_todos"]
+    draft = @ship.reload.review_draft
+    assert_equal "- Upload a new screenshot of what this ship added next time", draft["next_time_todos"]
+    assert_nil draft["note"], "the Changes needed note is untouched"
   end
 
   test "prereview_ship refuses a ship that is not waiting, the caller's own ship and a bad answer" do

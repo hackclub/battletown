@@ -47,23 +47,27 @@ module Ships
     # Quests this player already had confirmed on another ship: they never pay twice, so they get no check.
     def already_counted = @already_counted ||= quests? ? ShipQuest.confirmed.where(user_id: ship.user_id).where.not(ship_id: ship.id).pluck(:quest_id) : []
 
-    # The newest earlier ship of this project that has screenshots, and whether any of its pictures is byte-for-byte one of this ship's (same sha256 of
-    # the stored WebP). Nil when there is no earlier ship with pictures, or this ship has none. Only for the "is this a new screenshot?" check.
+    # The newest earlier ship of this project that has screenshots, and whether this ship's PRIMARY picture is byte-for-byte that ship's primary (same
+    # sha256 of the stored WebP). The primary is the first of the staff view (`staff_images`: staff_position, falling back to position, and staff-removed
+    # pictures left out), the same one the review page and the Unified snapshot lead with. Only the primary is compared: a reviewer who fixes a stale
+    # screenshot adds their own picture of the new work as the primary, and the player's old one stays behind it, so any-picture-matches would still say
+    # "same". `images` is the earlier ship's whole staff view, primary first. Nil when there is no earlier ship with pictures, or this ship has none. Only
+    # for the "is this a new screenshot?" check.
     def screenshot_compare
       return @screenshot_compare if defined?(@screenshot_compare)
 
       @screenshot_compare = nil
       return unless screenshots?
 
-      mine = ship.staff_images.to_a
-      return if mine.empty?
+      mine = ship.staff_images.first
+      return unless mine
 
       earlier = self.class.visible.where(project_id: ship.project_id).where.not(id: ship.id).where("ships.submitted_at < ?", ship.submitted_at || Time.current)
                     .order(submitted_at: :desc, id: :desc).detect { |other| other.staff_images.exists? }
       return unless earlier
 
       theirs = earlier.staff_images.to_a
-      @screenshot_compare = { ship: earlier, images: theirs, same: (mine.map(&:sha256) & theirs.map(&:sha256)).any? }
+      @screenshot_compare = { ship: earlier, images: theirs, same: mine.sha256 == theirs.first.sha256 }
     end
 
     # Yes answers from an earlier ship whose input has not changed (Ships::ReviewCarry), or nil.

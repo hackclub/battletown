@@ -63,7 +63,7 @@ module Orders
     def perform
       from = @order.status
       raise NotAllowed, refusal unless StateMachine.allowed?(action, from, @actor)
-      raise NotAllowed, refusal if @actor == "buyer" && @order.signup_sticker?
+      raise NotAllowed, refusal if @actor == "buyer" && @order.free_claim?
 
       guard!
       reason = checked_reason

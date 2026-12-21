@@ -80,6 +80,7 @@
 .ship-shot:hover .ship-shot__replace::before, .ship-shot:focus-within .ship-shot__replace::before, .ship-shot[data-active] .ship-shot__replace::before { content: ""; position: absolute; inset: 0; border-radius: var(--tile-radius); background: rgb(16 40 90 / 0.28); }
 .ship-shot__replace > span { position: relative; }
 .ship-shots__problem { margin: 0; }
+.ship-shots__same { margin: 0; }
 
 /* Check lines under the two link fields. */
 .ship-checks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -153,3 +154,4 @@
 
 .ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; }
 .ship-addquest__menu .ship-bonus { flex: none; white-space: nowrap; }
+.ship-bar-line__docs { margin-inline-start: auto; white-space: nowrap; font-weight: 700; }

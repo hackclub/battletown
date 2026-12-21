@@ -138,9 +138,12 @@
 @media (min-width: 80rem) {
   .stage--v2 .stage__quest-rows .quest-row__tab { min-inline-size: 5.375rem; } /* 86px, as in the frame: "+10%" stays off the wave's edge (narrower, the titles need the room) */
 }
-/* Up to about 1170px the card's left edge is under the centred boss bar (400px wide): the card starts below the bar, as quests.css does for the old stage. */
-@media (min-width: 64rem) and (max-width: 73.99rem) {
-  .stage--v2 .stage__quest-rows { margin-block-start: 3.75rem; }
+/* Up to 90rem (1440px), and in a window under 46.25rem (740px) tall, the card's left edge would be under the centred boss bar (400px wide) and over the ground the fighters stand on, so up to there the card is the Quests marker
+   and its sheet, as under 64rem (the marker rules below): quests.css shows the rows from 64rem, this puts them away again until the card has room beside the bar. The boss and its
+   fighters then need no shift to the left either (dashboard.css moves them from 90rem to 105rem, while the card is there). */
+@media (min-width: 64rem) and (max-width: 89.99rem), (min-width: 64rem) and (max-height: 46.24rem) {
+  .stage--v2 .stage__quest-rows { display: none; }
+  .stage--v2:has(.stage__quest-rows) .stage__arena { padding-inline-end: 0; }
 }
 
 /* ---- The band: the project's name, the bar with its marks, the one button ---- */
@@ -172,13 +175,33 @@
 .stage--v2 .ship-mark__label small { font: 700 var(--text-xs)/1.1 var(--font-body); opacity: 0.9; }
 .stage--v2 .ship-mark.is-done .ship-mark__label small { opacity: 1; } /* a done mark keeps the cream label (yellow on the stone is under 4.5:1 for small print); its gold tick and its words say it is done */
 .stage--v2 .ship-mark--streak .ship-mark__label { translate: -25% 0; justify-items: start; text-align: start; } /* the first label never runs off the bar's left end */
-.stage--v2 .ship-mark--ship .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; } /* and the last one ends with the bar */
+/* The ship mark moves along today's bar (where the window reaches 4h 30m), so its label stays inside the bar wherever it stands: it ends at the mark near the right end, starts at it near the left, else is centred. */
+.stage--v2 .ship-mark--align-end .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; }
+.stage--v2 .ship-mark--align-start .ship-mark__label { translate: -0.15625rem 0; justify-items: start; text-align: start; }
 .stage--v2 .ship-mark__flame { flex: none; min-inline-size: 0.875rem; inline-size: 0.875rem; block-size: 0.875rem; margin-inline-end: 0.1875rem; vertical-align: -0.125rem; }
 .stage--v2 .ship-mark__flame--on { color: var(--flame); }
 .stage--v2 .ship-mark__flame--off { color: var(--flame-off); }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.1875rem; justify-items: start; }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) small { grid-column: 1 / -1; }
+.stage--v2 .ship-mark__join { margin-inline: 0.3125rem; } /* the label is a flex row, which drops the spaces around the dot */
 .stage--v2 .ship-mark__due { margin-inline-start: 0.3125rem; } /* the badge ("due", "missed") sits just after the step name */
+/* A laptop window: the dashboard is one screen that does not scroll (Armand, 2026-12-17). The arena is the part that gives: it is the row that takes what the window leaves
+   (minmax(--arena-min, 1fr)), and the boss and the circles are sized from its height, so the rest only gives back air: the gaps between the rows, the padding under the band's
+   last line and the room around the bar's marks. Each step is a window height (short laptop 60rem, 848px or less; shorter 48rem, 768px or less; shortest 44rem, 704px or less),
+   so a taller card, a longer announcement or the Ship button, which all add height above or in the band, still fit: the arena is what is left. */
+@media (min-width: 48rem) and (max-height: 59.99rem) {
+  .stage.stage--v2 { --stage-gap: var(--space-4); --arena-min: 9rem; gap: var(--space-4); padding-top: var(--space-4); }
+  .stage.stage--v2 .stage__next--v2 { --next-gap: var(--space-1); padding-block-end: var(--space-2); }
+  .stage--v2 .ship-bar { margin-block: 2.75rem 2rem; }
+}
+@media (min-width: 48rem) and (max-height: 52.99rem) {
+  .stage.stage--v2 { padding-top: var(--space-3); }
+  .stage--v2 .ship-bar { margin-block: 2.5rem 1.75rem; }
+}
+@media (min-width: 48rem) and (max-height: 48.99rem) {
+  .stage.stage--v2 .stage__next--v2 { --next-gap: 0.125rem; padding-block-start: var(--space-1); }
+  .stage--v2 .ship-bar { margin-block: 2.625rem 1.75rem; } /* room for the project's name above the marks and for the bar's "40m" pill above the button: 2rem and 1rem let both collide */
+}
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
 @media (min-width: 48rem) {
   .stage--v2 .ship-spot { display: grid; justify-items: center; }
@@ -197,9 +220,9 @@
 .stage--v2 .stage__next .next-step__row { inline-size: auto; min-inline-size: 14rem; justify-content: center; }
 .stage--v2 .stage__next .stage__link { justify-self: center; inline-size: min(100%, 36rem); }
 
-/* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 64rem the
-   rows stand in the right-hand column and quests.css hides the button, so every rule here is under 64rem (a rule outside would beat quests.css's `display: none`). ---- */
-@media (max-width: 63.99rem) {
+/* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 90rem (in a window 46.25rem or more tall) the
+   rows stand in the right-hand column and quests.css hides the button, so every rule here is under 90rem or under 46.25rem tall (a rule outside would beat quests.css's `display: none`). ---- */
+@media (max-width: 89.99rem), (max-height: 46.24rem) {
   .stage--v2 .stage__quests-open {
     position: relative; display: grid; place-items: center; flex: none; inline-size: var(--chip-h); block-size: var(--chip-h); padding: 0; border-radius: var(--chip-radius);
     background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge); color: var(--color-bg);
@@ -257,6 +280,7 @@
   .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
   .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
   .stage--v2 .ship-mark--streak .ship-mark__label { translate: -50% 0; } /* centred on its mark, as in the frame: pulled left by a quarter, the flame and "Streak" ran into the 1h Commit label */
+  .stage--v2 .ship-mark__join, .stage--v2 .ship-mark__part:not(.ship-mark__part--lead) { display: none; } /* a joined label keeps its main word on a phone (the others are in the words for assistive tech): the bar is too narrow for the long one */
   .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" and "missed" stay in the mark's colour and in the words for assistive tech */
   .stage--v2 .ship-now { font-size: 0.6875rem; }
   /* The one button: the band's width, a column with its note under it. */

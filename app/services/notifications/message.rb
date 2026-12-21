@@ -120,11 +120,24 @@ module Notifications
 
       # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
       return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], reduction: reduction_text(ship), breakdown: "",
-               unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
+               unlock_note: unlock_note(user), reviewer_message: approval_message_text(ship), next_time: next_time_text(ship), verify: verify_prompt?(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
 
       breakdown = ship.coin_lines
       { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned], reduction: reduction_text(ship),
-        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) }
+        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), reviewer_message: approval_message_text(ship), next_time: next_time_text(ship), verify: verify_prompt?(user), link: Links.ship(ship) }
+    end
+
+    # What the reviewer wrote when approving, as its own paragraph at the end of the Slack message: "\n\nA reviewer said: \"the words\"". Empty when they
+    # wrote nothing. The words are whole (a short message is the point of the DM) and are escaped like every value (`render`), so they can't open a mention or a link.
+    def approval_message_text(ship)
+      ship.approval_message.present? ? "\n\n#{Ship::APPROVAL_MESSAGE_LEAD_IN} \"#{ship.approval_message}\"" : ""
+    end
+
+    # What the reviewer asked for next time when approving, as the last paragraph of the Slack message: "\n\nFor next time:\n- one\n- two". Empty when they asked for
+    # nothing. A break inside one to-do is a space here (a DM is plain lines), and the words are escaped like every value.
+    def next_time_text(ship)
+      todos = Ships::ReviewerNotes.next_time(ship)
+      todos.any? ? "\n\nFor next time:\n#{todos.map { |todo| "- #{todo.squish}" }.join("\n")}" : ""
     end
 
     # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["team bonus", 3]]. A boost that paid

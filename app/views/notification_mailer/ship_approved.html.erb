@@ -3,6 +3,15 @@
 <% if @values[:reduction] %>
   <p style="margin:0 0 12px;"><%= @values[:reduction] %></p>
 <% end %>
+<% if @values[:approval_message] %>
+  <p style="margin:0 0 12px;"><%= Ship::APPROVAL_MESSAGE_LEAD_IN %> &ldquo;<%= safe_join(@values[:approval_message].split("\n"), tag.br) %>&rdquo;</p>
+<% end %>
+<% if @values[:next_time] %>
+  <p style="margin:0 0 4px;"><strong>For next time</strong></p>
+  <ul style="margin:0 0 12px;padding-left:20px;">
+    <% @values[:next_time].each do |todo| %><li><%= todo.squish %></li><% end %>
+  </ul>
+<% end %>
 <% if @values[:lines] && @values[:lines].size > 1 %>
   <ul style="margin:0 0 12px;padding-left:20px;">
     <% @values[:lines].each do |label, amount| %><li><%= label.capitalize %>: <strong><%= amount %></strong></li><% end %>

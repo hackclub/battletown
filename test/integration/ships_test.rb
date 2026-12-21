@@ -364,13 +364,16 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_params
     end
     ship = Ship.last
-    assert_redirected_to ship_path(ship)
+    assert_redirected_to dashboard_path
     assert_equal "submitted", ship.status
     assert_equal 3 * HOUR, ship.coded_seconds
     follow_redirect!
+    assert_select ".toast", text: "Ship sent. Keep coding: your next hours go into your next ship."
+    assert_no_match(/usually about|View your ship|Your ship is in/, response.body)
+    get ship_path(ship)
     assert_select ".badge", "Waiting for review"
     assert_select "button", text: "Withdraw ship"
-    assert_select ".toast", text: /submitted/
+    assert_no_match(/usually about/, response.body)
 
     # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
@@ -379,6 +382,30 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: ship_params
     end
     assert_response :unprocessable_content
+  end
+
+  test "a third ship goes out while two wait, and takes only the hours after the second" do
+    sign_in_as @user
+    ships = [ 7, 9 ].map do |day|
+      code(@user, D[day], HOUR)
+      post project_ships_path(@project), params: ship_params
+      assert_redirected_to dashboard_path
+      Ship.order(:id).last
+    end
+    assert_equal [ "submitted", "submitted" ], ships.map(&:status)
+    code(@user, D[11], HOUR)
+    get new_project_ship_path(@project)
+    assert_response :success
+    assert_no_match(/already has two ships/, flash[:notice].to_s)
+    assert_difference -> { Ship.count }, 1 do
+      post project_ships_path(@project), params: ship_params
+    end
+    third = Ship.order(:id).last
+    assert_redirected_to dashboard_path
+    assert_equal "submitted", third.status
+    assert_equal HOUR, third.coded_seconds
+    assert_operator third.window_start_date, :>, ships.last.window_end_date
+    assert_equal 3, Ship.where(project: @project, status: "submitted").count
   end
 
   test "a form with problems is sent back with friendly messages and what was typed" do
@@ -435,7 +462,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_response :success
     patch ship_path(draft), params: ship_params(description: "Now with cows")
-    assert_redirected_to ship_path(draft)
+    assert_redirected_to dashboard_path
     assert_equal "submitted", draft.reload.status
     assert_equal "Now with cows", draft.description
 
@@ -493,6 +520,36 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result", text: /2 hours approved/
     assert_select ".ship-result__line", text: /20 base coins \+ \d+ streak bonus coins? = \d+ coins/
     assert_select ".ship-result .projects-hint", text: /You coded 3 hours; the reviewer approved 2 hours/
+  end
+
+  test "an approved ship lists what the reviewer asked for next time, only when there is something" do
+    three_hours
+    ship = submit_ship(@project)
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, approval_message: "so cool!", now: Time.current) }
+    sign_in_as @user
+    get ship_path(ship)
+    assert_select "h3", text: "For next time", count: 0
+    ship.update_columns(next_time_todos: [ "Move your playable link to a GitHub release", "Add a <b>README</b>" ])
+    get ship_path(ship)
+    assert_select ".ship-result h3", "For next time"
+    assert_select ".ship-result ul.ship-result__todos li", 2
+    assert_select ".ship-result ul.ship-result__todos li", text: "Move your playable link to a GitHub release"
+    assert_select ".ship-result__todos b", 0
+    assert_select ".ship-result blockquote.ship-result__quote", text: /A reviewer said: .so cool!./
+  end
+
+  test "an approved ship shows the reviewer's message, escaped, only when there is one" do
+    three_hours
+    ship = submit_ship(@project)
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
+    sign_in_as @user
+    get ship_path(ship)
+    assert_select ".ship-result__quote", 0
+    ship.update_columns(approval_message: "i love this so much,\ngood work! <b>x</b> & more")
+    get ship_path(ship)
+    assert_select ".ship-result blockquote.ship-result__quote", text: /A reviewer said: .i love this so much,\s*good work! <b>x<\/b> & more./
+    assert_select ".ship-result__quote b", 0
+    assert_includes response.body, "&lt;b&gt;x&lt;/b&gt;"
   end
 
   # --- the ship history on the projects page (there is no ships list) ---
@@ -627,7 +684,8 @@ class ShipsTest < ActionDispatch::IntegrationTest
     more = count_queries { get projects_path }
     assert_response :success
     assert_select "li.ov-row, section.ov-active", 3
-    assert_equal one + 6, more, "each extra project costs the same three window queries, and its ships cost none"
+    # Three window queries a project, and one read of its rows for each window of a project that has a ship given back (withdrawn): it never grows with the ships.
+    assert_equal one + 9, more, "each extra project costs a fixed number of queries, and its ships cost none"
   end
 
   # A second and third project with several finished ships each, on top of the first one's waiting ship.

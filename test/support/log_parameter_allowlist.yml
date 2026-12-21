@@ -213,3 +213,9 @@ tag: "enum: landing sale-tag style preview, a fixed list (dev and test only)"
 hero: "enum: landing hero layout preview, a fixed list (dev and test only)"
 proof: "enum: landing proof-line preview, a fixed list (dev and test only)"
 loot: "enum: landing prize-grid preview, 11 to 13 (dev and test only)"
+
+# --- the ship event staff page (/admin/ship_event) ---
+ship_event: "container (ship_event[...]): the staff-set event window and goal; every field inside is classified on its own"
+starts_at: "staff: when a ship event opens (a date and time staff typed in UTC)"
+ends_at: "staff: when a ship event closes (a date and time staff typed in UTC)"
+goal_hours: "staff: the hours a ship event asks for (a number)"

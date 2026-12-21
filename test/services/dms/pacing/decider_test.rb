@@ -138,12 +138,12 @@ class Dms::Pacing::DeciderTest < ActiveSupport::TestCase
     comfort_send!(at(1), subject: "a")
     comfort_send!(at(4), subject: "b")
     code_until(at(10), 90)
-    assert_nil decide_at(@user, at(10, 30)), "two comfort messages today: the budget is spent"
-    assert_includes DmDecision.last.suppressed.map { |entry| entry["reason"] }, "budget"
+    assert_nil decide_at(@user, at(10, 30)), "two comfort messages today: the day's one non-ship message is long spent"
+    assert_includes DmDecision.last.suppressed.map { |entry| entry["reason"] }, "daily_cap" # other_per_day (1) is tighter than the comfort budget of 2
     DmSend.delete_all
     comfort_send!(at(9), subject: "c")
-    assert_nil decide_at(@user, at(11, 30)), "three hours after the last message"
-    assert_includes DmDecision.last.suppressed.map { |entry| entry["reason"] }, "comfort_gap"
+    assert_nil decide_at(@user, at(11, 30)), "one message today already"
+    assert_includes DmDecision.last.suppressed.map { |entry| entry["reason"] }, "daily_cap"
   end
 
   test "a critical message ignores the budget but still waits 45 minutes after the last DM" do

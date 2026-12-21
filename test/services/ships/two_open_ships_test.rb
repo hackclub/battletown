@@ -122,6 +122,6 @@ class Ships::TwoOpenShipsTest < ActiveSupport::TestCase
     Ships::RequestChanges.call(ship: @first, reviewer: @reviewer, todos: [ "Add a README" ])
     controller = ShipsController.new
     controller.instance_variable_set(:@project, @project)
-    assert_equal @first, controller.send(:reviewer_notes_source, nil), "the waiting second ship was sent before the decision, so it answers nothing"
+    assert_equal [ @first ], controller.send(:reviewer_notes_sources, nil), "the waiting second ship was sent before the decision, so it answers nothing"
   end
 end

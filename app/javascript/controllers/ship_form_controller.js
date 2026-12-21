@@ -6,7 +6,7 @@ import { enter, leave, nudge, pop, reduced, relocate, reveal, shown } from "cont
 // nothing is left, asks the server for the automatic link checks, and saves the form as a draft while it is filled in (no Save draft button; only a failure
 // is ever shown). Everything the server enforces is still enforced by the server: this only guides.
 export default class extends Controller {
-  static targets = ["item", "openList", "doneList", "openCount", "leftCount", "barCount", "left", "submit", "banner", "bannerText", "checks", "repo", "demo", "confirm", "shots", "shotsConfirm", "shotsConfirmText", "chips", "noQuests", "addMenu", "quest", "sheet"]
+  static targets = ["item", "openList", "doneList", "openCount", "leftCount", "barCount", "left", "submit", "banner", "bannerText", "checks", "repo", "demo", "confirm", "shots", "shotsConfirm", "shotsConfirmText", "sameShot", "chips", "noQuests", "addMenu", "quest", "sheet"]
   static values = { checksUrl: String, tutorialMin: Number, maxQuests: Number }
 
   connect() {
@@ -505,6 +505,7 @@ export default class extends Controller {
     this.element.querySelectorAll(".ship-shot").forEach((tile) => {
       this.application.getControllerForElementAndIdentifier(tile, "ship-shot")?.settle(byPosition[Number(tile.dataset.position)] || null)
     })
+    if (this.hasSameShotTarget) reveal(this.sameShotTarget, data.same_shot === true, { instant: !this.ready })
     this.layout()
   }
 }

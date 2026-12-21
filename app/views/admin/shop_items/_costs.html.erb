@@ -33,7 +33,7 @@
         <strong><%= item.higher_value ? "The blended cost is not above #{number_to_currency(config.higher_value_from_cents / 100.0)}: consider unticking higher value." : "The blended cost is above #{number_to_currency(config.higher_value_from_cents / 100.0)}: consider ticking higher value." %></strong>
       <% end %>
     </p>
-    <% if suggested != item.coins && !item.free_signup? %>
+    <% if suggested != item.coins && !item.coinless? %>
       <%= button_to "Use the suggested price (#{pluralize(suggested, 'coin')}, now #{item.coins})", admin_apply_shop_item_price_path(item.key), method: :patch,
                     params: { expected: suggested }, class: "btn", "data-variant": "cream",
                     form: { data: { turbo_confirm: "Change the price of #{item.name} from #{item.coins} to #{suggested} coins? Orders already made keep their price." } } %>

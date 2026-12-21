@@ -15,6 +15,7 @@ module Admin
     SETTINGS = %i[name description trigger audience cooldown_hours max_sends_per_user lane holdout_percent enabled].freeze
 
     def index
+      @health = AdminCache.fetch(:dm_health, today: AdminClock.today.iso8601)
       @messages = DmMessage.includes(:variants).order(enabled: :desc, name: :asc).to_a
       @summaries = Dms::Stats.summaries(@messages)
       @sends = recent_sends(DmSend.all)

@@ -73,6 +73,7 @@ module AdminAudit
     ship_snapshot_edited
     ship_double_claim_cutoff_lifted
     ship_double_claim_returned
+    ship_fraud_rechecked
   ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.
@@ -131,6 +132,8 @@ module AdminAudit
     feature_flag_changed
     ysws_ships_attached
     ysws_participants_loaded
+    ship_event_saved
+    ship_event_granted
   ].freeze
 
   # The admin MCP server (AdminMcp, /admin/mcp and /admin/tokens): every tool call (the tool's name and the record ids it named, never text), a

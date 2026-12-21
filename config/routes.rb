@@ -89,6 +89,10 @@ Rails.application.routes.draw do
   patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
+  # The ship event's limited sticker: the same page and claim as the free sticker above. Not inside a flag constraint (that one asks about nobody, so it
+  # would 404 staff who see the flag through the `admins` group): the controller answers 404 while `ship_event` is off for the person.
+  get "shop/event_sticker", to: "event_sticker_claims#new", as: :new_shop_event_sticker
+  post "shop/event_sticker", to: "event_sticker_claims#create", as: :shop_event_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # A choice's own picture ("White"), the same way; players see it only while the choice is offered (ShopOptionImagesController).
@@ -290,6 +294,10 @@ Rails.application.routes.draw do
     # The push of approved ships to the Unified YSWS Projects DB: counts and ids, shown whatever its flag says. The two POSTs change Battletown's own
     # outbox only (never Airtable) and write the audit row first.
     get "unified", to: "unified#show", as: :unified, format: false
+    # The ship event (a limited sticker for shipping hours): write it, see the counts, give the sticker by hand. Shown whatever the `ship_event` flag says.
+    resource :ship_event, only: %i[show create update], controller: "ship_events", format: false do
+      post :grants
+    end
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
     post "unified/send_with_reason", to: "unified#send_with_reason", as: :unified_send_with_reason, format: false
@@ -391,6 +399,8 @@ Rails.application.routes.draw do
         patch :snapshot
         get :activity
         get :readme
+        get :fraud
+        post :fraud, action: :recheck_fraud, as: :recheck_fraud
         post :skip
         post :claim
         post :presence

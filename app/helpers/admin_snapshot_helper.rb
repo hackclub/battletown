@@ -60,4 +60,29 @@ module AdminSnapshotHelper
   def hackatime_hours_label(name, seconds)
     "#{name} · #{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)}h"
   end
+
+  # The three figures Fraudy gives a project, in the pill: [icon] number, no space. Drawn (hidden) by the server with the app's own icons; the review page fills
+  # the numbers and unhides them once the project is scored (review_checklist_controller). Slot, then icon: human = person, AI = robot, what Fraudy would count = warning.
+  FRAUD_FIGURES = [ [ "human", "person" ], [ "ai", "robot" ], [ "total", "warning" ] ].freeze
+
+  # A Hackatime project's pill on the review page ("pixel-forge · 3h"). With Fraudy's check on it is a link in waiting (no href until Fraudy has scored it) that
+  # holds the hidden figure slots and a hidden "checking" mark, together in one group that wraps as a whole; with the check off it is the plain pill it always was.
+  def hackatime_chip(name, seconds, fraud: false)
+    label = hackatime_hours_label(name, seconds)
+    return tag.span(label, class: "badge chip-name", data: { variant: "name" }) unless fraud
+
+    figures = FRAUD_FIGURES.map { |slot, icon_name| fraud_slot(slot, icon_name) } + [ fraud_slot("checking", "clock") ]
+    tag.a(safe_join([ label, " ", tag.span(tag.span("", class: "fraud-div", aria: { hidden: true }) + safe_join(figures, " "), class: "fraud-figs") ]), class: "badge chip-name", data: { variant: "name", fraud_project: name })
+  end
+
+  def fraud_slot(slot, icon_name)
+    tag.span(safe_join([ icon(icon_name, size: 14), tag.span("", data: { fraud_figure: "" }) ]), class: "fraud-fig", hidden: true, data: { fraud_slot: slot })
+  end
+
+  # The key under the pills, shown by the review page with Fraudy's answers: the same three icons the pills carry.
+  def fraud_key
+    tag.p(safe_join([ tag.span(icon("person", size: 14) + "human", class: "fraud-fig"), " ", tag.span(icon("robot", size: 14) + "AI", class: "fraud-fig"), " ",
+                      tag.span(icon("warning", size: 14) + "Fraudy would count", class: "fraud-fig"),
+                      ". The color of a pill is Fraudy's fraud level. Unusual is not proof: you still decide." ]), class: "field__hint", hidden: true, data: { fraud_key: "" })
+  end
 end

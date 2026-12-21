@@ -9,7 +9,9 @@
 # - `was_coins` is set only while the item is on sale: the old price, shown struck through next to `coins`. It is for showing only; nothing
 #   charges, refunds or compares with it. Higher than `coins`, never on the free signup item (a check constraint too). `bin/rails shop:sale:apply`
 #   and `shop:sale:end` set and clear it for a whole price list (Shop::Sale); staff can also set it by hand at /admin/shop.
-# - `kind` is `regular` (bought with coins) or `free_signup` (the sticker anyone can claim once; at most one exists).
+# - `kind` is `regular` (bought with coins), `free_signup` (the sticker anyone can claim once; at most one exists) or `event` (a prize an event gives
+#   for 0 coins, such as the limited sticker of a ship event: never bought, never listed in the Armoury, no options; staff pick one for an event at
+#   /admin/ship_event, and replace its picture here like any other).
 # - The picture is the re-encoded WebP from ShipImages::Processor (the original upload is never kept). It lives in `image_content` or, when the
 #   `r2_storage` flag was on at upload (or a backfill moved it), in the private R2 bucket under `image_storage_key`: the row's own key decides
 #   (`image_bytes` reads whichever). List queries leave its bytes out (`without_content`); reading `image_content` on such a row raises
@@ -21,7 +23,7 @@ class ShopItem < ApplicationRecord
 
   KEY_FORMAT = /\A[a-z0-9_]{1,60}\z/
   TIERS = %w[daily weekly shop].freeze
-  KINDS = %w[regular free_signup].freeze
+  KINDS = %w[regular free_signup event].freeze
   NAME_MAX = 60
   DESCRIPTION_MAX = 200
   EMOJI_MAX = 8
@@ -60,6 +62,11 @@ class ShopItem < ApplicationRecord
   scope :archived, -> { where(active: false) }
 
   def free_signup? = kind == "free_signup"
+
+  def event? = kind == "event"
+
+  # Costs nothing and is never on sale: the free signup sticker and an event prize.
+  def coinless? = free_signup? || event?
 
   # Whether it can be sent to this country (ISO 3166-1 alpha-2): not one of `blocked_countries` (where no allowed store delivers it), and, when
   # the item has an "only sent to" list (`ships_to`, for an item meant for some countries alone), one of those. Both empty: anywhere. Nothing to
@@ -140,7 +147,7 @@ class ShopItem < ApplicationRecord
   def price_matches_kind
     return if coins.nil?
 
-    errors.add(:coins, "must be 0 for the free signup item") if free_signup? && coins.positive?
+    errors.add(:coins, event? ? "must be 0 for an event prize" : "must be 0 for the free signup item") if coinless? && coins.positive?
     errors.add(:coins, "must be more than 0 (an item that costs nothing can't be bought)") if kind == "regular" && coins.zero?
   end
 
@@ -155,8 +162,8 @@ class ShopItem < ApplicationRecord
   def was_coins_above_price
     return if was_coins.nil?
 
-    if free_signup?
-      errors.add(:was_coins, "must be empty for the free signup item")
+    if coinless?
+      errors.add(:was_coins, event? ? "must be empty for an event prize" : "must be empty for the free signup item")
     elsif coins.is_a?(Integer) && was_coins.is_a?(Integer) && was_coins <= coins
       errors.add(:was_coins, "must be more than the price (#{coins} coins), or empty when the item is not on sale")
     end

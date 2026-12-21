@@ -24,6 +24,9 @@
       <figcaption class="hours-graph__note">
         Approved <%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %>. Credited <%= breakdown[:base] %> base + <%= breakdown[:bonus] %> streak bonus<%= " + #{breakdown[:quests]} quest bonus" if breakdown[:quests].positive? %> = <%= breakdown[:total] %> coins.<%= " Payout note: #{ship.payout_note}" if ship.payout_note.present? %>
       </figcaption>
+      <% if ship.approval_message.present? %>
+        <figcaption class="hours-graph__note">Message to the player: <%= safe_join(ship.approval_message.split("\n"), tag.br) %></figcaption>
+      <% end %>
     <% elsif ship.sent_back? %>
       <figcaption class="hours-graph__note"><%= ship.status_rejected? ? "Rejected" : "Changes needed" %>: <%= ship.rejection_reason %></figcaption>
     <% end %>

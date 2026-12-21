@@ -39,7 +39,7 @@ module Notifications
         { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds),
           coins: (boosts ? breakdown[:earned] : ship.coin_breakdown[:total]), lines: (Message.breakdown_lines(breakdown) if boosts),
           crew_pending: (boosts && Message.crew_bonus_pending?(ship, user)), unlock_note: Message.unlock_text(user), verify_url: ShopHelper::VERIFY_URL,
-          reduction: Message.reduction_text(ship, reason: punctuated(ship.approved_hours_reason)).strip.presence, payout_note: ship.payout_note.presence, link: Links.ship(ship) }
+          reduction: Message.reduction_text(ship, reason: punctuated(ship.approved_hours_reason)).strip.presence, payout_note: ship.payout_note.presence, approval_message: ship.approval_message.presence, next_time: Ships::ReviewerNotes.next_time(ship).presence, link: Links.ship(ship) }
       end
 
       # The reviewer's words whole (an email never cuts them), ending in a full stop.

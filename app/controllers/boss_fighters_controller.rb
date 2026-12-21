@@ -9,6 +9,10 @@ class BossFightersController < ApplicationController
   def show
     # `sticker` is the viewer's own free-sticker progress (Shop::StickerUnlock, nil once claimed), so the bar on the stage fills without a reload.
     payload = Bosses::Presenter.new(user: current_user).live_payload(crew_user_ids: helpers.crew_user_ids(current_user)).merge(sticker: Shop::StickerUnlock.new(current_user).live_payload)
+    # `ship_event` is the viewer's own standing in the ship event (ShipEvents::Progress#live_payload), so the line in the Quests card moves after a ship without a reload.
+    # Left out entirely while the `ship_event` flag is off or there is nothing to show.
+    ship_event = ShipEvents::Progress.for(current_user)&.live_payload
+    payload[:ship_event] = ship_event if ship_event
     render json: payload if stale?(etag: payload.to_json, public: false)
   end
 end

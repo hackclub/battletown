@@ -56,11 +56,13 @@ module Ships
       end
     end
 
-    # The hour before the warning hour: the same alert box, with how long is left.
+    # The hour before the warning hour: the same alert box, with how long is left. From the dashboard's ship step (NextStep::LONG_WINDOW, 4h 30m) the Ship
+    # button is showing, so the line leads with "Ship now" and agrees with it, instead of reading as time to keep coding.
     def soon
-      return "Ship within #{time_left} more coding." if first?
+      lead = seconds >= Dashboard::NextStep::LONG_WINDOW ? "Ship now, within #{time_left} more coding" : "Ship within #{time_left} more coding"
+      return "#{lead}." if first?
 
-      "Ship within #{time_left} more coding to keep the full #{config.coins_per_hour} coins an hour. Hours past #{hours(start)} earn less."
+      "#{lead} to keep the full #{config.coins_per_hour} coins an hour. Hours past #{hours(start)} earn less."
     end
 
     def notes

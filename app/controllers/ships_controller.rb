@@ -23,8 +23,6 @@ class ShipsController < ApplicationController
     open = @project.ships.open_now.order(:id).to_a
     draft = open.find(&:status_draft?)
     return redirect_to(edit_ship_path(draft), notice: "This project already has a draft ship.") if draft
-    # A waiting ship does not stop the next one; two waiting ships do.
-    return redirect_to(ship_path(open.first), notice: "This project already has two ships waiting for review.") if open.size >= Ship::MAX_OPEN
 
     @ship = @project.ships.build(user: current_user, repo_url: @project.repo_url, demo_url: @project.demo_url)
     prefill_from_rejected
@@ -164,9 +162,10 @@ class ShipsController < ApplicationController
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       return render_autosaved(saved) if autosave?
 
-      wait = Ships::TypicalWait.text
-      notice = submitting ? "Ship submitted. A staff member will review it#{" (#{wait})" if wait}. You can keep coding and ship again any time." : "Draft saved."
-      redirect_to ship_path(saved), notice: notice, status: :see_other
+      # A sent ship goes back to the dashboard, which is already the keep-coding state; a draft save stays on the ship page.
+      return redirect_to(dashboard_path, notice: "Ship sent. Keep coding: your next hours go into your next ship.", status: :see_other) if submitting
+
+      redirect_to ship_path(saved), notice: "Draft saved.", status: :see_other
     else
       @ship = saved
       @details_saved = @project.errors.empty? # the details went in even though the ship did not
@@ -198,28 +197,29 @@ class ShipsController < ApplicationController
   # The project's latest ship that needed changes (a draft or a withdrawn one is not a decision, and the ship being edited is this one), unless the player
   # has sent a ship since it was decided: that one answered it. The ship whose notes this form asks about. Nil when there is none to answer. With two
   # ships open at once, a waiting ship sent BEFORE the decision does not answer it.
-  def reviewer_notes_source(ship)
+  def reviewer_notes_sources(ship)
     scope = @project.ships.where.not(status: %w[draft withdrawn])
     scope = scope.where.not(id: ship.id) if ship&.persisted?
     asked = scope.where(status: "changes_needed").pluck(:id)
     # A ship the cutoff sent back asked for nothing: it must not hide an older ship's unanswered to-dos, so it is left out when picking.
-    changes = scope.where(id: asked - Ships::DoubleClaimFloor.returned_ids(asked).to_a).order(:id).last
-    return unless changes
-
-    return if changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
-
-    changes
+    scope.where(id: asked - Ships::DoubleClaimFloor.returned_ids(asked).to_a).order(:id).to_a.reject do |changes|
+      changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).where.not(id: changes.id).exists?
+    end
   end
-  helper_method :reviewer_notes_source
+  helper_method :reviewer_notes_sources
+
+  # The value of a box on the form: its place in the list when one ship was sent back, "<ship id>-<place>" when several were (each has its own list).
+  def reviewer_note_value(sources, source, index) = sources.size > 1 ? "#{source.id}-#{index}" : index.to_s
+  helper_method :reviewer_note_value
 
   def reviewer_notes_ticked = Array(params[:notes_done]).grep(String).to_set
   helper_method :reviewer_notes_ticked
 
   def reviewer_notes_unticked?(ship)
-    source = reviewer_notes_source(ship)
-    return false unless source
-
-    (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(index.to_s) }
+    sources = reviewer_notes_sources(ship)
+    sources.any? do |source|
+      (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(reviewer_note_value(sources, source, index)) }
+    end
   end
 
   # Nothing is saved: the form comes back with what was typed, the ticks kept, and the line beside the list.
@@ -277,9 +277,19 @@ class ShipsController < ApplicationController
   # instead of the files it sent.
   def render_autosaved(saved)
     images = saved.images.reorder(:position).map { |image| { position: image.position, url: ship_image_path(saved, image.position), alt: image.alt_text(saved.project&.name) } }
-    render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images,
+    render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images, same_shot: same_shot_as_last_ship?(saved),
                    csrf: form_authenticity_token(form_options: { action: ship_path(saved), method: :patch }) }
   end
+
+  # True when one of this draft's saved screenshots is the same picture as one on the project's last ship. The check is the review page's own
+  # (Ships::ReviewContext#screenshot_compare, same sha256 of the stored WebP), so the player is warned of exactly what the reviewer will see.
+  # Only a saved ship can be checked: a picture chosen but not yet autosaved is not on the server yet.
+  def same_shot_as_last_ship?(ship)
+    return false unless ship&.persisted? && feature?(:ship_screenshots)
+
+    Ships::ReviewContext.new(ship).screenshot_compare&.dig(:same) == true
+  end
+  helper_method :same_shot_as_last_ship?
 
   def render_form(ship)
     return render_autosave_errors if autosave?

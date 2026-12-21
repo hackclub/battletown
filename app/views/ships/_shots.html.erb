@@ -27,6 +27,7 @@
       </li>
     <% end %>
   </ol>
+  <p class="alert ship-shots__same" data-variant="warning" role="note" data-ship-form-target="sameShot" <%= "hidden" unless same_shot_as_last_ship?(ship) %>>This is the same screenshot as your last ship. Add one that shows what's new, or a reviewer will likely ask you to change it.</p>
   <div class="ship-confirm" data-ship-form-target="shotsConfirm" hidden>
     <%= hidden_field_tag "confirm[shots]", "0", id: nil %>
     <label class="label option"><%= check_box_tag "confirm[shots]", "1", ship.confirmations["shots"] == true, class: "input", id: "confirm-shots", data: { ship_form_target: "confirm", key: "shots" } %><span data-ship-form-target="shotsConfirmText">This screenshot shows my project running</span></label>

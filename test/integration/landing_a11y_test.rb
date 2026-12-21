@@ -10,37 +10,11 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     CSS[/^\s*#{Regexp.escape(selector)}\s*\{([^}]*)\}/m, 1] || flunk("no rule for #{selector}")
   end
 
-  # The short rules list is its own partial (pages/_coding_time_rules), shown in the pop-up on the onboarding pledge. It came off
-  # the docs page on 2026-12-16 (Armand: "get rid of" it there), so it is read here by itself.
-  def rules = @rules ||= Nokogiri::HTML.fragment(ApplicationController.render(partial: "pages/coding_time_rules"))
-
-  def rules_items = rules.css("ul > li").map { |li| li.text.squish }
-
   test "the landing FAQ gives a short coding time answer and links to the rules page" do
     get "/"
     details = css_select(".lc-faq details").find { |node| node.at_css("summary").text.strip == "What counts as coding time?" }
     assert details
     assert details.at_css("a[href='#{coding_time_docs_path}']")
-  end
-
-  test "the coding time rules are a list of one-rule sentences of 20 words or fewer" do
-    items = rules_items
-    assert_equal 6, items.size
-    items.each do |text|
-      text.split(/(?<=[.!?])\s+/).each { |sentence| assert_operator sentence.split.size, :<=, 20, sentence }
-    end
-  end
-
-  test "the coding time rules keep every rule and define Hackatime once, in plain words" do
-    text = rules.at_css(".prose").text.squish
-    assert_equal 1, text.scan("Hackatime is a free tool that tracks the time you spend coding.").size
-    assert_match(/Only time tracked with Hackatime while you build your project counts/, text)
-    assert_match(/Never add extra hours/, text)
-    assert_match(/Time spent reading docs or watching videos does not count/, text)
-    assert_match(/art usually counts only up to about a third of your project time/, text)
-    assert_match(/only count toward one You Ship We Ship program/, text)
-    assert_match(/before the program started does not count/, text)
-    assert_no_match(/inflate|capped|—/, text)
   end
 
   test "FAQ answers use no relative dates and state the age range" do

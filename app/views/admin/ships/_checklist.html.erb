@@ -10,6 +10,8 @@
 <%# The checks themselves (keys, questions, the to-do a No asks for, which the server answers) are Ships::Checklist, the same list the admin MCP
     server's get_ship reads; this partial adds each one's evidence. -%>
 <% checks = local_assigns[:checklist] || [] %>
+<%# Fraudy's check (Ships::FraudCheck) is evidence under the Hackatime check, and only when its flag is on and a token is set. It never answers the check. -%>
+<% fraud_on = Ships::FraudCheck.enabled? %>
 <% evidence = lambda do |check|
      context = check.context
      if check.key.start_with?("asked_")
@@ -34,7 +36,7 @@
          tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) +
            (repo.present? ? tag.div(tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), open: true), class: "accordion readme-inline", data: { variant: "plain readme" }) : "".html_safe)
        when "hackatime"
-         tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| tag.span(hackatime_hours_label(hackatime_name, seconds), class: "badge chip-name", data: { variant: "name" }) }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
+         tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |hackatime_name, seconds| hackatime_chip(hackatime_name, seconds, fraud: fraud_on) }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + (fraud_on ? tag.div(safe_join([ "Checking with Fraudy...", fraud_key ]), class: "stack fraud-list", data: { evidence: "fraud" }) : "".html_safe) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number])
        when "lapse"
          lapse_limits = context[:limits]
          tag.p("#{hours.call(lapse_limits.lapse_recorded)} of the coded time is Lapse, counted as art unless you say otherwise. " + "".html_safe) + tag.p(link_to("All their recordings on Telescreen", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener")) +
@@ -52,8 +54,8 @@
    end %>
 <section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note" data-review-checklist-changes-value="ship-changes-submit" data-review-checklist-changes-note-value="ship-changes-note"
-         data-review-checklist-max-value="<%= Ship::REASON_MAX %>" data-review-checklist-changes-max-value="<%= Ship::CHANGES_MAX %>"
-         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-readme-url-value="<%= readme_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
+         data-review-checklist-max-value="<%= Ship::REASON_MAX %>" data-review-checklist-approval-max-value="<%= Ship::APPROVAL_MESSAGE_MAX %>" data-review-checklist-changes-max-value="<%= Ship::CHANGES_MAX %>"
+         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-readme-url-value="<%= readme_admin_ship_path(ship) %>"<%= raw(%( data-review-checklist-fraud-url-value="#{fraud_admin_ship_path(ship)}")) if fraud_on %> data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert" data-variant="warning" role="status" data-review-checklist-target="warning" hidden></p>
@@ -64,7 +66,7 @@
       <% if check.group && (position.zero? || check.group != checks[position - 1].group) %>
         <li class="review-checklist__group" role="presentation"><h2 class="review-checklist__heading"><%= check.group %></h2></li>
       <% end %>
-      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
+      <li class="card review-check" data-variant="box thin" data-size="sm" data-review-checklist-target="item" data-key="<%= check.key %>" <%= tag.attributes(data: { quest_id: check.quest_id, quest_title: check.context[:row]&.quest&.title }) if check.quest_id %> data-required="<%= check.required %>" data-fail="<%= check.fail %>" data-severe="<%= check.severe ? true : false %>" data-auto="<%= check.auto %>" data-auto-source="<%= check.auto_source %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check.question %></h3>
           <div class="review-check__evidence"><%= evidence.call(check) %></div>
@@ -128,6 +130,7 @@
         <label class="label" for="ship-ai-reason">What looked AI-generated</label>
         <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
       </div>
+      <input type="hidden" id="ship-approval-message" name="approval_message" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approval_message).presence %>">
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" <%= "hidden" unless limits.cut? %>>
         <label class="label" for="ship-approved-hours-reason">Deflation reason</label>
@@ -143,8 +146,17 @@
   <div class="review-bar__panel" data-review-checklist-target="panel" data-controller="todo-list" data-todo-list-active-value="false" data-todo-list-max-value="<%= Ship::TODO_MAX %>" hidden>
     <p class="field__hint" data-review-checklist-target="noteHint" hidden></p>
     <p class="alert" data-variant="warning" role="alert" data-review-checklist-target="problem" hidden></p>
+    <label class="label" for="review-bar-note" data-review-checklist-target="noteLabel" hidden>Message to the player (optional)</label>
     <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-todo-list-target="field" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
+    <%# Approve only: what to ask for on their NEXT ship. The ship stays approved and paid; these come back as checks on the next review (Ships::Checklist#asked_checks).
+        It is its own to-do list (the same parts as Changes needed), sent with the approve form. -%>
+    <div class="field review-next-time" data-review-checklist-target="nextTime" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>" hidden>
+      <label class="label" for="ship-next-time-todos">Changes for next time (optional)</label>
+      <textarea id="ship-next-time-todos" name="next_time_todos" form="ship-approve-form" class="textarea" rows="3" aria-describedby="ship-next-time-hint" data-todo-list-target="field" data-review-checklist-target="nextTimeField" data-action="input->review-checklist#nextTimeEdited"><%= local_assigns[:form_values]&.dig(:next_time_todos).presence %></textarea>
+      <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
+      <p class="field__hint" id="ship-next-time-hint">One thing per line. They stay approved, and these show up as checks on their next ship.</p>
+    </div>
   </div>
   <div class="review-bar__main">
     <button type="button" class="btn review-bar__collapse" data-variant="cream" data-size="icon" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>

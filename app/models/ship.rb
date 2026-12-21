@@ -17,14 +17,12 @@
 #
 # Deleted with the user and with the project by the database (ON DELETE CASCADE). `reviewer_id` is a staff user and
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
-# Ships::Withdraw (each locks the ship or the project row); the unique index allows one draft per project and Ship::MAX_OPEN ships open.
+# Ships::Withdraw (each locks the ship or the project row); the unique index allows one draft per project; waiting ships are not limited.
 class Ship < ApplicationRecord
   STATUSES = %w[draft submitted approved rejected changes_needed withdrawn].freeze
   OPEN_STATUSES = %w[draft submitted].freeze
   # The statuses of a decision about a ship that was sent, or a ship still waiting (a draft or a withdrawn ship is neither): what Project#decision_ship reads.
   DECISION_STATUSES = %w[submitted approved rejected changes_needed].freeze
-  # A project can hold this many open ships at once: a waiting ship and a draft, or two waiting ships, so a player can ship again before the first is reviewed.
-  MAX_OPEN = 2
   # The statuses a reviewer sends a ship back with: both carry the reviewer's words in `rejection_reason`.
   SENT_BACK_STATUSES = %w[rejected changes_needed].freeze
   # The statuses whose window is spoken for (a changes-needed or withdrawn ship gives its window back, except a changes-needed one with `hours_spent`:
@@ -36,6 +34,10 @@ class Ship < ApplicationRecord
   # The reviewer's to-do list for a ship sent back for changes (one line each, joined into `rejection_reason`): room for every check a review can fail.
   CHANGES_MAX = 4000
   NOTE_MAX = 300
+  # What a reviewer may tell the player when approving (`approval_message`); the review page and the database check the same limit.
+  APPROVAL_MESSAGE_MAX = 700
+  # What leads the message wherever the player reads it (Slack, email, the ship page).
+  APPROVAL_MESSAGE_LEAD_IN = "A reviewer said:".freeze
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
   # setting an admin may save can make a submit fail. The database checks the same range.
@@ -89,6 +91,7 @@ class Ship < ApplicationRecord
   validates :window_start_date, :window_end_date, presence: true
   validates :rejection_reason, length: { maximum: ->(ship) { ship.status_changes_needed? ? CHANGES_MAX : REASON_MAX } }
   validates :approved_hours_reason, length: { maximum: 800 }
+  validates :approval_message, length: { maximum: APPROVAL_MESSAGE_MAX }
   SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
 
   # The staff view of a snapshot field: the reviewer's correction when there is one, else what the player wrote. Never shown to the player.
@@ -106,6 +109,7 @@ class Ship < ApplicationRecord
   validates :rejection_reason, presence: true, if: :sent_back?
   validates :rejection_reason, absence: true, unless: :sent_back?
   validate :review_todos_are_a_short_list
+  validate :next_time_todos_are_a_short_list
   validates :payout_note, length: { maximum: NOTE_MAX }
   # Set by the reviewer on approval: the "Specific Technical Features" the Unified YSWS table asks for.
   validates :technical_features, length: { maximum: DESCRIPTION_MAX }
@@ -250,6 +254,16 @@ class Ship < ApplicationRecord
     errors.add(:review_todos, "must be text") unless review_todos.all? { |item| item.is_a?(String) && item.present? }
   end
 
+  # What a reviewer asked for next time on an approved ship: the same list rules as review_todos, on an approved ship.
+  def next_time_todos_are_a_short_list
+    return errors.add(:next_time_todos, "must be a list") unless next_time_todos.is_a?(Array)
+    return if next_time_todos.empty?
+
+    errors.add(:next_time_todos, "only go on an approved ship") unless status_approved?
+    errors.add(:next_time_todos, "can be up to #{TODO_MAX} things") if next_time_todos.size > TODO_MAX
+    errors.add(:next_time_todos, "must be text") unless next_time_todos.all? { |item| item.is_a?(String) && item.present? }
+  end
+
   def normalize_fields
     self.description = description.to_s.strip.presence
     self.repo_url = repo_url.to_s.strip.presence
@@ -359,13 +373,12 @@ class Ship < ApplicationRecord
     errors.add(:boss, "must be set when a ship is submitted") if (submitting || (boss_required && status_submitted?)) && boss_id.nil?
   end
 
-  # At most MAX_OPEN ships open at once per project (one waiting plus one draft, or two waiting), and one draft (the database keeps that one too).
+  # One draft per project (the database keeps that one too). Waiting ships are not limited: the player can ship again before any is reviewed.
   def open_ships_per_project
     return unless project_id
 
     others = self.class.open_now.where(project_id: project_id)
     others = others.where.not(id: id) if persisted?
     errors.add(:base, "This project already has a draft ship") if status_draft? && others.exists?(status: "draft")
-    errors.add(:base, "This project already has #{MAX_OPEN} ships open") if others.count >= MAX_OPEN
   end
 end

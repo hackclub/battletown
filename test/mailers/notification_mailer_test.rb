@@ -26,6 +26,32 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   def mail_for(kind) = with_feature(:email) { build(kind).message }
 
+  test "an approval email lists what to do next time in both parts, escaped, and nothing without it" do
+    plain = mail_for("ship_approved")
+    [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/For next time/, body) }
+
+    values = @values["ship_approved"].merge(next_time: [ "Move the link to a GitHub release", "Add <i>a</i> README" ])
+    mail = with_feature(:email) { build("ship_approved", values: values).message }
+    assert_includes mail.text_part.body.to_s, "For next time:\n- Move the link to a GitHub release\n- Add <i>a</i> README"
+    html = mail.html_part.body.to_s
+    assert_includes html, "<strong>For next time</strong>"
+    assert_includes html, "<li>Move the link to a GitHub release</li>"
+    assert_includes html, "Add &lt;i&gt;a&lt;/i&gt; README"
+  end
+
+  test "an approval email shows the reviewer's message in both parts, HTML-escaped in the HTML part, and nothing without one" do
+    plain = mail_for("ship_approved")
+    [ plain.text_part.body.to_s, plain.html_part.body.to_s ].each { |body| assert_no_match(/A reviewer said/, body) }
+
+    values = @values["ship_approved"].merge(approval_message: %(i love this so much!\n<script>alert(1)</script> & "quotes"))
+    mail = with_feature(:email) { build("ship_approved", values: values).message }
+    text = mail.text_part.body.to_s
+    html = mail.html_part.body.to_s
+    assert_includes text, %(A reviewer said: "i love this so much!\n<script>alert(1)</script> & "quotes"")
+    assert_includes html, "A reviewer said: &ldquo;i love this so much!<br>&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot;&rdquo;"
+    assert_no_match(/<script>/, html)
+  end
+
   test "there is one mailer action and one template pair per emailed kind" do
     assert_equal %w[order_shipped returning_nudge ship_approved ship_changes_needed ship_rejected], Notifications::Email::KINDS.sort
     Notifications::Email::KINDS.each do |kind|

@@ -62,6 +62,32 @@ module Github
       PublicRepoResult.new(status: :busy, name: nil)
     end
 
+    CANONICAL_FOUND_FOR = 1.day
+
+    # GitHub's own spelling ("Octo/Cat") of a public repository ("octo/cat", any case), or nil. Battletown stores links lowercased, but a service that
+    # compares case-sensitively (Fraudy) needs the real one. Asks GET /repos/{owner}/{repo} with the shared token (no player's). Only a 200 whose full_name
+    # is the same repository apart from case counts: a 404, a 301 (renamed or moved), a used-up rate limit, a bad body or a different repository is nil.
+    # A found name is kept a day; nil is never kept, so the next ask tries again. `http` is a callable (path) -> [status, body], for tests. Never raises.
+    def canonical_name(name, http: Api.method(:get))
+      path = name.to_s.strip.delete_prefix("https://github.com/").delete_prefix("http://github.com/").delete_suffix("/")
+      return unless usable([ path ]).any? && path.count("/") == 1
+
+      key = "github-canonical-name/v1/#{path.downcase}"
+      cached = Rails.cache.read(key)
+      return cached if cached
+
+      code, body = http.call("/repos/#{path}", user_agent: "battletown-repos")
+      return unless code == 200
+
+      full_name = JSON.parse(body.to_s)["full_name"]
+      return unless full_name.is_a?(String) && full_name.downcase == path.downcase && usable([ full_name ]).any?
+
+      Rails.cache.write(key, full_name, expires_in: CANONICAL_FOUND_FOR)
+      full_name
+    rescue StandardError
+      nil
+    end
+
     def lookup(connection, name)
       code, body = Api.get("/repos/#{name}", token: connection.access_token, user_agent: "battletown-repos")
       connection.mark_needs_reconnect! if code == 401

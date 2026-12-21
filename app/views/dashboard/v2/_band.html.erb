@@ -24,7 +24,8 @@
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
-  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+  <% fix_ships = current_user.projects.find(project.id).changes_needed_ships if fix_ship %>
+  <% (fix_ships.presence || [ fix_ship ]).each do |todo_ship| %><%= render "dashboard/changes_todos", ship: todo_ship, several: (fix_ships || []).size > 1 if fix_ship %><% end %>
 
   <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot). -%>
   <%# Read here and only here, so a page that draws no bar never asks GitHub for its commits. -%>

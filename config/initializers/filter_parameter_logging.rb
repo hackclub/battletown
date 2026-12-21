@@ -15,11 +15,13 @@ Rails.application.config.filter_parameters += [
   /\Aq\z/, :hca_uid, :details,
   # The staff Crescent page: the Battletown account (an email or an id) typed into the attach form.
   /\Aaccount\z/,
+  # The staff ship event page: the Battletown account (an email or an id) typed into the give-by-hand form.
+  /\Aperson\z/,
   # A parcel's tracking number (tracking[number], tracking_number ...) is semi-sensitive: never in the log.
   :tracking,
   # The team link pasted on the onboarding team step: it carries the team's invite token.
   :crew_link,
-  :note, :technical_features, :overrides, :idempotency_key, :description, :reason, :comment,
+  :note, :approval_message, :technical_features, :overrides, :idempotency_key, :description, :reason, :comment,
   # The NPS survey's two optional answers (free text from a teen, in params and in the SQL bind values) and the signed window of Orpheus's form.
   /\Adoing_well\z/, /\Aimprove\z/, /\Awindow\z/,
   # The Airtable push's token (AIRTABLE_TOKEN) and any param or key that names it: never in a log line.
