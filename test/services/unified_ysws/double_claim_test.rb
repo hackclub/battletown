@@ -252,7 +252,7 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_includes cached, "Scraps v2"
     assert_includes cached, "same playable link"
     [ EMAIL, "private words", "private description", "Hackatime projects submitted", "zanethedev", "zane" ].each { |secret| assert_not_includes cached.downcase, secret.downcase, secret }
-    assert_equal %w[approved_at created_at hours kinds phrases possible programs record_id ties], UnifiedYsws::DoubleClaim.check(@ship).to_cache["claims"].sole.keys.sort
+    assert_equal %w[approved_at created_at hours kinds phrases possible programs record_id same_person ties], UnifiedYsws::DoubleClaim.check(@ship).to_cache["claims"].sole.keys.sort
     assert_equal [ "reason", "recent", "status", "claims", "more" ].sort, UnifiedYsws::DoubleClaim.check(@ship).to_cache.keys.sort
   end
 

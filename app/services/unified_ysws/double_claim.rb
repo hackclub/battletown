@@ -17,10 +17,10 @@ module UnifiedYsws
   module DoubleClaim
     LIVE_FOR = 5.minutes
     UNCHECKED_FOR = 30.seconds
-    CACHE_VERSION = "v1".freeze
+    CACHE_VERSION = "v2".freeze
 
     # kinds: "code_url", "playable_url", "person_project"; ties: the short labels ("same playable link"); phrases: the same ties as they read in a sentence.
-    Claim = Data.define(:record_id, :programs, :approved_at, :created_at, :hours, :kinds, :ties, :phrases, :possible) do
+    Claim = Data.define(:record_id, :programs, :approved_at, :created_at, :hours, :kinds, :ties, :phrases, :possible, :same_person) do
       def program = programs.join(", ").presence || "another program"
 
       # What the reviewer reads, naming the record: program, date, hours and which tie matched.
@@ -61,7 +61,7 @@ module UnifiedYsws
       def self.from_cache(hash)
         claims = Array(hash["claims"]).map do |raw|
           Claim.new(record_id: raw["record_id"], programs: raw["programs"], approved_at: raw["approved_at"], created_at: raw["created_at"], hours: raw["hours"],
-                    kinds: raw["kinds"], ties: raw["ties"], phrases: raw["phrases"], possible: raw["possible"])
+                    kinds: raw["kinds"], ties: raw["ties"], phrases: raw["phrases"], possible: raw["possible"], same_person: raw["same_person"] == true)
         end
         new(status: hash["status"].to_sym, claims: claims, recent: hash["recent"].to_i, reason: hash["reason"], more: hash["more"] == true)
       end
@@ -107,7 +107,7 @@ module UnifiedYsws
       def verdict(lookup)
         claims = lookup.others.map do |entry|
           Claim.new(record_id: entry.record_id, programs: entry.program_names, approved_at: entry.approved_at, created_at: entry.created_at, hours: entry.hours,
-                    kinds: entry.ties.map { |tie| tie.kind.to_s }.uniq, ties: entry.ties.map(&:label), phrases: entry.ties.map { |tie| phrase(tie) }, possible: lookup.possible.include?(entry))
+                    kinds: entry.ties.map { |tie| tie.kind.to_s }.uniq, ties: entry.ties.map(&:label), phrases: entry.ties.map { |tie| phrase(tie) }, possible: lookup.possible.include?(entry), same_person: entry.same_person == true)
         end
         Verdict.new(status: :checked, claims: claims.sort_by { |claim| [ claim.approved_at.to_s, claim.record_id ] }, recent: lookup.count_recent, reason: nil, more: lookup.more)
       end
