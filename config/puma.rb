@@ -39,10 +39,9 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
-# Run the Solid Queue supervisor inside of Puma for single-server deployments. Leave SOLID_QUEUE_IN_PUMA
-# unset for now: the app defines no jobs and production has no Solid Queue tables or database (see
-# config/database.yml), so enabling it would only crash the supervisor. Add the queue schema and set
-# config.active_job.queue_adapter = :solid_queue first (projects/battletown/runbooks/deploy.md).
+# Run the Solid Queue supervisor next to Puma (forked from it) for single-server deployments: set SOLID_QUEUE_IN_PUMA=1. It runs the scheduled rake tasks in
+# config/recurring.yml through ScheduledTaskJob (config/queue.yml has the worker pools; the tables are in the primary database, db/migrate). Leave it unset and
+# nothing changes: the tasks then run only from Orchard cron jobs. Do both at once and each task runs twice, so pause one side when switching.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.

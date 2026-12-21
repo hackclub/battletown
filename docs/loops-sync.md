@@ -78,8 +78,8 @@ The code does nothing until every id below is filled in, so these can be done in
 3. **Tell email-tools to poll the base** (`appLrhe5U9KVflXZJ`). Neither the handbook nor the email-tools README says how a base is added (the README only lists "Select specific
    Airtable bases to sync"), so ask its maintainers. The base already carries `Loops - …` formula columns on the submissions table, so it may already be on the list.
 4. **The token**: `AIRTABLE_TOKEN` must be able to write records to the base (`data.records:write`, plus `data.records:read`, which an upsert needs).
-5. **Create the Orchard cron job and turn the flag on.** Scheduling here is Orchard cron, not Solid Queue (production runs the in-process async adapter on purpose, so Stardance's
-   `recurring.yml` approach does not apply): the job `loops-sync` (`./bin/rails loops:sync`, every 5 minutes) is in the cron table and YAML of the deploy runbook in the agent wiki
+5. **Schedule it and turn the flag on.** The schedule now lives in `config/recurring.yml` and runs inside Puma (Solid Queue, `ScheduledTaskJob`) once `SOLID_QUEUE_IN_PUMA=1` is set on the
+   web deployment; until then, and for any task not listed there, it is an Orchard cron job (production keeps the async adapter for every other job). The job `loops-sync` (`./bin/rails loops:sync`, every 5 minutes) is in the cron table and YAML of the deploy runbook in the agent wiki
    (`projects/battletown/runbooks/deploy.md`). `config/job_schedule.yml` only tells the staleness monitor to expect it once `loops_sync` is on. Create the job, then turn the flag
    on at `/admin/flipper`. With the flag on and no job, nothing runs; with the job and the flag off, it returns at once.
 6. **Backfill happens by itself**: every player starts due (`users.loops_synced_at` is NULL), so a run sends 200 of them every 5 minutes, never-sent first.
