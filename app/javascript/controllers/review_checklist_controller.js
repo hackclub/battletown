@@ -325,7 +325,12 @@ export default class extends Controller {
     const everyone = data.all_authors ? " Shows every commit in the repo: this player hasn't connected GitHub, so their own can't be picked out." : ""
     // A connected player's own list is empty but the repository has commits: their pushes carry an email GitHub cannot match to the account, so say that instead of "No commits".
     const unlinked = !commits.length && data.others_commits ? "No commits by this player's GitHub account; commits with an email not linked to GitHub don't show." : stats.text
-    this.evidence("timeline", note + unlinked + everyone)
+    // The player force-pushed the default branch, so GitHub's own history for it starts late; the earlier commits shown come from before the push.
+    const pushes = Array.isArray(data.force_pushes) ? data.force_pushes : []
+    const restored = pushes.reduce((sum, push) => sum + push.restored, 0)
+    const dates = pushes.map((push) => new Date(push.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })).join(" and ")
+    const pushed = pushes.length ? ` The default branch was force-pushed on ${dates}; ${restored} earlier commit${restored === 1 ? " is" : "s are"} shown from before it.` : ""
+    this.evidence("timeline", note + unlinked + everyone + pushed)
     if (stats.verdict) this.auto("timeline", stats.verdict)
     const known = !!data.spans
     const HOUR = 3600
