@@ -63,6 +63,8 @@ Rails.application.configure do
   # the request threads. Two job threads are plenty for these small jobs; config/database.yml counts them in every pool.
   config.active_job.queue_adapter = ActiveJob::QueueAdapters::AsyncAdapter.new(min_threads: 0, max_threads: 2)
   # config.active_job.queue_adapter = :solid_queue
+  # A finished scheduled task leaves no Solid Queue row behind (about 600 a day otherwise, with nothing pruning them); JobRun keeps the history.
+  config.solid_queue.preserve_finished_jobs = false
 
   # Action Cable's default worker pool, stated so config/database.yml can count it: these threads run the socket handshake and subscriptions.
   config.action_cable.worker_pool_size = 4
