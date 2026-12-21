@@ -121,6 +121,45 @@ class Ops::WatchdogTest < ActiveSupport::TestCase
     assert_equal run.started_at + 3000, run.finished_at
   end
 
+  test "a run left running by a replaced build is closed as killed by the deploy, without a running-too-long alert" do
+    run = ran("game:settle", at: NOW - 10.minutes, status: "running", finished: false, revision: "oldbuild")
+
+    result = problems
+
+    assert_not_includes keys(result), "running_too_long:game:settle"
+    run.reload
+    assert_equal "failed", run.status
+    assert_equal "KilledByDeploy", run.error_class
+    assert_equal NOW, run.finished_at
+  end
+
+  test "a replaced run does not make the job count as failing" do
+    ran("game:settle", at: NOW - 20.minutes, status: "running", finished: false, revision: "oldbuild")
+    ran("game:settle", at: NOW - 15.minutes, status: "running", finished: false, revision: "oldbuild")
+    ran("game:settle", at: NOW - 1.minute, status: "running", finished: false)
+
+    assert_not_includes keys(problems), "failing:game:settle"
+  end
+
+  test "a run on another build is left alone in its first five minutes, and one with no revision or on the web's build is not touched" do
+    young = ran("game:settle", at: NOW - 3.minutes, status: "running", finished: false, revision: "oldbuild")
+    unknown = ran("game:settle", at: NOW - 10.minutes, status: "running", finished: false, revision: nil)
+    current = ran("game:settle", at: NOW - 10.minutes, status: "running", finished: false)
+
+    problems
+
+    assert_equal %w[running running running], [ young, unknown, current ].map { |run| run.reload.status }
+  end
+
+  test "nothing is closed as replaced when the web has not said its revision" do
+    OpsState.where(key: Ops::Revision::WEB_KEY).delete_all
+    run = ran("game:settle", at: NOW - 10.minutes, status: "running", finished: false, revision: "oldbuild")
+
+    problems
+
+    assert_equal "running", run.reload.status
+  end
+
   test "a run past its limit but inside twice the limit is reported and left running" do
     run = ran("hackatime:sync", at: NOW - 60.minutes, status: "running", finished: false)
 

@@ -1,7 +1,7 @@
 module Ops
   # Looks for production faults that would otherwise sit unnoticed for days, and tells staff once a day about each (a Slack DM to every id in ADMIN_SLACK_IDS).
   # Run every 15 minutes by `ops:watchdog`. It reads job_runs, config/job_schedule.yml (through JobSchedule), the DM tables and the revision the web booted
-  # on; it writes the OpsState rows that remember what it already sent, and closes job runs Orchard killed (see close_killed_runs). Alerts name jobs, counts and user ids, never a person's name or message.
+  # on; it writes the OpsState rows that remember what it already sent, and closes job runs Orchard killed (see close_killed_runs) or a deploy replaced (close_replaced_runs). Alerts name jobs, counts and user ids, never a person's name or message.
   #
   #   stale build   a job's newest run came from a different build than the web is on, and the web has been on its build longer than the job's interval
   #                 (at least 30 minutes), so the job's image was not updated with the web's
@@ -23,6 +23,9 @@ module Ops
     OTHER_PER_DAY = 1
     ID_LIST_LIMIT = 10
     KILLED_AFTER = 2 # a run still `running` after this many times its time limit was killed by Orchard
+    REPLACED_AFTER = 5.minutes # a run still `running` this long after it started, on a build the web has moved off, died with its replaced pod
+
+    REPLACED_ERROR = "KilledByDeploy"
 
     Problem = Data.define(:key, :message)
     Result = Data.define(:problems, :alerted)
@@ -37,6 +40,7 @@ module Ops
     end
 
     def call
+      close_replaced_runs # before the checks, so a run a deploy killed is never reported as running too long
       problems = job_problems + dm_problems
       alerted = alert(problems)
       close_killed_runs # after the alert, so the run that closes a row still reports it
@@ -67,6 +71,22 @@ module Ops
                     error_reason: "Orchard stopped this run at its time limit before it could finish.")
       rescue StandardError => error
         Rails.logger.warn("Ops::Watchdog: could not close a killed run: #{error.class.name}")
+      end
+    end
+
+    # A deploy replaces the web pod, and the scheduled jobs run inside it: a run that was `running` on another build than the web's now is dead (its process is gone,
+    # Solid Queue starts the job again on the new pod and that writes a fresh row). Close it at once as failed, after a few minutes so a run that has only just
+    # started is not caught by a web revision that is about to change. A run with no revision (before revisions were recorded) is left to the time limit rule.
+    # The `failing` check ignores these rows: a deploy is not the job failing.
+    def close_replaced_runs
+      revision, = web_revision
+      return unless revision
+
+      JobRun.where(status: "running").where.not(revision: [ nil, revision ]).where(started_at: ..(@now - REPLACED_AFTER)).find_each do |run|
+        run.update!(status: "failed", error_class: REPLACED_ERROR, finished_at: @now,
+                    error_reason: "A deploy replaced this run's build before it could finish.")
+      rescue StandardError => error
+        Rails.logger.warn("Ops::Watchdog: could not close a replaced run: #{error.class.name}")
       end
     end
 
@@ -105,7 +125,7 @@ module Ops
     # The newest runs that are over (not ok, or killed past the limit) in a row, counted from the newest; a run still inside its limit is skipped.
     def failing(entry, runs)
       limit = self.class.timeout_for(entry.name)
-      finished = runs.reject { |run| run.status == "running" && @now - run.started_at <= limit }
+      finished = runs.reject { |run| (run.status == "running" && @now - run.started_at <= limit) || run.error_class == REPLACED_ERROR }
       streak = finished.take_while { |run| run.status != "ok" }
       return if streak.size < FAILING_RUNS
 
