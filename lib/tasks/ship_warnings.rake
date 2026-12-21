@@ -14,6 +14,7 @@ namespace :ships do
           next [ code, body ]
         end
         code, body = live.call(path)
+        body = body.to_s.dup.force_encoding("UTF-8").scrub if body
         File.write(file, JSON.generate([ code, body ])) if file && [ 200, 404, 409 ].include?(code)
         [ code, body ]
       end
