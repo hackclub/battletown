@@ -137,21 +137,25 @@ export default class extends Controller {
     this.head = document.createElement("span")
     this.head.className = "lapse-paint__head"
     this.bar.append(this.layer, this.head)
-    this.legend = document.createElement("p")
+    this.legend = document.createElement("div")
     this.legend.className = "lapse-paint__legend"
     this.player.append(this.bar)
     if (this.video) this.player.append(this.buildControls())
     this.player.append(this.legend)
-    this.status = document.createElement("p")
-    this.status.className = "lapse-paint__status"
+    // The state of the recording is the site's status badge (success once done, warning while unwatched, muted between); the AFK line is the field hint.
+    this.status = document.createElement("span")
+    this.status.className = "badge lapse-paint__status"
+    this.status.dataset.size = "sm"
     this.status.setAttribute("aria-live", "polite")
     this.note = document.createElement("p")
-    this.note.className = "lapse-paint__note"
+    this.note.className = "field__hint"
     this.element.append(this.player, this.status, this.note)
     if (!this.video) {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn--sm"
+      button.className = "btn lapse-paint__watched"
+      button.dataset.variant = "cream"
+      button.dataset.size = "sm"
       button.textContent = "I watched all of it on Lapse"
       button.addEventListener("click", () => { this.seen = [[0, this.lengthValue]]; this.changed() })
       this.element.append(button)
@@ -164,10 +168,12 @@ export default class extends Controller {
 
   // The control row under the paint bar: play or pause, the time, the speed, fullscreen. The site's flat .btn buttons.
   buildControls() {
-    const button = (label, extra = "") => {
+    const button = (label) => {
       const node = document.createElement("button")
       node.type = "button"
-      node.className = `btn btn--sm lapse-player__btn ${extra}`.trim()
+      node.className = "btn lapse-player__btn"
+      node.dataset.variant = "cream"
+      node.dataset.size = "icon"
       node.setAttribute("aria-label", label)
       node.dataset.iconBox = "" // the icon is centered in the button (the verify skill's icon check reads this)
       return node
@@ -178,17 +184,24 @@ export default class extends Controller {
     this.playButton.addEventListener("click", () => this.togglePlay())
     this.time = document.createElement("span")
     this.time.className = "lapse-player__time"
+    // The speed is the site's select (select.select inside a field), the same part the rest of the review page uses.
     const group = document.createElement("div")
-    group.className = "lapse-player__speeds"
-    group.setAttribute("role", "group")
-    group.setAttribute("aria-label", "Playback speed")
-    this.speedButtons = SPEEDS.map((rate) => {
-      const node = button(`Play at ${rate} times speed`, "lapse-player__speed")
-      node.textContent = `${rate}x`
-      node.addEventListener("click", () => this.setSpeed(rate))
-      group.appendChild(node)
-      return node
+    group.className = "field lapse-player__speed"
+    const label = document.createElement("label")
+    label.className = "label visually-hidden"
+    label.textContent = "Playback speed"
+    this.speedSelect = document.createElement("select")
+    this.speedSelect.className = "select"
+    this.speedSelect.id = `lapse-speed-${this.keyValue}`
+    label.htmlFor = this.speedSelect.id
+    SPEEDS.forEach((rate) => {
+      const option = document.createElement("option")
+      option.value = String(rate)
+      option.textContent = `${rate}x`
+      this.speedSelect.appendChild(option)
     })
+    this.speedSelect.addEventListener("change", () => this.setSpeed(Number(this.speedSelect.value)))
+    group.append(label, this.speedSelect)
     this.fullButton = button("Fullscreen")
     this.fullButton.addEventListener("click", () => { active = this; this.toggleFullscreen() })
     row.append(this.playButton, this.time, group, this.fullButton)
@@ -210,12 +223,8 @@ export default class extends Controller {
   }
 
   drawSpeed() {
-    if (!this.speedButtons) return
-    this.speedButtons.forEach((node, index) => {
-      const on = SPEEDS[index] === this.video.playbackRate
-      node.classList.toggle("btn--primary", on)
-      node.setAttribute("aria-pressed", String(on))
-    })
+    if (!this.speedSelect) return
+    this.speedSelect.value = String(this.video.playbackRate)
   }
 
   drawFull() {
@@ -329,13 +338,15 @@ export default class extends Controller {
   key(event) {
     if (active !== this || event.metaKey || event.ctrlKey || event.altKey) return
     const target = event.target
-    if (target instanceof HTMLElement && (target.closest("input, textarea, select, [contenteditable='true']"))) return
+    // The speed select lets the paint keys through (pick a speed, then press 1, 2 or 3); Space, F and the arrows stay its own.
+    const ownSelect = target === this.speedSelect
+    if (target instanceof HTMLElement && !ownSelect && (target.closest("input, textarea, select, [contenteditable='true']"))) return
     if (event.key === "Escape") {
       if (this.expanded) { this.setOverlay(false); event.preventDefault() }
       return
     }
     const name = event.key.toLowerCase()
-    if (this.video && (name === " " || name === "f" || name === "arrowleft" || name === "arrowright")) {
+    if (this.video && !ownSelect && (name === " " || name === "f" || name === "arrowleft" || name === "arrowright")) {
       // A button elsewhere on the page (Approve, say) keeps its own Space.
       const control = target instanceof HTMLElement && target.closest("button, a, summary, [role='button']")
       if (control && !this.element.contains(control)) return
@@ -397,11 +408,13 @@ export default class extends Controller {
     const nodes = this.afk.map(([a, b]) => span(a, b, "afk", "Idle: found by automatic AFK detection"))
     this.segments.forEach(([a, b, kind]) => nodes.push(span(a, b, kind, LABELS[kind])))
     this.layer.replaceChildren(...nodes)
-    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd>${key}</kbd> <span class="lapse-paint__chip lapse-paint__chip--${kind}${this.paint === kind ? " is-on" : ""}">${LABELS[kind]}</span>`)
-    this.legend.innerHTML = `${keys.join(" ")} <kbd>0</kbd> Stop <span class="lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
+    // The keys are Basecoat kbd; each kind is a badge with a swatch of its color on the bar (plain at rest, the dark info badge while it is the one painting).
+    const keys = Object.entries(KEYS).map(([key, kind]) => `<kbd>${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span>`)
+    this.legend.innerHTML = `${keys.join(" ")} <kbd>0</kbd> Stop <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
     const watched = covered(this.seen), painted = covered([...this.segments.map(([a, b]) => [a, b]), ...this.afk])
     this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 ? "Not watched yet." : `Watched ${this.pct(watched)}%, painted ${this.pct(painted)}%. Watch to the end and paint every stretch.`
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"
+    this.status.dataset.variant = { done: "success", unwatched: "warning", partial: "muted" }[this.status.dataset.state]
     const afkTotal = covered(this.afk)
     this.note.textContent = { checking: "Checking for idle (AFK) stretches...", off: "Automatic AFK detection is not available for this recording: paint idle stretches as ineligible yourself.", done: afkTotal > 0 ? `AFK detection marked ${Math.round(afkTotal / 60)} min as ineligible (hatched). Paint over it if it was real work.` : "AFK detection found no idle stretches." }[this.afkState]
   }
