@@ -32,6 +32,8 @@
       <%# Players only, with flag `nps` on: the feedback page (FeedbackController), open any time. Staff and test accounts can open the link
           but are not offered it. -%>
       <%= nav_link "Give feedback", feedback_path, css: "account-menu__item", role: "menuitem" if feature?(:nps) && Nps::Eligibility.participant?(current_user) %>
+      <%# The rules, any time: opens the docs (the tour's last stop points at the gear and says so). -%>
+      <%= nav_link "How it works", docs_path, css: "account-menu__item", role: "menuitem" %>
       <%# The dashboard only, with the tour on (flag `dashboard_tour`): replays the coach marks (tour_controller.js listens for data-tour-replay). -%>
       <%= tag.button "Tour", type: "button", class: "account-menu__item", role: "menuitem", data: { tour_replay: "" } if tour %>
       <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>
