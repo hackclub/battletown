@@ -4,12 +4,12 @@
 if Rails.env.development? && ENV["LAPSE_DEMO"] == "1"
   Rails.application.config.to_prepare do
     demo = Module.new do
-      ROWS = [ [ "demo-lapse-1", "Title screen and menus", 1500 ], [ "demo-lapse-2", "Level one", 2400 ], [ "demo-lapse-3", "Boss sprites", 900 ] ].freeze
+      def demo_rows = [ [ "demo-lapse-1", "Title screen and menus", 1500 ], [ "demo-lapse-2", "Level one", 2400 ], [ "demo-lapse-3", "Boss sprites", 900 ] ]
 
       def timelapses(user, **)
         return super unless user&.hca_uid.to_s.start_with?("demo-")
 
-        rows = ROWS.each_with_index.map do |(id, name, length), index|
+        rows = demo_rows.each_with_index.map do |(id, name, length), index|
           { id: id, name: name, at: (Time.current - (index + 1).days).to_f, duration: 24.0, tracked: length, length: length, url: "#{Lapse::PAGE}/timelapse/#{id}", playback_url: "/lapse_demo/clip-#{index + 1}.mp4" }
         end
         Lapse::Result.new(rows, true)
@@ -18,7 +18,7 @@ if Rails.env.development? && ENV["LAPSE_DEMO"] == "1"
       def playback_url(user, timelapse_id, **)
         return super unless user&.hca_uid.to_s.start_with?("demo-")
 
-        index = ROWS.index { |row| row[0] == timelapse_id.to_s }
+        index = demo_rows.index { |row| row[0] == timelapse_id.to_s }
         "/lapse_demo/clip-#{index + 1}.mp4" if index
       end
     end
