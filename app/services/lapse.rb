@@ -19,6 +19,7 @@ module Lapse
   MAX = 12
   MAX_DAYS = 62
   SPLIT_DEPTH = 5
+  HEARTBEAT_TIMEOUT = 120
   CATEGORY = "timelapsing".freeze
   ENTITY_ID = /\(([\w-]{1,64})\)\z/
 
@@ -41,11 +42,25 @@ module Lapse
     listed = Rails.cache.fetch("lapse/timelapses/#{id}", expires_in: TTL, skip_nil: true) { list(id, http) }
     return Result.new([], false) if listed.nil?
 
-    rows = listed.filter_map { |row| (row.merge(at: filed[row[:id]])) if filed.key?(row[:id]) }.sort_by { |row| -row[:at] }.first(MAX)
+    rows = listed.filter_map { |row| with_length(row.merge(filed[row[:id]])) if filed.key?(row[:id]) }.sort_by { |row| -row[:at] }.first(MAX)
     Result.new(rows, true)
   end
 
-  # { timelapse id => the time of its first heartbeat } for the recordings made in the window whose heartbeats are all in `names`; nil when Hackatime
+  # The recording's length in real seconds: what Hackatime counts for it, else the length Lapse says it is.
+  def with_length(row)
+    row.merge(length: [ row[:tracked].to_i, row[:duration].to_i ].find(&:positive?) || 0)
+  end
+
+  # The video file of one of the player's public recordings (https only), from the cached list; nil when it is not there.
+  def playback_url(user, timelapse_id, http: method(:fetch))
+    id = Telescreen.hackatime_id(user)
+    return unless id
+
+    listed = Rails.cache.fetch("lapse/timelapses/#{id}", expires_in: TTL, skip_nil: true) { list(id, http) }
+    listed&.find { |row| row[:id] == timelapse_id.to_s }&.dig(:playback_url)
+  end
+
+  # { timelapse id => { at: the time of its first heartbeat, tracked: seconds Hackatime counts for it } } for the recordings made in the window whose heartbeats are all in `names`; nil when Hackatime
   # could not be read.
   def filed_recordings(connection, hackatime_id, names, from, to, client_factory)
     key = "lapse/filed/#{hackatime_id}/#{from.to_i}/#{to.to_i}/#{Digest::SHA1.hexdigest(names.sort.join("\u0000"))}"
@@ -67,17 +82,23 @@ module Lapse
         time = Float(heartbeat["time"], exception: false)
         next unless recording && time
 
-        entry = (seen[recording] ||= { projects: Set.new, at: time })
+        entry = (seen[recording] ||= { projects: Set.new, times: [] })
         entry[:projects] << heartbeat["project"].to_s
-        entry[:at] = time if time < entry[:at]
+        entry[:times] << time
       end
     end
 
-    filed = seen.select { |_id, entry| entry[:projects].subset?(names.to_set) }.transform_values { |entry| entry[:at] }
+    filed = seen.select { |_id, entry| entry[:projects].subset?(names.to_set) }.transform_values { |entry| { at: entry[:times].min, tracked: tracked_seconds(entry[:times]) } }
     Rails.cache.write(key, filed, expires_in: TTL)
     filed
   rescue Hackatime::Client::Error, JSON::ParserError
     nil
+  end
+
+  # The time Hackatime counts for heartbeats at these times: each gap to the next one, up to its two-minute timeout. This is the recording's real length
+  # (the video is a sped-up timelapse, so its `duration` is much shorter) and what the per-recording split is sized to.
+  def tracked_seconds(times)
+    times.uniq.sort.each_cons(2).sum { |a, b| (b - a) <= HEARTBEAT_TIMEOUT ? (b - a) : 0 }.round
   end
 
   # The heartbeats between two instants (epoch seconds). Hackatime has no project or editor filter here and the client caps the size of a reply, so a

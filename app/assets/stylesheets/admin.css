@@ -117,6 +117,35 @@
 .admin-names-text { width: 100%; min-height: 12rem; }
 .admin-boss-pick[hidden] { display: none; }
 
+/* One Lapse recording on the review page: its video and the paint bar under it (lapse_paint_controller.js). The controls are site parts (btn, select, kbd, badge, field__hint);
+   only the bar is custom, and it is drawn like the ship's total bar (.lapse-split__bar): the same 2px edge, radius and tints, from the theme's colors. */
+.lapse-paint, .lapse-split { --h-art: var(--color-success); --h-blue: var(--color-blue); --h-off: var(--color-yellow-edge); --h-grey: var(--color-border); }
+.lapse-paint { display: grid; gap: var(--space-2); max-width: 40rem; margin-top: var(--space-2); }
+.lapse-paint__bar { position: relative; flex: none; height: 2.25rem; border-radius: var(--radius-md); touch-action: none; border: 2px solid var(--h-grey); background: var(--color-surface); overflow: hidden; cursor: pointer; }
+.lapse-paint__segs { position: absolute; inset: 0; }
+.lapse-paint__seg { position: absolute; top: 0; bottom: 0; }
+.lapse-paint__seg--art { background: color-mix(in srgb, var(--h-art) 30%, #fff); }
+.lapse-paint__seg--code { background: color-mix(in srgb, var(--h-blue) 25%, #fff); }
+.lapse-paint__seg--off { background: color-mix(in srgb, var(--h-off) 45%, #fff); }
+.lapse-paint__seg--afk { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--h-off) 45%, #fff) 0 6px, #fff 6px 12px); }
+.lapse-paint__head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-navy); pointer-events: none; }
+.lapse-paint__legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.lapse-paint__swatch { display: inline-block; flex: none; width: 0.75em; height: 0.75em; border-radius: var(--radius-full); border: 2px solid var(--h-grey); }
+.lapse-paint__swatch--art { border-color: var(--h-art); background: color-mix(in srgb, var(--h-art) 30%, #fff); }
+.lapse-paint__swatch--code { border-color: var(--h-blue); background: color-mix(in srgb, var(--h-blue) 25%, #fff); }
+.lapse-paint__swatch--off { border-color: var(--h-off); background: color-mix(in srgb, var(--h-off) 45%, #fff); }
+.lapse-paint__status, .lapse-paint__watched { justify-self: start; }
+/* The player: video, paint bar, controls and legend, the one box that goes fullscreen. */
+.lapse-player { display: grid; gap: var(--space-2); }
+.lapse-player__controls { display: flex; align-items: center; gap: var(--space-2); }
+.lapse-player__time { flex: 1 1 auto; min-width: 5.5rem; font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--text-sm); }
+.lapse-player__speed { flex: none; width: 5.5rem; }
+.lapse-player__btn .icon { width: 1.35em; height: 1.35em; }
+.lapse-player.is-full, .lapse-player.is-expanded { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: none; height: 100%; padding: var(--space-3) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom)); background: #000; color: #fff; }
+.lapse-player.is-expanded { position: fixed; inset: 0; z-index: 1000; height: 100dvh; }
+.lapse-player.is-full .lapse-item__video, .lapse-player.is-expanded .lapse-item__video { flex: 1 1 0; width: 100%; min-height: 0; height: auto; border-radius: 0; object-fit: contain; }
+.lapse-player.is-full .field__hint, .lapse-player.is-expanded .field__hint { color: #d5d9e2; }
+.lapse-overlay-open, .lapse-overlay-open body { overflow: hidden; }
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .review-check { min-width: 0; } /* the look is the card variant "box thin" (data-size sm) */
@@ -431,15 +460,17 @@
 .fraud-list .field__hint .fraud-fig:last-of-type { margin-inline-end: 0; }
 .fraud-list .field__hint .fraud-fig svg { margin-inline-end: 0.125em; }
 .lapse-item { display: grid; gap: var(--space-1); }
-.lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
-.lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
+.lapse-split__track:has(.lapse-split__value--low) { margin-bottom: 5rem; }
+.lapse-split__range:disabled { pointer-events: none; opacity: 0.55; }
+.lapse-item__video { display: block; width: 100%; border-radius: var(--radius-md); background: #000; cursor: pointer; }
+.lapse-split { --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
 .lapse-split__track { position: relative; height: 3rem; margin-bottom: 3.25rem; }
 .lapse-split__value { position: absolute; top: calc(100% + 0.45rem); transform: translateX(-50%); font-size: 0.8rem; font-weight: 600; text-align: center; white-space: nowrap; line-height: 1.25; }
 .lapse-split__value small { display: block; font-weight: 400; }
 .lapse-split__value--art { left: calc(var(--tw) / 2 + var(--art, 0) * (100% - var(--tw))); color: var(--h-art); }
 .lapse-split__value--coding { left: calc(var(--tw) / 2 + var(--counted, 0) * (100% - var(--tw))); color: var(--h-blue); }
 .lapse-split__value--low { top: calc(100% + 2.6rem); }
-.lapse-split__bar { position: absolute; inset: 0; border-radius: 0.6rem; border: 2px solid var(--h-grey); background: #fff; overflow: hidden; }
+.lapse-split__bar { position: absolute; inset: 0; border-radius: var(--radius-md); border: 2px solid var(--h-grey); background: var(--color-surface); overflow: hidden; }
 .lapse-split__seg { position: absolute; top: 0; bottom: 0; left: 0; }
 .lapse-split__seg--art { width: calc(var(--tw) / 2 + var(--art, 0) * (100% - var(--tw))); background: color-mix(in srgb, var(--h-art) 30%, #fff); }
 .lapse-split__seg--coding { width: calc(var(--tw) / 2 + var(--counted, 0) * (100% - var(--tw))); background: color-mix(in srgb, var(--h-blue) 25%, #fff); }

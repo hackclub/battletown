@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -998,6 +998,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.unique_constraint ["ship_id", "position"], deferrable: :immediate, name: "ship_images_ship_id_position_key"
   end
 
+  create_table "ship_lapse_splits", force: :cascade do |t|
+    t.bigint "ship_id", null: false
+    t.string "timelapse_id", null: false
+    t.integer "length_seconds", null: false
+    t.jsonb "segments", default: [], null: false
+    t.jsonb "seen", default: [], null: false
+    t.jsonb "afk"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ship_id", "timelapse_id"], name: "index_ship_lapse_splits_on_ship_id_and_timelapse_id", unique: true
+    t.index ["ship_id"], name: "index_ship_lapse_splits_on_ship_id"
+    t.check_constraint "length_seconds >= 0", name: "ship_lapse_splits_length_check"
+  end
+
   create_table "ship_quests", force: :cascade do |t|
     t.bigint "ship_id", null: false
     t.bigint "quest_id", null: false
@@ -1548,6 +1562,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   add_foreign_key "ship_event_grants", "users", on_delete: :cascade
   add_foreign_key "ship_images", "ships", on_delete: :cascade
   add_foreign_key "ship_images", "users", on_delete: :cascade
+  add_foreign_key "ship_lapse_splits", "ships", on_delete: :cascade
   add_foreign_key "ship_quests", "coin_transactions", on_delete: :cascade
   add_foreign_key "ship_quests", "quests", on_delete: :cascade
   add_foreign_key "ship_quests", "ships", on_delete: :cascade
