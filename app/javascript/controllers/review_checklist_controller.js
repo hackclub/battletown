@@ -21,7 +21,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "noteLabel", "outcome", "send", "problem", "nextTime", "nextTimeField"]
-  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, fraudUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, approvalMax: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, defaultReject: String, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -46,12 +46,25 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.defaultToReject()
     this.applySuggestions()
     this.applyCarry()
     this.render()
     this.loadActivity()
     this.loadReadme()
     this.loadFraud()
+  }
+
+  // A possible double claim (the server sends the reason): the page opens on Reject with that reason in the box, nothing sent. The reviewer's own
+  // pick or note is kept; a pre-review's to-dos (a note an agent wrote, recorded in suggested_fields) are not theirs and give way to it.
+  defaultToReject() {
+    if (!this.defaultRejectValue || this.manual) return
+    const draft = this.draftValue || {}
+    const theirs = typeof draft.note === "string" && draft.note !== "" && draft.note !== (draft.suggested_fields || {}).note
+    if (theirs) return
+    this.manual = "reject"
+    this.noteTarget.value = this.defaultRejectValue
+    this.edited_ = true
   }
 
   // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
