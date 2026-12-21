@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1066,6 +1066,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
     t.boolean "boss_counted", default: false, null: false
     t.integer "boss_hit_seconds", default: 0, null: false
     t.string "approval_message", limit: 700
+    t.jsonb "next_time_todos", default: [], null: false
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
@@ -1088,8 +1089,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_140000) do
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_demo_url_check"
     t.check_constraint "description IS NULL OR char_length(description) <= 1000", name: "ships_description_length_check"
     t.check_constraint "jsonb_typeof(daily_seconds) = 'object'::text", name: "ships_daily_seconds_check"
+    t.check_constraint "jsonb_typeof(next_time_todos) = 'array'::text", name: "ships_next_time_todos_check"
     t.check_constraint "jsonb_typeof(review_todos) = 'array'::text", name: "ships_review_todos_check"
     t.check_constraint "made_it_own IS NULL OR char_length(made_it_own) <= 1000", name: "ships_made_it_own_length_check"
+    t.check_constraint "next_time_todos = '[]'::jsonb OR status::text = 'approved'::text", name: "ships_next_time_todos_approved_check"
     t.check_constraint "payout_note IS NULL OR status::text = 'approved'::text", name: "ships_payout_note_check"
     t.check_constraint "rejection_reason IS NULL OR char_length(btrim(rejection_reason::text)) >= 1", name: "ships_rejection_reason_blank_check"
     t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND (repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text OR repo_url::text !~ '^https://([a-z0-9-]+\\.)*github\\.com(/|$)'::text AND repo_url::text ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+){2,6}$'::text)", name: "ships_repo_url_check"
