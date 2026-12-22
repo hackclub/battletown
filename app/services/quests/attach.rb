@@ -6,7 +6,8 @@ module Quests
   #   expired (or not gone live yet) is never attached; one already attached to this ship stays until the player unticks it, so editing a draft
   #   late does not drop it.
   # - A quest the player set active (and not yet on a submitted ship) is also attachable past the window: it is held for them, with no time limit.
-  #   So is a quest of the ship being fixed or taken back (`carried`): it comes along into the new ship.
+  #   So is a quest of a sent-back or withdrawn ship of the project (`carried`, Quests::Carry): it comes along into the next one. `offered` are
+  #   the carried quests the form showed; one of them left unticked is removed for good.
   # - A quest the player already had CONFIRMED is skipped silently: it counts once per person, so attaching it again does nothing.
   # - At most ONE quest of each difficulty is kept (the first sent of that difficulty), and at most `max_per_ship` (3) in all; the rest are dropped.
   #   This holds for quests already on the draft too, so a ship can never carry two of one tier (three hard quests were +135%; one of each is the
@@ -18,19 +19,20 @@ module Quests
     module_function
 
     # Returns the ship's quest ids after the change.
-    def call(ship:, quest_ids:, notes: nil, carried: [], now: Time.current, config: Config.current)
+    def call(ship:, quest_ids:, notes: nil, carried: [], offered: [], now: Time.current, config: Config.current)
       return [] if quest_ids.nil? || !Features.enabled?(:quests, ship.user)
       return ship.ship_quests.pluck(:quest_id) unless ship.status_draft? || ship.status_submitted?
 
       wanted = Array(quest_ids).map { |id| Integer(id, exception: false) }.compact.uniq
       today = Hours::Days.today(ship.user, now: now)
+      Carry.record(ship: ship, offered: offered, wanted: wanted, now: now)
       confirmed = ShipQuest.confirmed.where(user_id: ship.user_id).pluck(:quest_id)
       held = ship.ship_quests.pluck(:quest_id)
       open = Quest.attachable_on(today, window: config.attach_window_days).where(id: wanted).pluck(:id)
       # A quest the player set active stays attachable past its window (held) until it is on a ship or they turn it off.
       open_by_window = open.dup
       open |= Quests::Board.for(ship.user, now: now, config: config).active_ids & wanted
-      # The quests of the ship being fixed or taken back go with it, past the window, like a selected one.
+      # The quests of a sent-back or withdrawn ship go with the player, past the window, like a selected one.
       open |= Array(carried) & wanted
       allowed = wanted.select { |id| (open.include?(id) || held.include?(id)) && confirmed.exclude?(id) }
       tier_of = Quest.where(id: allowed).pluck(:id, :difficulty).to_h

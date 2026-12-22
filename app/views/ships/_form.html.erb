@@ -23,10 +23,13 @@
   <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ships = reviewer_notes_sources(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
-  <% choices = board ? board.choices_for(ship, carry: local_assigns[:carry]) : [] %>
+  <% carried = board ? carried_quest_ids : [] %>
+  <% choices = board ? board.choices_for(ship, carried: carried) : [] %>
   <% quest_config = Quests::Config.current %>
-  <% saved_notes = (ship.persisted? ? ship : local_assigns[:carry])&.ship_quests&.pluck(:quest_id, :note)&.to_h || {} %>
-  <% ticked_quests = params[:quest_ids].nil? ? (ship.persisted? ? board&.attached_ids(ship) : (Quests::Board.carried_ids(local_assigns[:carry]) | Array(board&.active_ids)).first(quest_config.max_per_ship)) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
+  <% saved_notes = board ? Quests::Carry.notes(project) : {} %>
+  <% saved_notes = saved_notes.merge(ship.ship_quests.pluck(:quest_id, :note).to_h) if ship.persisted? %>
+  <% carried &= choices.map { |choice| choice.quest.id } %>
+  <% ticked_quests = params[:quest_ids].nil? ? board&.preticked(ship, carried: carried) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
   <% ticked_quests = Array(ticked_quests) %>
   <% shots_on = feature?(:ship_screenshots) %>
   <% min_chars = Ships::Config.current.tutorial_own_min_chars %>
@@ -134,6 +137,8 @@
           <% quests_value = capture do %>
             <% if board %>
               <%= hidden_field_tag "quest_ids[]", "", id: nil %>
+              <%# The carried quests shown ticked: one that comes back unticked was removed for good (Quests::Carry). -%>
+              <% (params[:quest_ids].nil? ? carried & ticked_quests : offered_quest_ids).each do |id| %><%= hidden_field_tag "carried_quest_ids[]", id, id: nil %><% end %>
               <span class="ship-chips" data-ship-form-target="chips">
                 <% choices.each do |choice| %>
                   <% id = choice.quest.id %>

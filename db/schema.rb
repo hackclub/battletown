@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_173512) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1066,6 +1066,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "note"
+    t.datetime "carry_dropped_at"
     t.index ["coin_transaction_id"], name: "index_ship_quests_on_coin_transaction_id"
     t.index ["quest_id"], name: "index_ship_quests_on_quest_id"
     t.index ["ship_id", "quest_id"], name: "index_ship_quests_on_ship_id_and_quest_id", unique: true

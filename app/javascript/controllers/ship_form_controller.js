@@ -236,7 +236,8 @@ export default class extends Controller {
       if (label && text !== null) label.textContent = text
       const wants = item.hasAttribute("data-always-done") || (ok && active && !item.hasAttribute("data-pinned")) ? "done" : "open"
       const holding = item.dataset.editing === "1" || (!settle && item.contains(document.activeElement))
-      if (item.dataset.state !== wants && !holding && !item.relocating) this.moveItem(item, wants)
+      // A section on its way out stays where it is: moving it would cancel the fold-away and leave it on the page (a finished quest removed by its chip).
+      if (active && item.dataset.state !== wants && !holding && !item.relocating) this.moveItem(item, wants)
     })
     this.updateLeft(lines, left)
   }
