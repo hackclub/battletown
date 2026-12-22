@@ -5,6 +5,12 @@ module TeamsHelper
   # What a teammate sees of someone: the name every other player sees (PublicProfile#public_name), never the real name Hack Club Auth gives.
   def crew_member_name(user) = user.public_name
 
+  # Said under the invite link, so nobody sends a link without knowing it stops working.
+  def team_link_expiry_text(expires_at) = "This link expires in #{distance_of_time_in_words(Time.current, expires_at)}."
+
+  # How long a new link works, in words: "3 days".
+  def team_link_lifetime_text(config = Teams::Config.current) = distance_of_time_in_words(config.invite_ttl_seconds)
+
   def crew_time(time) = time.utc.strftime("%-d %b %H:%M UTC")
 
   def crew_coins(amount) = "#{number_with_delimiter(amount)} #{amount == 1 ? 'coin' : 'coins'}"

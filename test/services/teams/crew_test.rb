@@ -93,7 +93,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert_raises(Teams::Crew::NotInCrew) { Teams::Crew.regenerate_invite!(user: @cat, now: NOW) }
   end
 
-  test "leaving removes the membership, starts the cooldown, and the last one out deletes the team" do
+  test "leaving removes the membership, starts the cooldown, and the last one out deletes the team without one" do
     team = Teams::Crew.create!(user: @ann, now: NOW)
     Teams::Crew.join!(user: @ben, token: team.invite_token, now: NOW)
 
@@ -104,12 +104,14 @@ class Teams::CrewTest < ActiveSupport::TestCase
 
     Teams::Crew.leave!(user: @ann, now: NOW + 1.day)
     assert_not Team.exists?(team.id), "an empty team is deleted"
+    assert_not TeamCooldown.exists?(user_id: @ann.id), "alone in the team by then: no wait"
     assert_raises(Teams::Crew::NotInCrew) { Teams::Crew.leave!(user: @ann, now: NOW) }
   end
 
   test "after leaving, joining or starting another team waits for the cooldown, and then works" do
     other = Teams::Crew.create!(user: @cat, now: NOW)
     team = Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.join!(user: @ben, token: team.invite_token, now: NOW)
     Teams::Crew.leave!(user: @ann, now: NOW)
 
     error = assert_raises(Teams::Crew::CoolingDown) { Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW + 23.hours) }
@@ -119,7 +121,19 @@ class Teams::CrewTest < ActiveSupport::TestCase
     Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW + 24.hours)
     assert TeamMembership.exists?(user_id: @ann.id, team_id: other.id)
     assert_not TeamCooldown.exists?(user_id: @ann.id), "joining clears the cooldown"
+  end
+
+  test "leaving a team of one has no wait: join or start another at once" do
+    other = Teams::Crew.create!(user: @cat, now: NOW)
+    team = Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.leave!(user: @ann, now: NOW)
+    assert_not TeamCooldown.exists?(user_id: @ann.id)
     assert_not Team.exists?(team.id)
+
+    Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.leave!(user: @ann, now: NOW)
+    Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW)
+    assert TeamMembership.exists?(user_id: @ann.id, team_id: other.id)
   end
 
   test "leaving never touches coins already paid" do

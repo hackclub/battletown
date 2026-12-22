@@ -4,8 +4,8 @@ module Teams
   # order"), so two tabs or two people joining at once cannot overfill a team or put one person in two.
   #
   # The rules (config/game.yml `team:`): one team per person; at most `max_size` people; an invite link works until its
-  # expiry and is replaced (the old one stops working) by `regenerate_invite!`; after leaving, `leave_cooldown_hours` pass
-  # before joining another team; a team with nobody in it is deleted. Leaving never takes back coins already paid.
+  # expiry and is replaced (the old one stops working) by `regenerate_invite!`; after leaving a team that still has other people,
+  # `leave_cooldown_hours` pass before joining another team (leaving a team of one has no wait); a team with nobody in it is deleted. Leaving never takes back coins already paid.
   # Nothing here works while the `team` flag is off (the controllers 404 first; this is the second lock).
   #
   # Errors carry a friendly sentence for the page (`Error#message`).
@@ -75,8 +75,11 @@ module Teams
 
         team = Team.lock.find(membership.team_id)
         membership.destroy!
-        TeamCooldown.upsert({ user_id: user.id, left_at: now }, unique_by: :user_id)
-        team.destroy! unless TeamMembership.exists?(team_id: team.id)
+        if TeamMembership.exists?(team_id: team.id)
+          TeamCooldown.upsert({ user_id: user.id, left_at: now }, unique_by: :user_id)
+        else
+          team.destroy! # they were the only one in it, so there is no wait
+        end
         true
       end
     end

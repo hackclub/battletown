@@ -326,7 +326,7 @@ shared:
     # (at least hours.active_seconds, 15 minutes). One decimal at most. Separate from the streak bonus, never boss damage.
     # Counts toward coins.max_total_bonus_percent.
     bonus_percent: 5.0
-    # After leaving a team, this many hours before joining another one.
+    # After leaving a team that has other people in it, this many hours before joining another one (no wait when leaving a team of one).
     leave_cooldown_hours: 24
     # An invite link works for this many hours after it was made or regenerated.
     invite_ttl_hours: 72
