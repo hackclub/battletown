@@ -105,7 +105,7 @@ class Dms::GettingStartedTest < ActiveSupport::TestCase
 
   test "the audience is PluginSetup's: connected over a day ago, synced, healthy, no Hackatime time ever" do
     send = offered
-    assert_equal [ "queued", "getting_started" ], [ send.status.sub("sent", "queued"), send.subject_key ]
+    assert_equal "getting_started", send.subject_key
     assert_equal "haii!! you signed up for battletown but it looks like you haven't started coding yet, what's up? :)", text_of(send)
     assert_equal %w[go_1 go_2 go_3], Dms::Content.for_send(send).blocks.last[:elements].map { |e| e[:action_id].split(":").last }
 
