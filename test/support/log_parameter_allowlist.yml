@@ -88,6 +88,7 @@ message: "the sign-in failure code (access_denied, ...): the controller only com
 status: "a filter from a fixed list"
 kind: "a filter or a project kind from a fixed list"
 sort: "a sort name from a fixed list"
+style: "the public review queue's ?style=1..5, which of five page looks to show (read only when it is one of those numbers)"
 size: "the ship screenshot route's ?size=thumb: the small rendition or the full picture, from a fixed list"
 by: "the field the staff user search looks in, from a fixed list"
 view: "active or archived"
