@@ -17,7 +17,11 @@
 .preship-flag__badge { cursor: pointer; list-style: none; gap: var(--space-1); padding-block: 0; font-size: var(--text-xs); min-block-size: 1.375rem; }
 .preship-flag__badge::-webkit-details-marker { display: none; }
 .preship-flag__panel { position: absolute; z-index: 5; inset-block-end: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: min(22rem, calc(100vw - var(--space-8))); }
+.preship-flag:not([data-ready]) .preship-flag__panel { visibility: hidden; } /* until ai_flag_controller.js has restored a remembered close */
 .preship-flag__panel p { margin: 0; }
 .preship-flag__panel p + p { margin-top: var(--space-2); }
 .stage__next--v2 > .preship-flag { position: absolute; inset-block-start: 0.6rem; /* even air above (to the band edge) and below (to the "Commit · Daily goal" label) */ inset-inline-end: 2.4rem; }
 .stage__next--v2 { position: relative; }
+/* The AI badge's icon: an orange info circle (no orange token exists on the site, so this one is local to the badge). */
+.preship-flag { --preship-orange: #e8650a; }
+.preship-flag__icon { display: inline-grid; place-items: center; color: var(--preship-orange); line-height: 0; }

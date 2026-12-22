@@ -37,8 +37,8 @@ module PreshipWarningsHelper
     end
   end
 
-  # The dashboard's AI badge text ("28% AI") and the card under it.
-  def preship_ai_badge(result) = result.facts[:hackatime_share] ? "#{(result.facts[:hackatime_share].to_f * 100).round}% AI" : "AI"
+  # The dashboard's AI badge text (never a percentage: Armand's ruling) and the card under it.
+  def preship_ai_badge(_result) = "AI warning"
 
   def preship_ai_copy(result, coded_seconds)
     if result.facts[:hackatime_share]

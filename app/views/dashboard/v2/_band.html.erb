@@ -23,7 +23,7 @@
   <% if project %>
     <%= render "dashboard/project_entries/menu", project: project, note: true %>
     <%# Flag `preship_warnings`: the AI badge, from about 25% AI coding (it opens a card with the words). -%>
-    <%= render "preship_warnings/ai_badge", result: preship["ai_share"], coded_seconds: project.window_seconds if preship["ai_share"] %>
+    <%= render "preship_warnings/ai_badge", result: preship["ai_share"], coded_seconds: project.window_seconds, project_id: project.id if preship["ai_share"] %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>

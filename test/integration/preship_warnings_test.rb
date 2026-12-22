@@ -92,6 +92,8 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=preship-playable] p", text: /Your playable link is a GitHub page with only code\. Put what people need to run it/
     assert_select "[data-testid=preship-playable] details summary", text: "How to make a release"
     assert_select "[data-testid=preship-playable] details ol li", 4
+    assert_select "[data-testid=preship-playable] details ol li:first-child", text: "Build your project the way people will run it, like an .exe or an app."
+    assert_select "[data-testid=preship-playable]", text: /zip of the build/, count: 0
     assert_select "[data-testid=preship-playable] details[open]", 0
     assert_select ".field:has(input[data-ship-form-target=demo]) + [data-testid=preship-playable]", 1, "the note sits right under the link"
   end
@@ -275,9 +277,19 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
   test "an AI badge shows from about a quarter of the hours and opens a card with the words" do
     remember("ai_share", :ok, { hackatime_share: 0.27, ai_hours: 0.81, commits: 3 })
     with_feature(:preship_warnings) { dashboard }
-    assert_select ".stage__next details.preship-flag summary.badge[data-variant=warning]", text: /27% AI/
+    assert_select ".stage__next details.preship-flag[open] summary.badge[data-variant=warning]", text: "AI warning"
+    assert_select "summary.preship-flag__badge", text: /%/, count: 0
+    assert_select "summary.preship-flag__badge svg.icon--info", 1
+    assert_select "summary.preship-flag__badge svg.icon--robot", 0
+    assert_select "details.preship-flag[data-controller~=ai-flag][data-ai-flag-key-value=?]", "preship-ai-closed:#{@project.id}:soft", 1, "a close is remembered per project and level"
     assert_select ".preship-flag__panel", text: /Hackatime shows 0\.8 hours of your 3 hours as AI coding\. More than a third and the project gets rejected, and a rejected project can't be shipped again\./
     assert_select ".preship-flag__panel a[href=?]", docs_section_path("coding-time", anchor: "ai"), text: "How AI hours are counted"
+  end
+
+  test "at the detector's warning level the remembered-close key is the warning level, so a card closed at the soft level opens again" do
+    remember("ai_share", :warn, { hackatime_share: 0.34, ai_hours: 1.0 })
+    with_feature(:preship_warnings) { dashboard }
+    assert_select "details.preship-flag[open][data-ai-flag-key-value=?]", "preship-ai-closed:#{@project.id}:warn", 1
   end
 
   test "no AI badge below a quarter, with the flag off, or when Hackatime would not say" do
