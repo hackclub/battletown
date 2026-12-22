@@ -137,7 +137,7 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
     make_claim(claimed, event)
     make_event_ship(trimmed, status: "approved", coded: 5 * 3600, approved: 3600)
     make_event_ship(open, status: "submitted", coded: 3600)
-    make_event_ship(open, status: "rejected", coded: 5 * 3600)
+    make_event_ship(open, status: "withdrawn", coded: 5 * 3600)
     get admin_ship_event_path
     assert_response :success
     counts = css_select("#event-counts dd").map { |node| node.text.strip }

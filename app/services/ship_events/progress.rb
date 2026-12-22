@@ -4,13 +4,11 @@ module ShipEvents
   #
   #   progress = ShipEvents::Progress.for(user)   # nil, or a Progress
   #   progress.state            # :open, :earned or :claimed
-  #   progress.shipped_seconds  # the coded seconds of the ships that count (the bar caps it at the goal)
+  #   progress.shipped_seconds  # the seconds shipped in the window (the bar caps it at the goal)
   #   progress.require_earned!  # raises ShipEvents::NotEarned (a Shop::Error with a message to show) unless :earned
   #
   # THE RULES
-  # - What counts: the person's ships SUBMITTED inside [starts_at, ends_at) (`ships.submitted_at`; the start counts, the end does not), whose status is
-  #   `submitted` or `approved`. Each counts its coded seconds, the hours that were shipped: nobody waits for a review, and a reviewer who approves fewer hours
-  #   takes none away here. Drafts, rejected, changes-needed and withdrawn ships count nothing.
+  # - What counts: every hour the person shipped inside [starts_at, ends_at) (the start counts, the end does not), whatever the review said (ShipEvents::ShippedHours).
   # - :open       the shipped seconds are under the goal.
   # - :earned     the shipped seconds reach the goal, or staff granted the sticker (ShipEventGrant). It can be claimed (ShipEvents::Claim).
   # - :claimed    an `event_sticker` order exists for this event (Order, idempotency key ShipEvent#order_key).
@@ -22,15 +20,12 @@ module ShipEvents
   class Progress
     CLAIMED_VISIBLE_DAYS = 3
 
-    # Reads in one round trip: the sum, how many ships count, the claim's time and the grant's existence.
+    # Reads in one round trip: the shipped seconds, the claim's time and the grant's existence.
     READ_SQL = <<~SQL.squish.freeze
       SELECT
-        COALESCE(SUM(s.coded_seconds), 0) AS shipped,
-        COUNT(s.id) AS ships,
+        COALESCE((SELECT shipped FROM (#{ShippedHours::SQL_FOR_USER}) hours), 0) AS shipped,
         (SELECT o.created_at FROM orders o WHERE o.user_id = :user_id AND o.kind = 'event_sticker' AND o.idempotency_key = :order_key LIMIT 1) AS claimed_at,
         EXISTS (SELECT 1 FROM ship_event_grants g WHERE g.user_id = :user_id AND g.ship_event_id = :event_id) AS granted
-      FROM ships s
-      WHERE s.user_id = :user_id AND s.status IN ('submitted', 'approved') AND s.submitted_at >= :starts_at AND s.submitted_at < :ends_at
     SQL
 
     # nil unless the person has something to see (see the rules above). `event:` is for a caller that already holds the event.
@@ -44,7 +39,7 @@ module ShipEvents
       progress.visible? ? progress : nil
     end
 
-    attr_reader :user, :event, :now, :shipped_seconds, :ships_count, :claimed_at
+    attr_reader :user, :event, :now, :shipped_seconds, :claimed_at
 
     def initialize(user, event, now: Time.current)
       @user = user
@@ -172,9 +167,8 @@ module ShipEvents
 
     def read
       sql = ActiveRecord::Base.sanitize_sql_array([ READ_SQL, { user_id: user.id, order_key: event.order_key, event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at } ])
-      shipped, ships, claimed_at, granted = ActiveRecord::Base.connection.select_rows(sql).first
+      shipped, claimed_at, granted = ActiveRecord::Base.connection.select_rows(sql).first
       @shipped_seconds = shipped.to_i
-      @ships_count = ships.to_i
       @claimed_at = claimed_at && ActiveRecord::Type::DateTime.new.cast(claimed_at)&.in_time_zone
       @granted = granted == true || granted == "t"
     end

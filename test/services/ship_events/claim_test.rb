@@ -66,9 +66,11 @@ class ShipEventsClaimTest < ActiveSupport::TestCase
     end
   end
 
-  test "a ship sent back for changes does not earn it" do
-    make_event_ship(@user, status: "changes_needed", coded: 5 * 3600)
+  test "a ship sent back for changes earns it, a withdrawn one does not" do
+    ship = make_event_ship(@user, status: "withdrawn", coded: 5 * 3600)
     assert_raises(ShipEvents::NotEarned) { ShipEvents::Claim.call(user: @user) }
+    ship.update_columns(status: "changes_needed", rejection_reason: "Needs work", reviewed_at: Time.current)
+    assert_equal "event_sticker", ShipEvents::Claim.call(user: @user).kind
   end
 
   test "a staff grant earns it, with no ships" do

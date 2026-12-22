@@ -57,11 +57,37 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal 7200 + 7200, progress_for(@user).shipped_seconds
   end
 
-  test "drafts, rejected, sent-back and withdrawn ships count nothing" do
-    %w[draft rejected changes_needed withdrawn].each { |status| make_event_ship(@user, status: status, coded: 3600) }
-    progress = progress_for(@user)
-    assert_equal 0, progress.shipped_seconds
-    assert_equal :open, progress.state
+  test "every shipped hour counts whatever the review said" do
+    %w[submitted approved rejected changes_needed].each { |status| make_event_ship(@user, status: status, coded: 3600) }
+    assert_equal 4 * 3600, progress_for(@user).shipped_seconds
+  end
+
+  test "a rejected or sent-back ship of 5 hours earns the sticker" do
+    make_event_ship(@user, status: "rejected", coded: 5 * 3600)
+    make_event_ship(users(:new_user), status: "changes_needed", coded: 5 * 3600)
+    assert_equal %i[earned earned], [ @user, users(:new_user) ].map { |user| progress_for(user).state }
+  end
+
+  test "drafts and withdrawn ships count nothing" do
+    %w[draft withdrawn].each { |status| make_event_ship(@user, status: status, coded: 5 * 3600) }
+    assert_equal [ 0, :open ], [ progress_for(@user).shipped_seconds, progress_for(@user).state ]
+  end
+
+  test "a ship sent back and shipped again counts its hours once, plus what was added" do
+    first = make_event_ship(@user, status: "changes_needed", coded: 3 * 3600)
+    make_event_ship(@user, status: "changes_needed", coded: 3 * 3600, project: first.project, submitted_at: first.submitted_at + 1.hour)
+    assert_equal 3 * 3600, progress_for(@user).shipped_seconds
+    make_event_ship(@user, status: "submitted", coded: 4 * 3600, project: first.project, submitted_at: first.submitted_at + 2.hours)
+    assert_equal 4 * 3600, progress_for(@user).shipped_seconds
+    make_event_ship(@user, status: "submitted", coded: 1800, project: first.project, submitted_at: first.submitted_at + 3.hours)
+    assert_equal 4 * 3600 + 1800, progress_for(@user).shipped_seconds, "a later ship on the same day holds other hours"
+  end
+
+  test "a sent-back ship whose hours stay spent adds to the next ship" do
+    first = make_event_ship(@user, status: "changes_needed", coded: 3 * 3600)
+    first.update_columns(hours_spent: true)
+    make_event_ship(@user, status: "submitted", coded: 2 * 3600, project: first.project, submitted_at: first.submitted_at + 1.hour)
+    assert_equal 5 * 3600, progress_for(@user).shipped_seconds
   end
 
   test "other people's ships count nothing" do
@@ -76,10 +102,10 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal :earned, progress_for(@user, now: EVENT_END + 3.days).state
   end
 
-  test "a ship sent back for changes and shipped again after the end counts nothing the second time" do
-    make_event_ship(@user, status: "changes_needed", coded: 5 * 3600)
-    make_event_ship(@user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_END + 1.hour)
-    assert_equal 0, progress_for(@user, now: EVENT_END + 2.days)&.shipped_seconds.to_i
+  test "a ship sent back still counts when it is shipped again after the end" do
+    first = make_event_ship(@user, status: "changes_needed", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 6 * 3600, project: first.project, submitted_at: EVENT_END + 1.hour)
+    assert_equal 5 * 3600, progress_for(@user, now: EVENT_END + 2.days).shipped_seconds
   end
 
   # --- the states ---

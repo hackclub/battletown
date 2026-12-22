@@ -17,10 +17,10 @@ module ShipEventsHelper
     ShipEvent.create!({ key: "ship_week_1", name: "Ship week", starts_at: EVENT_START, ends_at: EVENT_END, goal_seconds: 5 * 3600, prize_key: "event_sticker" }.merge(attributes))
   end
 
-  # A ship of `user`'s with its own project. `approved` is the approved seconds (status approved only).
-  def make_event_ship(user, status: "submitted", coded: 3600, approved: nil, submitted_at: EVENT_START + 1.day)
+  # A ship of `user`'s with its own project, unless one is given. `approved` is the approved seconds (status approved only).
+  def make_event_ship(user, status: "submitted", coded: 3600, approved: nil, submitted_at: EVENT_START + 1.day, project: nil)
     @event_ship_count = @event_ship_count.to_i + 1
-    project = Project.create!(user: user, name: "Event project #{user.id}-#{@event_ship_count}", kind: "game")
+    project ||= Project.create!(user: user, name: "Event project #{user.id}-#{@event_ship_count}", kind: "game")
     attributes = { user: user, project: project, status: status, description: "Built a thing", repo_url: "https://github.com/octo/thing#{@event_ship_count}",
                    coded_seconds: coded, window_start_date: submitted_at.to_date - 1, window_end_date: submitted_at.to_date,
                    daily_seconds: { submitted_at.to_date.iso8601 => coded }, submitted_at: submitted_at }
