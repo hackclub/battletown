@@ -12,6 +12,9 @@ module Ships
       # Names that only appear in a commit message when an AI tool wrote it or was credited.
       TRAILER = /generated (?:with|by|using)\s+(?:\[)?(?:claude|chatgpt|gpt|copilot|cursor|codex|gemini|freebuff|windsurf|aider|devin|lovable|bolt|v0)|co-authored-by:\s*(?:claude|copilot|cursor|chatgpt|codex|gemini|aider|devin|github-copilot)|🤖\s*generated/i
 
+      # Files an AI coding agent leaves in a repository.
+      AGENT_FILES = %r{(?:\A|/)(?:claude\.md|agents\.md|gemini\.md|\.cursorrules|\.windsurfrules|\.claude/|\.cursor/|\.aider|copilot-instructions\.md)}i
+
       def self.call(context) = new(context).result
 
       def initialize(context)
@@ -25,7 +28,8 @@ module Ships
         commits = @context.source.commits
         tagged = commits&.count { |commit| commit[:message].to_s.match?(TRAILER) }.to_i
         trailer_share = (tagged.to_f / commits.size if commits&.any?)
-        facts = { hackatime_share: share&.round(2), ai_hours: (ai.to_f / 3600).round(2), commits: commits&.size, ai_tagged_commits: tagged }
+        agent_files = Array(@context.source.tree&.dig(:paths)).grep(AGENT_FILES).first(3)
+        facts = { hackatime_share: share&.round(2), ai_hours: (ai.to_f / 3600).round(2), commits: commits&.size, ai_tagged_commits: tagged, agent_files: agent_files }
 
         if share && share >= WARN_SHARE
           Warnings.warn("ai_share", facts.merge(reason: "hackatime"))

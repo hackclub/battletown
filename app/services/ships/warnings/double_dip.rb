@@ -15,6 +15,7 @@ module Ships
       def result
         verdict = safely { @context.double_claim&.call }
         cupid = safely { @context.cupid&.call }
+        cupid = cupid["game"] if cupid.is_a?(Hash) && cupid["game"].is_a?(Hash)
         claims = verdict && !verdict.unchecked? ? verdict.possible : []
         cupid_hit = cupid.is_a?(Hash) && (cupid["listed"] == true || cupid["ships"].to_i.positive? || cupid["approvedHours"].to_f.positive?)
         if claims.any? || cupid_hit

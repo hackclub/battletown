@@ -31,11 +31,13 @@ module Ships
         memo(:commits) { fetch_commits }
       end
 
-      # The newest commit at or before `as_of` (any time, any author): the repository as the ship was sent.
+      # The newest commit at or before `as_of` (any time, any author): the repository as the ship was sent. :none for a repository with no commits yet.
       def head_sha
         memo(:head) do
           code, body = @http.call("#{path}/commits?#{{ per_page: 1, until: @as_of.utc.iso8601 }.to_query}")
-          code == 200 ? Array(JSON.parse(body.to_s)).first&.dig("sha") : nil
+          if code == 409 then :none # an empty repository
+          elsif code == 200 then Array(JSON.parse(body.to_s)).first&.dig("sha") || :none
+          end
         rescue JSON::ParserError
           nil
         end
@@ -46,6 +48,7 @@ module Ships
         memo(:readme) do
           sha = head_sha
           next nil unless sha
+          next :none if sha == :none
           code, body = @http.call("#{path}/readme?ref=#{sha}")
           if code == 404 then :none
           elsif code == 200
@@ -62,6 +65,7 @@ module Ships
         memo(:tree) do
           sha = head_sha
           next nil unless sha
+          next({ paths: [], truncated: false }) if sha == :none
           code, body = @http.call("#{path}/git/trees/#{sha}?recursive=1")
           next nil unless code == 200
           data = JSON.parse(body.to_s)

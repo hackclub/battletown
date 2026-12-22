@@ -43,7 +43,7 @@ namespace :ships do
     only.each do |key|
       reasons = reason_for[key]
       by_reason = rows.select { |r| (r[:cats] & reasons).any? }
-      approved = rows.select { |r| r[:status] == "approved" }
+      approved = rows.select { |r| r[:status] == "approved" && r[:cats].empty? }
       others = rows.select { |r| r[:status] != "approved" && (r[:cats] & reasons).empty? }
       state = ->(row) { row[:results][key].status }
       hit = by_reason.select { |r| state.(r) == :warn }

@@ -1,11 +1,11 @@
 module Ships
   module Warnings
     # A README that says what the project is and how to run or play it. Only the PROSE is counted: code blocks, badges, bare links, headings and HTML are
-    # dropped, so a README that is a title, a TestFlight link and build commands reads as empty. Warns when the prose is under MIN_WORDS, or when it has some
-    # but none of the words that say how to use it and none that say what it is (a README full of unrelated text is not our job; short is).
+    # dropped, so a README that is a title, a TestFlight link and build commands reads as empty. Warns when the prose is under MIN_WORDS (16: the backtest's
+    # approved ships had 17 words at the least, and a README of a few lines is all this can judge: it cannot tell whether a long one says how to play).
     # A missing README is not this detector's: the ship form already blocks Send for that.
     class ReadmeContent
-      MIN_WORDS = 25
+      MIN_WORDS = 16
 
       def self.call(context) = new(context).result
 
