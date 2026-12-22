@@ -26,7 +26,9 @@ class SettingsController < ApplicationController
     user.profile_name = params[:profile_name].to_s if params.key?(:profile_name)
     pace = params.dig(:user, :pace_minutes).to_s
     user.pace_minutes = pace.to_i if pace.match?(/\A\d+\z/) && User::PACES.include?(pace.to_i)
+    zone_changed = choose_time_zone(user)
     if user.save
+      Notifications::Scheduler.refresh(user) if zone_changed
       save_slack_choice(user)
       refresh_stage
       track_event(:settings_saved, section: "profile")
@@ -41,6 +43,16 @@ class SettingsController < ApplicationController
   end
 
   private
+
+  # The zone picked in the form. `time_zone_was` is what the form showed, so saving something else never turns a detected zone into a chosen one
+  # (nor puts back the zone the page had before detection changed it).
+  def choose_time_zone(user)
+    picked = params[:time_zone].to_s
+    return false if picked == params[:time_zone_was].to_s || ActiveSupport::TimeZone.all.none? { |zone| zone.name == picked }
+
+    user.choose_time_zone(picked)
+    user.time_zone_changed?
+  end
 
   # "Use my Slack name and picture" (SlackProfiles::Choice). Never fails the save: a problem here only means the Slack copy is not updated.
   def save_slack_choice(user)

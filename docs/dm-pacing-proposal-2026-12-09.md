@@ -4,7 +4,7 @@ Written from the player's situation, not from the current rules. Facts about the
 
 Facts I confirmed in the code:
 
-- Streak day: 15 coded minutes (`streaks.quick_minutes`), and a new streak day counts only 5 hours after the last counted day reached its mark (`cooldown_hours`).
+- Streak day: 15 coded minutes (`streaks.quick_minutes`), and a new streak day counts only 2 hours after the last counted day reached its mark (`cooldown_hours`).
 - Daily goal: the player's own pace (`goal_minutes`, the bar on the dashboard).
 - The dashboard's "next step" has no urgency idea today. It only knows "can ship", "about N until you can ship" and "ship sent back".
 - Deflation: approved hours beyond 6 since the previous ship pay 8 coins an hour instead of 10 (`deflation_after_hours: 6`, `deflation_multiplier: 0.8`). So each hour past the line costs 2 coins.

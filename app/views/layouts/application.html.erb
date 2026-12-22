@@ -91,6 +91,10 @@
       </div>
     <% end %>
 
+    <% if current_user&.onboarded? && current_user.time_zone_detectable? %>
+      <span hidden data-controller="time-zone-detect" data-time-zone-detect-url-value="<%= settings_time_zone_path %>"></span>
+    <% end %>
+
     <main id="main" class="page" tabindex="-1">
       <%= render "layouts/admin_nav" if controller_path.start_with?("admin/") %>
       <%= yield %>

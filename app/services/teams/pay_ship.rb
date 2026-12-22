@@ -51,7 +51,8 @@ module Teams
     def unsettled_dates(ship, user, now)
       zone = Hours::Days.zone(user.time_zone)
       first_counted = Hours::Days.first_counted_date(user)
-      ship.daily_seconds_by_date.keys.select { |date| date >= first_counted && !Game::Days.settled?(date, zone, now) }
+      unfinished = Game::OpenDates.first_unfinished(user, now: now)
+      ship.daily_seconds_by_date.keys.select { |date| date >= first_counted && (!Game::Days.settled?(date, zone, now) || (unfinished && date >= unfinished)) }
     end
 
     def bonus_for(ship, user, membership, now, game_config, config)
@@ -59,7 +60,8 @@ module Teams
       range = by_date.keys.min..by_date.keys.max
       earner_zone = Hours::Days.zone(user.time_zone)
       first_counted = Hours::Days.first_counted_date(user)
-      eligible = by_date.keys.select { |date| date >= first_counted && Game::Days.settled?(date, earner_zone, now) }
+      unfinished = Game::OpenDates.first_unfinished(user, now: now)
+      eligible = by_date.keys.select { |date| date >= first_counted && Game::Days.settled?(date, earner_zone, now) && !(unfinished && date >= unfinished) }
 
       # A teammate's simulated staff time (StaffSimulation) is not real coding, so it never earns someone else coins.
       mates = TeamMembership.where(team_id: membership.team_id).where.not(user_id: user.id).includes(:user).map do |other|

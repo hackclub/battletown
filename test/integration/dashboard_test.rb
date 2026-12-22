@@ -151,7 +151,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__next .next-step__note", "Done for the day."
     assert_select ".stage__cta", 0, "no button prompts anything"
   end
-  test "the goal bar shows when the next streak day opens inside the 5-hour gap, and nothing once the day counted" do
+  test "the goal bar shows when the next streak day opens inside the 2-hour gap, and nothing once the day counted" do
     make_project(@user)
     connect_hackatime(@user)
     zone = Hours::Days.zone(@user.time_zone)
@@ -162,7 +162,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     today_mark = DayMark.create!(user: @user, local_date: @today, reached_at: nil, source: "heartbeats")
     travel_to midnight + 20.minutes do
       dashboard
-      assert_select "#dash-goal #dash-streak-line.goal-card__text", "Next streak day opens at 4:45am"
+      assert_select "#dash-goal #dash-streak-line.goal-card__text", "Next streak day opens at 1:45am"
     end
     today_mark.update!(reached_at: midnight + 6.hours)
     travel_to midnight + 7.hours do

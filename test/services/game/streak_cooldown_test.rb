@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../../support/coins_helper"
 require_relative "../../support/bosses_helper"
 
-# The streak cooldown (streaks.cooldown_hours): a day counts only when its quick mark came at least 5 hours after the previous counted
+# The streak cooldown (streaks.cooldown_hours): a day counts only when its quick mark came at least 2 hours after the previous counted
 # day's mark. Pure calculator cases first, then Settle and Dashboard::Streaks reading the same DayMark rows.
 class Game::StreakCooldownTest < ActiveSupport::TestCase
   include CoinsHelper
@@ -15,8 +15,8 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
 
   def replay(*days) = Calc.replay(days.map { |seconds, mark| Calc::Day.new(raw_seconds: seconds, mark_at: mark) })
 
-  test "the cooldown is five hours in config, next to the quick mark" do
-    assert_equal 5 * 3600, Game::Config.current.cooldown_seconds
+  test "the cooldown is two hours in config, next to the quick mark" do
+    assert_equal 2 * 3600, Game::Config.current.cooldown_seconds
     assert_equal 15 * 60, Game::Config.current.quick_seconds
   end
 
@@ -33,9 +33,9 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     assert results.last.freeze_used
   end
 
-  test "the second day counts from five hours after the first mark, and not a minute before" do
-    assert replay([ QUICK, at(1, 23, 45) ], [ QUICK, at(2, 4, 45) ]).last.quick_met
-    assert_not replay([ QUICK, at(1, 23, 45) ], [ QUICK, at(2, 4, 44) ]).last.quick_met
+  test "the second day counts from two hours after the first mark, and not a minute before" do
+    assert replay([ QUICK, at(1, 23, 45) ], [ QUICK, at(2, 1, 45) ]).last.quick_met
+    assert_not replay([ QUICK, at(1, 23, 45) ], [ QUICK, at(2, 1, 44) ]).last.quick_met
   end
 
   test "a day whose only coding is inside the cooldown is a missed day, with the freeze rules as usual" do
@@ -68,9 +68,9 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     assert_nil Calc.cooldown_ends_at(results.last.state, config: config)
   end
 
-  test "cooldown_ends_at is the last counted mark plus five hours" do
+  test "cooldown_ends_at is the last counted mark plus two hours" do
     state = replay([ QUICK, at(1, 23, 15) ]).last.state
-    assert_equal at(2, 4, 15), Calc.cooldown_ends_at(state)
+    assert_equal at(2, 1, 15), Calc.cooldown_ends_at(state)
     assert_nil Calc.cooldown_ends_at(Calc.initial_state)
   end
 
@@ -98,7 +98,7 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     assert_equal [ at(1, 23, 45), at(1, 23, 45) ], rows.map(&:last_mark_at)
     assert_equal rows.last.streak_15, live.carried_quick, "the snapshot, folded from the same inputs before anything settled, matches the stored rows"
     assert_equal [ false, true ], rows.map(&:freeze_used)
-    assert_equal at(2, 4, 45), live.cooldown_ends_at
+    assert_equal at(2, 1, 45), live.cooldown_ends_at
   end
 
   test "10am then 5pm the next day keeps the streak in Settle and in the snapshot" do
@@ -139,9 +139,9 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     mark(Date.new(2026, 11, 1), at(1, 23, 15))
     blocked = DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
     assert_not Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).quick_today_met, "12:15am, inside the cooldown, does not count"
-    assert_equal at(2, 4, 15), Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).cooldown_ends_at
+    assert_equal at(2, 1, 15), Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).cooldown_ends_at
 
-    blocked.update!(reached_at: at(2, 17, 15)) # the 5pm coding reached 15 minutes after 4:15am
+    blocked.update!(reached_at: at(2, 17, 15)) # the 5pm coding reached 15 minutes after 1:15am
     assert Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).quick_today_met
     settle_through(3)
     assert_equal [ 1, 2 ], DailyResult.where(user_id: @user.id).chronological.map(&:streak_15)
@@ -166,8 +166,8 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     presenter = Dashboard::Presenter.new(user: @user, now: at(2, 1))
 
     assert_not presenter.today.quick_met
-    assert_equal "Next streak day opens at 4:45am", presenter.today.quick_text
-    assert_includes presenter.quick_streak.message, "Next streak day opens at 4:45am"
+    assert_equal "Next streak day opens at 1:45am", presenter.today.quick_text
+    assert_includes presenter.quick_streak.message, "Next streak day opens at 1:45am"
   end
 
   test "the streak line is set only while today's streak day cannot count yet" do
@@ -176,8 +176,8 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     add_hours(@user, Date.new(2026, 11, 2), 1200)
     mark(Date.new(2026, 11, 1), at(1, 23, 45))
     blocked = DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
-    assert_equal "Next streak day opens at 4:45am", Dashboard::Presenter.new(user: @user, now: at(2, 1)).today.streak_line
-    assert_equal "15 more minutes for today's streak day", Dashboard::Presenter.new(user: @user, now: at(2, 6)).today.streak_line
+    assert_equal "Next streak day opens at 1:45am", Dashboard::Presenter.new(user: @user, now: at(2, 1)).today.streak_line
+    assert_equal "15 more minutes for today's streak day", Dashboard::Presenter.new(user: @user, now: at(2, 3)).today.streak_line
     blocked.update!(reached_at: at(2, 6, 10))
     assert_nil Dashboard::Presenter.new(user: @user, now: at(2, 7)).today.streak_line
   end

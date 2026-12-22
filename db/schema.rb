@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1628,6 +1628,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "auto_switched_at"
     t.bigint "auto_switched_from_project_id"
     t.bigint "auto_switched_to_project_id"
+    t.string "time_zone_source", limit: 8
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["loops_synced_at"], name: "index_users_on_loops_synced_at"
@@ -1646,6 +1647,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.check_constraint "prize_key IS NOT NULL OR prize_options = '{}'::jsonb", name: "users_prize_options_goal_check"
     t.check_constraint "profile_name IS NULL OR char_length(profile_name::text) >= 1 AND char_length(profile_name::text) <= 30", name: "users_profile_name_length_check"
     t.check_constraint "project_kind IS NULL OR (project_kind::text = ANY (ARRAY['game'::character varying::text, 'website'::character varying::text, 'app'::character varying::text, 'tool'::character varying::text, 'hardware'::character varying::text, 'undecided'::character varying::text]))", name: "users_project_kind_check"
+    t.check_constraint "time_zone_source::text = ANY (ARRAY['browser'::character varying::text, 'address'::character varying::text, 'chosen'::character varying::text])", name: "users_time_zone_source_check"
     t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying::text, 'pending'::character varying::text, 'verified'::character varying::text, 'ineligible'::character varying::text])", name: "users_verification_status_check"
   end
 

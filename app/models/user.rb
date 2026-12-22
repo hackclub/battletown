@@ -65,6 +65,8 @@ class User < ApplicationRecord
   validates :coding_time, format: { with: TIME_FORMAT }, allow_nil: true
   validate :coding_times_are_times
   validates :time_zone, inclusion: { in: ->(_) { ActiveSupport::TimeZone.all.map(&:name) } }, allow_nil: true
+  TIME_ZONE_SOURCES = %w[browser address chosen].freeze
+  validates :time_zone_source, inclusion: { in: TIME_ZONE_SOURCES }, allow_nil: true
   validates :referral_source, format: { with: Referral::FORMAT }, allow_nil: true
   HEARD_ABOUT_MAX = 500
   validates :heard_about, length: { maximum: HEARD_ABOUT_MAX }, allow_nil: true
@@ -126,7 +128,32 @@ class User < ApplicationRecord
     self.verification_checked_at = Time.current
     # A stored name that is not on the list (an IANA name written before the list was enforced, say) would fail the inclusion validation and block
     # every sign-in with "Time zone is not included in the list": treat it as unset so the address default, or the schedule step, replaces it.
-    self.time_zone = AddressTimeZone.zone_name(claims) if time_zone.blank? || !ActiveSupport::TimeZone.all.map(&:name).include?(time_zone)
+    return unless time_zone.blank? || !ActiveSupport::TimeZone.all.map(&:name).include?(time_zone)
+
+    self.time_zone = AddressTimeZone.zone_name(claims)
+    self.time_zone_source = ("address" if time_zone)
+  end
+
+  # Whether a detected zone may replace this one: never one chosen in Settings, nor one stored before the source was kept unless it is the
+  # UTC fallback (which is what a sign-in with no usable address left behind).
+  def time_zone_detectable?
+    time_zone_source != "chosen" && (time_zone.blank? || time_zone == "UTC" || time_zone_source.present?)
+  end
+
+  # Saves the zone the browser reported (a stored zone name) when it may; true when the zone changed.
+  def detect_time_zone(name)
+    return false unless time_zone_detectable?
+
+    changed = time_zone != name
+    self.time_zone = name
+    self.time_zone_source = "browser"
+    save && changed
+  end
+
+  # A zone picked in Settings.
+  def choose_time_zone(name)
+    self.time_zone = name
+    self.time_zone_source = "chosen"
   end
 
   # People who finished onboarding (the same test as onboarded?, as SQL so a count never loads records).

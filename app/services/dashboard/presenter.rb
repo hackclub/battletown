@@ -386,7 +386,7 @@ module Dashboard
 
     def config = Game::Config.current
 
-    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config)
+    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config, now: now)
 
     # The welcome-back window that covers today, or the one today would open (nil with the flag off or when none).
     def returning

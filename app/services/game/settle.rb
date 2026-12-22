@@ -37,7 +37,12 @@ module Game
       zone = Days.zone(user.time_zone)
       target = Days.last_settled_date(through, zone, grace_seconds: config.grace_seconds)
       # Cheap check without the lock: the dashboard calls this on every render.
-      return [] if next_date(user) > target
+      upcoming = next_date(user)
+      return [] if upcoming > target
+
+      unfinished = OpenDates.first_unfinished(user, now: through, grace_seconds: config.grace_seconds)
+      target = [ target, unfinished - 1 ].min if unfinished
+      return [] if upcoming > target
 
       source ||= HoursSource.current
       written = []
