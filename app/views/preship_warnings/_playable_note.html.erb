@@ -1,0 +1,14 @@
+<%# locals: (result:) -%>
+<%# Under the play link on the ship form: the link leads to code, not something to play. A hint with the warning icon, and the four steps of making a release, which open in place. Never blocks. -%>
+<div class="preship-note preship-note--field" role="note" data-testid="preship-playable">
+  <p class="ship-hint"><span class="preship-note__icon"><%= icon "warning", size: 16 %></span><span><%= preship_playable_copy(result) %></span></p>
+  <details class="preship-note__how">
+    <summary>How to make a release</summary>
+    <ol>
+      <li>Build your project for Windows (an .exe), or zip the Mac or Linux build.</li>
+      <li>On your repo, open Releases and choose Draft a new release.</li>
+      <li>Drag the .exe or zip into the release and publish it.</li>
+      <li>Paste the link to that release here.</li>
+    </ol>
+  </details>
+</div>

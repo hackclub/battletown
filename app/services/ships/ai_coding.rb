@@ -57,7 +57,7 @@ module Ships
     # When the previous counting ship on one of `names` was sent, if it ends on this ship's first date (the date they share): its time is on that ship, and a row recorded
     # after that moment belongs to this one (the same cut Ships::Window makes). Nil when no ship shares the date.
     def previous_cutoff(ship, names)
-      Ship.window_taken.where(user_id: ship.user_id, window_end_date: ship.window_start_date).where.not(id: ship.id).where("ships.id < ?", ship.id)
+      Ship.window_taken.where(user_id: ship.user_id, window_end_date: ship.window_start_date).where.not(id: ship.id).then { |scope| ship.id ? scope.where("ships.id < ?", ship.id) : scope }
           .select { |other| other.hackatime_projects.empty? ? other.project_id == ship.project_id : (other.hackatime_projects & names).any? }
           .filter_map(&:submitted_at).max
     end

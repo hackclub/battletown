@@ -11,6 +11,7 @@
 <% stage = d.stage %>
 <% project = d.project %>
 <% connect = d.hackatime_connect_step %>
+<% preship = d.preship %>
 <% connect_step = capture do %>
   <%= render "dashboard/next_step", pill: true, label: (connect == :reconnect ? "Reconnect Hackatime" : "Connect Hackatime"), url: "/auth/hackatime", post: true,
                                     note: (connect == :reconnect ? "Your time isn't syncing right now." : "It counts the time you spend coding.") %>
@@ -21,6 +22,8 @@
   <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
     <%= render "dashboard/project_entries/menu", project: project, note: true %>
+    <%# Flag `preship_warnings`: the AI badge, from about 25% AI coding (it opens a card with the words). -%>
+    <%= render "preship_warnings/ai_badge", result: preship["ai_share"], coded_seconds: project.window_seconds if preship["ai_share"] %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
@@ -65,6 +68,9 @@
   <% when :connect_github %>
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
     <%= render "dashboard/next_step", pill: true, label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
+  <% when :wait %>
+    <%# Flag `preship_warnings`: nothing else is due, so the one spot says to commit and push when the commits are too few. -%>
+    <%= render "preship_warnings/commit_step", result: preship["commit_cadence"] if preship["commit_cadence"] %>
   <% end %>
   <%# No active project: the plain "All projects" link under the card. -%>
   <%= render "dashboard/project_entries/none" if project.nil? %>

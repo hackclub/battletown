@@ -1,0 +1,7 @@
+<%# locals: (result:, project:) -%>
+<%# Replaces the ship form until a different Hackatime project is linked: another program already counted this project's time. BLOCKS (the server refuses the ship too). The card is the "No time to ship yet" card. -%>
+<section class="card ship-window stack preship-card" aria-labelledby="ship-window-heading" data-testid="preship-double">
+  <h2 id="ship-window-heading" class="card-title">Before you ship</h2>
+  <p><strong><%= project.name %></strong>: <%= preship_double_copy(result) %></p>
+  <p class="preship-card__actions"><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "cream" %><%= link_to "Link a different Hackatime project", edit_project_path(project, from: "dashboard"), class: "btn", "data-variant": "primary" %></p>
+</section>

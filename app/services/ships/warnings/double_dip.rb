@@ -21,7 +21,11 @@ module Ships
         if claims.any? || cupid_hit
           programs = claims.flat_map(&:programs).uniq
           programs << "Cupid" if cupid_hit && programs.none? { |program| program.to_s.casecmp?("cupid") }
-          return Warnings.warn("double_dip", programs: programs, unified_records: claims.size, cupid: cupid_hit)
+          # `current` is the evidence that blocks a ship: a record from another program that could include this window's time (the check dates it against the window), or a
+          # Cupid ship that is still listed (waiting or approved there NOW). Cupid's page is today's answer with no history, so approved hours on a game no longer listed prove
+          # nothing about this window: that is still a warning, never a block (Ships::Warnings::Live.blocking?).
+          current = claims.any? || cupid["listed"] == true
+          return Warnings.warn("double_dip", programs: programs, unified_records: claims.size, cupid: cupid_hit, current: current)
         end
 
         checked = (verdict && !verdict.unchecked?) || cupid.is_a?(Hash)

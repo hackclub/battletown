@@ -3,6 +3,10 @@
     for a first ship), carry (optional: the ship whose screenshots are offered again), details_saved. -%>
 <% config = Game::Config.current %>
 <% form_shown = ship_form_shown?(readiness, ship) %>
+<%# Flag `preship_warnings`: the warnings that apply to this form (Ships::Warnings::Live, remembered ten minutes). Two of them BLOCK: no project files (Submit is locked) and a double claim (a card replaces the form). -%>
+<% preship = form_shown ? preship_form(project) : {} %>
+<% preship_zip = preship["repo_no_project_files"] %>
+<% preship_double = preship["double_dip"] %>
 <%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
 <% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS + [ :quest_notes ]) %>
 <% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
@@ -15,7 +19,7 @@
     <% end %>
   <% end %>
 <% end %>
-<% if form_shown %>
+<% if form_shown && !preship_double %>
   <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ships = reviewer_notes_sources(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
@@ -48,6 +52,7 @@
           <%= tag.p line, id: "ship-deflation-line-#{index}", class: "ship-hint ship-deflation" %>
         <% end %>
 
+        <%= render "preship_warnings/zip_alert", result: preship_zip if preship_zip %>
         <div class="ship-sheet__open" data-ship-form-target="openList">
           <h2 class="ship-sheet__heading">Not done <span class="badge ship-pill" data-variant="count" data-ship-form-target="openCount">0 to do</span></h2>
           <%# The sections, in the order they are asked. Each starts here; the controller files it under Done once it is finished. -%>
@@ -83,6 +88,7 @@
             </div>
             <%= hidden_field_tag "confirm[readme]", "0", id: nil %>
             <label class="label option"><%= check_box_tag "confirm[readme]", "1", confirmations["readme"] == true, class: "input", id: "confirm-readme", data: { ship_form_target: "confirm", key: "readme" } %><span>My README says how to run it</span></label>
+            <%= render "preship_warnings/readme_note", repo_url: project.repo_url if preship["readme_content"] %>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="code" aria-live="polite"></ul>
           <% end %>
 
@@ -91,6 +97,7 @@
               <%= f.label :demo_url, "Link to play it", class: "label visually-hidden" %>
               <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://...", autocomplete: "off", data: { ship_form_target: "demo" } %>
             </div>
+            <%= render "preship_warnings/playable_note", result: preship["playable_not_build"] if preship["playable_not_build"] %>
             <%= hidden_field_tag "confirm[playable]", "0", id: nil %>
             <label class="label option"><%= check_box_tag "confirm[playable]", "1", confirmations["playable"] == true, class: "input", id: "confirm-playable", data: { ship_form_target: "confirm", key: "playable" } %><span>The playable link is updated with all of the changes I've made</span></label>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="play" aria-live="polite"></ul>
@@ -178,7 +185,8 @@
             <%= todo_line.call("tutorial", "Answer the tutorial question") %>
             <% choices.each do |choice| %><%= todo_line.call("quest-#{choice.quest.id}", choice.quest.title) %><% end %>
           </ul>
-          <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
+          <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit", preship_locked: (preship_zip ? "1" : nil) } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
+          <%= render "preship_warnings/zip_lock" if preship_zip %>
         </div>
       </aside>
     </div>
@@ -193,9 +201,11 @@
 
     <div class="ship-phone-bar">
       <button type="button" class="badge ship-pill" data-variant="count" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
-      <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
+      <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit", preship_locked: (preship_zip ? "1" : nil) } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
     </div>
   <% end %>
+<% elsif form_shown %>
+  <%= render "preship_warnings/double_card", result: preship_double, project: project %>
 <% else %>
   <%= details_note %>
   <section class="card ship-window stack" aria-labelledby="ship-window-heading">

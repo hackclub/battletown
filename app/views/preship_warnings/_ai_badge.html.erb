@@ -1,0 +1,9 @@
+<%# locals: (result:, coded_seconds:) -%>
+<%# The dashboard's AI badge (flag `preship_warnings`), on the band's top line from about 25% AI coding: the site's warning badge, tapped for the card with the words. The same <details> as the account menu. -%>
+<details class="preship-flag" data-controller="account-menu" data-action="keydown@document->account-menu#escape click@document->account-menu#clickOutside">
+  <summary class="badge preship-flag__badge" data-variant="warning" data-account-menu-target="button"><%= icon "robot", size: 14 %> <%= preship_ai_badge(result) %></summary>
+  <div class="preship-flag__panel card" data-variant="sheet" data-size="sm">
+    <p><%= preship_ai_copy(result, coded_seconds) %></p>
+    <p><%= link_to "How AI hours are counted", docs_section_path("coding-time", anchor: "ai"), target: "_blank", rel: "noopener" %></p>
+  </div>
+</details>

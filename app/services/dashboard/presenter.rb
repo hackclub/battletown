@@ -132,6 +132,15 @@ module Dashboard
       @ship_bar = project && ShipBar.for(self)
     end
 
+    # The pre-ship warnings the band draws (flag `preship_warnings`): { "commit_cadence" => Result, "ai_share" => Result }, only those that warn (the AI one from 25%, see
+    # Ships::Warnings::Live.ai_badge?). Read from memory only: a page never waits on GitHub or Hackatime, and a cold one asks a background job, so a warning appears on a later
+    # render. Empty with the flag off, without a linked project with a bit of time in it, or while the player's Hackatime is not syncing.
+    def preship
+      return @preship if defined?(@preship)
+
+      @preship = preship_results
+    end
+
     # What the ship pop-up says (Dashboard::ShipPrompt): nil unless the ship step is the next one.
     def ship_prompt
       return unless dashboard_v2?
@@ -302,6 +311,17 @@ module Dashboard
 
     # The player's active project, read once for the whole dashboard.
     def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+
+    PRESHIP_MIN_SECONDS = 30.minutes.to_i
+
+    def preship_results
+      return {} unless Ships::Warnings::Live.enabled?(user) && project && active_project && project.readiness == :ready && project.window_seconds >= PRESHIP_MIN_SECONDS
+      return {} if hackatime_connect_step || stage.cta.in?(%i[fix rejected guide link continue view])
+
+      found = Ships::Warnings::Live.call(active_project, only: %w[commit_cadence ai_share], wait: false)
+      found.select { |key, result| key == "ai_share" ? Ships::Warnings::Live.ai_badge?(result) : result.warn? }
+    end
+    private :preship_results
 
     def project
       return @project if defined?(@project)

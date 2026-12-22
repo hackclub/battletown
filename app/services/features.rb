@@ -63,6 +63,10 @@ module Features
     # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
     # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
     r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres",
+    # The pre-ship warnings (Ships::Warnings::Live): a commit nudge and an AI badge on the dashboard, notes on the ship form about a thin README and a playable link that is only code,
+    # and two BLOCKS: a repository holding only a zip locks Submit, and a project whose Hackatime time another program already counted replaces the form with a card (both are
+    # also refused by the server at submit). Off: none of it is drawn, asked or enforced, and no GitHub call is made for it. Ships off.
+    preship_warnings: "Pre-ship warnings (commits, AI, README, playable link, zip, double dipping)",
     # Fraudy, Hack Club's Fraud Squad: the review page's Hackatime check shows how unusual each Hackatime project's heartbeats look (Ships::FraudCheck), asked for when a
     # ship is submitted and again when a reviewer opens it. Needs FRAUDY_TOKEN as well. Off (or no token): no request, no cache entry, nothing on the page.
     fraud_check: "Fraudy check on the review page",

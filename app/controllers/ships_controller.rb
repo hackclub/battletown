@@ -139,6 +139,12 @@ class ShipsController < ApplicationController
       return render_confirmation_errors(ship) if @confirmations_missing.any?
     end
 
+    # Flag `preship_warnings`: a repository with no project files, or time another program already counted, cannot be sent. Asked fresh, on the links this form is sending, before
+    # anything is saved (and before the network of the R2 put). Whatever cannot be asked (GitHub, Hackatime, Airtable, Cupid down) never refuses.
+    if submitting && (refused = preship_refusals).any?
+      return render_preship_refusal(ship, refused)
+    end
+
     # With the flag `r2_storage` on, the new pictures are put to R2 NOW, before the ship's transaction (which holds locks and must not wait on the
     # network). A failed put is a message in `errors` and nothing is saved; `finish!` below cleans up whichever way the save goes.
     plan&.stage!(actor: current_user)
@@ -267,6 +273,27 @@ class ShipsController < ApplicationController
     @ship.assign_attributes(ship_params)
     @project.assign_attributes(project_attributes)
     @confirmations_missing.each { |key| @ship.errors.add(:base, "Tick \"#{CONFIRMATIONS.fetch(key)}\".") }
+    @details_saved = false
+    render_form(ship)
+  end
+
+  # The blocking pre-ship warnings that apply to what the form is sending now: its links, and the Hackatime projects ticked in it (the project's own when it sent none).
+  def preship_refusals
+    return [] unless Ships::Warnings::Live.enabled?(current_user)
+
+    fields = project_attributes
+    names = ticked_hackatime_names&.+(typed_hackatime_names)
+    Ships::Warnings::Live.refusals(@project, repo_url: fields[:repo_url], demo_url: fields[:demo_url], names: names)
+  end
+
+  # Nothing is saved: the form comes back with what was typed and what is wrong, in words.
+  def render_preship_refusal(ship, refused)
+    @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes)
+    refused.each do |result|
+      @ship.errors.add(:base, result.key == "double_dip" ? "#{helpers.preship_double_copy(result)} Link a different Hackatime project, then send it again." : helpers.preship_zip_copy(result).join(". "))
+    end
     @details_saved = false
     render_form(ship)
   end
