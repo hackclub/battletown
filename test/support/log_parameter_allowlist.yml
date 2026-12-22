@@ -222,3 +222,4 @@ ship_event: "container (ship_event[...]): the staff-set event window and goal; e
 starts_at: "staff: when a ship event opens (a date and time staff typed in UTC)"
 ends_at: "staff: when a ship event closes (a date and time staff typed in UTC)"
 goal_hours: "staff: the hours a ship event asks for (a number)"
+v: "id: the version tag on an avatar address (the start of the stored picture's sha256, written by the app); it only picks the cache duration"
