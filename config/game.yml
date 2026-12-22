@@ -197,7 +197,7 @@ shared:
     tutorial_own_min_chars: 120
     # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
     # so it says what to do next. Must be one of the changes_needed_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
-    tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
+    tutorial_rejection_reason: &tutorial_rejection_reason "Make it your own: add features, design or data the tutorial doesn't have, then ship again"
     # Quick to-dos offered to a reviewer when asking for changes. Each is phrased as something the player can do (it becomes a box they tick);
     # free text can be added.
     changes_needed_reasons:

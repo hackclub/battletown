@@ -176,7 +176,7 @@ class TutorialGuardModelTest < ActiveSupport::TestCase
     assert_includes config.changes_needed_reasons, config.tutorial_rejection_reason
     assert_not_includes config.reject_reasons, config.tutorial_rejection_reason
     assert_operator config.tutorial_rejection_reason.length, :<=, Ship::REASON_MAX
-    assert_match(/add your own/i, config.tutorial_rejection_reason)
+    assert_match(/make it your own/i, config.tutorial_rejection_reason)
     assert_match(/ship again/i, config.tutorial_rejection_reason)
 
     raw = Rails.application.config_for(:game).fetch(:ships)

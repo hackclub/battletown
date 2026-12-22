@@ -228,7 +228,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--changes", text: /This is the tutorial as it is written\. Add your own features, design or data, then ship again/
+    assert_select ".ship-result--changes", text: /Make it your own: add features, design or data the tutorial doesn't have, then ship again/
     assert_select ".ship-result--changes", text: /great way to learn.*make it yours.*Add your own features.*then ship again/m
     assert_select "a[href=?]", new_project_ship_path(@project, from: ship.id), text: "Fix and ship again"
   end
@@ -277,7 +277,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-tutorial .admin-text", text: /my own sheep/
     assert_select ".admin-tutorial", text: /Is this more than the tutorial\? .*Ask for changes if it is the tutorial followed as written/m
     assert_select ".admin-tutorial form[action=?] input[name=reason_preset][value=?]", request_changes_admin_ship_path(ship), Ships::Config.current.tutorial_rejection_reason
-    assert_select ".admin-tutorial input[type=submit][value=?]", "Ask for changes: this is the tutorial as written"
+    assert_select ".admin-tutorial input[type=submit][value=?]", "Ask for changes: make it your own, add what the tutorial lacks"
   end
 
   test "the review page lists the checklist with its evidence, and ids the approve button and reject note the checklist drives" do
