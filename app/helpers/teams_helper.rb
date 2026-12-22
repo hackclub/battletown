@@ -19,6 +19,10 @@ module TeamsHelper
   def crew_user_ids(user = current_user)
     return [] unless user && Features.enabled?(:team)
 
+    (@crew_user_ids ||= {})[user.id] ||= load_crew_user_ids(user)
+  end
+
+  private def load_crew_user_ids(user)
     team_id = TeamMembership.where(user_id: user.id).pick(:team_id)
     team_id ? TeamMembership.where(team_id: team_id).order(:created_at, :id).pluck(:user_id) : []
   end

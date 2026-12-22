@@ -3,6 +3,9 @@
 class DashboardController < ApplicationController
   include TeamInviteReturn
 
+  # The page asks about some twenty feature flags, each a query of its own the first time. Read them all in one, before anything asks
+  # (the flags are already kept for the length of the request, config/initializers/flipper.rb, so this changes nothing about when they are read).
+  prepend_before_action(only: :show) { Flipper.preload_all }
   before_action :require_login, :require_onboarded
   before_action :resume_team_invite, only: :show
 

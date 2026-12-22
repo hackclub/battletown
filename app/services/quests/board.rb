@@ -55,7 +55,7 @@ module Quests
     # The player's active quests that can still be attached (live today or inside the window, or held past it; not counted before), in the order
     # they were set. A held quest keeps its slot under the `max_per_ship` cap.
     def active_ids
-      ActiveQuest.where(user_id: @user.id, quest_id: Quest.daily.where(starts_on: ..today).select(:id))
+      @active_ids ||= ActiveQuest.where(user_id: @user.id, quest_id: Quest.daily.where(starts_on: ..today).select(:id))
                  .where.not(quest_id: ShipQuest.confirmed.where(user_id: @user.id).select(:quest_id)).order(:created_at, :id).pluck(:quest_id)
     end
 
@@ -78,6 +78,7 @@ module Quests
 
       ActiveRecord::Base.transaction do
         @user.lock!
+        @active_ids = nil # what is active now that the row is locked, not what an earlier read saw
         ids = active_ids
         return nil if ids.include?(quest.id)
         # Older rows could hold several of one difficulty (before the one-per-difficulty rule): all of them are dropped, so the new row is valid.
