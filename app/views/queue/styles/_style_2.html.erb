@@ -20,15 +20,15 @@
     if stats.typical_wait.nil?
       "Not enough ships have been reviewed lately to give a fair guess."
     elsif likely.nil?
-      "Ship today and you'll most likely hear back in about #{review_duration(stats.typical_wait)}."
+      "Ship today and you’ll most likely hear back in about #{review_duration(stats.typical_wait)}."
     elsif sure_in_strip && sure != likely
-      "Ship today and you'll most likely hear back #{on_day.(likely)}, and almost certainly #{by_day.(sure)}."
+      "Ship today and you’ll most likely hear back #{on_day.(likely)}, and almost certainly #{by_day.(sure)}."
     elsif sure_in_strip
-      "Ship today and you'll almost certainly hear back #{on_day.(likely)}."
+      "Ship today and you’ll almost certainly hear back #{on_day.(likely)}."
     elsif sure
-      "Ship today and you'll most likely hear back #{on_day.(likely)}, and almost certainly within #{review_duration(stats.nearly_all_wait)}."
+      "Ship today and you’ll most likely hear back #{on_day.(likely)}, and almost certainly within #{review_duration(stats.nearly_all_wait)}."
     else
-      "Ship today and you'll most likely hear back #{on_day.(likely)}."
+      "Ship today and you’ll most likely hear back #{on_day.(likely)}."
     end
 
   waiting = stats.waiting_count
@@ -57,7 +57,7 @@
           state = is_likely ? "likely" : (is_sure ? "sure" : (in_range ? "range" : "none"))
           tags = []
           tags << "Most likely" if is_likely
-          tags << "Almost certainly by" if is_sure || (is_likely && sure_in_strip && sure == likely)
+          tags << "9 in 10 by" if is_sure || (is_likely && sure_in_strip && sure == likely)
         %>
         <li class="queue-two__day" data-state="<%= state %>">
           <span class="queue-two__name"><%= i.zero? ? "Today" : date.strftime("%a") %></span>

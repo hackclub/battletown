@@ -9,11 +9,11 @@
   headline =
     if typical.nil?
       "There are not enough recent decisions yet to say how long a review takes."
-    elsif typical < 1.hour then "Most ships hear back within the hour."
-    elsif typical < 36.hours then "Most ships hear back in about a day."
-    elsif typical < 60.hours then "Most ships hear back in a day or two."
-    elsif typical < 5.days then "Most ships hear back in a few days."
-    else "Most ships hear back in about a week."
+    elsif typical < 1.hour then "Ships usually hear back within the hour."
+    elsif typical < 36.hours then "Ships usually hear back in about a day."
+    elsif typical < 60.hours then "Ships usually hear back in a day or two."
+    elsif typical < 5.days then "Ships usually hear back in a few days."
+    else "Ships usually hear back in about a week."
     end
 
   waiting_line =

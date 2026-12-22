@@ -14,9 +14,9 @@
   nearly = stats.nearly_all_wait
   waits_line =
     if typical && nearly
-      "Most ships hear back within #{nbsp.(review_duration(typical))}. 9 in 10 within #{nbsp.(review_duration(nearly))}."
+      "Half of ships hear back within #{nbsp.(review_duration(typical))}. 9 in 10 within #{nbsp.(review_duration(nearly))}."
     elsif typical
-      "Most ships hear back within #{nbsp.(review_duration(typical))}."
+      "Half of ships hear back within #{nbsp.(review_duration(typical))}."
     else
       "There are not enough recent decisions yet to say how long a review takes."
     end

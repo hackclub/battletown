@@ -20,10 +20,10 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-6);
   border-radius: 999px;
-  border: 2px solid var(--pill-edge);
+  border: 0;
   background: var(--pill-bg);
   color: var(--pill-ink);
-  box-shadow: 0 4px 0 var(--pill-edge);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--pill-dot, var(--pill-edge)) 30%, var(--pill-bg, #fff));
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(1.25rem, 4.5vw, 1.875rem);
