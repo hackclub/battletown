@@ -115,7 +115,8 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
   test "a repository holding only a zip gets a red alert at the top, and both Submit buttons are locked" do
     Live.http = fake_github(files: %w[space-farm.zip README.md])
     with_feature(:preship_warnings) { form }
-    assert_select ".ship-sheet > [data-testid=preship-zip].alert[data-variant=destructive][role=alert]", text: /Your repo has only a zip\. Unzip it and commit the real files/
+    assert_select ".ship-sheet > [data-testid=preship-zip].alert[data-variant=destructive][role=alert]", text: /Your repo has only a zip\. Unzip it and commit the files inside, your code and everything it needs to run/
+    assert_select "[data-testid=preship-zip]", text: /godot/i, count: 0
     assert_select "button.ship-submit[data-preship-locked=1]", 2
     assert_select ".preship-lock", text: /Locked until the repo has the files/
     assert_select "form#ship-form", 1, "the form is still there"

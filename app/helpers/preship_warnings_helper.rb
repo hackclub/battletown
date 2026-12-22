@@ -69,7 +69,7 @@ module PreshipWarningsHelper
   # [title, text] of the red alert at the top of the ship form.
   def preship_zip_copy(result)
     case result.facts[:kind]
-    when "archive_only" then [ "Your repo has only a zip", "Unzip it and commit the real files (project.godot, scenes, scripts) so people can open it. You can send this ship once they are there." ]
+    when "archive_only" then [ "Your repo has only a zip", "Unzip it and commit the files inside, your code and everything it needs to run, so people can open it. You can send this ship once they are there." ]
     when "godot_project_missing" then [ "Your repo is missing project.godot", "Commit project.godot with your scenes and scripts so people can open it. You can send this ship once it is there." ]
     else [ "Your repo has no project files", "Commit the real files of your project (code, scenes, assets) so people can open it. You can send this ship once they are there." ]
     end
