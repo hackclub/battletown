@@ -84,4 +84,46 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
       assert_no_enqueued_jobs { Hackatime::SyncNow.later(user.reload) }
     end
   end
+
+  test "later passes the request time and kind to the job only when a dashboard gives them" do
+    user = users(:onboarded)
+    HackatimeConnection.create!(user: user, hackatime_uid: "77", access_token: "t", scopes: "profile read", connected_at: Time.current)
+    at = Time.current
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      assert_enqueued_with(job: HackatimeSyncJob, args: [ user.id, at.to_f, "page" ]) { Hackatime::SyncNow.later(user, requested_at: at) }
+      Rails.cache.clear
+      assert_enqueued_with(job: HackatimeSyncJob, args: [ user.id ]) { Hackatime::SyncNow.later(user) }
+    end
+  end
+
+  test "a dashboard's sync logs one freshness line with the delay, the outcome and whether hours changed" do
+    credited = Hours::Sync::Summary.empty.with(credited_seconds: 60)
+    assert_match(/\Ahackatime_freshness via=page elapsed=\d+\.\d{3} outcome=success changed=true\z/, freshness_lines(->(*, **) { credited }).sole)
+    assert_match(/outcome=success changed=false\z/, freshness_lines(->(*, **) { Hours::Sync::Summary.empty }).sole)
+    assert_match(/outcome=skipped changed=unknown error=RetryableError code=rate_limited\z/,
+                 freshness_lines(->(*, **) { raise Hackatime::Client::RetryableError.new("rate_limited") }).sole)
+    assert_match(/outcome=failed changed=unknown error=KeyError\z/, freshness_lines(->(*, **) { raise KeyError }).sole)
+  end
+
+  test "a failure after the hours were credited adds no second line, and a job without a request time logs none" do
+    empty = ->(*, **) { Hours::Sync::Summary.empty }
+    stub_method(Dms::AfterSync, :call, ->(*, **) { raise KeyError }) do
+      assert_equal 1, freshness_lines(empty).size
+    end
+    assert_empty freshness_lines(empty, args: [])
+  end
+
+  private
+
+  def freshness_lines(sync, args: [ Time.current.to_f, "page" ])
+    io = StringIO.new
+    original = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(io)
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, sync) { HackatimeSyncJob.perform_now(users(:onboarded).id, *args) }
+    end
+    io.string.lines(chomp: true).grep(/\Ahackatime_freshness/)
+  ensure
+    Rails.logger = original
+  end
 end

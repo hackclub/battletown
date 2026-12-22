@@ -283,10 +283,25 @@ class Rack::Attack
     req.ip if media?(req) && !path_of(req).start_with?("/assets/")
   end
 
+  # The dashboard's timing beacon (POST /dashboard/timing): a few numbers, once a page view. A bigger or unsized body is refused before Rails
+  # parses it, and it has a limit of its own so it never uses up the pages' allowance below.
+  TIMING_PATH = %r{\A/dashboard/timing(?:\.\w+)?/?\z}
+  TIMING_MAX_BYTES = 1024
+
+  def self.timing?(req) = path_of(req).match?(TIMING_PATH)
+
+  blocklist("dashboard-timing/size") do |req|
+    req.post? && timing?(req) && (req.content_length.nil? || req.content_length.to_i > TIMING_MAX_BYTES)
+  end
+
+  throttle("dashboard-timing/ip", limit: 300, period: 1.minute) do |req|
+    req.ip if timing?(req)
+  end
+
   # Everything else, per address. Sized for a classroom or a club sharing one address (30 people on a few pages each in five
   # minutes), well above one person and well below a flood.
   throttle("req/ip", limit: 1500, period: 5.minutes) do |req|
-    req.ip unless media?(req) || req.path.start_with?("/assets/", "/up", "/api/privacy/")
+    req.ip unless media?(req) || timing?(req) || req.path.start_with?("/assets/", "/up", "/api/privacy/")
   end
 
   # What a throttled visitor sees: a plain page in the app's look (public/429.html, the same static page style as the other

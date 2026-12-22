@@ -25,6 +25,8 @@ Rails.application.routes.draw do
   post "dashboard/commit/committed", to: "commits#committed", as: :committed_commit
   # The dashboard tour (coach marks, flag `dashboard_tour`) is over, finished or skipped: remembered on the player so it starts by itself only once.
   post "dashboard/tour", to: "dashboard#tour", as: :dashboard_tour
+  # How long the dashboard took in the player's browser (dashboard_timing_controller.js): timings only, written as one log line.
+  post "dashboard/timing", to: "dashboard_timings#create", as: :dashboard_timing, format: false
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   post "signup_leads", to: "signup_leads#create", format: false

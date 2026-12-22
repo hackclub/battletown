@@ -4,17 +4,20 @@ module Hackatime
   # players who are looking). The cron stays as the safety net for everyone else.
   #
   #   Hackatime::SyncNow.later(user)   # cheap, never raises, does nothing unless live hours are on and the player is connected
+  #
+  # A dashboard request passes `requested_at:` (and `via:`, what kind of request it was) so the job can log how fresh the page was.
   module SyncNow
     MIN_INTERVAL = 60.seconds
     DAYS = 2
 
     module_function
 
-    def later(user)
+    def later(user, requested_at: nil, via: "page")
       return unless due?(user)
       return unless Rails.cache.write("hackatime_sync_now:#{user.id}", true, expires_in: MIN_INTERVAL, unless_exist: true)
 
-      ActiveRecord.after_all_transactions_commit { HackatimeSyncJob.perform_later(user.id) }
+      args = requested_at ? [ user.id, requested_at.to_f, via ] : [ user.id ]
+      ActiveRecord.after_all_transactions_commit { HackatimeSyncJob.perform_later(*args) }
       nil
     rescue StandardError => error
       Rails.logger.warn("Hackatime::SyncNow: could not queue a sync (#{error.class})")
