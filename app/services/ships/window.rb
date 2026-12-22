@@ -48,12 +48,13 @@ module Ships
       [ Hours::Days.first_counted_date(user), config.project_time_from ].compact.max
     end
 
-    def call(project, config: Ships::Config.current, simulated: true)
+    # `floors` ({ name => first counted date }) stands in for the stored cutoffs: a read-only "what would be left" (the ship form's note on a project another program already approved).
+    def call(project, config: Ships::Config.current, simulated: true, floors: nil)
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
       return build({}, names, !Ship.window_taken.where(project_id: project.id).exists?) if names.empty?
 
       ships = relevant_ships(project)
-      by_date = entries(project, names, config, simulated, ships).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      by_date = entries(project, names, config, simulated, ships, floors: floors).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
       build(by_date, names, ships.none? { |ship| ship.project_id == project.id && ship.counting })
     end
 

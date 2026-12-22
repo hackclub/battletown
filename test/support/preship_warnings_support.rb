@@ -19,8 +19,9 @@ module PreshipWarningsSupport
 
   def down_github = ->(_path) { [ nil, nil ] }
 
-  def verdict(possible: true, programs: [ "Cupid" ])
-    claim = UnifiedYsws::DoubleClaim::Claim.new(record_id: "rec1", programs: programs, approved_at: "2026-12-01", created_at: nil, hours: 3.0, kinds: [ "code_url" ], ties: [ "same code URL" ],
+  # A verdict with one record from another program. `kinds` is how it is tied ("code_url", "playable_url" or "person_project"), `approved_at` its approval date (nil: not approved yet).
+  def verdict(possible: true, programs: [ "Terra" ], kinds: [ "code_url" ], approved_at: "2026-12-01")
+    claim = UnifiedYsws::DoubleClaim::Claim.new(record_id: "rec1", programs: programs, approved_at: approved_at, created_at: nil, hours: 3.0, kinds: kinds, ties: [ "same code URL" ],
                                                phrases: [ "the same code URL" ], possible: possible, same_person: true)
     UnifiedYsws::DoubleClaim::Verdict.new(status: :checked, claims: [ claim ], recent: 0, reason: nil)
   end

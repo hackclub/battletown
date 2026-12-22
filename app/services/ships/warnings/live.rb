@@ -11,14 +11,14 @@ module Ships
     # Remembered for TTL by what the answer depends on (the project, the two links, the linked Hackatime names): ten minutes for a clean answer like the link checks, two for a warning
     # (so a fixed README is seen soon), one for an unchecked one. Every failure is :unchecked, and :unchecked never warns and never blocks.
     #
-    # BLOCKING: repo_no_project_files (the repository holds only a zip or notes) and double_dip (another program already counted this time, with CURRENT evidence: see
-    # DoubleDip). A block needs a definite :warn. Nothing that could not be asked ever blocks.
+    # BLOCKING: repo_no_project_files (the repository holds only a zip or notes) and double_dip ONLY when the game is listed on Cupid (kind cupid_listed: see DoubleDip). A record of another
+    # program tied by a link or a name never blocks: a continued project is allowed and Ships::DoubleClaimFloor counts only the new time. A block needs a definite :warn. Nothing that could not be asked ever blocks.
     module Live
       TTL = { ok: 10.minutes, warn: 2.minutes, unchecked: 1.minute }.freeze
       BLOCKING = %w[repo_no_project_files double_dip].freeze
       # The dashboard's AI badge is softer than the warning (AiShare warns from 30%): it shows from this share of the window as AI coding.
       BADGE_SHARE = 0.25
-      VERSION = "v1".freeze
+      VERSION = "v2".freeze
 
       class << self
         # Tests and local previews only: callables that stand in for the network. Nil in production.
@@ -61,7 +61,7 @@ module Ships
         found.values.select { |result| blocking?(result) }
       end
 
-      def blocking?(result) = BLOCKING.include?(result.key) && result.warn? && (result.key != "double_dip" || result.facts[:current] == true)
+      def blocking?(result) = BLOCKING.include?(result.key) && result.warn? && (result.key != "double_dip" || result.facts[:kind] == "cupid_listed")
 
       # Whether an ai_share result earns the dashboard's badge: the detector's own warning, or a Hackatime share from BADGE_SHARE.
       def ai_badge?(result) = result.key == "ai_share" && (result.warn? || result.facts[:hackatime_share].to_f >= BADGE_SHARE)

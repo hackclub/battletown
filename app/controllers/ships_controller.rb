@@ -292,7 +292,7 @@ class ShipsController < ApplicationController
     @ship.assign_attributes(ship_params)
     @project.assign_attributes(project_attributes)
     refused.each do |result|
-      @ship.errors.add(:base, result.key == "double_dip" ? "#{helpers.preship_double_copy(result)} Link a different Hackatime project, then send it again." : helpers.preship_zip_copy(result).join(". "))
+      @ship.errors.add(:base, result.key == "double_dip" ? helpers.preship_double_copy(result) : helpers.preship_zip_copy(result).join(". "))
     end
     @details_saved = false
     render_form(ship)

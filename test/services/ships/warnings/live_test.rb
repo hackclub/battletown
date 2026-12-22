@@ -96,24 +96,49 @@ class Ships::Warnings::LiveTest < ActiveSupport::TestCase
     assert_equal %w[repo_no_project_files], Live.refusals(@project, repo_url: "https://github.com/octo/zipped").map(&:key)
   end
 
-  test "double dipping blocks on a record from another program that could include this window, not on one that could not" do
+  test "a record from another program tied by a link warns but never blocks, and says whether it was approved" do
     Live.http = fake_github
     Live.double_claim = -> { verdict(possible: true) }
-    assert_equal %w[double_dip], Live.refusals(@project).map(&:key)
-    Live.double_claim = -> { verdict(possible: false) }
     assert_empty Live.refusals(@project)
+    facts = Live.call(@project, only: "double_dip", fresh: true)["double_dip"].facts
+    assert_equal({ kind: "link", approved: true, program: "Terra", approved_on: "2026-12-01" }, facts.slice(:kind, :approved, :program, :approved_on))
+    Live.double_claim = -> { verdict(approved_at: nil) }
+    facts = Live.call(@project, only: "double_dip", fresh: true)["double_dip"].facts
+    assert_equal [ "link", false, nil ], facts.values_at(:kind, :approved, :approved_on)
+    Live.double_claim = -> { verdict(approved_at: (Date.current + 3).iso8601) } # an approval in the future has counted nothing
+    assert_equal false, Live.call(@project, only: "double_dip", fresh: true)["double_dip"].facts[:approved]
+    Live.double_claim = -> { verdict(kinds: [ "playable_url" ]) }
+    assert_equal "link", Live.call(@project, only: "double_dip", fresh: true)["double_dip"].facts[:kind]
+  end
+
+  test "the same person and a Hackatime project name warns but never blocks; a record that could not hold this time is not even a warning" do
+    Live.http = fake_github
+    Live.double_claim = -> { verdict(kinds: [ "person_project" ]) }
+    warned = Live.call(@project, only: "double_dip", fresh: true)["double_dip"]
+    assert_predicate warned, :warn?
+    assert_equal "name", warned.facts[:kind]
+    assert_not Live.blocking?(warned)
+    assert_empty Live.refusals(@project)
+    Live.double_claim = -> { verdict(possible: false) }
+    assert_not Live.call(@project, only: "double_dip", fresh: true)["double_dip"].warn?
     Live.double_claim = -> { UnifiedYsws::DoubleClaim::Verdict.unchecked("no_token") }
+    assert_predicate Live.call(@project, only: "double_dip", fresh: true)["double_dip"], :unchecked?
     assert_empty Live.refusals(@project)
   end
 
-  test "Cupid blocks only while its ship is listed there now; approved hours on a game no longer listed warn but never block" do
+  test "Cupid blocks only while its ship is listed there now, even when a record of another program ties by link too; approved hours on a game no longer listed warn but never block" do
     Live.http = fake_github
     Live.double_claim = -> { UnifiedYsws::DoubleClaim::Verdict.new(status: :checked, claims: [], recent: 0, reason: nil) }
     Live.cupid = -> { { "game" => { "listed" => true, "ships" => 0, "approvedHours" => 0 } } }
     assert_equal %w[double_dip], Live.refusals(@project).map(&:key)
+    assert_equal "cupid_listed", Live.refusals(@project).first.facts[:kind]
+    Live.double_claim = -> { verdict }
+    assert_equal "cupid_listed", Live.refusals(@project).first.facts[:kind]
+    Live.double_claim = -> { UnifiedYsws::DoubleClaim::Verdict.new(status: :checked, claims: [], recent: 0, reason: nil) }
     Live.cupid = -> { { "game" => { "listed" => false, "ships" => 1, "approvedHours" => 2.5 } } }
     warned = Live.call(@project, only: "double_dip", fresh: true)["double_dip"]
     assert_predicate warned, :warn?
+    assert_equal "cupid_hours", warned.facts[:kind]
     assert_not Live.blocking?(warned)
     assert_empty Live.refusals(@project)
     Live.cupid = -> { nil }

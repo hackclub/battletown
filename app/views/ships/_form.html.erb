@@ -6,7 +6,9 @@
 <%# Flag `preship_warnings`: the warnings that apply to this form (Ships::Warnings::Live, remembered ten minutes). Two of them BLOCK: no project files (Submit is locked) and a double claim (a card replaces the form). -%>
 <% preship = form_shown ? preship_form(project) : {} %>
 <% preship_zip = preship["repo_no_project_files"] %>
-<% preship_double = preship["double_dip"] %>
+<% preship_double_result = preship["double_dip"] %>
+<% preship_double = (preship_double_result if preship_double_result && Ships::Warnings::Live.blocking?(preship_double_result)) %>
+<% double_note = (preship_double_note(preship_double_result, project, window) if preship_double_result && !preship_double) %>
 <%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
 <% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS + [ :quest_notes ]) %>
 <% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
@@ -163,7 +165,7 @@
             <%= render "ships/item", key: "quests", order: 110, label: "Quests", always_done: true, no_change: true, no_summary: true, value: quests_value do %><% end %>
           <% end %>
 
-          <%= render "ships/item", key: "coding", order: 120, label: "Coding time", always_done: true, no_summary: true,
+          <%= render "ships/item", key: "coding", order: 120, label: "Coding time", always_done: true, no_summary: true, note: (render("preship_warnings/double_note", kind: double_note[0], text: double_note[1]) if double_note),
                      value: [ linked.to_sentence.presence, ship_hours(window.seconds) ].compact.join(" · ") do %>
             <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, inline: true, hide_rules: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
           <% end %>

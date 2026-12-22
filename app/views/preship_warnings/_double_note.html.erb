@@ -1,0 +1,3 @@
+<%# locals: (kind:, text:) -%>
+<%# Under the "Coding time" row on the ship form: another program has this project. kind :note is information (the cut Ships::DoubleClaimFloor makes), :warning a reviewer will check it. Never blocks. -%>
+<p class="ship-hint preship-note preship-note--double<%= " preship-note--info" if kind == :note %>" role="note" data-testid="<%= kind == :note ? "preship-double-note" : "preship-double-warning" %>"><span class="preship-note__icon"><%= icon(kind == :note ? "info" : "warning", size: 16) %></span><span><%= text %></span></p>

@@ -180,47 +180,89 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  # --- double dipping: a card replaces the form ---
+  # --- double dipping: a note, a warning, or (a game listed on Cupid) a card that replaces the form ---
 
-  test "time another program already counted replaces the form with one card and a way to link a different project" do
-    Live.double_claim = -> { verdict(programs: [ "Cupid" ]) }
+  def with_both(&block) = with_feature(:preship_warnings) { with_feature(:double_claim_floor, &block) }
+
+  def cupid_listed! = (Live.cupid = -> { { "game" => { "listed" => true, "ships" => 0, "approvedHours" => 0 } } })
+
+  test "a game listed on Cupid replaces the form with one card that only goes back to the dashboard" do
+    cupid_listed!
     with_feature(:preship_warnings) { form }
     assert_select "[data-testid=preship-double]", 1
-    assert_select "[data-testid=preship-double]", text: /Before you ship\s+This project's Hackatime time is already counted in Cupid\. Hours only count for one program/
+    assert_select "[data-testid=preship-double]", text: /Before you ship\s+This game is listed on Cupid, which pays for the same Hackatime hours\. Hours only count for one program\./
     assert_select "[data-testid=preship-double] a[href=?]", dashboard_path, text: "Back to the dashboard"
-    assert_select "[data-testid=preship-double] a[href=?]", edit_project_path(@project, from: "dashboard"), text: "Link a different Hackatime project"
+    assert_select "[data-testid=preship-double] a", text: "Link a different Hackatime project", count: 0
     assert_select "form#ship-form", 0
     assert_select "p.ship-bar-line .ship-line", text: /#{Regexp.escape(@project.name)} · ship 1 · .* · Not sent yet/, count: 1
-    assert_select "[data-testid=preship-double] .btn[data-variant=cream]", 0
-    assert_select "[data-testid=preship-double]", text: /Double Dip/, count: 0
+    assert_select "[data-testid=preship-double]", text: /withdraw/i, count: 0
   end
 
-  test "no card with the flag off, for a record that could not hold this time, or when the check could not run" do
+  test "the same code or playable link as an approved record is a note under Coding time, with the program and the day, and the ship can still be sent" do
+    Live.double_claim = -> { verdict(programs: [ "Terra" ], approved_at: (@today - 2).iso8601) } # coded on today - 1, 2 and 3: the cut leaves only the last day
+    with_both { form }
+    assert_select "form#ship-form", 1
+    assert_select "[data-testid=preship-double]", 0
+    assert_select ".ship-item--coding [data-testid=preship-double-note]", text: /You shipped this project to Terra on #{Ships::DoubleClaimFloor.short_date(@today - 2)}, so only time you coded after that counts here\./
+    assert_select ".ship-item--coding [data-testid=preship-double-note]", text: /That leaves about 1 hour of the 3 hours above\./
+    assert_select "[data-testid=preship-double-warning]", 0
+    sign_in_as @user
+    with_both do
+      assert_difference("Ship.count", 1) { post project_ships_path(@project), params: ship_params }
+    end
+  end
+
+  test "an approval after all of the coded days says no time is left yet" do
+    Live.double_claim = -> { verdict(approved_at: (@today - 1).iso8601) }
+    with_both { form }
+    assert_select "[data-testid=preship-double-note]", text: /That leaves no time yet, so code some more before you ship\./
+  end
+
+  test "a linked record that is not approved yet, or the floor being off, is a warning that a reviewer will check, not a claim about a cut" do
+    Live.double_claim = -> { verdict(approved_at: nil) }
+    with_both { form }
+    assert_select "[data-testid=preship-double-warning]", text: /Terra has this project too\. A reviewer will check that no time was counted twice\./
+    assert_select "[data-testid=preship-double-note]", 0
+    Rails.cache.clear
+    Live.double_claim = -> { verdict(approved_at: "2026-12-04") }
+    with_feature(:preship_warnings) { form }
+    assert_select "[data-testid=preship-double-warning]", text: /Terra has this project too/
+    assert_select "[data-testid=preship-double-note]", 0
+  end
+
+  test "the same person and a Hackatime project name is a warning under Coding time" do
+    Live.double_claim = -> { verdict(kinds: [ "person_project" ]) }
+    with_feature(:preship_warnings) { form }
+    assert_select "form#ship-form", 1
+    assert_select ".ship-item--coding [data-testid=preship-double-warning]", text: /A Terra record from you names this Hackatime project\. A reviewer will check the dates\. If the same time was counted there, they can reject this ship\./
+  end
+
+  test "nothing shows with the flag off, for a record that could not hold this time, or when the check could not run" do
     Live.double_claim = -> { verdict }
     form
-    assert_select "[data-testid=preship-double]", 0
+    assert_select "[data-testid^=preship-double]", 0
     assert_select "form#ship-form", 1
     Rails.cache.clear
     Live.double_claim = -> { verdict(possible: false) }
     with_feature(:preship_warnings) { form }
-    assert_select "[data-testid=preship-double]", 0
+    assert_select "[data-testid^=preship-double]", 0
     Rails.cache.clear
     Live.double_claim = -> { UnifiedYsws::DoubleClaim::Verdict.unchecked("no_token") }
     Live.cupid = -> { raise "Cupid is down" }
     with_feature(:preship_warnings) { form }
-    assert_select "[data-testid=preship-double]", 0
+    assert_select "[data-testid^=preship-double]", 0
     assert_select "form#ship-form", 1
   end
 
-  test "the server refuses a double claim, and lets the ship through when the claim could not be checked" do
-    Live.double_claim = -> { verdict }
+  test "the server refuses a game listed on Cupid, and lets the ship through when it could not be checked" do
+    cupid_listed!
     sign_in_as @user
     with_feature(:preship_warnings) do
       assert_no_difference("Ship.count") { post project_ships_path(@project), params: ship_params }
       assert_response :unprocessable_content
       assert_select "[data-testid=preship-double]", 1
-      assert_select "[data-testid=preship-double]", text: /already counted in Cupid/
-      Live.double_claim = -> { UnifiedYsws::DoubleClaim::Verdict.unchecked("airtable_error") }
+      assert_select "[data-testid=preship-double]", text: /listed on Cupid/
+      Live.cupid = -> { nil }
       assert_difference("Ship.count", 1) { post project_ships_path(@project), params: ship_params }
     end
   end

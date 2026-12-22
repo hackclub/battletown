@@ -25,3 +25,6 @@
 /* The AI badge's icon: an orange info circle (no orange token exists on the site, so this one is local to the badge). */
 .preship-flag { --preship-orange: #e8650a; }
 .preship-flag__icon { display: inline-grid; place-items: center; color: var(--preship-orange); line-height: 0; }
+/* Under "Coding time": a note (information, normal ink) or a warning, indented to line up with the row's label. */
+.preship-note--double { margin: 0; padding: var(--space-1) 0 var(--space-3); }
+.preship-note--info { color: var(--color-text); }
