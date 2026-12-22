@@ -10,9 +10,11 @@ class Ships::AiCodingWindowTest < ActiveSupport::TestCase
 
     def initialize = @starts = []
 
-    def get_json(_path, start_date:, **)
-      @starts << start_date
-      { "total_seconds" => 60 }
+    def get_json(path, start_date:, **)
+      return { "total_seconds" => 0 } unless path.end_with?("project_time")
+
+      @starts << Time.at(start_date).utc.iso8601(3)
+      { "total_seconds" => 60, "ai_seconds" => 0, "lapse_seconds" => 0 }
     end
   end
 
@@ -49,7 +51,7 @@ class Ships::AiCodingWindowTest < ActiveSupport::TestCase
     first = ship_on(Date.new(2026, 11, 9), Date.new(2026, 11, 10), Time.utc(2026, 11, 10, 8))
     second = ship_on(Date.new(2026, 11, 10), Date.new(2026, 11, 11), Time.utc(2026, 11, 11, 20))
     assert_equal first.window_end_date, second.window_start_date
-    assert_equal [ first.submitted_at.utc.iso8601(3) ], fetch(second)
+    assert_equal [ Time.at(first.submitted_at.to_f.ceil).utc.iso8601(3) ], fetch(second)
   end
 
   test "a ship that starts on a later day than the previous one ends asks from the start of its first day" do
