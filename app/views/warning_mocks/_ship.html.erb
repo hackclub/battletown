@@ -1,0 +1,52 @@
+<%# locals: (slot:, project: nil) -%>
+<%# MOCK ONLY. One slot of the ship form (ships/_form), filled when ?mock=<warning>-<option> names an option that lives there. -%>
+<% key = warning_mock %>
+<% case slot %>
+<% when :top %>
+  <% if key == "ai-b" %>
+    <p class="alert mock-alert" data-variant="warning" role="note"><span data-title>Too much AI coding</span> <%= mock_copy("ai") %> <%= link_to "How AI hours are counted", docs_section_path("coding-time", anchor: "ai"), target: "_blank", rel: "noopener" %></p>
+  <% elsif key == "zip-b" %>
+    <p class="alert mock-alert" data-variant="destructive" role="alert"><span data-title>Your repo has only a zip</span> Unzip it and commit the real files (project.godot, scenes, scripts) so people can open it. You can send this ship once they are there.</p>
+  <% end %>
+<% when :code_list %>
+  <% if key == "commits-a" %><%= render "warning_mocks/warn_row", key: "commits", text: mock_copy("commits"), link: mock_docs_link %>
+  <% elsif key == "readme-a" %><%= render "warning_mocks/warn_row", key: "readme", text: mock_copy("readme") %>
+  <% elsif key == "zip-a" %><%= render "warning_mocks/warn_row", key: "zip", text: mock_copy("zip") %>
+  <% end %>
+<% when :readme_note %>
+  <% if key == "readme-b" %><p class="ship-hint mock-note mock-note--under-box" role="note"><span class="mock-note__icon"><%= icon "warning", size: 16 %></span><span><%= mock_copy("readme") %> <%= link_to "Edit it on GitHub", "https://github.com/octo/space-farm/edit/main/README.md", target: "_blank", rel: "noopener" %></span></p><% end %>
+<% when :play_list %>
+  <% if key == "playable-a" %><%= render "warning_mocks/warn_row", key: "playable", text: mock_copy("playable"), link: link_to("How to make a release", docs_section_path("shipping", anchor: "needs"), target: "_blank", rel: "noopener") %><% end %>
+<% when :play_field %>
+  <% if key == "playable-b" %>
+    <div class="mock-note mock-note--field" role="note">
+      <p class="ship-hint"><span class="mock-note__icon"><%= icon "warning", size: 16 %></span><span><%= mock_copy("playable") %></span></p>
+      <details class="mock-note__how">
+        <summary>How to make a release</summary>
+        <ol>
+          <li>Build your project for Windows (an .exe), or zip the Mac or Linux build.</li>
+          <li>On your repo, open Releases and choose Draft a new release.</li>
+          <li>Drag the .exe or zip into the release and publish it.</li>
+          <li>Paste the link to that release here.</li>
+        </ol>
+      </details>
+    </div>
+  <% end %>
+<% when :side_note %>
+  <% if key == "zip-b" %><p class="ship-hint mock-side-note"><%= icon "lock", size: 14 %> Locked until the repo has the files.</p><% end %>
+<% when :side_before %>
+  <% if key == "readme-c" %>
+    <%# Sits in the What's left card, between the list and Submit: it is a heads-up, not a to-do, so it has no ring and does not tick. -%>
+    <p class="mock-side-warn" role="note"><span class="mock-note__icon"><%= icon "warning", size: 16 %></span><span><%= mock_copy("readme") %> <%= link_to "Open your repo", "https://github.com/octo/space-farm", target: "_blank", rel: "noopener" %></span></p>
+  <% end %>
+<% when :end %>
+  <% if key == "commits-c" %><%= render "warning_mocks/confirm", title: "Before you ship", text: mock_copy("commits"), link: mock_docs_link, fix: "Not yet" %>
+  <% elsif key == "playable-c" %><%= render "warning_mocks/confirm", title: "Your play link is only code", text: mock_copy("playable"), fix: "Go back and fix it" %>
+  <% end %>
+<% when :interstitial %>
+  <section class="card ship-window stack mock-interstitial" aria-labelledby="ship-window-heading">
+    <h2 id="ship-window-heading" class="card-title">Before you ship</h2>
+    <p><strong><%= project.name %></strong>: <%= mock_copy("double") %></p>
+    <p class="mock-interstitial__actions"><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "cream" %><%= link_to "Link a different Hackatime project", edit_project_path(project, from: "dashboard"), class: "btn", "data-variant": "primary" %></p>
+  </section>
+<% end %>

@@ -17,6 +17,7 @@
       <p class="ship-modal__big">Send <%= prompt.project_name %> to a reviewer.</p>
       <p class="ship-modal__sub">You have <b><%= prompt.window_text %></b> of coding <%= since %>.</p>
       <%= tag.p prompt.warning, class: "ship-modal__sub ship-modal__warning", id: "ship-dialog-warning" if prompt.warning %>
+      <%= render "warning_mocks/dash", slot: :dialog if warning_mock %>
       <% rewards = [ ([ :coins, prompt.coins, "coins once approved" ] if prompt.coins.to_i.positive?), ([ :hp, prompt.hp, "off the boss when you ship" ] if prompt.hp.to_i.positive?) ].compact %>
       <% if rewards.any? %>
         <ul class="ship-rewards <%= "ship-rewards--one" if rewards.size == 1 %>">

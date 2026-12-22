@@ -1,0 +1,26 @@
+<%# locals: (title:, text:, link: nil, fix: "Go back and fix it") -%>
+<%# The confirm on the Ship button: the real pop-up component (dialog.dialog, settings-sheet, the modal controller, shared/dialog_close). Submit opens it; "Ship anyway" sends the form. -%>
+<dialog id="ship-confirm" class="dialog on-light" data-variant="goal ship" aria-labelledby="ship-confirm-title" closedby="any" data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
+  <div class="settings-sheet">
+    <header class="settings-sheet__head">
+      <h2 class="settings-sheet__title" id="ship-confirm-title"><%= title %></h2>
+      <%= render "shared/dialog_close", label: "Close", action: "modal#close" %>
+    </header>
+    <div class="settings-sheet__body ship-modal">
+      <p class="ship-modal__sub"><%= text %><%= " " if link %><%= link %></p>
+      <div class="mock-confirm__actions">
+        <button type="button" class="btn" data-variant="primary" data-size="lg" data-action="modal#close"><%= fix %></button>
+        <button type="submit" form="ship-form" name="ship_action" value="submit" class="btn" data-variant="cream" data-size="lg">Ship anyway</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<%= javascript_tag nonce: true do %>
+  // Mock only: the first click on Submit asks; "Ship anyway" sends.
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-ship-form-target='submit']")
+    if (!button || button.disabled) return
+    event.preventDefault(); event.stopImmediatePropagation()
+    document.getElementById("ship-confirm").showModal()
+  }, true)
+<% end %>

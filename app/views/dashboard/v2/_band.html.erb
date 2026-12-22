@@ -21,6 +21,7 @@
   <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
     <%= render "dashboard/project_entries/menu", project: project, note: true %>
+    <%= render "warning_mocks/dash", slot: :project_row if warning_mock %>
   <% end %>
 
   <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
@@ -64,8 +65,10 @@
     <%= render "dashboard/next_step", pill: true, label: stage.cta_label, url: (stage.cta == :continue ? edit_ship_path(project.ship.id) : ship_path(project.ship.id)) %>
   <% when :connect_github %>
     <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
-    <%= render "dashboard/next_step", pill: true, label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
+    <%= render "dashboard/next_step", pill: true, label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? && !mock?("commits-b") %>
   <% end %>
+  <%= render "warning_mocks/dash", slot: :spot if warning_mock %>
+  <%= render "warning_mocks/dash", slot: :note if warning_mock %>
   <%# No active project: the plain "All projects" link under the card. -%>
   <%= render "dashboard/project_entries/none" if project.nil? %>
   <%= connect_step if connect && stage.cta != :guide %>

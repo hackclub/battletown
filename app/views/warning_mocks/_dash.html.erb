@@ -1,0 +1,27 @@
+<%# locals: (slot:) -%>
+<%# MOCK ONLY. One slot of the dashboard band (dashboard/v2/_band, _ship_modal), filled when ?mock=<warning>-<option> names an option that lives there. -%>
+<% key = warning_mock %>
+<% case slot %>
+<% when :spot %>
+  <% if key == "commits-b" %>
+    <%= render "dashboard/next_step", pill: true, label: "Commit and push", dialog: "commit-dialog", note: safe_join([ mock_copy("commits-early"), " ", mock_docs_link ]) %>
+  <% end %>
+<% when :note %>
+  <% if key == "zip-c" %>
+    <p class="alert" data-variant="warning" role="note"><%= mock_copy("zip") %></p>
+  <% end %>
+<% when :project_row %>
+  <% if key == "ai-a" %>
+    <details class="mock-flag" data-controller="account-menu" data-action="keydown@document->account-menu#escape click@document->account-menu#clickOutside">
+      <summary class="badge mock-flag__badge" data-variant="warning" data-account-menu-target="button"><%= icon "robot", size: 14 %> 28% AI</summary>
+      <div class="mock-flag__panel card" data-variant="sheet" data-size="sm">
+        <p><%= mock_copy("ai") %></p>
+        <p><%= link_to "How AI hours are counted", docs_section_path("coding-time", anchor: "ai"), target: "_blank", rel: "noopener" %></p>
+      </div>
+    </details>
+  <% end %>
+<% when :dialog %>
+  <% if key == "double-c" %>
+    <p class="alert ship-modal__alert" data-variant="warning" role="note"><%= mock_copy("double") %></p>
+  <% end %>
+<% end %>

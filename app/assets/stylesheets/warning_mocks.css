@@ -1,0 +1,39 @@
+/* MOCK ONLY (mock/preship-warnings): the little new CSS the pre-ship warning options need. Everything else is the site's own parts. */
+.ship-check--warn { align-items: flex-start; color: var(--color-warning-ink); }
+.ship-check--warn .ship-check__mark { background: var(--color-warning-edge, #e9a800); color: var(--color-navy); }
+.ship-check--warn > span:last-child { padding-top: 0.125rem; }
+.ship-check--warn a { color: inherit; text-decoration: underline; text-underline-offset: 0.18em; }
+.ship-checks--mock { margin-top: calc(var(--space-1) * -1); }
+
+.mock-note { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--color-warning-ink); font-weight: 700; }
+.mock-note__icon { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.mock-note a { color: inherit; text-underline-offset: 0.18em; }
+.mock-note--under-box { margin: 0; }
+.mock-note--field { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.mock-note--field > p { display: flex; gap: var(--space-3); margin: 0; align-items: flex-start; }
+.mock-note__how { margin-left: 2.25rem; }
+.mock-note__how summary { cursor: pointer; font-weight: 800; text-decoration: underline; text-underline-offset: 0.18em; }
+.mock-note__how ol { margin: var(--space-2) 0 0; padding-left: 1.25rem; font-weight: 600; color: var(--color-text); }
+.mock-note__how li + li { margin-top: var(--space-1); }
+.mock-note--done { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.mock-note--done .icon { margin-top: 0.125rem; }
+.mock-side-note { display: flex; gap: var(--space-2); align-items: center; margin: var(--space-2) 0 0; }
+.ship-left__sub { display: block; margin-top: 0.125rem; color: var(--color-warning-ink); font-weight: 700; font-size: var(--text-sm); line-height: 1.3; }
+.ship-left__text { min-inline-size: 0; }
+
+.mock-confirm__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.mock-interstitial__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+
+.mock-flag { position: relative; display: inline-block; }
+.mock-flag__badge { cursor: pointer; list-style: none; }
+.mock-flag__badge::-webkit-details-marker { display: none; }
+.mock-flag__panel { position: absolute; z-index: 5; inset-block-end: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: min(22rem, calc(100vw - var(--space-8))); }
+.mock-flag__panel p { margin: 0; }
+.mock-flag__panel p + p { margin-top: var(--space-2); }
+.ship-modal__alert { margin: 0; }
+.stage__next--v2 { position: relative; }
+.stage__next--v2 > .mock-flag { position: absolute; inset-block-start: 1.05rem; inset-inline-end: 2.4rem; }
+.mock-flag__badge { gap: var(--space-1); padding-block: 0; font-size: var(--text-xs); min-block-size: 1.375rem; }
+.mock-side-warn { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning-ink); font-size: var(--text-sm); font-weight: 700; line-height: 1.35; }
+.mock-side-warn .mock-note__icon { inline-size: 1.25rem; block-size: 1.25rem; }
+.mock-side-warn a { color: inherit; text-underline-offset: 0.18em; }

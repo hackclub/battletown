@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pre-ship warnings: three options each</title>
+<style>
+:root{--ink:#10285a;--mut:#4a5b82;--line:#d9e4f5;--bg:#eef5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+header,section{max-width:1480px;margin:0 auto;padding:28px 32px}
+h1{font-size:30px;margin:0 0 6px}header p{margin:4px 0;color:var(--mut);max-width:70ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}nav a{padding:6px 12px;border-radius:99px;background:#fff;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+section{border-top:2px solid var(--line)}h2{font-size:24px;margin:0 0 4px}.copy{margin:0 0 18px;color:var(--mut);max-width:80ch}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+figure{margin:0;background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+figure img{display:block;width:100%;height:auto;border-bottom:2px solid var(--line)}
+figcaption{padding:12px 14px 14px}figcaption b{display:block;font-size:17px}figcaption span{display:block;margin-top:2px}figcaption small{display:block;margin-top:6px;color:var(--mut)}
+.tag{display:inline-block;margin-right:6px;padding:0 9px;border-radius:99px;background:#ffd23f;color:#5c4300;font-weight:800;font-size:13px}
+.blocks{background:#fde7ec;color:#8c0a2a}
+@media (max-width:1100px){.row{grid-template-columns:1fr}}
+</style></head><body><header><h1>Pre-ship warnings: three options each</h1>
+<p>Each shot is the real page at 1100x790, drawn from main (c2fafb71) with every flag the live site has on. The seeded player has 4.7 hours on Space Farm. Numbers in the warnings are made up to fit that player (for example the AI share is 1.3 of 4.7 hours, not 5.7).</p>
+<p>The options live only on branch <code>mock/preship-warnings</code>, behind <code>?mock=&lt;warning&gt;-&lt;a|b|c&gt;</code> in development. Nothing here is on main.</p>
+<nav>
+<a href="#commits">1. Commits</a>
+<a href="#ai">2. AI share</a>
+<a href="#readme">3. README too thin</a>
+<a href="#playable">4. Playable link is only code</a>
+<a href="#zip">5. Repo holds only a zip</a>
+<a href="#double">6. Double dipping</a>
+</nav></header>
+<section id="commits"><h2>1. Commits</h2><p class="copy">Your first commit came after 4.6 of your 4.7 hours. Commit and push as you work, about once an hour. Here&#x27;s how.</p><div class="row">
+<figure><a href="1-commits-A.png"><img src="1-commits-A.png" alt="Commits option A: Row in the Code check list" loading="lazy"></a><figcaption><b>A. Row in the Code check list</b><span>Ship form, under the repo link, once the link is checked. Warns, never blocks.</span><small>Uses: check-list row (.ship-check, new amber state)</small></figcaption></figure>
+<figure><a href="1-commits-B.png"><img src="1-commits-B.png" alt="Commits option B: Commit step in the dashboard&#x27;s button spot" loading="lazy"></a><figcaption><b>B. Commit step in the dashboard&#x27;s button spot</b><span>Dashboard, while you code (here: 2.3 h in, no commit), days before shipping. Copy reworded for mid-project. Never blocks.</span><small>Uses: next_step pill + note (the bar&#x27;s one-step slot)</small></figcaption></figure>
+<figure><a href="1-commits-C.png"><img src="1-commits-C.png" alt="Commits option C: Confirm on Submit" loading="lazy"></a><figcaption><b>C. Confirm on Submit</b><span>Ship form, the moment you press Submit. Not yet or Ship anyway, so it never blocks.</span><small>Uses: dialog + settings-sheet + modal controller</small></figcaption></figure>
+</div></section>
+<section id="ai"><h2>2. AI share</h2><p class="copy">Hackatime shows 1.3 of your 4.7 hours as AI coding (28%). More than a third and the project gets rejected, and a rejected project can&#x27;t be shipped again.</p><div class="row">
+<figure><a href="2-ai-A.png"><img src="2-ai-A.png" alt="AI share option A: Badge on the project row, tap for the words" loading="lazy"></a><figcaption><b>A. Badge on the project row, tap for the words</b><span>Dashboard band, from about 25% AI while you code, days before shipping. Never blocks.</span><small>Uses: badge (warning) + card</small></figcaption></figure>
+<figure><a href="2-ai-B.png"><img src="2-ai-B.png" alt="AI share option B: Alert at the top of the ship form" loading="lazy"></a><figcaption><b>B. Alert at the top of the ship form</b><span>Ship form, as soon as it opens, under the Ship now alert. Never blocks.</span><small>Uses: alert (warning)</small></figcaption></figure>
+<figure><a href="2-ai-C.png"><img src="2-ai-C.png" alt="AI share option C: Note on the Coding time row" loading="lazy"></a><figcaption><b>C. Note on the Coding time row</b><span>Ship form, in the Done list beside the hours it is about. Never blocks.</span><small>Uses: Done row value + note</small></figcaption></figure>
+</div></section>
+<section id="readme"><h2>3. README too thin</h2><p class="copy">Your README is only a few lines. Say what your project is and how to run or play it.</p><div class="row">
+<figure><a href="3-readme-A.png"><img src="3-readme-A.png" alt="README too thin option A: Row in the Code check list" loading="lazy"></a><figcaption><b>A. Row in the Code check list</b><span>Ship form, under the repo link. Warns, never blocks.</span><small>Uses: check-list row (amber)</small></figcaption></figure>
+<figure><a href="3-readme-B.png"><img src="3-readme-B.png" alt="README too thin option B: Note under the README tick box" loading="lazy"></a><figcaption><b>B. Note under the README tick box</b><span>Ship form, directly under the box it is about, with an Edit it on GitHub link. Never blocks.</span><small>Uses: hint text + icon (ship-hint)</small></figcaption></figure>
+<figure><a href="3-readme-C.png"><img src="3-readme-C.png" alt="README too thin option C: Heads-up in the What&#x27;s left card" loading="lazy"></a><figcaption><b>C. Heads-up in the What&#x27;s left card</b><span>Ship form, in the side card above Submit, always in view. Never blocks.</span><small>Uses: side card + warning tint</small></figcaption></figure>
+</div></section>
+<section id="playable"><h2>4. Playable link is only code</h2><p class="copy">Your playable link is a GitHub page with only code. Put a build (an .exe, or a zip for Mac or Linux) in a GitHub release on your repo and link that release.</p><div class="row">
+<figure><a href="4-playable-A.png"><img src="4-playable-A.png" alt="Playable link is only code option A: Row in the Play check list" loading="lazy"></a><figcaption><b>A. Row in the Play check list</b><span>Ship form, under the play link, next to Your playable link loads. Never blocks.</span><small>Uses: check-list row (amber)</small></figcaption></figure>
+<figure><a href="4-playable-B.png"><img src="4-playable-B.png" alt="Playable link is only code option B: Note under the play link, with how-to" loading="lazy"></a><figcaption><b>B. Note under the play link, with how-to</b><span>Ship form, right under the field, with a four-step How to make a release that opens in place. Never blocks.</span><small>Uses: hint + details disclosure</small></figcaption></figure>
+<figure><a href="4-playable-C.png"><img src="4-playable-C.png" alt="Playable link is only code option C: Confirm on Submit" loading="lazy"></a><figcaption><b>C. Confirm on Submit</b><span>Ship form, when you press Submit. Go back and fix it or Ship anyway.</span><small>Uses: dialog + settings-sheet + modal controller</small></figcaption></figure>
+</div></section>
+<section id="zip"><h2>5. Repo holds only a zip</h2><p class="copy">Your repo has only a zip. Unzip it and commit the real files (project.godot, scenes, scripts) so people can open it.</p><div class="row">
+<figure><a href="5-zip-A.png"><img src="5-zip-A.png" alt="Repo holds only a zip option A: Row in the Code check list" loading="lazy"></a><figcaption><b>A. Row in the Code check list</b><span>Ship form, under the repo link. Warns, never blocks.</span><small>Uses: check-list row (amber)</small></figcaption></figure>
+<figure><a href="5-zip-B.png"><img src="5-zip-B.png" alt="Repo holds only a zip option B: Red alert, Submit locked" loading="lazy"></a><figcaption><b>B. Red alert, Submit locked</b><span>Ship form, top of the sheet; Submit stays locked until the repo has the files. BLOCKS.</span><small>Uses: alert (destructive) + lock hint</small></figcaption></figure>
+<figure><a href="5-zip-C.png"><img src="5-zip-C.png" alt="Repo holds only a zip option C: Alert under the Ship button" loading="lazy"></a><figcaption><b>C. Alert under the Ship button</b><span>Dashboard, under the Ship button, before the form is opened. Never blocks.</span><small>Uses: alert (warning) in the band</small></figcaption></figure>
+</div></section>
+<section id="double"><h2>6. Double dipping</h2><p class="copy">This project&#x27;s Hackatime time is already counted in Cupid. Hours only count for one program, so ship a project you haven&#x27;t shipped anywhere else.</p><div class="row">
+<figure><a href="6-double-A.png"><img src="6-double-A.png" alt="Double dipping option A: Note on the Coding time row" loading="lazy"></a><figcaption><b>A. Note on the Coding time row</b><span>Ship form, in the Done list beside the hours it is about. Never blocks.</span><small>Uses: Done row value + note</small></figcaption></figure>
+<figure><a href="6-double-B.png"><img src="6-double-B.png" alt="Double dipping option B: A step before the form" loading="lazy"></a><figcaption><b>B. A step before the form</b><span>Ship form, replaces the form with one card until a different Hackatime project is linked. BLOCKS.</span><small>Uses: card (the No time to ship yet card)</small></figcaption></figure>
+<figure><a href="6-double-C.png"><img src="6-double-C.png" alt="Double dipping option C: Line in the Time to ship pop-up" loading="lazy"></a><figcaption><b>C. Line in the Time to ship pop-up</b><span>Dashboard, inside the pop-up, above the reward and the Ship button. Never blocks.</span><small>Uses: ship pop-up + alert (warning)</small></figcaption></figure>
+</div></section>
+</body></html>

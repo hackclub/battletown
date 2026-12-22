@@ -15,7 +15,7 @@
     <% end %>
   <% end %>
 <% end %>
-<% if form_shown %>
+<% if form_shown && !mock?("double-b") %>
   <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ships = reviewer_notes_sources(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
@@ -48,6 +48,7 @@
           <%= tag.p line, id: "ship-deflation-line-#{index}", class: "ship-hint ship-deflation" %>
         <% end %>
 
+        <%= render "warning_mocks/ship", slot: :top if warning_mock %>
         <div class="ship-sheet__open" data-ship-form-target="openList">
           <h2 class="ship-sheet__heading">Not done <span class="badge ship-pill" data-variant="count" data-ship-form-target="openCount">0 to do</span></h2>
           <%# The sections, in the order they are asked. Each starts here; the controller files it under Done once it is finished. -%>
@@ -81,19 +82,24 @@
               <%= f.label :repo_url, "Link to your code (GitHub or another git host)", class: "label visually-hidden" %>
               <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://github.com/you/your-project", autocomplete: "off", data: { ship_form_target: "repo" } %>
             </div>
+            <%= render "warning_mocks/ship", slot: :code_field if warning_mock %>
             <%= hidden_field_tag "confirm[readme]", "0", id: nil %>
             <label class="label option"><%= check_box_tag "confirm[readme]", "1", confirmations["readme"] == true, class: "input", id: "confirm-readme", data: { ship_form_target: "confirm", key: "readme" } %><span>My README says how to run it</span></label>
+            <%= render "warning_mocks/ship", slot: :readme_note if warning_mock %>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="code" aria-live="polite"></ul>
+            <%= render "warning_mocks/ship", slot: :code_list if warning_mock %>
           <% end %>
 
           <%= render "ships/item", key: "play", order: 40, label: "Link to play it", title: "Link to play it" do %>
             <div class="field">
               <%= f.label :demo_url, "Link to play it", class: "label visually-hidden" %>
-              <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://...", autocomplete: "off", data: { ship_form_target: "demo" } %>
+              <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://...", autocomplete: "off", **(mock?("playable-a", "playable-b", "playable-c") ? { value: "https://github.com/octo/space-farm" } : {}), data: { ship_form_target: "demo" } %>
             </div>
+            <%= render "warning_mocks/ship", slot: :play_field if warning_mock %>
             <%= hidden_field_tag "confirm[playable]", "0", id: nil %>
             <label class="label option"><%= check_box_tag "confirm[playable]", "1", confirmations["playable"] == true, class: "input", id: "confirm-playable", data: { ship_form_target: "confirm", key: "playable" } %><span>The playable link is updated with all of the changes I've made</span></label>
             <ul class="ship-checks" data-ship-form-target="checks" data-group="play" aria-live="polite"></ul>
+            <%= render "warning_mocks/ship", slot: :play_list if warning_mock %>
           <% end %>
 
           <%= render "ships/item", key: "tutorial", order: 50, label: "Based on", title: "Did a tutorial, guide, jam or template help?" do %>
@@ -157,7 +163,9 @@
           <% end %>
 
           <%= render "ships/item", key: "coding", order: 120, label: "Coding time", always_done: true, no_summary: true,
-                     value: [ linked.to_sentence.presence, ship_hours(window.seconds) ].compact.join(" · ") do %>
+                     value: safe_join([ [ linked.to_sentence.presence, ship_hours(window.seconds) ].compact.join(" · "),
+                                (tag.small(safe_join([ icon("warning", size: 16), tag.span(safe_join([ mock_copy("ai"), " ", link_to("How AI hours are counted", docs_section_path("coding-time", anchor: "ai"), target: "_blank", rel: "noopener") ])) ]), class: "mock-note mock-note--done") if mock?("ai-c")),
+                                (tag.small(safe_join([ icon("warning", size: 16), tag.span(mock_copy("double")) ]), class: "mock-note mock-note--done") if mock?("double-a")) ].compact) do %>
             <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, inline: true, hide_rules: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
           <% end %>
         </div>
@@ -178,7 +186,9 @@
             <%= todo_line.call("tutorial", "Answer the tutorial question") %>
             <% choices.each do |choice| %><%= todo_line.call("quest-#{choice.quest.id}", choice.quest.title) %><% end %>
           </ul>
+          <%= render "warning_mocks/ship", slot: :side_before if warning_mock %>
           <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
+          <%= render "warning_mocks/ship", slot: :side_note if warning_mock %>
         </div>
       </aside>
     </div>
@@ -195,7 +205,10 @@
       <button type="button" class="badge ship-pill" data-variant="count" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
       <%= f.button name: "ship_action", value: "submit", class: "btn ship-submit", "data-variant": "submit", "data-size": "lg", "data-width": "block", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
     </div>
+    <%= render "warning_mocks/ship", slot: :end if warning_mock %>
   <% end %>
+<% elsif mock?("double-b") %>
+  <%= render "warning_mocks/ship", slot: :interstitial, project: project %>
 <% else %>
   <%= details_note %>
   <section class="card ship-window stack" aria-labelledby="ship-window-heading">
