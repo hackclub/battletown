@@ -21,7 +21,7 @@
   .queue-style-4 .queue-chart__card { padding: 1rem; }
 }
 .queue-style-4 .queue-chart__grid { stroke: var(--color-border); stroke-width: 1; }
-.queue-style-4 .queue-chart__base { stroke: var(--color-text-muted); stroke-width: 2; stroke-linecap: round; }
+.queue-style-4 .queue-chart__base { stroke: var(--color-border); stroke-width: 2; stroke-linecap: round; }
 .queue-style-4 .queue-chart__median { stroke: var(--color-pink-edge); stroke-width: 2; stroke-dasharray: 6 5; }
 .queue-style-4 .queue-chart__col { fill: var(--color-blue); }
 .queue-style-4 .queue-chart__col:hover { fill: var(--color-blue-edge); }
@@ -55,7 +55,11 @@
   .queue-style-4 .queue-chart__legend { grid-template-columns: 1fr 1fr; }
 }
 
-/* Folds */
+/* Folds: a tap-tall summary with a chevron on the right, turned when open (Basecoat's boxed accordion draws none). */
+.queue-style-4 .queue-chart__folds > details > summary { align-items: center; min-block-size: var(--tap-size); }
+.queue-style-4 .queue-chart__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-end: 0.25rem; border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-4 .queue-chart__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .queue-style-4 .queue-chart__folds > details > summary::after { transition: none; } }
 .queue-style-4 .queue-chart__folds { display: grid; gap: 0.5rem; }
 .queue-style-4 .queue-chart > * { min-inline-size: 0; }
 .queue-style-4 .queue-chart__scroll { overflow-x: auto; }

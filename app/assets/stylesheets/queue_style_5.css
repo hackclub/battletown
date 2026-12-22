@@ -32,6 +32,11 @@
 
 .queue-style-5 .queue-one__folds { display: grid; gap: var(--space-2); }
 .queue-style-5 .queue-one__folds > details > summary { min-block-size: 3rem; align-items: center; }
+/* A chevron after the label (and the figure, where there is one), turned when open: Basecoat's boxed accordion draws none. */
+.queue-style-5 .queue-one__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-start: var(--space-3); border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-5 .queue-one__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.queue-style-5 .queue-one__folds > details > summary > span { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .queue-style-5 .queue-one__folds > details > summary::after { transition: none; } }
 .queue-style-5 .queue-one__folds > details > summary b { font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .queue-style-5 .queue-one__folds > details > :not(summary) { margin-block: 0; }
 .queue-style-5 .queue-one__folds > details > summary + * { margin-block-start: var(--space-1); }

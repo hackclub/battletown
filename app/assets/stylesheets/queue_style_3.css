@@ -29,12 +29,12 @@
 /* The big sheets under it: white, bottom lip hard. */
 .queue-style-3 .card[data-variant="panel-white"] { border-radius: var(--radius-lg); padding: var(--space-6) var(--space-8); box-shadow: 0 0.5rem 0 var(--color-cream-edge); }
 
-/* The waiting-age bar: the boss's HP slab. Deep-pink rim, the lip is a deeper shade under it, segments are flat palette colors. */
+/* The waiting-age bar: the boss's HP slab shape. Flat palette segments split by white cuts, a hard cream-edge lip under it. No dark rim (his ruling: no dark strokes). */
 .queue-style-3 .queue-style-3__bar { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
-.queue-style-3 .queue-style-3__lip { fill: var(--color-hp-outline); }
-.queue-style-3 .queue-style-3__rim { fill: none; stroke: var(--color-hp-outline); stroke-width: 3; }
-.queue-style-3 .queue-style-3__cut { fill: var(--color-hp-outline); }
-.queue-style-3 .queue-style-3__empty { fill: var(--color-hp-empty); stroke: var(--color-hp-outline); stroke-width: 3; }
+.queue-style-3 .queue-style-3__lip { fill: var(--color-cream-edge); }
+.queue-style-3 .queue-style-3__rim { fill: none; stroke: none; }
+.queue-style-3 .queue-style-3__cut { fill: var(--color-surface); }
+.queue-style-3 .queue-style-3__empty { fill: var(--color-bg); stroke: none; }
 .queue-style-3 [data-tone="sky"]    { --seg: var(--color-sky); }
 .queue-style-3 [data-tone="yellow"] { --seg: var(--color-yellow); }
 .queue-style-3 [data-tone="pink"]   { --seg: var(--color-pink); }
@@ -43,7 +43,7 @@
 
 .queue-style-3 .queue-style-3__legend { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .queue-style-3 .queue-style-3__legend li { display: flex; align-items: center; gap: var(--space-2); background: var(--color-bg); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); min-inline-size: 0; }
-.queue-style-3 .queue-style-3__chip { flex: none; inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-sm); background: var(--seg); box-shadow: 0 0.125rem 0 var(--color-hp-outline); }
+.queue-style-3 .queue-style-3__chip { flex: none; inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-sm); background: var(--seg); box-shadow: 0 0.125rem 0 var(--color-cream-edge); }
 .queue-style-3 .queue-style-3__legend-label { font-size: var(--text-sm); font-weight: 500; flex: 1; min-inline-size: 0; }
 .queue-style-3 .queue-style-3__legend b { font-family: var(--font-display); font-weight: 400; font-size: var(--text-lg); }
 
@@ -57,7 +57,7 @@
 
 /* The method note and the update line. */
 .queue-style-3 .queue-style-3__method { background: var(--color-bg); border-radius: var(--radius-md); padding: var(--space-3) var(--space-6); box-shadow: 0 0.25rem 0 var(--color-cream-edge); }
-.queue-style-3 .queue-style-3__method summary { cursor: pointer; font-weight: 700; font-size: var(--text-base); padding-block: var(--space-1); }
+.queue-style-3 .queue-style-3__method summary { min-block-size: var(--tap-size); box-sizing: border-box; cursor: pointer; font-weight: 700; font-size: var(--text-base); line-height: 1.5; padding-block: calc((var(--tap-size) - 1.5em) / 2); }
 .queue-style-3 .queue-style-3__method p { margin: var(--space-2) 0 var(--space-2); font-size: var(--text-sm); max-inline-size: 42rem; }
 .queue-style-3 .queue-style-3__updated { margin: 0; font-size: var(--text-sm); font-weight: 500; text-align: center; }
 
