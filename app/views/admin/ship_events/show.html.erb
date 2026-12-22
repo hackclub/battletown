@@ -24,11 +24,10 @@
         <h2 id="counts-heading">Where people are</h2>
         <dl class="admin-stat grid" id="event-counts">
           <div class="card" data-variant="admin-stat" data-size="sm"><dt>People with a counted ship</dt><dd><%= number_with_delimiter(@standings.counts[:people]) %></dd></div>
-          <div class="card" data-variant="admin-stat" data-size="sm"><dt>In review at the goal</dt><dd><%= number_with_delimiter(@standings.counts[:in_review]) %></dd></div>
           <div class="card" data-variant="admin-stat" data-size="sm"><dt>Earned, not claimed</dt><dd><%= number_with_delimiter(@standings.counts[:earned]) %></dd></div>
           <div class="card" data-variant="admin-stat" data-size="sm"><dt>Claimed</dt><dd><%= number_with_delimiter(@standings.counts[:claimed]) %></dd></div>
         </dl>
-        <p class="admin-dashboard__note">A ship counts when it was sent for review inside the window and is waiting or approved. "In review at the goal" means the goal is reached counting waiting ships, but approved hours are still short. Granted people (<%= @standings.counts[:granted] %>) count as earned.</p>
+        <p class="admin-dashboard__note">A ship counts when it was sent for review inside the window and is waiting or approved. All its shipped hours count, reviewed or not. Granted people (<%= @standings.counts[:granted] %>) count as earned.</p>
 
         <div class="stack">
         <% [ [ "Earned, not claimed", @standings.earned, "earned-list" ], [ "Claimed", @standings.claimed, "claimed-list" ] ].each do |title, users, dom_id| %>

@@ -130,18 +130,18 @@ class AdminShipEventTest < ActionDispatch::IntegrationTest
   test "the counts and the lists link people to their admin page" do
     event = make_event
     earned, claimed = users(:onboarded), users(:new_user)
-    review, open = 2.times.map { |i| User.create!(hca_uid: "ident!event-#{i}-#{SecureRandom.hex(3)}", email: "event#{i}-#{SecureRandom.hex(3)}@example.test", display_name: "Event Player #{i}") }
+    trimmed, open = 2.times.map { |i| User.create!(hca_uid: "ident!event-#{i}-#{SecureRandom.hex(3)}", email: "event#{i}-#{SecureRandom.hex(3)}@example.test", display_name: "Event Player #{i}") }
     as_admin(earned)
-    make_event_ship(earned, status: "approved", coded: 5 * 3600)
-    make_event_ship(claimed, status: "approved", coded: 5 * 3600)
+    make_event_ship(earned, status: "submitted", coded: 5 * 3600)
+    make_event_ship(claimed, status: "submitted", coded: 5 * 3600)
     make_claim(claimed, event)
-    make_event_ship(review, status: "submitted", coded: 5 * 3600)
+    make_event_ship(trimmed, status: "approved", coded: 5 * 3600, approved: 3600)
     make_event_ship(open, status: "submitted", coded: 3600)
     make_event_ship(open, status: "rejected", coded: 5 * 3600)
     get admin_ship_event_path
     assert_response :success
     counts = css_select("#event-counts dd").map { |node| node.text.strip }
-    assert_equal %w[4 1 1 1], counts
+    assert_equal %w[4 2 1], counts
     assert_select "#earned-list a[href='#{admin_user_path(earned)}']", 1
     assert_select "#claimed-list a[href='#{admin_user_path(claimed)}']", 1
   end

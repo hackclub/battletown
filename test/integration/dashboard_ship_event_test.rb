@@ -68,15 +68,8 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
     assert_select "progress.ship-event-line__bar[value='0']"
   end
 
-  test "in review: 5h shipped, waiting for review, with the days left" do
-    make_event_ship(@user, coded: 5 * 3600)
-    dashboard
-    assert_select ".ship-event-line__sub", text: "5h shipped, waiting for review · 5 days left"
-    assert_select ".ship-event-line__title", text: "Limited sticker"
-  end
-
-  test "earned: the pink line says the sticker is ready, and the pop-up is the claim" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+  test "earned with nothing approved yet: the pink line says the sticker is ready, and the pop-up is the claim" do
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     dashboard
     assert_select ".stage__quest-rows button.ship-event-line.ship-event-line--earned", 1
     assert_select ".ship-event-line__title", text: "Your limited sticker is ready"
@@ -87,7 +80,7 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
   end
 
   test "claimed: the line says so and goes to the player's orders; the pop-up is gone; after the visible days the line is gone" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     make_claim(@user, @event, at: @now - 1.hour)
     dashboard
     assert_select ".stage__quest-rows a.ship-event-line[href=?]", dashboard_path(orders: 1), 1
@@ -185,7 +178,7 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
   # --- the claim, from the dashboard's pop-up ---
 
   test "the claim posts to the real claim flow and makes one event_sticker order" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     sign_in_as @user
     offer_addresses!(@user, ShipEvents::Claim::DRAFT_KEY, [ hca_address("addr_event") ])
     assert_difference -> { Order.where(kind: "event_sticker").count }, 1 do
@@ -200,7 +193,7 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
   # --- the claim page and the orders list ---
 
   test "the claim page shows the question-mark sticker, the pop-up's tag and a heading that fits on one line" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     sign_in_as @user
     get new_shop_event_sticker_path
     assert_response :success
@@ -223,7 +216,7 @@ class DashboardShipEventTest < ActionDispatch::IntegrationTest
 
   test "flag off: no event markup on the dashboard, no event query, a 404 for the claim page, nothing in the poll" do
     Flipper.disable(:ship_event)
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     sign_in_as @user
     queries = []
     callback = ->(*, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached] }

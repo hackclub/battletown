@@ -3,32 +3,29 @@ module ShipEvents
   # whether they claimed or were granted, and one for the event itself (ShipEvent.current). Nothing is stored, no job runs.
   #
   #   progress = ShipEvents::Progress.for(user)   # nil, or a Progress
-  #   progress.state            # :open, :in_review, :earned or :claimed
-  #   progress.shipped_seconds  # waiting ships' coded seconds + approved ships' approved seconds (the bar caps it at the goal)
-  #   progress.approved_seconds
+  #   progress.state            # :open, :earned or :claimed
+  #   progress.shipped_seconds  # the coded seconds of the ships that count (the bar caps it at the goal)
   #   progress.require_earned!  # raises ShipEvents::NotEarned (a Shop::Error with a message to show) unless :earned
   #
   # THE RULES
   # - What counts: the person's ships SUBMITTED inside [starts_at, ends_at) (`ships.submitted_at`; the start counts, the end does not), whose status is
-  #   `submitted` (counts its coded seconds, "waiting") or `approved` (counts its approved seconds). Drafts, rejected, changes-needed and withdrawn ships count
-  #   nothing. Approval after the event ended still counts: only the submit time is windowed.
-  # - :open       the goal is not reached even counting waiting ships.
-  # - :in_review  waiting + approved seconds reach the goal, approved alone does not.
-  # - :earned     approved seconds reach the goal, or staff granted the sticker (ShipEventGrant). It can be claimed (ShipEvents::Claim).
+  #   `submitted` or `approved`. Each counts its coded seconds, the hours that were shipped: nobody waits for a review, and a reviewer who approves fewer hours
+  #   takes none away here. Drafts, rejected, changes-needed and withdrawn ships count nothing.
+  # - :open       the shipped seconds are under the goal.
+  # - :earned     the shipped seconds reach the goal, or staff granted the sticker (ShipEventGrant). It can be claimed (ShipEvents::Claim).
   # - :claimed    an `event_sticker` order exists for this event (Order, idempotency key ShipEvent#order_key).
   # - Hours come only from ships, and a ship only counts hours of Hackatime projects linked to a Battletown project, so no other source of hours is added.
   #
   # WHEN `for` GIVES NOTHING (nil): the `ship_event` flag is off for the person, there is no event or it has not started, the event ended and the person
-  # is not :in_review, :earned or :claimed (an :open person has nothing left to do), or :claimed is older than CLAIMED_VISIBLE_DAYS (the dashboard stops
+  # is not :earned or :claimed (an :open person has nothing left to do), or :claimed is older than CLAIMED_VISIBLE_DAYS (the dashboard stops
   # talking about a sticker they have had for days; the order stays in their orders).
   class Progress
     CLAIMED_VISIBLE_DAYS = 3
 
-    # Reads in one round trip: the sums, how many ships count, the claim's time and the grant's existence.
+    # Reads in one round trip: the sum, how many ships count, the claim's time and the grant's existence.
     READ_SQL = <<~SQL.squish.freeze
       SELECT
-        COALESCE(SUM(s.coded_seconds) FILTER (WHERE s.status = 'submitted'), 0) AS waiting,
-        COALESCE(SUM(s.approved_seconds) FILTER (WHERE s.status = 'approved'), 0) AS approved,
+        COALESCE(SUM(s.coded_seconds), 0) AS shipped,
         COUNT(s.id) AS ships,
         (SELECT o.created_at FROM orders o WHERE o.user_id = :user_id AND o.kind = 'event_sticker' AND o.idempotency_key = :order_key LIMIT 1) AS claimed_at,
         EXISTS (SELECT 1 FROM ship_event_grants g WHERE g.user_id = :user_id AND g.ship_event_id = :event_id) AS granted
@@ -47,7 +44,7 @@ module ShipEvents
       progress.visible? ? progress : nil
     end
 
-    attr_reader :user, :event, :now, :waiting_seconds, :approved_seconds, :ships_count, :claimed_at
+    attr_reader :user, :event, :now, :shipped_seconds, :ships_count, :claimed_at
 
     def initialize(user, event, now: Time.current)
       @user = user
@@ -60,19 +57,16 @@ module ShipEvents
 
     def prize = event.prize
 
-    # :claimed, :earned, :in_review or :open.
-    def state = self.class.state_for(waiting: waiting_seconds, approved: approved_seconds, goal: goal_seconds, granted: granted?, claimed: !claimed_at.nil?)
+    # :claimed, :earned or :open.
+    def state = self.class.state_for(shipped: shipped_seconds, goal: goal_seconds, granted: granted?, claimed: !claimed_at.nil?)
 
     # The one rule, also used for the staff page's counts (ShipEvents::Standings), so the two can never disagree.
-    def self.state_for(waiting:, approved:, goal:, granted:, claimed:)
+    def self.state_for(shipped:, goal:, granted:, claimed:)
       return :claimed if claimed
-      return :earned if granted || approved >= goal
-      return :in_review if waiting + approved >= goal
+      return :earned if granted || shipped >= goal
 
       :open
     end
-
-    def shipped_seconds = waiting_seconds + approved_seconds
 
     def granted? = @granted
 
@@ -83,9 +77,8 @@ module ShipEvents
     # Whether `for` shows it (see the rules above).
     def visible?
       return claimed_at > now - CLAIMED_VISIBLE_DAYS.days if claimed_at
-      return true unless event.ended?(now)
 
-      %i[in_review earned].include?(state)
+      !event.ended?(now) || earned?
     end
 
     # "4 days left", "6 hours left", "Less than an hour left"; nil once the event has ended.
@@ -134,7 +127,6 @@ module ShipEvents
       case state
       when :claimed then "It is on its way"
       when :earned then "Tap to claim it"
-      when :in_review then dotted("#{short(capped_seconds)} shipped, waiting for review", time_left_words)
       else dotted(shipped_text, time_left_words)
       end
     end
@@ -144,33 +136,26 @@ module ShipEvents
       case state
       when :claimed then "Sticker claimed. It is on its way. See your orders."
       when :earned then "#{ShipEvents::STICKER_SHORT.capitalize} ready to claim. Open details."
-      when :in_review then "#{ShipEvents::STICKER_SHORT.capitalize}: #{long(capped_seconds)} shipped, waiting for review#{left_words_tail}. Open details."
       else "#{ShipEvents::STICKER_SHORT.capitalize}: #{shipped_words}#{left_words_tail}. Open details."
       end
     end
 
-    # The pop-up's first sentence: what to do, what you get and by when. Earned and in review say where the player stands.
+    # The pop-up's first sentence: what to do, what you get and by when. Earned says it is ready (a person staff granted it to may have shipped fewer hours).
     def popup_lead
-      case state
-      when :earned then "Your #{goal_words} are approved. Your #{ShipEvents::STICKER_LONG} is ready to claim."
-      when :in_review then "You shipped #{goal_words}. Once a reviewer approves them, we send you a #{ShipEvents::STICKER_LONG}."
-      else "Ship #{goal_words} by #{ends_on_words} and we send you a #{ShipEvents::STICKER_LONG}."
-      end
+      return "Ship #{goal_words} by #{ends_on_words} and we send you a #{ShipEvents::STICKER_LONG}." unless earned?
+
+      ready = "Your #{ShipEvents::STICKER_LONG} is ready to claim."
+      shipped_seconds >= goal_seconds ? "You shipped #{goal_words}. #{ready}" : ready
     end
 
     POPUP_SECRET = "Its design is a secret for now.".freeze
 
-    # The pop-up's one sentence of rules, under the bar (open and in review only).
-    def popup_rule
-      return "Only hours you ship before the end count, and a reviewer has to approve them." unless state == :in_review
-
-      tail = "The sticker is yours once all #{goal_words} are approved."
-      approved_seconds.zero? ? "None of your hours are approved yet. #{tail}" : "#{short(approved_seconds)} approved so far. #{tail}"
-    end
+    # The pop-up's one sentence of rules, under the bar (open only).
+    POPUP_RULE = "Only hours you ship before the end count.".freeze
 
     # A small hash for the dashboard's live poll, like Shop::StickerUnlock#live_payload: the words as the line shows them, so the page only sets text.
     def live_payload
-      { state: state.to_s, key: event.key, name: event.name, shipped: shipped_seconds, approved: approved_seconds, goal: goal_seconds, text: progress_text,
+      { state: state.to_s, key: event.key, name: event.name, shipped: shipped_seconds, goal: goal_seconds, text: progress_text,
         label: progress_words, time_left: time_left_words, title: line_title, sub: line_sub, words: line_words, shipped_text: shipped_text }
     end
 
@@ -179,7 +164,6 @@ module ShipEvents
       case state
       when :earned then nil
       when :claimed then raise AlreadyClaimed
-      when :in_review then raise NotEarned, "Your shipped hours are waiting for review. The sticker is yours once they are approved."
       else raise NotEarned, open_message
       end
     end
@@ -188,9 +172,8 @@ module ShipEvents
 
     def read
       sql = ActiveRecord::Base.sanitize_sql_array([ READ_SQL, { user_id: user.id, order_key: event.order_key, event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at } ])
-      waiting, approved, ships, claimed_at, granted = ActiveRecord::Base.connection.select_rows(sql).first
-      @waiting_seconds = waiting.to_i
-      @approved_seconds = approved.to_i
+      shipped, ships, claimed_at, granted = ActiveRecord::Base.connection.select_rows(sql).first
+      @shipped_seconds = shipped.to_i
       @ships_count = ships.to_i
       @claimed_at = claimed_at && ActiveRecord::Type::DateTime.new.cast(claimed_at)&.in_time_zone
       @granted = granted == true || granted == "t"

@@ -1,7 +1,7 @@
 module ShipEvents
   # Claims the current ship event's limited sticker: one per person per event, no coins, allowed before identity is verified (like the free signup
-  # sticker, Shop::ClaimSticker, which this copies). Only once it is earned (ShipEvents::Progress#require_earned!: approved hours at the goal, or a staff
-  # grant); before that it raises ShipEvents::NotEarned and writes nothing. Claiming stays open after the event ends, so someone approved late still can.
+  # sticker, Shop::ClaimSticker, which this copies). Only once it is earned (ShipEvents::Progress#require_earned!: shipped hours at the goal, reviewed or not,
+  # or a staff grant); before that it raises ShipEvents::NotEarned and writes nothing. Claiming stays open after the event ends, so someone who earned it in time still can.
   # Calling it again raises ShipEvents::AlreadyClaimed (the unique index on orders (user_id, idempotency_key) backs it up, so a race cannot make two).
   # With `address_required: true` (a posted sticker) it is claimed together with its address in one transaction, exactly like Orders::Place
   # (draft key DRAFT_KEY). Always for ShipEvent.current: the event the dashboard shows.

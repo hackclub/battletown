@@ -37,7 +37,7 @@
     <%= form.label :goal_hours, "Goal (hours)", class: "label", for: "#{id_prefix}-goal" %>
     <%= form.number_field :goal_hours, id: "#{id_prefix}-goal", class: "input", min: 0.25, max: 1000, step: 0.25, required: true,
                           value: number_with_precision(event.goal_seconds.to_i / 3600.0, precision: 2, strip_insignificant_zeros: true), "aria-describedby": "#{id_prefix}-goal-hint" %>
-    <span id="<%= id_prefix %>-goal-hint" class="field__hint admin-form__hint">Approved hours from ships sent in during the event. The default is 5.</span>
+    <span id="<%= id_prefix %>-goal-hint" class="field__hint admin-form__hint">Shipped hours from ships sent in during the event, reviewed or not. The default is 5.</span>
   </div>
   <div class="field">
     <%= form.label :prize_key, "Prize", class: "label", for: "#{id_prefix}-prize" %>

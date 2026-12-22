@@ -1,6 +1,6 @@
 <%# locals: (progress:, announce: false) -%>
 <%# The ship event's pop-up, the free sticker's item pop-up (dashboard/_sticker_modal) again: the question-mark sticker on its blue stage, the white tag across the seam,
-    the card under it. Open and in review it says what to do, what you get and by when, and shows how far the player is (the bar and "2h 30m shipped out of 5h");
+    the card under it. Open it says what to do, what you get and by when, and shows how far the player is (the bar and "2h 30m shipped out of 5h");
     earned it is the claim: the address step, as the free sticker has it, and the Claim button (shop/_redeem, event: true), which posts to the real claim
     (EventStickerClaimsController). With `announce` it opens by itself once per browser session (data-modal-remember-value, the event's key) unless another pop-up
     already opens by itself (the controller decides that). Every sentence comes from ShipEvents::Progress. Not rendered once claimed. -%>
@@ -28,7 +28,7 @@
           <progress class="progress" data-variant="prize" max="<%= progress.goal_seconds %>" value="<%= [ progress.shipped_seconds, progress.goal_seconds ].min %>" aria-labelledby="ship-event-dialog-progress-text"
                     aria-valuetext="<%= progress.shipped_words %>"><%= progress.shipped_words %></progress>
         </div>
-        <p class="ship-event-sheet__rule"><%= progress.popup_rule %></p>
+        <p class="ship-event-sheet__rule"><%= ShipEvents::Progress::POPUP_RULE %></p>
       <% end %>
       <div class="shop-sheet__actions sticker-offer__actions">
         <% if state == :earned %>
