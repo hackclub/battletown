@@ -114,15 +114,32 @@ module UnifiedYsws
     end
 
     # A hyphen or a dot inside a longer name is part of that name ("Universal-Existence" is not "Universal-Existence-WebOS", "site" is not "site.github.io"),
-    # but a dot or comma that ends a sentence is not.
-    def project_pattern(name) = /(?<![[:alnum:]_-])(?<![[:alnum:]_]\.)#{Regexp.escape(name)}(?![[:alnum:]_-])(?!\.[[:alnum:]_])/i
+    # but a dot or comma that ends a sentence is not. The boundaries are checked in Ruby, not with look-behinds in the pattern: a case-insensitive look-behind
+    # raised RegexpError ("invalid pattern in look-behind") on some texts in production (Ruby 3.4), which made the whole check "unchecked" (2026-12-21, ships 109 and 114).
+    def project_pattern(name) = /#{Regexp.escape(name)}/i
+
+    WORD = /[[:alnum:]_]/
+
+    def whole_name?(text, match)
+      first, last = match.begin(0), match.end(0)
+      before = first.positive? ? text[first - 1] : nil
+      before2 = first > 1 ? text[first - 2] : nil
+      after = text[last]
+      after2 = text[last + 1]
+      return false if before && (before.match?(WORD) || before == "-")
+      return false if before == "." && before2&.match?(WORD)
+      return false if after && (after.match?(WORD) || after == "-")
+      return false if after == "." && after2&.match?(WORD)
+
+      true
+    end
 
     RANGE = %r{\A\s*:?\s*\(?(\d{1,2})/(\d{1,2})/(\d{4})\s*[-\u2013\u2014]\s*(\d{1,2})/(\d{1,2})/(\d{4})}
 
     # Does the text name the project as a whole name, at a time that could include the ship's? Where the name is followed by a date range (the Terra
     # format "Hackatime Projects: name 10/12/2026-10/18/2026"), a range that ended before the ship's window began cannot. No parsable range: it can.
     def names_project?(text, name)
-      matches = text.to_enum(:scan, project_pattern(name)).map { Regexp.last_match }
+      matches = text.to_enum(:scan, project_pattern(name)).map { Regexp.last_match }.select { |match| whole_name?(text, match) }
       matches.any? { |match| !range_before_window?(text[match.end(0)..]) }
     end
 

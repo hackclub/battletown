@@ -23,7 +23,7 @@ namespace :ships do
     gitea = cached.call("gt", ->(path) { Ships::Warnings::GiteaSource.new(owner: "x", name: "y", window_from: Time.current, as_of: Time.current).fetch(path) })
     cupid_fetch = ->(id) { Ships::Warnings::Cupid.fetch(id) }
 
-    categories = YAML.load_file(Rails.root.join("test/fixtures/warnings/sendback_categories.yml")).transform_values(&:to_a)
+    categories = YAML.load_file(Rails.root.join("test/data/warnings/sendback_categories.yml")).transform_values(&:to_a)
     reason_for = { "commit_cadence" => %w[commit_cadence], "ai_share" => %w[ai_over_third], "readme_content" => %w[readme_thin],
                    "playable_not_build" => %w[playable_not_a_build], "repo_no_project_files" => %w[repo_missing_project_files], "double_dip" => %w[double_dipping] }
     only = ENV["ONLY"].to_s.split(",").presence || Ships::Warnings.keys
