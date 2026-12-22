@@ -89,19 +89,6 @@
 
   <p class="queue-tl__line"><%= waiting_line %></p>
 
-  <div class="accordion queue-tl__folds" data-variant="boxed">
-    <details>
-      <summary><span>How we count</span></summary>
-      <ul class="queue-tl__method">
-        <li>Every ship is checked by a person on the Battletown team.</li>
-        <li>Times run from sending a ship to getting a decision.</li>
-        <li>They are medians over the last <%= stats.window_days %> days<% if stats.decided_30d_count.positive? %>, from <%= pluralize(stats.decided_30d_count, "ship") %><% end %>. Half of ships hear back sooner than the first time shown, half later.</li>
-        <li>“9 in 10” is the time by which nine out of ten ships heard back. It needs at least 10 recent decisions.</li>
-        <li>Withdrawn ships and staff or test accounts are left out.</li>
-        <li>A ship sent back and shipped again counts as a new ship.</li>
-      </ul>
-    </details>
-  </div>
 
   <p class="queue-tl__updated"><%= updated %></p>
 </div>

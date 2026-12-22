@@ -42,19 +42,6 @@
     <p class="queue-status__waiting"><%= waiting_line %></p>
   </header>
 
-  <div class="accordion queue-status__folds" data-variant="boxed">
-    <details>
-      <summary><span>How we count</span></summary>
-      <ul class="queue-status__method">
-        <li>The status compares this week's typical wait with the typical wait over the last <%= stats.window_days %> days.</li>
-        <li>Every ship is checked by a person on the Battletown team.</li>
-        <li>Times run from sending a ship to getting a decision.</li>
-        <li>Typical is a median over the last <%= stats.window_days %> days<%= stats.decided_30d_count.to_i.positive? ? ", from #{pluralize(stats.decided_30d_count, 'ship')}" : "" %>. "9 in 10" is the wait that nine in ten ships beat.</li>
-        <li>Withdrawn ships and staff or test accounts are left out.</li>
-        <li>A ship sent back and shipped again counts as a new ship.</li>
-      </ul>
-    </details>
-  </div>
 
   <p class="queue-status__updated"><%= updated %></p>
 </div>

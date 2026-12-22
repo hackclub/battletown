@@ -64,18 +64,6 @@
 
   <p class="queue-dots__line"><%= waiting_line %></p>
 
-  <div class="accordion queue-dots__fold" data-variant="boxed">
-    <details>
-      <summary><span>How we count</span></summary>
-      <ul class="queue-dots__method">
-        <li>Every ship is checked by a person on the Battletown team.</li>
-        <li>Times run from sending a ship to getting a decision.</li>
-        <li>Each dot is one of the newest decisions, colored by how long that ship waited. Typical waits are medians over the last <%= stats.window_days %> days.</li>
-        <li>Withdrawn ships and staff or test accounts are left out.</li>
-        <li>A ship sent back and shipped again counts as a new ship.</li>
-      </ul>
-    </details>
-  </div>
 
   <p class="queue-dots__updated"><%= updated %></p>
 </div>

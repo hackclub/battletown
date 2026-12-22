@@ -78,14 +78,6 @@
       </div>
     </details>
 
-    <details>
-      <summary><span>How we count</span></summary>
-      <ul class="queue-one__method">
-        <li>The typical wait is a median, not an average, because a few slow reviews would distort an average. It comes from <%= pluralize(stats.decided_30d_count, "ship") %> decided in the last <%= stats.window_days %> days.</li>
-        <li>Withdrawn ships and staff or test accounts are left out.</li>
-        <li>A ship that was sent back and shipped again counts as a new ship.</li>
-      </ul>
-    </details>
   </div>
 
   <p class="queue-one__updated"><%= updated %></p>

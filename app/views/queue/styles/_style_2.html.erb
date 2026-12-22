@@ -68,19 +68,6 @@
     </ol>
   <% end %>
 
-  <div class="accordion queue-two__folds" data-variant="boxed">
-    <details>
-      <summary><span>How we count</span></summary>
-      <ul class="queue-two__method">
-        <li>Every ship is checked by a person on the Battletown team.</li>
-        <li>Times run from sending a ship to getting a decision.</li>
-        <li>"Most likely" is the middle wait, and "almost certainly" is the wait that 9 in 10 ships beat. Both come from the last <%= stats.window_days %> days.</li>
-        <li>We place the wait on a calendar day in US <%= AdminClock.label %>, so a day here may start a little earlier or later than yours.</li>
-        <li>Withdrawn ships and staff or test accounts are left out.</li>
-        <li>A ship sent back and shipped again counts as a new ship.</li>
-      </ul>
-    </details>
-  </div>
 
   <p class="queue-two__updated"><%= updated %></p>
 </div>
