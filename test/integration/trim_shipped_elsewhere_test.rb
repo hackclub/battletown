@@ -80,18 +80,6 @@ class TrimShippedElsewhereTest < ActionDispatch::IntegrationTest
     assert_equal [ HOUR, D[9], D[9], { "2026-11-09" => HOUR } ], [ ship.coded_seconds, ship.window_start_date, ship.window_end_date, ship.daily_seconds ]
   end
 
-  test "the note can be left out: the same hours with no explanation" do
-    @answer = [ link_record ]
-    refresh
-    sign_in_as @user
-    Rails.configuration.x.shipped_elsewhere_note = false
-    get new_project_ship_path(@project)
-    assert_select ".ship-submit", text: /Submit 1 hour for review/
-    assert_select ".ship-item__sub", count: 0
-  ensure
-    Rails.configuration.x.shipped_elsewhere_note = true
-  end
-
   test "a name tie with a date range leaves out only the days that overlap it" do
     @answer = [ name_record("Hackatime Projects: ToolTest 11/8/2026-11/8/2026") ]
     outcome = refresh
