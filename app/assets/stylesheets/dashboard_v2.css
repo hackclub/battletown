@@ -349,7 +349,7 @@
   margin-inline-start: calc(var(--tail) / -2); background: var(--color-shelf-panel); border-start-start-radius: 0.375rem; rotate: 45deg; pointer-events: none;
 }
 .stage--v2 .cal__sheet {
-  display: grid; grid-template-rows: auto minmax(0, 1fr); max-block-size: calc(100dvh - var(--cal-top, 9rem) - var(--space-4)); overflow: hidden; border-radius: var(--radius-lg);
+  display: grid; grid-template-rows: auto minmax(0, 1fr); max-block-size: max(calc(100dvh - var(--cal-top, 9rem) - var(--space-4)), 22rem); /* never shorter than 22rem: on a short window (a phone on its side) the page scrolls to the rest, the panel does not shrink to a sliver */ overflow: hidden; border-radius: var(--radius-lg);
   border-block-end: var(--border-chunky) solid var(--color-sky-soft); background: var(--color-sky); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-ink-blue) 35%, transparent);
 }
 .stage--v2 .cal__head { min-block-size: 3.75rem; padding-block: var(--space-2); }
@@ -387,6 +387,11 @@
 .stage--v2 .cal-grid { inline-size: 100%; border-collapse: separate; border-spacing: 0.3125rem; table-layout: fixed; }
 .stage--v2 .cal-grid thead th { padding: 0 0 0.125rem; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .stage--v2 .cal-grid__week { inline-size: 4.5rem; padding-inline-end: 0.5rem; text-align: start; font: 700 var(--text-xs)/1.15 var(--font-body); color: var(--color-text-muted); white-space: normal; } /* a week across two months ("Dec 28 – Jan 3") wraps inside its column */
+.stage--v2 .cal-grid thead th:first-child { inline-size: 4.5rem; } /* a fixed table sizes its columns from the first row, so the label column's width has to be set there, not only on the row headers */
+/* On a phone the label column would leave each day about 2rem and the label would run over the first day: it goes (every cell already shows its own date, and says the full one in words). */
+@media (max-width: 30rem) {
+  .stage--v2 .cal-grid thead th:first-child, .stage--v2 .cal-grid__week { display: none; }
+}
 .stage--v2 .cal-grid__range { white-space: nowrap; }
 .stage--v2 .cal-grid__label { white-space: nowrap; }
 .stage--v2 .cal-grid__week b { display: block; font: 400 0.9375rem/1 var(--font-display); color: var(--color-navy); }
