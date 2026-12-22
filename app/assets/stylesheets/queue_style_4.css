@@ -1,69 +1,43 @@
-/* Review queue, style 4 "Chart first". Every rule is under .queue-style-4. Colors are the site's variables (tokens.css). */
-.queue-style-4 { padding: clamp(1.25rem, 4vw, 2.5rem) 1rem 6rem; }
-.queue-style-4 .queue-chart { max-inline-size: 52rem; margin-inline: auto; display: grid; gap: 1rem; }
-
-.queue-style-4 .queue-chart__head { display: grid; gap: 0.5rem; padding-block-end: 0.25rem; }
-.queue-style-4 .queue-chart__title { margin: 0; font: 400 var(--text-md)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--color-text); }
-.queue-style-4 .queue-chart__intro { margin: 0; max-inline-size: 42rem; text-wrap: balance; font: 500 var(--text-base)/1.45 var(--font-body); color: var(--color-text); }
-.queue-style-4 .queue-chart__figure { margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
-.queue-style-4 .queue-chart__big { font: 400 var(--text-display)/1 var(--font-display); letter-spacing: -0.02em; color: var(--color-blue-edge); }
-.queue-style-4 .queue-chart__cap { font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-text-muted); }
-
-.queue-style-4 .queue-chart__card { margin: 0; padding: 1.25rem 1.5rem; border-radius: var(--radius-xl); }
-.queue-style-4 .queue-chart__label { margin: 0 0 0.75rem; font: 400 var(--text-lg)/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--color-text); }
-
-/* The chart */
-.queue-style-4 .queue-chart__svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
-.queue-style-4 .queue-chart__svg--narrow { display: none; }
-@media (max-width: 40rem) {
-  .queue-style-4 .queue-chart__svg--wide { display: none; }
-  .queue-style-4 .queue-chart__svg--narrow { display: block; }
-  .queue-style-4 .queue-chart__card { padding: 1rem; }
+/* Review queue, round two, style 4: "100 dots". Same column, type scale and fold as style 5. */
+.queue-style-4 .queue-dots {
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) 6rem; /* the bottom clears the fixed style switcher */
+  display: grid;
+  gap: var(--space-5, 1.25rem);
+  justify-items: center;
+  text-align: center;
 }
-.queue-style-4 .queue-chart__grid { stroke: var(--color-border); stroke-width: 1; }
-.queue-style-4 .queue-chart__base { stroke: var(--color-border); stroke-width: 2; stroke-linecap: round; }
-.queue-style-4 .queue-chart__median { stroke: var(--color-pink-edge); stroke-width: 2; stroke-dasharray: 6 5; }
-.queue-style-4 .queue-chart__col { fill: var(--color-blue); }
-.queue-style-4 .queue-chart__col:hover { fill: var(--color-blue-edge); }
-.queue-style-4 .queue-chart__col--few { fill: var(--color-cream-edge); }
-.queue-style-4 .queue-chart__tick { font: 700 12px/1 var(--font-body); fill: var(--color-text-muted); }
-.queue-style-4 .queue-chart__key { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-text-muted); }
-.queue-style-4 .queue-chart__key li { display: flex; align-items: center; gap: 0.5rem; }
-.queue-style-4 .queue-chart__swatch { inline-size: 1.5rem; block-size: 0; border-block-start: 2px dashed var(--color-pink-edge); }
-.queue-style-4 .queue-chart__swatch--few { inline-size: 0.75rem; block-size: 0.375rem; border: 0; border-radius: 2px; background: var(--color-cream-edge); }
-
-/* Waiting now */
-.queue-style-4 .queue-chart__facts { margin: 0 0 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1rem; }
-.queue-style-4 .queue-chart__facts div { display: grid; align-content: start; gap: 0.125rem; }
-.queue-style-4 .queue-chart__facts dt { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-text-muted); }
-.queue-style-4 .queue-chart__facts dd { margin: 0; font: 400 var(--text-xl)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--color-text); }
-.queue-style-4 .queue-chart__facts .queue-chart__sub { font: 500 var(--text-sm)/1.3 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
-.queue-style-4 .queue-chart__stack { display: block; inline-size: 100%; block-size: 1.75rem; border-radius: var(--radius-md); background: var(--color-bg); }
-.queue-style-4 .queue-chart__seg { stroke: var(--color-surface); stroke-width: 3; vector-effect: non-scaling-stroke; }
-.queue-style-4 .queue-chart__seg--under-a-day, .queue-style-4 .queue-chart__dot--under-a-day { fill: var(--color-sky); background: var(--color-sky); }
-.queue-style-4 .queue-chart__seg--one-to-three, .queue-style-4 .queue-chart__dot--one-to-three { fill: var(--color-blue); background: var(--color-blue); }
-.queue-style-4 .queue-chart__seg--three-to-seven, .queue-style-4 .queue-chart__dot--three-to-seven { fill: var(--color-yellow); background: var(--color-yellow); }
-.queue-style-4 .queue-chart__seg--over-a-week, .queue-style-4 .queue-chart__dot--over-a-week { fill: var(--color-pink); background: var(--color-pink); }
-.queue-style-4 .queue-chart__empty { margin: 0; padding-block: 0.25rem; font: 500 var(--text-base)/1.4 var(--font-body); color: var(--color-text-muted); }
-.queue-style-4 .queue-chart__legend { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 1rem; font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-text); }
-.queue-style-4 .queue-chart__legend li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.5rem; }
-.queue-style-4 .queue-chart__legend b { grid-column: 2; font: 400 var(--text-lg)/1.2 var(--font-display); }
-.queue-style-4 .queue-chart__dot { inline-size: 0.75rem; block-size: 0.75rem; border-radius: 3px; }
-@media (max-width: 40rem) {
-  .queue-style-4 .queue-chart__facts { grid-template-columns: 1fr 1fr; }
-  .queue-style-4 .queue-chart__facts div:first-child { grid-column: 1 / -1; }
-  .queue-style-4 .queue-chart__legend { grid-template-columns: 1fr 1fr; }
+.queue-style-4 .queue-dots__headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 6vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
+.queue-style-4 .queue-dots__figure { margin: 0; display: grid; gap: var(--space-3); justify-items: center; }
+.queue-style-4 .queue-dots__grid { display: block; inline-size: min(16rem, 66vw); block-size: auto; }
+.queue-style-4 .queue-dots__dot--within-day { fill: var(--color-blue); background: var(--color-blue); }
+.queue-style-4 .queue-dots__dot--mid { fill: var(--color-yellow-edge); background: var(--color-yellow-edge); }
+.queue-style-4 .queue-dots__dot--long { fill: var(--color-pink); background: var(--color-pink); }
+.queue-style-4 .queue-dots__legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+.queue-style-4 .queue-dots__legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.queue-style-4 .queue-dots__key { display: block; inline-size: 0.75rem; block-size: 0.75rem; border-radius: 50%; flex: none; }
+.queue-style-4 .queue-dots__line { margin: 0; font-size: var(--text-lg, 1.125rem); color: var(--color-text-muted); text-wrap: balance; }
 
-/* Folds: a tap-tall summary with a chevron on the right, turned when open (Basecoat's boxed accordion draws none). */
-.queue-style-4 .queue-chart__folds > details > summary { align-items: center; min-block-size: var(--tap-size); }
-.queue-style-4 .queue-chart__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-end: 0.25rem; border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
-.queue-style-4 .queue-chart__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
-@media (prefers-reduced-motion: reduce) { .queue-style-4 .queue-chart__folds > details > summary::after { transition: none; } }
-.queue-style-4 .queue-chart__folds { display: grid; gap: 0.5rem; }
-.queue-style-4 .queue-chart > * { min-inline-size: 0; }
-.queue-style-4 .queue-chart__scroll { overflow-x: auto; }
-.queue-style-4 .queue-chart__scroll :is(th, td) { white-space: nowrap; padding-inline: 0.5rem; }
-@media (max-width: 40rem) { .queue-style-4 .queue-chart__scroll :is(th, td) { font-size: var(--text-xs); padding-inline: 0.375rem; } }
-.queue-style-4 .queue-chart__method { margin: 0; padding-inline-start: 1.5rem; display: grid; gap: 0.375rem; font: 500 var(--text-sm)/1.45 var(--font-body); color: var(--color-text); }
-.queue-style-4 .queue-chart__updated { margin: 0.25rem 0 0; text-align: center; font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-text-muted); }
+.queue-style-4 .queue-dots__fold { inline-size: 100%; text-align: start; }
+.queue-style-4 .queue-dots__fold > details > summary { min-block-size: 3rem; align-items: center; }
+.queue-style-4 .queue-dots__fold > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-start: var(--space-3); border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-4 .queue-dots__fold > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.queue-style-4 .queue-dots__fold > details > summary > span { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .queue-style-4 .queue-dots__fold > details > summary::after { transition: none; } }
+.queue-style-4 .queue-dots__fold > details > :not(summary) { margin-block: 0; }
+.queue-style-4 .queue-dots__fold > details > summary + * { margin-block-start: var(--space-1); }
+.queue-style-4 .queue-dots__method { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--space-2); }
+
+.queue-style-4 .queue-dots__updated { margin: 0; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+@media (max-height: 740px) { .queue-style-4 .queue-dots__grid { inline-size: 14rem; } }

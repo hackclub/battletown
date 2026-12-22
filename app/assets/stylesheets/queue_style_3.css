@@ -1,78 +1,52 @@
-/* Review queue, style 3: game-flavored. Chunky flat panels with hard shadows and the boss HP slab, in the dashboard's palette and display font.
-   Every rule is scoped under .queue-style-3. Only tokens from tokens.css; no blur, no dark strokes. */
-.queue-style-3 { padding-block: var(--space-8) 6rem; /* the fixed style bar is ~3.5rem tall */ color: var(--color-text); }
-.queue-style-3 .queue-style-3__page { max-inline-size: 60rem; margin-inline: auto; padding-inline: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
-
-.queue-style-3 h1, .queue-style-3 h2, .queue-style-3 .queue-style-3__big, .queue-style-3 .queue-style-3__figure { font-family: var(--font-display); font-weight: 400; margin: 0; }
-.queue-style-3 h1 { font-size: var(--text-2xl); line-height: 1.1; }
-.queue-style-3 h2 { font-size: var(--text-md); line-height: 1.2; margin-block-end: var(--space-4); }
-.queue-style-3 .queue-style-3__head { display: grid; gap: var(--space-2); }
-.queue-style-3 .queue-style-3__intro { margin: 0; font-size: var(--text-base); max-inline-size: 40rem; }
-
-/* Panels: flat face, a hard lip under it in the face's own deeper shade (as the pink slabs are raised), corner 1.75rem. */
-.queue-style-3 .queue-style-3__hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6); align-items: stretch; }
-.queue-style-3 .queue-style-3__side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.queue-style-3 .queue-style-3__panel { --face: var(--color-bg); --lip: var(--color-cream-edge); --ink: var(--color-text);
-  background: var(--face); color: var(--ink); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6); box-shadow: 0 0.5rem 0 var(--lip);
-  display: flex; flex-direction: column; justify-content: center; gap: var(--space-1); min-inline-size: 0; }
-.queue-style-3 .queue-style-3__panel[data-tone="pink"]   { --face: var(--color-pink);   --lip: var(--color-pink-edge);   --ink: var(--color-primary-contrast); }
-.queue-style-3 .queue-style-3__panel[data-tone="yellow"] { --face: var(--color-yellow); --lip: var(--color-yellow-edge); --ink: var(--color-navy); }
-.queue-style-3 .queue-style-3__panel[data-tone="blue"]   { --face: var(--color-blue);   --lip: var(--color-blue-edge);   --ink: var(--color-primary-contrast); }
-.queue-style-3 .queue-style-3__panel[data-tone="white"]  { --face: var(--color-surface); --lip: var(--color-cream-edge); }
-.queue-style-3 .queue-style-3__panel--wide { grid-column: 1 / -1; }
-.queue-style-3 .queue-style-3__panel--focus { padding: var(--space-8); gap: var(--space-2); }
-.queue-style-3 .queue-style-3__label { margin: 0; font-size: var(--text-base); font-weight: 700; }
-.queue-style-3 .queue-style-3__big { font-size: var(--text-3xl); line-height: 1.05; overflow-wrap: anywhere; }
-.queue-style-3 .queue-style-3__figure { font-size: var(--text-2xl); line-height: 1.1; }
-.queue-style-3 .queue-style-3__note { margin: 0; font-size: var(--text-sm); font-weight: 500; }
-
-/* The big sheets under it: white, bottom lip hard. */
-.queue-style-3 .card[data-variant="panel-white"] { border-radius: var(--radius-lg); padding: var(--space-6) var(--space-8); box-shadow: 0 0.5rem 0 var(--color-cream-edge); }
-
-/* The waiting-age bar: the boss's HP slab shape. Flat palette segments split by white cuts, a hard cream-edge lip under it. No dark rim (his ruling: no dark strokes). */
-.queue-style-3 .queue-style-3__bar { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
-.queue-style-3 .queue-style-3__lip { fill: var(--color-cream-edge); }
-.queue-style-3 .queue-style-3__rim { fill: none; stroke: none; }
-.queue-style-3 .queue-style-3__cut { fill: var(--color-surface); }
-.queue-style-3 .queue-style-3__empty { fill: var(--color-bg); stroke: none; }
-.queue-style-3 [data-tone="sky"]    { --seg: var(--color-sky); }
-.queue-style-3 [data-tone="yellow"] { --seg: var(--color-yellow); }
-.queue-style-3 [data-tone="pink"]   { --seg: var(--color-pink); }
-.queue-style-3 [data-tone="deep"]   { --seg: var(--color-royal); }
-.queue-style-3 .queue-style-3__seg { fill: var(--seg); }
-
-.queue-style-3 .queue-style-3__legend { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
-.queue-style-3 .queue-style-3__legend li { display: flex; align-items: center; gap: var(--space-2); background: var(--color-bg); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); min-inline-size: 0; }
-.queue-style-3 .queue-style-3__chip { flex: none; inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-sm); background: var(--seg); box-shadow: 0 0.125rem 0 var(--color-cream-edge); }
-.queue-style-3 .queue-style-3__legend-label { font-size: var(--text-sm); font-weight: 500; flex: 1; min-inline-size: 0; }
-.queue-style-3 .queue-style-3__legend b { font-family: var(--font-display); font-weight: 400; font-size: var(--text-lg); }
-
-/* The weekly table. */
-.queue-style-3 .queue-style-3__table-wrap { overflow-x: auto; }
-.queue-style-3 .queue-style-3__table { inline-size: 100%; font-size: var(--text-base); }
-.queue-style-3 .queue-style-3__table th, .queue-style-3 .queue-style-3__table td { padding: var(--space-3) var(--space-4); text-align: start; white-space: nowrap; }
-.queue-style-3 .queue-style-3__table thead th { font-size: var(--text-sm); font-weight: 700; }
-.queue-style-3 .queue-style-3__table tbody th { font-weight: 500; }
-.queue-style-3 .queue-style-3__table .queue-style-3__num { text-align: end; font-variant-numeric: tabular-nums; }
-
-/* The method note and the update line. */
-.queue-style-3 .queue-style-3__method { background: var(--color-bg); border-radius: var(--radius-md); padding: var(--space-3) var(--space-6); box-shadow: 0 0.25rem 0 var(--color-cream-edge); }
-.queue-style-3 .queue-style-3__method summary { min-block-size: var(--tap-size); box-sizing: border-box; cursor: pointer; font-weight: 700; font-size: var(--text-base); line-height: 1.5; padding-block: calc((var(--tap-size) - 1.5em) / 2); }
-.queue-style-3 .queue-style-3__method p { margin: var(--space-2) 0 var(--space-2); font-size: var(--text-sm); max-inline-size: 42rem; }
-.queue-style-3 .queue-style-3__updated { margin: 0; font-size: var(--text-sm); font-weight: 500; text-align: center; }
-
-@media (max-width: 52rem) {
-  .queue-style-3 .queue-style-3__hero { grid-template-columns: minmax(0, 1fr); }
-  .queue-style-3 .queue-style-3__legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Review queue, round two, style 3: "Status page". One centered column: a status pill, one line of waits, one quiet line, one closed fold. */
+.queue-style-3 .queue-status {
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) 6rem; /* the bottom clears the fixed style switcher */
+  display: grid;
+  gap: var(--space-6);
 }
-@media (max-width: 30rem) {
-  .queue-style-3 .queue-style-3__panel--focus { padding: var(--space-6); }
-  .queue-style-3 .queue-style-3__big { font-size: var(--text-2xl); }
-  .queue-style-3 .queue-style-3__figure { font-size: var(--text-xl); }
-  .queue-style-3 .card[data-variant="panel-white"] { padding: var(--space-4); }
-  .queue-style-3 .queue-style-3__panel { padding: var(--space-4); }
-  .queue-style-3 .queue-style-3__panel--focus { padding: var(--space-6); }
-  .queue-style-3 .queue-style-3__table th, .queue-style-3 .queue-style-3__table td { padding: var(--space-2) var(--space-1); font-size: var(--text-sm); white-space: normal; }
-  .queue-style-3 .queue-style-3__table thead th { font-size: var(--text-xs); }
-  .queue-style-3 .queue-style-3__table tbody th { white-space: nowrap; font-size: var(--text-xs); }
+.queue-style-3 .queue-status__head { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+
+.queue-style-3 .queue-status__title { margin: 0 0 var(--space-2); font: inherit; }
+.queue-style-3 .queue-status__pill {
+  --pill-bg: var(--color-surface);
+  --pill-ink: var(--color-navy);
+  --pill-dot: var(--color-navy);
+  --pill-edge: var(--color-border);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-radius: 999px;
+  border: 2px solid var(--pill-edge);
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  box-shadow: 0 4px 0 var(--pill-edge);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.25rem, 4.5vw, 1.875rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
+.queue-style-3 .queue-status__pill[data-tone="good"] { --pill-bg: var(--color-success-bg); --pill-ink: var(--color-success-ink); --pill-dot: var(--color-success); --pill-edge: var(--color-success); }
+.queue-style-3 .queue-status__pill[data-tone="slow"] { --pill-bg: var(--color-warning-bg); --pill-ink: var(--color-warning-ink); --pill-dot: var(--color-yellow-edge); --pill-edge: var(--color-yellow-edge); }
+.queue-style-3 .queue-status__pill[data-tone="plain"] { --pill-bg: var(--color-info-bg); --pill-ink: var(--color-info-ink); --pill-dot: var(--color-info-ink); --pill-edge: var(--color-sky-soft); }
+.queue-style-3 .queue-status__dot { flex: none; inline-size: 0.875rem; block-size: 0.875rem; border-radius: 50%; background: var(--pill-dot); }
+
+.queue-style-3 .queue-status__waits { margin: 0; font-size: var(--text-lg, 1.125rem); font-variant-numeric: tabular-nums; text-wrap: balance; }
+.queue-style-3 .queue-status__waiting { margin: 0; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+.queue-style-3 .queue-status__folds { display: grid; }
+.queue-style-3 .queue-status__folds > details > summary { min-block-size: 3rem; align-items: center; }
+.queue-style-3 .queue-status__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-start: var(--space-3); border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-3 .queue-status__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.queue-style-3 .queue-status__folds > details > summary > span { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .queue-style-3 .queue-status__folds > details > summary::after { transition: none; } }
+.queue-style-3 .queue-status__folds > details > :not(summary) { margin-block: 0; }
+.queue-style-3 .queue-status__folds > details > summary + * { margin-block-start: var(--space-1); }
+.queue-style-3 .queue-status__method { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--space-2); }
+
+.queue-style-3 .queue-status__updated { margin: 0; text-align: center; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }

@@ -1,90 +1,77 @@
-/* Review queue, style 2: stat tiles. Four equal white cards (one figure each), then the waiting-age chart beside the week-by-week table,
-   the method note folded, and the updated line. Every rule is scoped under .queue-style-2. Tokens only. The cards are the site's .card
-   (white face, hard cream edge); their soft shadow is dropped (hard shadows only). The layout answers to the width of the page column
-   (container query), so it reflows the same in the preview and on the site: 4 tiles, then 2x2, then 1 column.
-   Corner rule: an inner box's radius = the card's radius minus the card's padding (never below the small corner). */
-.queue-style-2 {
-  container-type: inline-size;
-  width: 100%;
-  max-width: var(--container-width);
-  margin-inline: auto;
-  padding: var(--space-8) var(--space-4) 5rem; /* the column's own side padding; the bottom leaves room for the fixed style switcher */
+/* Review queue, round two, style 2: "If you ship today". One centered column like style 5: a headline, one quiet line, a strip of seven day
+   chips (a list of seven rows on a phone), one closed fold, the updated line. */
+.queue-style-2 .queue-two {
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) 6rem; /* the bottom clears the fixed style switcher */
+  display: grid;
+  gap: var(--space-6);
 }
-.queue-style-2 .qs2 {
-  --qs2-gap: var(--space-4);
-  --qs2-pad: var(--space-6);
-  --qs2-radius: var(--radius-lg);
-  --qs2-inner-radius: max(var(--radius-sm), calc(var(--qs2-radius) - var(--qs2-pad)));
+
+.queue-style-2 .queue-two__head { display: grid; gap: var(--space-2); text-align: center; }
+.queue-style-2 .queue-two__headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 6vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-.queue-style-2 .qs2 { display: grid; gap: var(--qs2-gap); }
-.queue-style-2 .qs2 > * { min-width: 0; }
+.queue-style-2 .queue-two__line { margin: 0; font-size: var(--text-lg, 1.125rem); color: var(--color-text-muted); }
 
-.queue-style-2 .qs2-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
-.queue-style-2 .qs2-title { margin: 0; color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-display); line-height: 1; letter-spacing: var(--tracking-display); }
-.queue-style-2 .qs2-lead { max-width: 40rem; margin: 0; color: var(--color-ink-blue); font-size: var(--text-lg); line-height: 1.4; }
-
-/* Cards: the site's white card, with the soft shadow taken off */
-.queue-style-2 .card { --radius: var(--qs2-radius); padding: var(--qs2-pad); border-radius: var(--qs2-radius); box-shadow: none; }
-
-/* The four tiles */
-.queue-style-2 .qs2-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--qs2-gap); margin: 0; padding: 0; list-style: none; }
-.queue-style-2 .qs2-tile { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.queue-style-2 .qs2-label { margin: 0; color: var(--color-text-muted); font-family: var(--font-body); font-size: var(--text-base); font-weight: 800; line-height: 1.2; }
-.queue-style-2 .qs2-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-height: 3rem; margin: 0; color: var(--color-ink-blue); line-height: 1; }
-.queue-style-2 .qs2-figure__number { font-family: var(--font-display); font-size: var(--text-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
-.queue-style-2 .qs2-figure__unit { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
-.queue-style-2 .qs2-figure__unit--lone { align-self: flex-end; font-size: var(--text-xl); line-height: 1.1; }
-.queue-style-2 .qs2-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
-
-/* Chart and table, side by side */
-.queue-style-2 .qs2-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qs2-gap); align-items: stretch; }
-.queue-style-2 .qs2-pair > * { min-width: 0; }
-.queue-style-2 .qs2-panel { display: flex; flex-direction: column; gap: var(--space-2); }
-.queue-style-2 .qs2-panel__title { margin: 0; color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); line-height: 1.2; }
-.queue-style-2 .qs2-panel__sub { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; }
-
-/* The bar chart: inline SVG, geometry in attributes, color in classes */
-.queue-style-2 .qs2-chart { display: block; width: 100%; max-width: 28rem; height: auto; margin-block: auto; overflow: visible; }
-.queue-style-2 .qs2-chart__label { fill: var(--color-ink-blue); font-family: var(--font-body); font-size: 13px; font-weight: 700; }
-.queue-style-2 .qs2-chart__track { fill: var(--color-cool-ground); }
-.queue-style-2 .qs2-chart__fill { fill: var(--color-blue); }
-.queue-style-2 .qs2-chart__fill--old { fill: var(--color-pink); }
-.queue-style-2 .qs2-chart__count { fill: var(--color-ink-blue); font-family: var(--font-body); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.queue-style-2 .qs2-chart__count--on { fill: var(--color-primary-contrast); }
-
-/* The table: zebra rows in a box whose corner is the card's less its padding */
-.queue-style-2 .qs2-table { max-width: 100%; overflow-x: auto; border-radius: var(--qs2-inner-radius); border: 2px solid var(--color-surface-raised); }
-.queue-style-2 .qs2-table:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.queue-style-2 .qs2-table .table { font-size: var(--text-sm); }
-.queue-style-2 .qs2-table .table th, .queue-style-2 .qs2-table .table td { padding: var(--space-2) var(--space-3); vertical-align: middle; color: var(--color-text); }
-.queue-style-2 .qs2-table .table thead th { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; white-space: nowrap; }
-.queue-style-2 .qs2-table .table tbody th { font-weight: 800; text-align: start; }
-.queue-style-2 .qs2-table .table :is(th, td) { white-space: nowrap; }
-.queue-style-2 .qs2-table .table tbody tr:last-child > * { border-bottom: 0; }
-
-/* The method note, folded: the same white card as the others (its closed bar is one row tall) */
-.queue-style-2 .qs2-method > details { border: 0; border-bottom: var(--border-chunky) solid var(--color-cta-edge); border-radius: var(--qs2-radius); background: var(--color-surface); }
-.queue-style-2 .qs2-method > details > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-size); padding: var(--space-3) var(--qs2-pad); border: 0; border-radius: var(--qs2-radius); color: var(--color-ink-blue); font-size: var(--text-base); font-weight: 800; cursor: pointer; list-style: none; }
-.queue-style-2 .qs2-method > details > summary::-webkit-details-marker { display: none; }
-.queue-style-2 .qs2-method > details > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-color: transparent; box-shadow: none; }
-.queue-style-2 .qs2-method__chevron { flex: none; transition: transform 150ms ease; }
-.queue-style-2 .qs2-method > details[open] .qs2-method__chevron { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .queue-style-2 .qs2-method__chevron { transition: none; } }
-.queue-style-2 .qs2-method > details > p { padding: 0 var(--qs2-pad) var(--space-6); margin: 0; color: var(--color-text); font-size: var(--text-base); line-height: 1.5; max-width: 46rem; }
-.queue-style-2 .qs2-updated { margin: 0; color: var(--color-ink-blue); font-size: var(--text-sm); font-weight: 700; }
-
-/* Narrower page column: 2x2 tiles, then everything stacked. */
-@container (max-width: 58rem) {
-  .queue-style-2 .qs2-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.queue-style-2 .queue-two__days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
 }
-@container (max-width: 48rem) {
-  .queue-style-2 .qs2-pair { grid-template-columns: minmax(0, 1fr); }
+.queue-style-2 .queue-two__day {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-block-size: 6.75rem;
+  padding: var(--space-3) var(--space-1);
+  text-align: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-cool-tint-edge);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
 }
-@container (max-width: 30rem) {
-  .queue-style-2 .qs2 { --qs2-pad: var(--space-4); }
-  .queue-style-2 .qs2-chart__label, .queue-style-2 .qs2-chart__count { font-size: 17px; }
-  .queue-style-2 .qs2-table .table th, .queue-style-2 .qs2-table .table td { padding-inline: var(--space-2); }
-  .queue-style-2 .qs2-table .table :is(th, td) + :is(th, td) { padding-inline-start: var(--space-1); }
-  .queue-style-2 .qs2-tiles { grid-template-columns: minmax(0, 1fr); }
-  .queue-style-2 .qs2-title { font-size: var(--text-xl); }
+.queue-style-2 .queue-two__name { font-family: var(--font-display); font-size: 1.125rem; line-height: 1.2; }
+.queue-style-2 .queue-two__date { font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.queue-style-2 .queue-two__tag { margin-block-start: var(--space-2); font-size: 0.75rem; line-height: 1.25; text-wrap: balance; }
+
+.queue-style-2 .queue-two__day[data-state="range"] { background: var(--color-blue-tint); border-color: var(--color-cool-tint-edge); }
+.queue-style-2 .queue-two__day[data-state="sure"] { background: var(--color-blue-tint); border-color: var(--color-blue); }
+.queue-style-2 .queue-two__day[data-state="sure"] .queue-two__tag { font-weight: 600; }
+.queue-style-2 .queue-two__day[data-state="likely"] { background: var(--color-blue); border-color: var(--color-blue); color: var(--color-surface); }
+.queue-style-2 .queue-two__day[data-state="likely"] .queue-two__date { color: var(--color-surface); }
+.queue-style-2 .queue-two__day[data-state="likely"] .queue-two__tag { font-weight: 600; }
+
+.queue-style-2 .queue-two__folds { display: grid; }
+.queue-style-2 .queue-two__folds > details > summary { min-block-size: 3rem; align-items: center; }
+/* A chevron after the label, turned when open: Basecoat's boxed accordion draws none (same as style 5). */
+.queue-style-2 .queue-two__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-start: var(--space-3); border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-2 .queue-two__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.queue-style-2 .queue-two__folds > details > summary > span { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .queue-style-2 .queue-two__folds > details > summary::after { transition: none; } }
+.queue-style-2 .queue-two__folds > details > :not(summary) { margin-block: 0; }
+.queue-style-2 .queue-two__folds > details > summary + * { margin-block-start: var(--space-1); }
+.queue-style-2 .queue-two__method { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--space-2); }
+
+.queue-style-2 .queue-two__updated { margin: 0; text-align: center; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+/* A phone: the seven days become seven rows, day on the left and its mark on the right. */
+@media (max-width: 40rem) {
+  .queue-style-2 .queue-two { gap: var(--space-4); }
+  .queue-style-2 .queue-two__days { grid-template-columns: 1fr; gap: var(--space-1); }
+  .queue-style-2 .queue-two__day { grid-template-columns: 4.5rem auto 1fr; grid-template-rows: auto; align-items: center; justify-items: start; min-block-size: 2.5rem; padding: var(--space-1) var(--space-3); text-align: left; column-gap: var(--space-2); }
+  .queue-style-2 .queue-two__tag { margin: 0; justify-self: end; text-align: right; }
 }

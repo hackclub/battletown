@@ -1,57 +1,71 @@
-/* Review queue, style 1: a calm help page like /docs. One white sheet in a narrow reading column, text first, no charts.
-   Tokens only. Every rule is scoped under .queue-style-1. */
-.queue-style-1 .queue-doc {
-  --queue-doc-width: 46rem;
-  max-width: calc(var(--queue-doc-width) + 2 * var(--space-4));
-  /* room for the fixed style-switcher bar at the bottom */
-  margin-bottom: var(--space-24);
+/* Review queue, round two, style 1: "Timeline". One centered column like style 5: a sentence, a track drawn by time, one quiet line, one fold. */
+.queue-style-1 .queue-tl {
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) 6rem; /* the bottom clears the fixed style switcher */
+  display: grid;
+  gap: var(--space-6);
 }
-.queue-style-1 .queue-doc__header { margin: var(--space-6) 0; }
-.queue-style-1 .queue-doc__header .lead { max-width: 40rem; color: var(--color-ink-blue); text-wrap: balance; }
 
-.queue-style-1 .queue-doc__sheet { padding: clamp(var(--space-6), 5vw, var(--space-12)); font-size: 1.0625rem; line-height: 1.65; }
-.queue-style-1 .queue-doc__sheet p { margin: 0 0 var(--space-4); text-wrap: pretty; }
-.queue-style-1 .queue-doc__sheet h2 {
-  margin: var(--space-12) 0 var(--space-4); padding-top: var(--space-8); border-top: 2px solid var(--color-surface-raised); text-wrap: balance;
+.queue-style-1 .queue-tl__head { text-align: center; }
+.queue-style-1 .queue-tl__headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 6vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-.queue-style-1 .queue-doc__sheet section:first-child h2 { margin-top: 0; padding-top: 0; border-top: 0; }
 
-/* The four headline figures: a plain list, label, big number, sub-note. */
-.queue-style-1 .queue-doc__figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); margin: 0; }
-.queue-style-1 .queue-doc__figure { display: grid; align-content: start; gap: var(--space-1); min-width: 0; }
-.queue-style-1 .queue-doc__figure dt { font-weight: 800; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.3; }
-.queue-style-1 .queue-doc__figure dd { margin: 0; }
-.queue-style-1 .queue-doc__value { font-family: var(--font-display); font-size: var(--text-2xl); line-height: 1.1; letter-spacing: var(--tracking-heading); color: var(--color-navy); font-variant-numeric: tabular-nums; }
-.queue-style-1 .queue-doc__note { font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-muted); text-wrap: pretty; }
+.queue-style-1 .queue-tl__figure { margin: 0; }
+.queue-style-1 .queue-tl__svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
 
-/* The age groups: label on the left, count on the right, a rule between rows. */
-.queue-style-1 .queue-doc__ages { list-style: none; margin: 0; padding: 0; }
-.queue-style-1 .queue-doc__sheet section > :last-child { margin-bottom: 0; }
-.queue-style-1 .queue-doc__ages li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 2px solid var(--color-surface-raised); }
-.queue-style-1 .queue-doc__ages li:first-child { border-top: 2px solid var(--color-surface-raised); }
-.queue-style-1 .queue-doc__ages strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); line-height: 1.1; color: var(--color-navy); font-variant-numeric: tabular-nums; }
+/* The track: a pale rail, a lighter span to the "9 in 10" point, a bolder span to the half point. Flat colors, no outlines. */
+.queue-style-1 .queue-tl__rail { stroke: var(--color-cool-tint-edge); stroke-width: 8; stroke-linecap: round; }
+.queue-style-1 .queue-tl__span { stroke-width: 8; stroke-linecap: round; }
+.queue-style-1 .queue-tl__span--most { stroke: var(--color-cool-hover); }
+.queue-style-1 .queue-tl__span--half { stroke: var(--color-blue); }
+.queue-style-1 .queue-tl__end { fill: var(--color-cool-tint-edge); }
+.queue-style-1 .queue-tl__dot--half { fill: var(--color-blue); }
+.queue-style-1 .queue-tl__dot--most { fill: var(--color-pink); }
 
-/* The weekly table */
-.queue-style-1 .queue-doc__scroll { overflow-x: auto; }
-.queue-style-1 .queue-doc__table { width: 100%; font-size: 1rem; line-height: 1.4; }
-.queue-style-1 .queue-doc__table :is(th, td) { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: baseline; }
-.queue-style-1 .queue-doc__table thead th { font-size: var(--text-sm); color: var(--color-text-muted); font-weight: 800; }
-.queue-style-1 .queue-doc__table tbody th { font-weight: 700; white-space: nowrap; }
-.queue-style-1 .queue-doc__table .queue-doc__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue-style-1 .queue-tl__cap { font-size: 1rem; fill: var(--color-text-muted); color: var(--color-text-muted); }
+.queue-style-1 .queue-tl__mark { fill: var(--color-text); }
+.queue-style-1 .queue-tl__mark-small { font-size: 0.9375rem; fill: var(--color-text-muted); }
+.queue-style-1 .queue-tl__mark-big { font-family: var(--font-display); font-size: 1.5rem; fill: var(--color-text); }
 
-.queue-style-1 .queue-doc__short { display: none; }
-.queue-style-1 .queue-doc__method { color: var(--color-text); }
-.queue-style-1 .queue-doc__updated { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.queue-style-1 .queue-tl__list { display: none; }
 
-@media (max-width: 30rem) {
-  .queue-style-1 .queue-doc__figures { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
-  .queue-style-1 .queue-doc__header .lead { max-width: none; text-wrap: pretty; }
-  .queue-style-1 .queue-doc__table { font-size: 0.9375rem; }
-  .queue-style-1 .queue-doc__table :is(th, td) { padding: var(--space-3) var(--space-1); }
-  .queue-style-1 .queue-doc__table :is(th, td):first-child { padding-left: var(--space-2); }
-  .queue-style-1 .queue-doc__table :is(th, td):last-child { padding-right: var(--space-2); }
-  .queue-style-1 .queue-doc__long { display: none; }
-  .queue-style-1 .queue-doc__short { display: inline; }
-  .queue-style-1 .queue-doc__table tbody th { white-space: nowrap; }
-  .queue-style-1 .queue-doc__table thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.queue-style-1 .queue-tl__line { margin: 0; text-align: center; font-size: var(--text-lg); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+.queue-style-1 .queue-tl__folds > details > summary { min-block-size: 3rem; align-items: center; }
+.queue-style-1 .queue-tl__folds > details > summary::after { content: ""; flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-inline-start: var(--space-3); border-inline-end: 2px solid var(--color-text-muted); border-block-end: 2px solid var(--color-text-muted); border-end-end-radius: 1px; transform: translateY(-0.1rem) rotate(45deg); transition: transform 150ms ease; }
+.queue-style-1 .queue-tl__folds > details[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.queue-style-1 .queue-tl__folds > details > summary > span { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .queue-style-1 .queue-tl__folds > details > summary::after { transition: none; } }
+.queue-style-1 .queue-tl__folds > details > :not(summary) { margin-block: 0; }
+.queue-style-1 .queue-tl__folds > details > summary + * { margin-block-start: var(--space-1); }
+.queue-style-1 .queue-tl__method { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--space-2); }
+
+.queue-style-1 .queue-tl__updated { margin: 0; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* Phones: the track turns upright. A rail runs down the left, dots sit on it. */
+@media (max-width: 36rem) {
+  .queue-style-1 .queue-tl__svg { display: none; }
+  .queue-style-1 .queue-tl__list { display: grid; margin: 0; padding: 0; list-style: none; justify-content: center; }
+  .queue-style-1 .queue-tl__item { position: relative; display: grid; gap: var(--space-1); padding-inline-start: var(--space-8); padding-block: var(--space-4); min-block-size: 3.5rem; align-content: center; }
+  .queue-style-1 .queue-tl__item::before { content: ""; position: absolute; inset-inline-start: 0.5rem; inset-block: 0; inline-size: 0.5rem; background: var(--color-cool-tint-edge); }
+  .queue-style-1 .queue-tl__item:first-child::before { inset-block-start: 50%; }
+  .queue-style-1 .queue-tl__item:last-child::before { inset-block-end: 50%; }
+  .queue-style-1 .queue-tl__item--half::before { background: var(--color-blue); }
+  .queue-style-1 .queue-tl__item--most::before { background: var(--color-cool-hover); }
+  .queue-style-1 .queue-tl__item::after { content: ""; position: absolute; inset-inline-start: 0.75rem; inset-block-start: 50%; inline-size: 1.25rem; block-size: 1.25rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--color-cool-tint-edge); }
+  .queue-style-1 .queue-tl__item--half::after { background: var(--color-blue); }
+  .queue-style-1 .queue-tl__item--most::after { background: var(--color-pink); }
+  .queue-style-1 .queue-tl__item--end::after { inline-size: 0.875rem; block-size: 0.875rem; }
+  .queue-style-1 .queue-tl__list .queue-tl__cap { font-size: var(--text-base); color: var(--color-text-muted); }
+  .queue-style-1 .queue-tl__list .queue-tl__mark-small { font-size: var(--text-sm); color: var(--color-text-muted); }
+  .queue-style-1 .queue-tl__list .queue-tl__mark-big { font-family: var(--font-display); font-size: var(--text-md); color: var(--color-text); }
 }

@@ -1,90 +1,107 @@
-<%# Style 1 of the review queue: a calm help page, like /docs. One white sheet in a narrow reading column, text first, no charts.
-    Local: stats, a Ships::ReviewStats::Snapshot. Aggregates only: no person, project or ship is shown. Styles: queue_style_1.css. -%>
+<%# Style 1 of the review queue, round two: "Timeline". One track from "You ship" to "Decision" with two markers placed by time, one sentence above it,
+    one quiet line below, one closed fold. Local: stats, a Ships::ReviewStats::Snapshot. Aggregates only. Styles: queue_style_1.css. -%>
 <%
-  buckets = [
-    [:under_a_day, "Under a day"],
-    [:one_to_three_days, "1 to 3 days"],
-    [:three_to_seven_days, "3 to 7 days"],
-    [:over_a_week, "Over a week"]
-  ]
-  fmt_day = ->(d) { d.strftime("%b ") + d.day.to_s }
-  week_label = lambda do |week|
-    if week.starts_on.month == week.ends_on.month
-      "#{week.starts_on.strftime('%b')} #{week.starts_on.day}–#{week.ends_on.day}"
-    else
-      "#{fmt_day.(week.starts_on)} – #{fmt_day.(week.ends_on)}"
+  typical = stats.typical_wait
+  nearly = stats.nearly_all_wait
+  waiting = stats.waiting_count
+  nbsp = ->(text) { text.tr(" ", "\u00a0") }
+
+  headline =
+    if typical.nil?
+      "There are not enough recent decisions yet to say how long a review takes."
+    elsif typical < 1.hour then "Most ships hear back within the hour."
+    elsif typical < 36.hours then "Most ships hear back in about a day."
+    elsif typical < 60.hours then "Most ships hear back in a day or two."
+    elsif typical < 5.days then "Most ships hear back in a few days."
+    else "Most ships hear back in about a week."
     end
-  end
+
+  waiting_line =
+    if waiting.zero? then "No ships are waiting right now."
+    else "#{pluralize(waiting, 'ship')} #{waiting == 1 ? 'is' : 'are'} waiting right now."
+    end
+
+  # The track is drawn by time. It ends a little past the "9 in 10" point (or well past the half point when that is all there is).
+  x0 = 100.0
+  x1 = 540.0
+  scale_max = nearly ? nearly * 1.15 : (typical ? typical * 2.5 : 1)
+  place = ->(seconds) { (x0 + (x1 - x0) * [seconds.to_f / scale_max, 1.0].min).round(1) }
+  half_x = typical ? place.(typical) : nil
+  most_x = nearly ? place.(nearly) : nil
+  label_x = ->(x) { [[x, 80].max, 560].min }
+  half_text = typical ? nbsp.(review_duration(typical)) : nil
+  most_text = nearly ? nbsp.(review_duration(nearly)) : nil
+
+  minutes_ago = [((Time.current - stats.computed_at) / 60).floor, 0].max
+  updated = minutes_ago < 1 ? "Updated less than a minute ago" : "Updated #{pluralize(minutes_ago, 'minute')} ago"
 %>
-<div class="container queue-doc">
-  <header class="page-header queue-doc__header">
-    <h1>Review queue</h1>
-    <p class="lead">Every ship is checked by a person on the Battletown team. This page shows how long that is taking right now.</p>
+<div class="queue-tl">
+  <header class="queue-tl__head">
+    <h1 class="queue-tl__headline"><%= headline %></h1>
   </header>
 
-  <article class="card queue-doc__sheet" data-variant="panel-white">
-    <section aria-labelledby="queue-now">
-      <h2 id="queue-now">Right now</h2>
-      <dl class="queue-doc__figures">
-        <div class="queue-doc__figure">
-          <dt>Typical wait</dt>
-          <dd class="queue-doc__value"><%= review_duration(stats.typical_wait) %></dd>
-          <dd class="queue-doc__note"><%= stats.decided_30d_count.positive? ? "From #{pluralize(stats.decided_30d_count, 'ship')} decided in the last #{stats.window_days} days" : "No ships decided in the last #{stats.window_days} days" %></dd>
-        </div>
-        <div class="queue-doc__figure">
-          <dt>Waiting now</dt>
-          <dd class="queue-doc__value"><%= number_with_delimiter(stats.waiting_count) %></dd>
-          <dd class="queue-doc__note"><%= stats.waiting_count == 1 ? "ship is" : "ships are" %> waiting for a first decision</dd>
-        </div>
-        <div class="queue-doc__figure">
-          <dt>Decided in the last 7 days</dt>
-          <dd class="queue-doc__value"><%= number_with_delimiter(stats.decided_7d_count) %></dd>
-          <dd class="queue-doc__note"><%= stats.decided_7d_count == 1 ? "ship" : "ships" %> approved or sent back</dd>
-        </div>
-        <div class="queue-doc__figure">
-          <dt>Longest wait now</dt>
-          <dd class="queue-doc__value"><%= review_duration(stats.oldest_waiting_age) %></dd>
-          <dd class="queue-doc__note">The middle wait is <%= review_duration(stats.median_waiting_age) %></dd>
-        </div>
-      </dl>
-    </section>
-
-    <section aria-labelledby="queue-ages">
-      <h2 id="queue-ages">How long they’ve been waiting</h2>
-      <p>The ships waiting now, grouped by how long each has been in the queue.</p>
-      <ul class="queue-doc__ages">
-        <% buckets.each do |key, label| %>
-          <li><span><%= label %></span><strong><%= number_with_delimiter(stats.waiting_buckets[key].to_i) %></strong></li>
+  <% if typical %>
+    <figure class="queue-tl__figure">
+      <%# Wide screens: the track, drawn by time. role="img" carries the same words the phone list shows. %>
+      <svg class="queue-tl__svg" viewBox="0 0 640 150" role="img" aria-label="<%= "You ship. Half hear back within #{review_duration(typical)}.#{" Nine in ten within #{review_duration(nearly)}." if nearly} Then you get a decision." %>">
+        <line class="queue-tl__rail" x1="<%= x0 %>" y1="75" x2="<%= x1 %>" y2="75" />
+        <% if most_x %>
+          <line class="queue-tl__span queue-tl__span--most" x1="<%= half_x %>" y1="75" x2="<%= most_x %>" y2="75" />
         <% end %>
+        <line class="queue-tl__span queue-tl__span--half" x1="<%= x0 %>" y1="75" x2="<%= half_x %>" y2="75" />
+        <circle class="queue-tl__end" cx="<%= x0 %>" cy="75" r="6" />
+        <circle class="queue-tl__end" cx="<%= x1 %>" cy="75" r="6" />
+        <text class="queue-tl__cap" x="<%= x0 - 18 %>" y="80" text-anchor="end">You ship</text>
+        <text class="queue-tl__cap" x="<%= x1 + 18 %>" y="80" text-anchor="start">Decision</text>
+
+        <circle class="queue-tl__dot queue-tl__dot--half" cx="<%= half_x %>" cy="75" r="10" />
+        <text class="queue-tl__mark" x="<%= label_x.(half_x) %>" y="26" text-anchor="middle">
+          <tspan class="queue-tl__mark-small" x="<%= label_x.(half_x) %>">Half hear back within</tspan>
+          <tspan class="queue-tl__mark-big" x="<%= label_x.(half_x) %>" dy="26"><%= half_text %></tspan>
+        </text>
+
+        <% if most_x %>
+          <circle class="queue-tl__dot queue-tl__dot--most" cx="<%= most_x %>" cy="75" r="10" />
+          <text class="queue-tl__mark" x="<%= label_x.(most_x) %>" y="112" text-anchor="middle">
+            <tspan class="queue-tl__mark-small" x="<%= label_x.(most_x) %>">9 in 10 hear back within</tspan>
+            <tspan class="queue-tl__mark-big" x="<%= label_x.(most_x) %>" dy="26"><%= most_text %></tspan>
+          </text>
+        <% end %>
+      </svg>
+
+      <%# Phones: the same track turned upright. %>
+      <ol class="queue-tl__list">
+        <li class="queue-tl__item queue-tl__item--end"><span class="queue-tl__cap">You ship</span></li>
+        <li class="queue-tl__item queue-tl__item--half">
+          <span class="queue-tl__mark-small">Half hear back within</span>
+          <span class="queue-tl__mark-big"><%= half_text %></span>
+        </li>
+        <% if nearly %>
+          <li class="queue-tl__item queue-tl__item--most">
+            <span class="queue-tl__mark-small">9 in 10 hear back within</span>
+            <span class="queue-tl__mark-big"><%= most_text %></span>
+          </li>
+        <% end %>
+        <li class="queue-tl__item queue-tl__item--end"><span class="queue-tl__cap">Decision</span></li>
+      </ol>
+    </figure>
+  <% end %>
+
+  <p class="queue-tl__line"><%= waiting_line %></p>
+
+  <div class="accordion queue-tl__folds" data-variant="boxed">
+    <details>
+      <summary><span>How we count</span></summary>
+      <ul class="queue-tl__method">
+        <li>Every ship is checked by a person on the Battletown team.</li>
+        <li>Times run from sending a ship to getting a decision.</li>
+        <li>They are medians over the last <%= stats.window_days %> days<% if stats.decided_30d_count.positive? %>, from <%= pluralize(stats.decided_30d_count, "ship") %><% end %>. Half of ships hear back sooner than the first time shown, half later.</li>
+        <li>“9 in 10” is the time by which nine out of ten ships heard back. It needs at least 10 recent decisions.</li>
+        <li>Withdrawn ships and staff or test accounts are left out.</li>
+        <li>A ship sent back and shipped again counts as a new ship.</li>
       </ul>
-    </section>
+    </details>
+  </div>
 
-    <section aria-labelledby="queue-weeks">
-      <h2 id="queue-weeks">Week by week</h2>
-      <p>Ships decided in each recent week, and how long those ships waited.</p>
-      <div class="queue-doc__scroll">
-        <table class="table queue-doc__table" data-variant="zebra">
-          <thead>
-            <tr><th scope="col">Week</th><th scope="col" class="queue-doc__num"><span class="queue-doc__long">Ships decided</span><span class="queue-doc__short" aria-hidden="true">Decided</span></th><th scope="col" class="queue-doc__num"><span class="queue-doc__long">Typical wait</span><span class="queue-doc__short" aria-hidden="true">Typical</span></th><th scope="col" class="queue-doc__num"><span class="queue-doc__long">Longest wait</span><span class="queue-doc__short" aria-hidden="true">Longest</span></th></tr>
-          </thead>
-          <tbody>
-            <% stats.weeks.each do |week| %>
-              <tr>
-                <th scope="row"><%= week_label.(week) %></th>
-                <td class="queue-doc__num"><%= number_with_delimiter(week.decided_count) %></td>
-                <td class="queue-doc__num"><%= review_duration(week.typical_wait) %></td>
-                <td class="queue-doc__num"><%= review_duration(week.longest_wait) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section aria-labelledby="queue-method">
-      <h2 id="queue-method">How this is worked out</h2>
-      <p class="queue-doc__method">Waits are medians, not averages, because a few slow reviews would distort an average. The figures cover the last <%= stats.window_days %> days. Withdrawn ships and staff or test accounts are left out. A ship that was sent back and shipped again counts as a new ship.</p>
-      <p class="queue-doc__updated">Updated <%= time_ago_in_words(stats.computed_at) %> ago.</p>
-    </section>
-  </article>
+  <p class="queue-tl__updated"><%= updated %></p>
 </div>

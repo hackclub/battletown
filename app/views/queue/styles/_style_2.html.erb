@@ -1,117 +1,86 @@
-<%# Style 2 of the review queue: stat tiles. Four equal cards (one figure each), then the waiting-age chart beside the week-by-week table,
-    then the method note in a folded accordion and the updated line. Local: stats (Ships::ReviewStats::Snapshot). Wording: review_duration.
-    CSP: no style="", so the chart is inline SVG with geometry attributes and the rest is classes in queue_style_2.css (scoped under .queue-style-2).
-    Aggregates only: no person, project or ship is shown. -%>
+<%# Round two, style 2 of the review queue: "If you ship today". A strip of seven day chips marks the day a ship sent now most likely gets a
+    decision (the typical wait) and the day it almost certainly has one (the 9-in-10 wait). Days are Eastern dates (AdminClock).
+    Local: stats, a Ships::ReviewStats::Snapshot. Aggregates only: no person, project or ship is shown. Styles: queue_style_2.css. -%>
 <%
-  # "23 hours" -> a big 23 and a small "hours". Words ("under an hour") and the dash for no figure stay whole, in the small size.
-  figure = lambda do |text|
-    number, unit = text.to_s.split(" ", 2)
-    if number.match?(/\A\d+\z/)
-      safe_join([ content_tag(:span, number, class: "qs2-figure__number"), " ", content_tag(:span, unit, class: "qs2-figure__unit") ])
-    elsif text == "—"
-      content_tag(:span, text, class: "qs2-figure__number")
+  now = Time.current
+  zone_today = AdminClock.today(now)
+  days = (0..6).map { |i| zone_today + i }
+  index_for = ->(seconds) { seconds && (AdminClock.today(now + seconds) - zone_today).to_i }
+  likely = index_for.(stats.typical_wait)
+  sure = index_for.(stats.nearly_all_wait)
+  likely = nil if likely && likely > 6
+  sure_in_strip = sure && likely && sure <= 6
+  sure = [sure, likely].max if sure && likely
+
+  weekday = ->(i) { days[i].strftime("%A") }
+  on_day = ->(i) { i.zero? ? "today" : (i == 1 ? "tomorrow" : "on #{weekday.(i)}") }
+  by_day = ->(i) { i.zero? ? "by the end of today" : (i == 1 ? "by tomorrow" : "by #{weekday.(i)}") }
+
+  headline =
+    if stats.typical_wait.nil?
+      "Not enough ships have been reviewed lately to give a fair guess."
+    elsif likely.nil?
+      "Ship today and you'll most likely hear back in about #{review_duration(stats.typical_wait)}."
+    elsif sure_in_strip && sure != likely
+      "Ship today and you'll most likely hear back #{on_day.(likely)}, and almost certainly #{by_day.(sure)}."
+    elsif sure_in_strip
+      "Ship today and you'll almost certainly hear back #{on_day.(likely)}."
+    elsif sure
+      "Ship today and you'll most likely hear back #{on_day.(likely)}, and almost certainly within #{review_duration(stats.nearly_all_wait)}."
     else
-      content_tag(:span, text, class: "qs2-figure__unit qs2-figure__unit--lone")
+      "Ship today and you'll most likely hear back #{on_day.(likely)}."
     end
-  end
 
-  buckets = [
-    [ :under_a_day, "Under a day" ],
-    [ :one_to_three_days, "1 to 3 days" ],
-    [ :three_to_seven_days, "3 to 7 days" ],
-    [ :over_a_week, "Over a week" ]
-  ].map { |key, label| [ key, label, stats.waiting_buckets.fetch(key, 0).to_i ] }
-  bucket_max = [ buckets.map(&:last).max, 1 ].max
-  track_w = 360
-  bar_h = 24
-  row_h = 54
-  chart_h = row_h * buckets.size - 8
-  chart_summary = buckets.map { |_, label, count| "#{label}: #{count}" }.join(", ")
-
-  week_label = lambda do |week|
-    a, b = week.starts_on, week.ends_on
-    a.month == b.month ? "#{a.strftime('%b')} #{a.day}–#{b.day}" : "#{a.strftime('%b')} #{a.day} – #{b.strftime('%b')} #{b.day}"
-  end
+  waiting = stats.waiting_count
+  waiting_line =
+    if waiting.zero?
+      "No ships are waiting in line right now."
+    else
+      "#{pluralize(waiting, 'ship')} #{waiting == 1 ? 'is' : 'are'} waiting for a decision right now."
+    end
+  minutes_ago = [((now - stats.computed_at) / 60).floor, 0].max
+  updated = minutes_ago < 1 ? "Updated less than a minute ago" : "Updated #{pluralize(minutes_ago, 'minute')} ago"
 %>
-<div class="qs2">
-  <header class="qs2-head">
-    <h1 class="qs2-title">Review queue</h1>
-    <p class="qs2-lead">Every ship is checked by a person on the Battletown team. This shows how long that is taking right now.</p>
+<div class="queue-two">
+  <header class="queue-two__head">
+    <h1 class="queue-two__headline"><%= headline %></h1>
+    <p class="queue-two__line"><%= waiting_line %></p>
   </header>
 
-  <ul class="qs2-tiles" role="list">
-    <li class="card qs2-tile">
-      <h2 class="qs2-label">Typical wait</h2>
-      <p class="qs2-figure"><%= figure.call(review_duration(stats.typical_wait)) %></p>
-      <p class="qs2-note"><%= stats.decided_30d_count.zero? ? "No ships decided in the last #{stats.window_days} days" : "From #{pluralize(stats.decided_30d_count, 'ship')} decided in the last #{stats.window_days} days" %></p>
-    </li>
-    <li class="card qs2-tile">
-      <h2 class="qs2-label">Waiting now</h2>
-      <p class="qs2-figure"><%= figure.call(stats.waiting_count.to_s) %></p>
-      <p class="qs2-note"><%= stats.waiting_count == 1 ? "Ship" : "Ships" %> waiting for a decision</p>
-    </li>
-    <li class="card qs2-tile">
-      <h2 class="qs2-label">Decided in 7 days</h2>
-      <p class="qs2-figure"><%= figure.call(stats.decided_7d_count.to_s) %></p>
-      <p class="qs2-note"><%= stats.decided_7d_count == 1 ? "Ship" : "Ships" %> a person has decided</p>
-    </li>
-    <li class="card qs2-tile">
-      <h2 class="qs2-label">Longest wait now</h2>
-      <p class="qs2-figure"><%= figure.call(review_duration(stats.oldest_waiting_age)) %></p>
-      <p class="qs2-note"><%= stats.oldest_waiting_age.nil? ? "Nothing is waiting" : "The middle wait is #{review_duration(stats.median_waiting_age)}" %></p>
-    </li>
-  </ul>
+  <% if likely %>
+    <ol class="queue-two__days" aria-label="The next seven days">
+      <% days.each_with_index do |date, i| %>
+        <%
+          is_likely = (i == likely)
+          is_sure = sure_in_strip && (i == sure)
+          in_range = sure_in_strip && i > likely && i < sure
+          state = is_likely ? "likely" : (is_sure ? "sure" : (in_range ? "range" : "none"))
+          tags = []
+          tags << "Most likely" if is_likely
+          tags << "Almost certainly by" if is_sure || (is_likely && sure_in_strip && sure == likely)
+        %>
+        <li class="queue-two__day" data-state="<%= state %>">
+          <span class="queue-two__name"><%= i.zero? ? "Today" : date.strftime("%a") %></span>
+          <span class="queue-two__date"><%= date.strftime("%b") %> <%= date.day %></span>
+          <span class="queue-two__tag"><%= tags.join(" · ") %></span>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
 
-  <div class="qs2-pair">
-    <section class="card qs2-panel" aria-labelledby="qs2-waiting-title">
-      <h2 class="qs2-panel__title" id="qs2-waiting-title">How long they've been waiting</h2>
-      <p class="qs2-panel__sub">Ships waiting now, by how long.</p>
-      <svg class="qs2-chart" viewBox="0 0 <%= track_w %> <%= chart_h %>" role="img" aria-label="<%= chart_summary %>" focusable="false">
-        <% buckets.each_with_index do |(key, label, count), i| %>
-          <% y = i * row_h %>
-          <% fill_w = count.zero? ? 0 : [ (count.to_f / bucket_max * track_w).round(1), 44 ].max %>
-          <% old = key == :over_a_week %>
-          <text class="qs2-chart__label" x="0" y="<%= y + 14 %>"><%= label %></text>
-          <rect class="qs2-chart__track" x="0" y="<%= y + 22 %>" width="<%= track_w %>" height="<%= bar_h %>" rx="<%= bar_h / 2 %>" />
-          <% if count.positive? %>
-            <rect class="qs2-chart__fill<%= ' qs2-chart__fill--old' if old %>" x="0" y="<%= y + 22 %>" width="<%= fill_w %>" height="<%= bar_h %>" rx="<%= bar_h / 2 %>" />
-            <text class="qs2-chart__count qs2-chart__count--on" x="<%= fill_w - 12 %>" y="<%= y + 22 + bar_h / 2 %>" text-anchor="end" dominant-baseline="central"><%= count %></text>
-          <% else %>
-            <text class="qs2-chart__count" x="12" y="<%= y + 22 + bar_h / 2 %>" dominant-baseline="central">0</text>
-          <% end %>
-        <% end %>
-      </svg>
-    </section>
-
-    <section class="card qs2-panel" aria-labelledby="qs2-weeks-title">
-      <h2 class="qs2-panel__title" id="qs2-weeks-title">Week by week</h2>
-      <p class="qs2-panel__sub">Ships decided each week, newest first.</p>
-      <div class="qs2-table" tabindex="0" role="region" aria-label="Week by week, scrolls sideways if it does not fit">
-        <table class="table" data-variant="zebra">
-          <thead>
-            <tr><th scope="col">Week</th><th scope="col" class="num">Decided</th><th scope="col">Typical</th><th scope="col">Longest</th></tr>
-          </thead>
-          <tbody>
-            <% stats.weeks.each do |week| %>
-              <tr>
-                <th scope="row"><%= week_label.call(week) %></th>
-                <td class="num"><%= week.decided_count %></td>
-                <td><%= review_duration(week.typical_wait) %></td>
-                <td><%= review_duration(week.longest_wait) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <div class="accordion qs2-method" data-variant="boxed">
+  <div class="accordion queue-two__folds" data-variant="boxed">
     <details>
-      <summary><span>How we work this out</span><%= icon("chevron-down", size: 20, class: "qs2-method__chevron") %></summary>
-      <p>Waits are medians, not averages, because a few slow reviews would distort an average. The typical wait covers the last <%= stats.window_days %> days. Withdrawn ships and staff or test accounts are left out. A ship that is sent back and shipped again counts as a new ship.</p>
+      <summary><span>How we count</span></summary>
+      <ul class="queue-two__method">
+        <li>Every ship is checked by a person on the Battletown team.</li>
+        <li>Times run from sending a ship to getting a decision.</li>
+        <li>"Most likely" is the middle wait, and "almost certainly" is the wait that 9 in 10 ships beat. Both come from the last <%= stats.window_days %> days.</li>
+        <li>We place the wait on a calendar day in US <%= AdminClock.label %>, so a day here may start a little earlier or later than yours.</li>
+        <li>Withdrawn ships and staff or test accounts are left out.</li>
+        <li>A ship sent back and shipped again counts as a new ship.</li>
+      </ul>
     </details>
   </div>
 
-  <p class="qs2-updated">Updated <%= time_ago_in_words(stats.computed_at) %> ago</p>
+  <p class="queue-two__updated"><%= updated %></p>
 </div>
