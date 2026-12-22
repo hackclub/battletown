@@ -95,6 +95,11 @@
       <span hidden data-controller="time-zone-detect" data-time-zone-detect-url-value="<%= settings_time_zone_path %>"></span>
     <% end %>
 
+    <%# Dashboard speed, measured in the browser (controllers/dashboard_timing_controller.js). Never in a Turbo Frame response. %>
+    <% if controller_path == "dashboard" && action_name == "show" && !turbo_frame_request? %>
+      <span hidden data-controller="dashboard-timing" data-dashboard-timing-url-value="<%= dashboard_timing_path %>"></span>
+    <% end %>
+
     <main id="main" class="page" tabindex="-1">
       <%= render "layouts/admin_nav" if controller_path.start_with?("admin/") %>
       <%= yield %>
