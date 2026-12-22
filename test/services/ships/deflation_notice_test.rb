@@ -13,17 +13,13 @@ class Ships::DeflationNoticeTest < ActiveSupport::TestCase
     end
   end
 
-  test "from 4 hours the warning box says how long is left, worded by whether the full rate is at stake" do
+  test "from 4 hours a normal ship's warning box says how long is left" do
     assert_equal "Ship within 1h more coding to keep the full 10 coins an hour. Hours past 5h earn less.", notice(4 * H).warning
-    assert_equal "Ship within 1h more coding.", notice(4 * H, first_ship: true).warning
     assert_equal "Ship now, within 1m more coding to keep the full 10 coins an hour. Hours past 5h earn less.", notice(5 * H - 1).warning
-    assert_equal "Ship within 31m more coding.", notice(4 * H + 29 * 60, first_ship: true).warning
-    assert_equal "Ship now, within 30m more coding.", notice(4 * H + 30 * 60, first_ship: true).warning
-    assert_equal "Ship within 45m more coding.", notice(4 * H + 15 * 60, first_ship: true).warning
     assert_empty notice(4 * H).notes
   end
 
-  test "the warning is at 5 hours for every ship; a normal ship's already says what an hour earns" do
+  test "a normal ship's 5 hour warning already says what an hour earns" do
     assert_equal "Ship now! You've coded 5h since your last ship. Each extra hour earns fewer coins, down to 8 an hour.", notice(5 * H).warning
     assert_equal "Ship now! You've coded 5h 30m since your last ship. Each extra hour earns fewer coins, down to 8 an hour.", notice(5 * H + 1800).warning
     assert_empty notice(5 * H + 1800).notes, "the warning already says what an hour earns"
@@ -35,8 +31,18 @@ class Ships::DeflationNoticeTest < ActiveSupport::TestCase
     assert_empty notice(6 * H - 1).notes
   end
 
-  test "a first ship's 5 hour warning does not claim it earns less yet" do
-    assert_equal "Ship now! You've coded 5h on this project. From 10h each hour earns less.", notice(5 * H, first_ship: true).warning
+  test "a first ship is not warned while it still has the full rate to spare" do
+    [ 4 * H, 4 * H + 30 * 60, 5 * H, 7 * H, 9 * H - 1 ].each do |seconds|
+      n = notice(seconds, first_ship: true)
+      assert_nil n.warning, "no warning at #{seconds}s"
+      assert_empty n.notes
+    end
+  end
+
+  test "a first ship's warning starts an hour before its own fall, at 10 hours" do
+    assert_equal "Ship now, within 1h more coding to keep the full 10 coins an hour. Hours past 10h earn less.", notice(9 * H, first_ship: true).warning
+    assert_equal "Ship now, within 30m more coding to keep the full 10 coins an hour. Hours past 10h earn less.", notice(9 * H + 1800, first_ship: true).warning
+    assert_equal "Ship now! You've coded 10h on this project. Each extra hour earns fewer coins, down to 8 an hour.", notice(10 * H, first_ship: true).warning
     assert_empty notice(10 * H, first_ship: true).notes, "exactly at the start of the fall it still earns the full rate"
   end
 

@@ -43,8 +43,8 @@ class Dashboard::ShipPromptTest < ActiveSupport::TestCase
     presenter = Dashboard::Presenter.new(user: @user.reload, now: NOW)
     assert_equal Dashboard::ShipEstimate.coins(presenter), result.coins
     assert_operator result.coins, :>, 30
-    assert_equal presenter.ship_warning, result.warning
-    assert_match(/Ship now|Ship within/, result.warning.to_s)
+    assert_nil presenter.ship_warning
+    assert_nil result.warning, "a first ship is not warned this early"
     assert result.first_ship
     assert_equal "ship-parked:#{@project.id}:0", result.park_key
     assert_equal presenter.boss.hp_for(16_500), result.hp

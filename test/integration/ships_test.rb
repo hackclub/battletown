@@ -264,20 +264,20 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-line", text: /ship 2 · 2 hours/
   end
 
-  test "the form has no coin-rate rule line, and from 4 hours the warning box says how long is left" do
-    code(@user, D[1], 4 * HOUR)
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select "li", text: /coins an hour/, count: 0
-    assert_select "#ship-deflation-note.alert[data-variant=warning]", text: "Ship within 1h more coding."
-  end
-
-  test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do
+  test "a first ship's form has no coin-rate warning at 5 hours" do
     code(@user, D[1], 3 * HOUR)
     code(@user, D[2], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-sheet > p#ship-deflation-note.alert[data-variant=warning]", text: "Ship now! You've coded 5h on this project. From 10h each hour earns less."
+    assert_select "li", text: /coins an hour/, count: 0
+    assert_select "#ship-deflation-note", 0
+  end
+
+  test "from 9 hours a first ship's form shows the warning in the site's warning style, outside the collapsed rules" do
+    (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select ".ship-sheet > p#ship-deflation-note.alert[data-variant=warning]", text: "Ship now, within 1h more coding to keep the full 10 coins an hour. Hours past 10h earn less."
   end
 
   test "a first ship's form says what an hour earns once its own fall has started" do
