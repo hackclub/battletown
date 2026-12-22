@@ -7,13 +7,6 @@ module ShipEvents
   #   standings.earned   # users who have earned it and not claimed it (granted ones included)
   #   standings.claimed  # users who claimed it
   class Standings
-    SQL = <<~SQL.squish.freeze
-      SELECT user_id, COALESCE(SUM(coded_seconds), 0) AS shipped
-      FROM ships
-      WHERE status IN ('submitted', 'approved') AND submitted_at >= :starts_at AND submitted_at < :ends_at
-      GROUP BY user_id
-    SQL
-
     def self.for(event) = new(event)
 
     def initialize(event)
@@ -29,7 +22,7 @@ module ShipEvents
     private
 
     def load
-      sums = ActiveRecord::Base.connection.select_rows(ActiveRecord::Base.sanitize_sql_array([ SQL, { starts_at: @event.starts_at, ends_at: @event.ends_at } ]))
+      sums = ActiveRecord::Base.connection.select_rows(ActiveRecord::Base.sanitize_sql_array([ ShippedHours::SQL, { starts_at: @event.starts_at, ends_at: @event.ends_at } ]))
                  .to_h { |user_id, shipped| [ user_id.to_i, shipped.to_i ] }
       granted = @event.grants.pluck(:user_id)
       claimed_ids = Order.where(kind: "event_sticker", idempotency_key: @event.order_key).pluck(:user_id)
