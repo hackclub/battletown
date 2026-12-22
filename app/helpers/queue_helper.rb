@@ -1,10 +1,12 @@
-# Wording for the public review queue (/queue). Wraps AdminHelper#funnel_duration so the day/hour/minute rounding exists once.
+# Wording for the public review queue (/queue). Whole numbers only, the way Stardance's queue page words it:
+# hours up to two days ("44 hours"), whole days after that ("3 days").
 module QueueHelper
-  # "under an hour", "3 hours", "1 day", "2.5 days". nil (too few ships to say) comes back as an em dash.
+  # nil (too few ships to say) comes back as an em dash.
   def review_duration(seconds)
     return "—" if seconds.nil?
     return "under an hour" if seconds < 1.hour
+    return pluralize((seconds / 3600.0).round, "hour") if seconds < 2.days
 
-    funnel_duration(Struct.new(:value, :unit).new(seconds.round, :seconds))
+    pluralize((seconds / 86_400.0).round, "day")
   end
 end
