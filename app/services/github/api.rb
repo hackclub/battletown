@@ -13,7 +13,11 @@ module Github
 
     module_function
 
-    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false, accept: "application/vnd.github+json")
+    # A repository that was renamed or moved answers 301 with its new address (found 2026-12-21: ship 50's repository was one, so every repository check on it read
+    # "unchecked"). Up to MAX_REDIRECTS hops are followed, and only to api.github.com itself.
+    MAX_REDIRECTS = 2
+
+    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false, accept: "application/vnd.github+json", redirects: MAX_REDIRECTS)
       uri = URI("#{BASE}#{path}")
       request = Net::HTTP::Get.new(uri)
       request["Accept"] = accept
@@ -22,6 +26,13 @@ module Github
       timeouts = quick ? QUICK_TIMEOUTS : TIMEOUTS
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: timeouts[:open], read_timeout: timeouts[:read]) { |connection| connection.request(request) }
       return [ nil, nil ] if rate_limited?(response)
+
+      if [ 301, 302, 307, 308 ].include?(response.code.to_i) && redirects.positive?
+        target = URI.join(uri, response["location"].to_s) rescue nil
+        if target && target.host == "api.github.com"
+          return get("#{target.path}#{"?#{target.query}" if target.query}", token: token, user_agent: user_agent, quick: quick, accept: accept, redirects: redirects - 1)
+        end
+      end
 
       [ response.code.to_i, response.body ]
     rescue StandardError

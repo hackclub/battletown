@@ -25,4 +25,30 @@ class Github::ApiTest < ActiveSupport::TestCase
       assert_equal [ nil, nil ], Github::Api.get("/x", quick: true)
     end
   end
+
+  # A repository that was renamed answers 301 with its new address (ship 50 on 2026-12-21: every repository check on it read "unchecked").
+  RedirectResponse = Struct.new(:code, :body, :headers) do
+    def [](name) = headers[name.to_s.downcase]
+  end
+
+  def redirected(first_location, redirects_to: [])
+    paths = []
+    answers = [ RedirectResponse.new("301", "{}", { "location" => first_location }), *redirects_to, RedirectResponse.new("200", "{\"ok\":true}", {}) ]
+    connection = Object.new
+    connection.define_singleton_method(:request) { |_request| answers.shift }
+    fake = ->(*, **, &block) { block.call(connection) }
+    result = nil
+    stub_method(Net::HTTP, :start, fake) { result = Github::Api.get("/repos/old/name") }
+    [ result, answers ]
+  end
+
+  test "a moved repository's 301 is followed to its new address on api.github.com" do
+    result, = redirected("https://api.github.com/repositories/42")
+    assert_equal [ 200, "{\"ok\":true}" ], result
+  end
+
+  test "a redirect to any other host is not followed" do
+    result, = redirected("https://evil.example/steal")
+    assert_equal 301, result.first
+  end
 end
