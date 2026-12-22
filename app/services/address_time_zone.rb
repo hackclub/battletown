@@ -63,7 +63,9 @@ class AddressTimeZone
       direct = names.find { |name| name.tr(" ", "_") == city } || names.first
       return direct if direct
 
-      rails_zones_by_signature[signature(iana)].to_a.first
+      # Several share those offsets: one on the same continent reads best in Settings.
+      matches = rails_zones_by_signature[signature(iana)].to_a
+      matches.find { |name| ActiveSupport::TimeZone::MAPPING.fetch(name).start_with?(iana[%r{\A[^/]+/}].to_s) } || matches.first
     end
 
     # The ISO 3166-1 alpha-2 code for a country given as a code, a name or an alpha-3 code (nil when it is none of those).
