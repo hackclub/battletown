@@ -148,7 +148,7 @@ module Admin
 
         blocks_json = row["blocks_json"]&.to_s
         blocks, blocks_error = Dms::BlockKit.parse(blocks_json)
-        { id: row["id"].presence&.to_i, label: row["label"].to_s.strip, body: row["body"].to_s.strip, weight: row["weight"].presence || 1,
+        { id: row["id"].presence&.to_i, label: row["label"].to_s.strip, body: row["body"].to_s.gsub(/\r\n?/, "\n").strip, weight: row["weight"].presence || 1,
           active: ActiveModel::Type::Boolean.new.cast(row["active"]) || false, destroy: row["_destroy"] == "1", buttons: button_rows(row["buttons"]), gifs: gif_rows(row["gifs"]),
           blocks_json: blocks_json, blocks: blocks, blocks_error: blocks_error }
       end

@@ -9,7 +9,7 @@ class ProjectReview < ApplicationRecord
   belongs_to :project
   belongs_to :reviewer, class_name: "User", optional: true
 
-  before_validation { self.note = note.to_s.strip.presence }
+  before_validation { self.note = note.to_s.gsub(/\r\n?/, "\n").strip.presence }
 
   validates :status, inclusion: { in: STATUSES }
   validates :note, length: { maximum: NOTE_MAX }

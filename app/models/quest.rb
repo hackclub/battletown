@@ -17,6 +17,9 @@ class Quest < ApplicationRecord
   has_many :completions, class_name: "QuestCompletion", dependent: nil, inverse_of: :quest
 
   before_validation :take_ends_on_from_day
+  # A browser sends a text box's line breaks as \r\n; its maxlength counts each as one.
+  normalizes :description, with: ->(text) { text.gsub(/\r\n?/, "\n") }
+
   before_save :take_ends_on_from_day # also when a test saves without validating
 
   validates :title, presence: true

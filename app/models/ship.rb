@@ -267,7 +267,8 @@ class Ship < ApplicationRecord
   end
 
   def normalize_fields
-    self.description = description.to_s.strip.presence
+    # A browser sends a text box's line breaks as \r\n but its maxlength counts each as one character, so count them the same way here.
+    self.description = description.to_s.gsub(/\r\n?/, "\n").strip.presence
     self.repo_url = repo_url.to_s.strip.presence
     self.demo_url = demo_url.to_s.strip.presence
     self.rejection_reason = rejection_reason.to_s.squish.presence
