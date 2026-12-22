@@ -104,6 +104,41 @@ class TrimShippedElsewhereTest < ActionDispatch::IntegrationTest
     assert_equal [ D[9] ], days
   end
 
+  # Project 135, 2026-12-22: a 1.5 h record that only named a Hackatime project took the project's whole earlier time.
+  test "a name-only tie whose record counted fewer hours than the floor removes writes no floor" do
+    @answer = [ name_record("Made this in Terra, the ToolTest project", approved: "2026-11-09").deep_merge("fields" => { @config.field(:hours) => 1.5 }) ]
+    outcome = refresh
+    assert_equal [ 0, 0 ], [ outcome.floors, HackatimeNameFloor.count ]
+    assert_equal [ D[7], D[8], D[9] ], days
+  end
+
+  test "a name-only tie whose record counted at least the hours removed still floors (project 92)" do
+    @answer = [ name_record("Made this in Terra, the ToolTest project", approved: "2026-11-08").deep_merge("fields" => { @config.field(:hours) => 2.0 }) ]
+    refresh
+    assert_equal 1, HackatimeNameFloor.count
+    assert_equal [ D[9] ], days
+  end
+
+  test "a standing name-only row that fails the rule is lifted, not deleted" do
+    @answer = [ name_record("Made this in Terra, the ToolTest project", approved: "2026-11-09").deep_merge("fields" => { @config.field(:hours) => 1.5 }) ]
+    row = HackatimeNameFloor.create!(user: @user, hackatime_project: "ToolTest", source_record_id: "recName00000000000", program: "Terra", other_hours: 1.5,
+                                     cutoff_date: D[9], cutoff_source: "approved_at")
+    refresh
+    row.reload
+    assert row.lifted_at
+    assert_nil row.lifted_by_id
+    assert_equal "Other program counted fewer hours than this would remove", row.lifted_reason
+    assert_equal [ D[7], D[8], D[9] ], days
+    assert_equal 1, HackatimeNameFloor.count
+  end
+
+  test "a link tie is not subject to the hours rule" do
+    @answer = [ link_record.deep_merge("fields" => { @config.field(:hours) => 0.1 }) ]
+    refresh
+    assert_equal 1, HackatimeNameFloor.standing.count
+    assert_equal [ D[9] ], days
+  end
+
   test "a record with no approval date trims nothing" do
     @answer = [ link_record(approved: nil) ]
     refresh

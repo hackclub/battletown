@@ -151,9 +151,39 @@ module Ships
         next unless date && (claim.kinds & DoubleClaimFloor::STRONG_TIES).empty?
 
         loose = Array(claim.unranged).select { |name| names.include?(name) }
-        floors += DoubleClaimFloor.store_floors(project.user_id, [ [ claim, date ] ], loose) if loose.any?
+        # A name alone is a weak match (project 135, 2026-12-22: a 1.5 h record naming a Hackatime project called "Projects" took 13.55 h off a project). So the floor is
+        # only written when the other program counted at least as many hours as it would remove from this project; a standing row that no longer passes is lifted.
+        # The reviewer-side double_claim blocker still flags a record skipped here.
+        allowed = loose.select { |name| name_floor_allowed?(project, names, name, claim, date) }
+        floors += DoubleClaimFloor.store_floors(project.user_id, [ [ claim, date ] ], allowed) if allowed.any?
       end
       [ floors, ranges ]
+    end
+
+    LIFT_REASON = "Other program counted fewer hours than this would remove".freeze
+
+    # True when the name-only floor for `claim` may stand: the record's hours cover the hours it removes from the project's current window. A floor row that stands
+    # already and fails is lifted here (never deleted) and reads as not allowed.
+    def name_floor_allowed?(project, names, name, claim, date)
+      row = HackatimeNameFloor.find_by(user_id: project.user_id, hackatime_project: name, source_record_id: claim.record_id)
+      return false if row&.lifted_at
+
+      removed = name_floor_removes_hours(project, names, name, row ? row.cutoff_date : date, claim.record_id)
+      return true if claim.hours.to_f >= removed
+
+      row&.update!(lifted_at: Time.current, lifted_reason: LIFT_REASON)
+      false
+    end
+
+    # Hours of the project's window (as it stands, with every other standing cutoff) that a floor from `date` on `name` would take away.
+    def name_floor_removes_hours(project, names, name, date, record_id)
+      standing = HackatimeNameFloor.standing.where(user_id: project.user_id, hackatime_project: names).where.not(source_record_id: record_id)
+      floors = standing.group(:hackatime_project).maximum(:cutoff_date).transform_values { |day| day + HackatimeNameFloor::DAYS_AFTER_CUTOFF }
+      ranges = HackatimeNameRange.ranges_for(project.user_id, names)
+      without = Window.call(project, floors: floors, ranges: ranges).seconds
+      candidate = date + HackatimeNameFloor::DAYS_AFTER_CUTOFF
+      with = Window.call(project, floors: floors.merge(name => [ floors[name], candidate ].compact.max), ranges: ranges).seconds
+      (without - with) / 3600.0
     end
 
     # Cupid's public page for the game lists the ships it approved, each with the time it was reviewed (milliseconds).
@@ -186,6 +216,6 @@ module Ships
         row.save
       end
     end
-    private_class_method :store_link_floors, :store_name_floors_and_ranges, :cupid_floor, :fetch_cupid_ships, :store_cupid_floor
+    private_class_method :store_link_floors, :store_name_floors_and_ranges, :name_floor_allowed?, :name_floor_removes_hours, :cupid_floor, :fetch_cupid_ships, :store_cupid_floor
   end
 end
