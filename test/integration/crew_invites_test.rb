@@ -170,6 +170,17 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button[title=?]", leave_team_path, "Leave team"
   end
 
+  test "leaving asks to confirm, and only mentions a wait when other people are in the team" do
+    team = Teams::Crew.create!(user: @ann)
+    sign_in_as @ann
+    get new_crew_invite_path
+    assert_select "form[action=?][data-turbo-confirm=?]", leave_team_path, "Leave this team?"
+
+    Teams::Crew.join!(user: @ben, token: team.invite_token)
+    get new_crew_invite_path
+    assert_select "form[action=?][data-turbo-confirm=?]", leave_team_path, "Leave this team? You can join another one after 24 hours."
+  end
+
   # --- the general link ---
 
   test "the copy link button gives the team's general link, starting the team when there is none" do
