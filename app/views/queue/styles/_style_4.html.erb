@@ -12,8 +12,7 @@
   step = steps.find { |s| top_value / s.to_f <= 3 } || steps.last
   y_max = (top_value / step.to_f).ceil * step
   ticks = (1..(y_max / step)).map { |n| n * step }
-  sorted = known.sort
-  middle = sorted.empty? ? nil : (sorted.size.odd? ? sorted[sorted.size / 2] : ((sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0).round)
+  middle = stats.typical_wait # the dashed line is the page's one typical wait, never a second median
   tick_text = ->(seconds) { (seconds % 86_400).zero? ? pluralize(seconds / 86_400, "day") : review_duration(seconds) }
   short_day = ->(date) { date.strftime("%b %-d") }
   drawings = [
@@ -84,10 +83,10 @@
       </svg>
     <% end %>
     <ul class="queue-chart__key">
-      <% if middle %><li><span class="queue-chart__swatch queue-chart__swatch--median"></span>Middle day, <%= review_duration(middle) %></li><% end %>
+      <% if middle %><li><span class="queue-chart__swatch queue-chart__swatch--median"></span>Typical wait, last 30 days</li><% end %>
       <li><span class="queue-chart__swatch queue-chart__swatch--few"></span>Fewer than 3 ships decided</li>
     </ul>
-    <p class="visually-hidden">Typical wait for each of the last <%= daily.size %> days. The middle day is <%= review_duration(middle) %>. The weekly table below has the same figures by week.</p>
+    <p class="visually-hidden">Typical wait for each of the last <%= daily.size %> days. The dashed line is the typical wait over the last 30 days, <%= review_duration(middle) %>. The weekly table below has the same figures by week.</p>
   </figure>
 
   <section class="card queue-chart__card queue-chart__waiting" data-variant="panel-white" aria-labelledby="queue-waiting-title">

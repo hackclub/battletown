@@ -42,7 +42,7 @@
           <dd class="queue-doc__note"><%= stats.decided_7d_count == 1 ? "ship" : "ships" %> approved or sent back</dd>
         </div>
         <div class="queue-doc__figure">
-          <dt>Longest wait so far</dt>
+          <dt>Longest wait now</dt>
           <dd class="queue-doc__value"><%= review_duration(stats.oldest_waiting_age) %></dd>
           <dd class="queue-doc__note">The middle wait is <%= review_duration(stats.median_waiting_age) %></dd>
         </div>
