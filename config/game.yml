@@ -101,9 +101,9 @@ shared:
     # from, so the fall starts later: 10 an hour to 10h, easing to 8 by 11h. Must be at least deflation_start_hours.
     first_ship_deflation_start_hours: 10
     deflation_taper_hours: 1
-    # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, for EVERY
-    # ship, first or not. For a normal ship it sits where the fall starts; a first ship
-    # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
+    # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, with
+    # "Ship within Nm more coding" from one hour before. It applies to every ship EXCEPT a project's first, which is warned
+    # the same way from first_ship_deflation_start_hours, where its own fall starts.
     ship_warning_hours: 5
     deflation_multiplier: 0.8
     # Hours coded BEFORE the gradient went live are never deflated, for every player. An absolute UTC timestamp, "YYYY-MM-DD HH:MM", or empty
