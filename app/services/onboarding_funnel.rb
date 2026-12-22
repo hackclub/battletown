@@ -22,9 +22,10 @@
 # "First coded day" is a day with at least the 15-minute streak threshold in the hours ledger, from the day the player signed up (the same rule as
 # AdminMetrics). Whether Hackatime hours from projects the player has not linked count is one switch: CODED_DAY_LINKED_ONLY below (or `linked_only:`).
 class OnboardingFunnel
-  # The ruling on the unmerged branch feat/linked-projects-only: coded time counts only Hackatime projects the player has linked. false = every
-  # Hackatime row counts (today's behavior); true = Hackatime rows count only when their project name is in hackatime_links. Manual and adjustment rows always count.
-  CODED_DAY_LINKED_ONLY = false
+  # Coded time counts only Hackatime projects the player has linked to a Battletown project (Armand, 2026-12-02 and 2026-12-11), admin figures
+  # included. true = a Hackatime row counts only when its project is linked (HourEntry.counted_toward_play_sql, the same rule as the "Coded, never
+  # shipped" list in AdminOverview); false = every Hackatime row counts. Manual and adjustment rows always count.
+  CODED_DAY_LINKED_ONLY = true
 
   WEEKS = 12
 
@@ -181,10 +182,7 @@ class OnboardingFunnel
 
   # The player's days with at least `minimum` seconds in the ledger, from the first counted date (the game's rule), grouped by date.
   def coded_days_sql(users)
-    linked = @linked_only ? <<~SQL.squish : ""
-      AND (hour_entries.source <> 'hackatime' OR EXISTS (
-        SELECT 1 FROM hackatime_links WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project))
-    SQL
+    linked = @linked_only ? "AND #{HourEntry.counted_toward_play_sql}" : ""
     <<~SQL.squish
       SELECT hour_entries.local_date FROM hour_entries
       WHERE hour_entries.user_id = #{users}.id AND hour_entries.local_date >= #{users}.signed_up_on - CAST(:days_before AS integer) #{linked}
