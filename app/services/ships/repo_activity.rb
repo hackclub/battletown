@@ -16,6 +16,9 @@ module Ships
   #             others shows only theirs. A player with no GitHub connection cannot be picked out: every commit is kept and `all_authors: true` says so.
   #             A connected player whose own list is empty while the repository does have commits in the window (their pushes carry an email that is not linked to their
   #             GitHub account, so GitHub gives them no author) gets `others_commits: true`, so the timeline can say why it is empty.
+  #   force_pushes  [{ at (epoch seconds), restored (how many commits only the pre-push history still holds) }]: force pushes of the default branch since the window
+  #             began. A player who resets git leaves their earlier commits off the branch, so the commit list also reads each pushed-over tip (GitHub's repository
+  #             activity API names it: `before`), up to MAX_FORCE_PUSHES, and merges what it finds in, de-duplicated by SHA. Empty when there was none or GitHub would not say.
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
   module RepoActivity
@@ -23,13 +26,14 @@ module Ships
     MAX_COMMITS = 100
     # Lines added and removed need one GitHub request per commit (the list does not carry them), so only the newest few are fetched without a token:
     # 60 requests an hour per server is all GitHub gives. The rest show no line counts.
+    MAX_FORCE_PUSHES = 5
     MAX_STATS = 12
     MAX_STATS_WITH_TOKEN = 60
 
     module_function
 
     def call(ship, http: method(:fetch), spans_source: -> { spans(ship) })
-      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}/#{ship.user.github_opted_out?}", expires_in: TTL) { build(ship, http, spans_source) }
+      Rails.cache.fetch("ship-repo-activity/v2/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}/#{ship.user.github_opted_out?}", expires_in: TTL) { build(ship, http, spans_source) }
     end
 
     def build(ship, http, spans_source)
@@ -46,6 +50,7 @@ module Ships
       # does not draw every author's commits as if they were theirs. The repository itself (visibility, fork, README) is still read from GitHub.
       self_reporting = repo == "other" || ship.user.github_opted_out?
       others_commits = false
+      force_pushes = []
       if match
         path = "/repos/#{match[:owner]}/#{match[:repo]}"
         repo_response = http.call(path)
@@ -55,15 +60,38 @@ module Ships
         if repo == "public" && !self_reporting
           query = { per_page: MAX_COMMITS, since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
           commits = commit_list(http.call("#{path}/commits?#{query}"), login)
+          commits, force_pushes = with_force_pushed_history(commits, http, path, repo_response, from, to, login)
           others_commits = login.present? && commits.empty? && commit_list(http.call("#{path}/commits?#{{ per_page: 1, since: from.utc.iso8601, until: to.utc.iso8601 }.to_query}")).any?
         end
       end
       commits = with_stats(commits, http, path) if repo == "public" && !self_reporting
       commits = self_reported(ship, from, to) if self_reporting
       attributed = attribute(commits, spans, from.to_f)
-      { repo: repo, source: (self_reporting ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && !self_reporting && login.nil?), others_commits: others_commits,
+      { repo: repo, source: (self_reporting ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && !self_reporting && login.nil?), others_commits: others_commits, force_pushes: force_pushes,
         commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
         uncommitted: spans && overlap(spans, (commits.last&.dig(:at) || from.to_f), to.to_f).round }
+    end
+
+    # A force push of the default branch drops the commits it overwrote from the branch's history, so the commit list would start after nearly all the hours. GitHub keeps
+    # them reachable from the old tip (`before` in the repository activity), so read the window's commits from each such tip too and merge them in. Fails soft: any
+    # answer GitHub will not give leaves the list as it was. Returns [commits, [{ at, restored }]].
+    def with_force_pushed_history(commits, http, path, repo_response, from, to, login)
+      branch = JSON.parse(repo_response.last.to_s)["default_branch"].to_s
+      return [ commits, [] ] if branch.blank?
+
+      code, body = http.call("#{path}/activity?#{{ activity_type: "force_push", ref: "refs/heads/#{branch}", per_page: 30 }.to_query}")
+      rows = code == 200 ? JSON.parse(body.to_s) : []
+      pushes = Array(rows).select { |row| row.is_a?(Hash) && row["before"].present? && Time.zone.parse(row["timestamp"].to_s)&.>=(from) }.first(MAX_FORCE_PUSHES)
+      known = commits.to_h { |commit| [ commit[:sha], commit ] }
+      found = pushes.filter_map do |row|
+        query = { per_page: MAX_COMMITS, sha: row["before"], since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
+        earlier = commit_list(http.call("#{path}/commits?#{query}"), login).reject { |commit| known.key?(commit[:sha]) }
+        earlier.each { |commit| known[commit[:sha]] = commit }
+        { at: Time.zone.parse(row["timestamp"]).to_f, restored: earlier.size } if earlier.any?
+      end
+      [ known.values.sort_by { |commit| commit[:at] }.last(MAX_COMMITS), found.sort_by { |push| push[:at] } ]
+    rescue StandardError
+      [ commits, [] ]
     end
 
     # A non-GitHub link has no commits to read, so the player's "I've committed" presses in the window stand in for them, oldest first. Old "skip" rows are not

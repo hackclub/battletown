@@ -40,6 +40,78 @@ class Ships::RepoActivityTest < ActiveSupport::TestCase
     assert_equal "second", result[:commits].last[:message]
   end
 
+  OLD_TIP = "50e0d331c600e690cb93ad7767c55ffc461043e1".freeze
+
+  # GitHub as it answers after a player reset git: the branch holds only the newest commit, the activity API names the old tip, and that tip still has the earlier commits.
+  def force_push_http(activity: nil, activity_calls: nil)
+    lambda do |path|
+      activity_calls&.push(path)
+      if path.include?("/activity?") then activity || [ 200, [ { activity_type: "force_push", ref: "refs/heads/main", before: OLD_TIP, after: "3c083d1", timestamp: Time.zone.at(@from + 9000).utc.iso8601 } ].to_json ]
+      elsif path.include?("/commits?") && path.include?("sha=#{OLD_TIP}") then [ 200, [ commit("c", @from + 4000, "third"), commit("a", @from + 1000, "first"), commit("b", @from + 2000, "second") ].to_json ]
+      elsif path.include?("/commits?") then [ 200, [ commit("d", @from + 12_000, "after reset") ].to_json ]
+      elsif path.end_with?("/readme") then [ 200, { size: 1 }.to_json ]
+      else [ 200, repo_json(default_branch: "main") ]
+      end
+    end
+  end
+
+  test "a force push of the default branch brings the commits it overwrote back into the timeline, merged and in order" do
+    calls = []
+    result = Ships::RepoActivity.call(@ship, http: force_push_http(activity_calls: calls), spans_source: -> { })
+
+    assert_equal [ "first", "second", "third", "after reset" ], result[:commits].map { |c| c[:message] }
+    assert_equal [ { at: @from + 9000, restored: 3 } ], result[:force_pushes].map { |push| { at: push[:at], restored: push[:restored] } }
+    assert_equal 1, calls.count { |path| path.include?("/activity?") }
+    assert_includes calls.find { |path| path.include?("/activity?") }, "activity_type=force_push"
+  end
+
+  test "a commit both on the branch and behind the force push is listed once" do
+    http = lambda do |path|
+      if path.include?("/activity?") then [ 200, [ { before: OLD_TIP, timestamp: Time.zone.at(@from + 9000).utc.iso8601 } ].to_json ]
+      elsif path.include?("/commits?") then [ 200, [ commit("a", @from + 1000, "first"), commit("b", @from + 2000, "second") ].to_json ]
+      elsif path.end_with?("/readme") then [ 200, { size: 1 }.to_json ]
+      else [ 200, repo_json(default_branch: "main") ]
+      end
+    end
+    result = Ships::RepoActivity.call(@ship, http: http, spans_source: -> { })
+
+    assert_equal %w[first second], result[:commits].map { |c| c[:message] }
+    assert_empty result[:force_pushes]
+  end
+
+  test "no force push leaves the commit list as it was" do
+    result = Ships::RepoActivity.call(@ship, http: force_push_http(activity: [ 200, "[]" ]), spans_source: -> { })
+
+    assert_equal [ "after reset" ], result[:commits].map { |c| c[:message] }
+    assert_empty result[:force_pushes]
+  end
+
+  test "a force push from before the window began is not followed" do
+    old = [ { before: OLD_TIP, timestamp: Time.zone.at(@from - 86_400 * 3).utc.iso8601 } ].to_json
+    result = Ships::RepoActivity.call(@ship, http: force_push_http(activity: [ 200, old ]), spans_source: -> { })
+
+    assert_equal [ "after reset" ], result[:commits].map { |c| c[:message] }
+  end
+
+  test "an activity API that fails or answers nonsense leaves the commit list as it was" do
+    [ [ nil, nil ], [ 403, "{}" ], [ 200, "not json" ], [ 200, "{}" ] ].each do |answer|
+      Rails.cache.clear
+      result = Ships::RepoActivity.call(@ship, http: force_push_http(activity: answer), spans_source: -> { })
+
+      assert_equal "public", result[:repo]
+      assert_equal [ "after reset" ], result[:commits].map { |c| c[:message] }
+      assert_empty result[:force_pushes]
+    end
+  end
+
+  test "at most five force pushes are followed" do
+    pushes = (1..8).map { |i| { before: i.to_s * 40, timestamp: Time.zone.at(@from + i * 100).utc.iso8601 } }.to_json
+    calls = []
+    Ships::RepoActivity.call(@ship, http: force_push_http(activity: [ 200, pushes ], activity_calls: calls), spans_source: -> { })
+
+    assert_equal 5, calls.count { |path| path.include?("/commits?") && path.include?("sha=") }
+  end
+
   test "line counts come from each commit's own request, and coded time after the last commit is returned" do
     spans = [ [ @from + 3600, @from + 20_000 ] ]
     http = lambda do |path|

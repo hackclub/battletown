@@ -110,7 +110,28 @@ module UnifiedYsws
       text = [ @config.field(:hours_justification), @config.field(:description) ].flat_map { |id| Array(fields[id]) }.join(" ")
       return [] if text.blank?
 
-      @names.select { |name| text.match?(/(?<![[:alnum:]_])#{Regexp.escape(name)}(?![[:alnum:]_])/i) }
+      @names.select { |name| names_project?(text, name) }
+    end
+
+    # A hyphen or a dot inside a longer name is part of that name ("Universal-Existence" is not "Universal-Existence-WebOS", "site" is not "site.github.io"),
+    # but a dot or comma that ends a sentence is not.
+    def project_pattern(name) = /(?<![[:alnum:]_-])(?<![[:alnum:]_]\.)#{Regexp.escape(name)}(?![[:alnum:]_-])(?!\.[[:alnum:]_])/i
+
+    RANGE = %r{\A\s*:?\s*\(?(\d{1,2})/(\d{1,2})/(\d{4})\s*[-\u2013\u2014]\s*(\d{1,2})/(\d{1,2})/(\d{4})}
+
+    # Does the text name the project as a whole name, at a time that could include the ship's? Where the name is followed by a date range (the Terra
+    # format "Hackatime Projects: name 10/12/2026-10/18/2026"), a range that ended before the ship's window began cannot. No parsable range: it can.
+    def names_project?(text, name)
+      matches = text.to_enum(:scan, project_pattern(name)).map { Regexp.last_match }
+      matches.any? { |match| !range_before_window?(text[match.end(0)..]) }
+    end
+
+    def range_before_window?(after)
+      range = after.to_s.match(RANGE) or return false
+      last = Date.new(range[6].to_i, range[4].to_i, range[5].to_i)
+      @ship.window_start_date.present? && last < @ship.window_start_date
+    rescue Date::Error
+      false
     end
 
     # Could this row's approved time include the ship's? Its approval date, else its creation date, on or after the window's first day; unknown is possible.
