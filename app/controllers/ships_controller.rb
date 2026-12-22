@@ -158,9 +158,10 @@ class ShipsController < ApplicationController
     # The screenshots and the quests the player ticked are saved in the ship's own transaction (Quests::Attach does nothing with the flag off).
     quest_ids = params[:quest_ids]
     quest_ids = Array(quest_ids).grep(String) unless quest_ids.nil?
+    carried = carried_quest_ids # read before the save: a ship sent now answers the one that was sent back
     after_save = lambda do |saved_ship|
       plan.commit!(saved_ship) if plan&.changes?
-      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes, carried: carried_quest_ids) unless quest_ids.nil?
+      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes, carried: carried, offered: offered_quest_ids) unless quest_ids.nil?
     end
     saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_attributes, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
@@ -243,7 +244,7 @@ class ShipsController < ApplicationController
 
     config = Quests::Config.current
     ticked = Array(params[:quest_ids]).grep(String).map { |id| Integer(id, exception: false) }.compact.uniq
-    offered = Quests::Board.for(current_user).choices_for(ship, carry: @carry_ship).map { |item| item.quest.id }
+    offered = Quests::Board.for(current_user).choices_for(ship, carried: carried_quest_ids).map { |item| item.quest.id }
     (ticked & offered).first(config.max_per_ship).select { |id| notes[id.to_s].to_s.strip.empty? }
   end
 
@@ -356,8 +357,8 @@ class ShipsController < ApplicationController
   def screenshot_required? = feature?(:ship_screenshots)
   helper_method :screenshot_required?
 
-  # "Fix and ship again", or a new ship after a withdrawal: the ship (the teen's own, in this project) whose description, screenshots and quests are
-  # offered again. A changes-needed ship, or a ship that was sent and then withdrawn. With no `from`, the project's latest ship when it was withdrawn
+  # "Fix and ship again", or a new ship after a withdrawal: the ship (the teen's own, in this project) whose description and screenshots are
+  # offered again (its quests come by every way onto the form, see carried_quest_ids). A changes-needed ship, or a ship that was sent and then withdrawn. With no `from`, the project's latest ship when it was withdrawn
   # after being sent (the player takes a ship back to change it and sends it again; nothing they wrote is lost).
   def carry_source
     return unless %w[new create].include?(action_name)
@@ -370,9 +371,14 @@ class ShipsController < ApplicationController
     latest if latest&.status_withdrawn? && latest.boss_id
   end
 
-  # The quests of the ship being fixed or taken back: they come with the new ship and stay attachable past the quest window, until it is sent or the
-  # player removes them (Quests::Attach, Quests::Board#choices_for).
-  def carried_quest_ids = Quests::Board.carried_ids(@carry_ship)
+  # The quests of the project's sent-back and withdrawn ships (Quests::Carry), plus any this form was already showing.
+  def carried_quest_ids
+    @carried_quest_ids ||= Quests::Carry.ids(@project, from: @carry_ship) | Quests::Carry.among(@project, offered_quest_ids)
+  end
+  helper_method :carried_quest_ids
+
+  def offered_quest_ids = Array(params[:carried_quest_ids]).grep(String).filter_map { |id| Integer(id, exception: false) }
+  helper_method :offered_quest_ids
 
   def render_image_errors(ship, plan)
     @ship = ship || @project.ships.build(user: current_user)

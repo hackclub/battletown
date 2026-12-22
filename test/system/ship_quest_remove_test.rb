@@ -53,6 +53,20 @@ class ShipQuestRemoveSystemTest < ApplicationSystemTestCase
     assert_no_selector "#quest-pick-#{quest.id}:checked", visible: :all
   end
 
+  test "removing a finished quest by its chip hides its box too" do
+    quest = make_quest(starts_on: Date.current, title: "Duck quest")
+    visit new_project_ship_path(@project)
+    find("details.ship-addquest > summary").click
+    find("[data-quest-option='#{quest.id}'] button").click
+    fill_in "quest-note-#{quest.id}", with: "Added a duck"
+    find("#ship_description").click # leaving the box files it under Done
+    assert_selector ".ship-sheet__done [data-quest-id='#{quest.id}']"
+
+    find("[data-quest-chip='#{quest.id}'] button").click
+
+    assert_no_selector "[data-quest-id='#{quest.id}']", visible: :visible
+  end
+
   test "the Add quest menu is not clipped: it stays inside the sheet and scrolls inside itself" do
     Array.new(14) { |i| make_quest(starts_on: Date.current, title: "Quest number #{i}") }
     visit new_project_ship_path(@project)

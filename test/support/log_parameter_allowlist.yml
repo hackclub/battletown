@@ -27,6 +27,7 @@ k: "id: the position (0, 1, 2 ...) of a button with a url inside a DM variant's 
 difficulty: "a quest's difficulty (enum: easy, medium or hard)"
 quest_id: "database id of the quest a player sets active or inactive on the dashboard"
 quest_ids: "database ids of the quests a player ticks on the ship form"
+carried_quest_ids: "database ids of the carried-over quests the ship form showed ticked (hidden fields)"
 confirmed_quest_ids: "database ids of the quests a reviewer ticks on the approve form"
 shop_item: "container (shop_item[...]): every field inside is classified on its own"
 costs: "container (costs[REGION][...]): what a shop item costs Hack Club per region, staff-set (dollars, store; the note is filtered)"

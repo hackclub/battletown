@@ -96,6 +96,111 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_select "a[href='/docs/shipping#needs'][target=_blank][rel=noopener]", "What a ship needs" # the form's one quiet link to the docs, in a new tab
   end
 
+  # A ship with a quest, sent back, and the clock past the quest window: the player now comes to the form by the plain "Ship" button.
+  def sent_back_with_quest(title: "Add a duck")
+    quest = make_quest(starts_on: TODAY, title: title)
+    sign_in_as @user
+    ship = send_with_quest(quest)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Add a README" ])
+    travel_to NOW + 5.days
+    (19..20).each { |day| code(@user, D[day], 3600) }
+    [ ship, quest ]
+  end
+
+  def ticked(quest) = "input[name='quest_ids[]'][value='#{quest.id}'][checked]"
+  def offered(quest) = "input[type=hidden][name='carried_quest_ids[]'][value='#{quest.id}']"
+
+  # What the form posts by itself: no `from`, the carried quests it showed, and the ones still ticked.
+  def autosaved(quest, ticked:)
+    form_params(quest_ids: ticked ? [ quest.id ] : [], notes: { quest.id.to_s => "Added a duck" }, action: "draft").merge(carried_quest_ids: [ quest.id.to_s ])
+  end
+
+  test "the plain ship form brings a sent-back ship's quests and what was written, and they attach" do
+    _, quest = sent_back_with_quest
+
+    get new_project_ship_path(@project)
+    assert_select ticked(quest)
+    assert_select offered(quest)
+    assert_select "textarea[name='quest_notes[#{quest.id}]']", text: /Added a duck/
+
+    post project_ships_path(@project), params: autosaved(quest, ticked: true).merge(ship_action: "submit", notes_done: %w[0])
+    fixed = Ship.order(:id).last
+    assert_predicate fixed, :status_submitted?
+    assert_equal [ quest.id ], fixed.ship_quests.pluck(:quest_id)
+  end
+
+  test "a draft started before the ship was sent back gets its quests too" do
+    quest = make_quest(starts_on: TODAY, title: "Add a duck")
+    sign_in_as @user
+    first = send_with_quest(quest)
+    (16..18).each { |day| code(@user, D[day], 3600) }
+    post project_ships_path(@project), params: form_params(action: "draft")
+    draft = Ship.order(:id).last
+    Ships::RequestChanges.call(ship: first, reviewer: @reviewer, todos: [ "Add a README" ])
+    travel_to NOW + 5.days
+
+    get edit_ship_path(draft)
+    assert_select ticked(quest)
+    assert_select offered(quest)
+
+    patch ship_path(draft), params: autosaved(quest, ticked: true)
+    assert_equal [ quest.id ], draft.ship_quests.pluck(:quest_id)
+  end
+
+  test "a removed carried quest stays removed on the draft, the next visit and the reship" do
+    _, quest = sent_back_with_quest
+    ActiveQuest.create!(user: @user, quest: quest)
+
+    post project_ships_path(@project), params: autosaved(quest, ticked: false)
+    draft = Ship.order(:id).last
+    assert_empty draft.ship_quests
+    assert_not ActiveQuest.exists?(user: @user, quest: quest)
+
+    get edit_ship_path(draft)
+    assert_select "input[name='quest_ids[]'][value='#{quest.id}']", count: 0
+    assert_select offered(quest), count: 0
+
+    patch withdraw_ship_path(draft)
+    get new_project_ship_path(@project)
+    assert_select "input[name='quest_ids[]'][value='#{quest.id}']", count: 0
+    get new_project_ship_path(@project, from: Ship.where(status: "changes_needed").last.id)
+    assert_select "input[name='quest_ids[]'][value='#{quest.id}']", count: 0
+
+    post project_ships_path(@project), params: form_params(quest_ids: [ quest.id ], notes: { quest.id.to_s => "x" }).merge(notes_done: %w[0])
+    assert_empty Ship.order(:id).last.ship_quests, "a removed quest past its window can't be put back"
+  end
+
+  test "a quest removed by mistake can be added back before leaving the form" do
+    _, quest = sent_back_with_quest
+
+    post project_ships_path(@project), params: autosaved(quest, ticked: false)
+    draft = Ship.order(:id).last
+    patch ship_path(draft), params: autosaved(quest, ticked: true)
+
+    assert_equal [ quest.id ], draft.ship_quests.pluck(:quest_id)
+    patch withdraw_ship_path(draft)
+    get new_project_ship_path(@project)
+    assert_select ticked(quest)
+  end
+
+  test "a post that never showed the carried quest does not remove it" do
+    _, quest = sent_back_with_quest
+
+    post project_ships_path(@project), params: form_params(quest_ids: [], action: "draft")
+
+    get edit_ship_path(Ship.order(:id).last)
+    assert_select ticked(quest)
+  end
+
+  test "once a later ship is sent, the sent-back ship's quests are not carried again" do
+    _, quest = sent_back_with_quest
+    post project_ships_path(@project), params: autosaved(quest, ticked: true).merge(ship_action: "submit", notes_done: %w[0])
+    (21..22).each { |day| code(@user, D[day], 3600) }
+
+    get new_project_ship_path(@project)
+    assert_select ticked(quest), count: 0
+  end
+
   test "a withdrawn draft carries nothing" do
     sign_in_as @user
     post project_ships_path(@project), params: form_params(action: "draft")
