@@ -168,7 +168,7 @@ module Dms
     # is locked only for the bookkeeping, never across Hackatime or Slack.
     def press(send, action, target)
       target = target.to_s
-      return false unless STEPS.key?(target) || target == CHECK
+      return false unless STEPS.key?(target) || [ START, CHECK ].include?(target)
 
       shown, checking = advance(send, target)
       shown = finish_check(send) if checking
