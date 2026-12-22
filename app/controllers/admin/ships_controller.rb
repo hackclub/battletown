@@ -122,25 +122,21 @@ module Admin
       render json: lapse_split_answer(totals, @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s))
     end
 
-    # Runs AFK detection (Lapse::Afk) on one recording the player has on Lapse and keeps what it found. It reads the whole video, so the page asks for it
-    # once per recording and the answer is kept; `available: false` when ffmpeg is not on this server or the video cannot be read.
+    # AFK detection (Lapse::Afk) for one recording the player has on Lapse. It reads the whole video with ffmpeg, so a job does it (LapseAfkJob) and keeps what it
+    # found: the first ask starts it and answers `pending: true`, the page asks again until the answer is stored. `available: false` when ffmpeg is missing
+    # on this server, the video cannot be read or the run timed out.
     def lapse_afk
       return head(:forbidden) if @ship.user_id == current_user.id
       return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
 
-      row = @ship.lapse_splits.find_by(timelapse_id: params[:timelapse_id].to_s)
-      return render(json: { available: true, afk: row.afk }) if row&.afk
+      timelapse_id = params[:timelapse_id].to_s
+      row = @ship.lapse_splits.find_by(timelapse_id: timelapse_id)
+      return render(json: lapse_split_answer(ShipLapseSplit.totals(@ship.lapse_splits.reload, @ship.lapse_seconds.to_i), row).merge(available: true, afk: row.afk)) if row&.afk
+      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless @ship.status_submitted?
+      return render(json: { available: false }) if params[:length_seconds].to_i <= 0 || LapseAfkJob.failed?(@ship, timelapse_id)
 
-      length = params[:length_seconds].to_i
-      url = Lapse.playback_url(@ship.user, params[:timelapse_id])
-      found = url && length.positive? ? Lapse::Afk.intervals(url, length) : nil
-      return render(json: { available: false }) if found.nil?
-
-      totals = ShipLapseSplit.save_afk(@ship, timelapse_id: params[:timelapse_id], length: length, intervals: found)
-      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
-
-      row = @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s)
-      render json: lapse_split_answer(totals, row).merge(available: true, afk: row.afk)
+      LapseAfkJob.start(@ship, timelapse_id, params[:length_seconds])
+      render json: { available: true, pending: true }
     end
 
     # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
