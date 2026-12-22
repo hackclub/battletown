@@ -33,8 +33,13 @@ module Ships
         first_day = commit_days.min
         before_first = first_day ? @context.days.select { |date, _| date < first_day }.sum { |_, seconds| seconds } / 3600.0 : hours
         per_hour = commits.size / hours
+        times = commits.map { |commit| commit[:at].to_f }
+        span_hours = times.any? ? (times.max - times.min) / 3600.0 : 0.0
+        gaps = times.each_cons(2).map { |a, b| (b - a) / 3600.0 }
+        last_hour = times.any? ? times.count { |at| times.max - at <= 3600 } : 0
         facts = { hours: hours.round(2), commits: commits.size, per_hour: per_hour.round(2), commit_days: commit_days.size, coded_days: @context.days.size,
-                  hours_on_days_without_commits: bare_hours.round(2), hours_before_first_commit: before_first.round(2) }
+                  hours_on_days_without_commits: bare_hours.round(2), hours_before_first_commit: before_first.round(2),
+                  span_hours: span_hours.round(2), max_gap_hours: (gaps.max || 0).round(2), in_last_hour: last_hour }
 
         reason = if commits.empty? then "no_commits"
         elsif per_hour < MIN_PER_HOUR then "too_few"
