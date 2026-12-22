@@ -51,12 +51,10 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal 3600, progress_for(@user, now: EVENT_END - 1.second).shipped_seconds
   end
 
-  test "a waiting ship counts its coded seconds, an approved ship its approved seconds" do
+  test "waiting and approved ships both count the hours that were shipped, not the hours approved" do
     make_event_ship(@user, status: "submitted", coded: 7200)
     make_event_ship(@user, status: "approved", coded: 7200, approved: 3600)
-    progress = progress_for(@user)
-    assert_equal 3600, progress.approved_seconds
-    assert_equal 7200 + 3600, progress.shipped_seconds
+    assert_equal 7200 + 7200, progress_for(@user).shipped_seconds
   end
 
   test "drafts, rejected, sent-back and withdrawn ships count nothing" do
@@ -71,13 +69,11 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal 0, progress_for(@user).shipped_seconds
   end
 
-  test "a ship submitted in the window and approved after the event ended still counts" do
+  test "a ship submitted in the window earns it at once, and its review after the event changes nothing" do
     ship = make_event_ship(@user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_END - 1.hour)
-    assert_equal :in_review, progress_for(@user, now: EVENT_END + 1.day).state
-    ship.update!(status: "approved", approved_seconds: 5 * 3600, reviewed_at: EVENT_END + 2.days)
-    progress = progress_for(@user, now: EVENT_END + 3.days)
-    assert_equal :earned, progress.state
-    assert_equal 5 * 3600, progress.approved_seconds
+    assert_equal :earned, progress_for(@user, now: EVENT_END + 1.day).state
+    ship.update!(status: "approved", approved_seconds: 3 * 3600, reviewed_at: EVENT_END + 2.days)
+    assert_equal :earned, progress_for(@user, now: EVENT_END + 3.days).state
   end
 
   test "a ship sent back for changes and shipped again after the end counts nothing the second time" do
@@ -88,26 +84,23 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
 
   # --- the states ---
 
-  test "open: running, goal not reached even counting waiting ships" do
+  test "open: running, goal not reached" do
     make_event_ship(@user, coded: 2 * 3600 + 1800)
     progress = progress_for(@user)
     assert_equal :open, progress.state
     assert_equal 9000, progress.shipped_seconds
-    assert_equal 0, progress.approved_seconds
   end
 
-  test "in review: the goal is reached counting waiting ships, approved alone is short" do
-    make_event_ship(@user, status: "approved", coded: 3 * 3600)
-    make_event_ship(@user, status: "submitted", coded: 2 * 3600)
-    progress = progress_for(@user)
-    assert_equal :in_review, progress.state
-    assert_equal 3 * 3600, progress.approved_seconds
-  end
-
-  test "earned: approved seconds reach the goal, exactly at the goal too, and a second before is not enough" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600 - 1)
+  test "earned: shipped hours reach the goal with nothing approved, exactly at the goal, and a second before is not enough" do
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600 - 1)
     assert_equal :open, progress_for(@user).state
-    make_event_ship(@user, status: "approved", coded: 1, approved: 1)
+    make_event_ship(@user, status: "submitted", coded: 1)
+    assert_equal :earned, progress_for(@user).state
+  end
+
+  test "earned: waiting and approved ships add up, and a reviewer who approves fewer hours takes nothing away" do
+    make_event_ship(@user, status: "approved", coded: 3 * 3600, approved: 1800)
+    make_event_ship(@user, status: "submitted", coded: 2 * 3600)
     assert_equal :earned, progress_for(@user).state
   end
 
@@ -132,11 +125,9 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
 
   # --- when `for` gives nothing ---
 
-  test "after the end an open person has nothing to see, but in review, earned and claimed people do" do
+  test "after the end an open person has nothing to see, but earned and claimed people do" do
     assert_nil progress_for(@user, now: EVENT_END + 1.day), "open and over"
     make_event_ship(@user, status: "submitted", coded: 5 * 3600)
-    assert_equal :in_review, progress_for(@user, now: EVENT_END + 1.day).state
-    Ship.where(user: @user).update_all(status: "approved", approved_seconds: 5 * 3600, reviewed_at: EVENT_END)
     assert_equal :earned, progress_for(@user, now: EVENT_END + 30.days).state, "earned stays until claimed"
     claim = make_claim(@user, @event, at: EVENT_END + 40.days)
     assert_equal :claimed, progress_for(@user, now: claim.created_at + 1.day).state
@@ -164,7 +155,7 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal "1 hour of 5 hours", progress_for(@user).progress_words
   end
 
-  test "the line says shipped out of the goal, with the days left, in every state" do
+  test "the line says shipped out of the goal, with the days left" do
     now = EVENT_START + 2.days
     progress = progress_for(@user, now: now)
     assert_equal "Limited sticker", progress.line_title
@@ -175,16 +166,10 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_equal "2 hours 30 minutes shipped out of 5 hours", progress.shipped_words
     assert_equal "2h 30m shipped out of 5h · 5 days left", progress.line_sub
     assert_equal "Limited sticker: 2 hours 30 minutes shipped out of 5 hours, 5 days left. Open details.", progress.line_words
-    make_event_ship(@user, coded: 3 * 3600)
-    progress = progress_for(@user, now: now)
-    assert_equal :in_review, progress.state
-    assert_equal "5h shipped, waiting for review · 5 days left", progress.line_sub
-    assert_equal "Limited sticker", progress.line_title
-    assert_equal "5h shipped, waiting for review", progress_for(@user, now: EVENT_END + 1.hour).line_sub
   end
 
   test "the line, earned and claimed" do
-    make_event_ship(@user, status: "approved", coded: 5 * 3600)
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
     progress = progress_for(@user)
     assert_equal [ "Your limited sticker is ready", "Tap to claim it" ], [ progress.line_title, progress.line_sub ]
     assert_equal "Limited sticker ready to claim. Open details.", progress.line_words
@@ -196,20 +181,15 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
   test "the pop-up says what to do, what you get and by when, from the real end date in Eastern time" do
     progress = progress_for(@user)
     assert_equal "Ship 5 hours by Sun, Dec 27 and we send you a limited-edition Battletown sticker.", progress.popup_lead
-    assert_match(/\AOnly hours you ship before the end count/, progress.popup_rule)
     midnight = @event.tap { |event| event.update!(ends_at: Time.utc(2026, 12, 25, 5, 0, 0)) } # Dec 25, 00:00 in New York: the last day is the 24th
     assert_equal "Thu, Dec 24", progress_for(@user, event: midnight).ends_on_words
     make_event_ship(@user, status: "submitted", coded: 5 * 3600)
-    assert_match(/\AYou shipped 5 hours\. Once a reviewer approves them/, progress_for(@user).popup_lead)
-    assert_equal "None of your hours are approved yet. The sticker is yours once all 5 hours are approved.", progress_for(@user).popup_rule
+    assert_equal "You shipped 5 hours. Your limited-edition Battletown sticker is ready to claim.", progress_for(@user).popup_lead
   end
 
-  test "in review with some hours approved, the rule says how many" do
-    make_event_ship(@user, status: "approved", coded: 2 * 3600, approved: 2 * 3600)
-    make_event_ship(@user, status: "submitted", coded: 3 * 3600)
-    progress = progress_for(@user)
-    assert_equal :in_review, progress.state
-    assert_equal "2h approved so far. The sticker is yours once all 5 hours are approved.", progress.popup_rule
+  test "the pop-up does not say a person staff granted it to shipped the goal" do
+    ShipEventGrant.create!(ship_event: @event, user: @user, granted_by: users(:new_user))
+    assert_equal "Your limited-edition Battletown sticker is ready to claim.", progress_for(@user).popup_lead
   end
 
   test "time left in words, and nil after the end" do
@@ -225,7 +205,7 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
   test "the live payload is a small hash of plain values" do
     make_event_ship(@user, coded: 3600)
     payload = progress_for(@user).live_payload
-    assert_equal({ state: "open", key: "ship_week_1", name: "Ship week", shipped: 3600, approved: 0, goal: 18_000, text: "1h of 5h", label: "1 hour of 5 hours" }, payload.slice(:state, :key, :name, :shipped, :approved, :goal, :text, :label))
+    assert_equal({ state: "open", key: "ship_week_1", name: "Ship week", shipped: 3600, goal: 18_000, text: "1h of 5h", label: "1 hour of 5 hours" }, payload.slice(:state, :key, :name, :shipped, :goal, :text, :label))
     assert_equal({ title: "Limited sticker", sub: "1h shipped out of 5h · 5 days left", shipped_text: "1h shipped out of 5h" }, payload.slice(:title, :sub, :shipped_text))
     assert_match(/shipped out of 5 hours/, payload[:words])
     assert_equal "5 days left", payload[:time_left]
@@ -238,9 +218,6 @@ class ShipEventsProgressTest < ActiveSupport::TestCase
     assert_match(/Ship 5 hours to earn this sticker\. 5 hours to go\./, error.message)
     assert_kind_of Shop::Error, error
     make_event_ship(@user, status: "submitted", coded: 5 * 3600)
-    error = assert_raises(ShipEvents::NotEarned) { progress_for(@user).require_earned! }
-    assert_match(/waiting for review/, error.message)
-    Ship.where(user: @user).update_all(status: "approved", approved_seconds: 5 * 3600, reviewed_at: Time.current)
     assert_nil progress_for(@user).require_earned!
     make_claim(@user, @event)
     assert_raises(ShipEvents::AlreadyClaimed) { progress_for(@user).require_earned! }

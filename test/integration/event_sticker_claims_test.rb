@@ -22,7 +22,7 @@ class EventStickerClaimsTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  def earn! = make_event_ship(@user, status: "approved", coded: 5 * 3600, submitted_at: EVENT_START + 1.day)
+  def earn! = make_event_ship(@user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_START + 1.day)
 
   test "with the flag off the page and the claim are a plain 404, and nothing is written" do
     earn!
@@ -56,15 +56,6 @@ class EventStickerClaimsTest < ActionDispatch::IntegrationTest
       end
       assert_redirected_to dashboard_path
       assert_match(/Ship 5 hours/, flash[:alert])
-    end
-  end
-
-  test "waiting for review is said as its own thing" do
-    make_event_ship(@user, status: "submitted", coded: 5 * 3600)
-    with_feature(:ship_event) do
-      get new_shop_event_sticker_path
-      assert_redirected_to dashboard_path
-      assert_match(/waiting for review/, flash[:alert])
     end
   end
 

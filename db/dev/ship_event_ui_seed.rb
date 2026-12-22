@@ -97,7 +97,7 @@ end
 farm.ships.update_all(submitted_at: 3.days.ago) # the older ship is from before the event, so it counts nothing here
 # dev@example.com (what /dev_login signs in): OPEN, 2h 30m shipped (waiting for review).
 event_ship!(dev, status: "submitted", seconds: 2 * 3600 + 1800, n: 1)
-# mira@example.com: IN REVIEW, 5h shipped and waiting.
+# mira@example.com: EARNED, 5h shipped and still waiting for review.
 mira = player!(sub: "dev-mira", name: "Mira K", email: "mira@example.com", since: 10.days.ago)
 project!(mira, "Moon Garden", hackatime: "moon-garden")
 code!(mira, "mira-0", Hours::Days.today(mira.time_zone), 3600, "moon-garden")

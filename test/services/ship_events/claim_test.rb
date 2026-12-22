@@ -13,7 +13,7 @@ class ShipEventsClaimTest < ActiveSupport::TestCase
     travel_to EVENT_START + 2.days
   end
 
-  def earn!(user = @user) = make_event_ship(user, status: "approved", coded: 5 * 3600, submitted_at: EVENT_START + 1.day)
+  def earn!(user = @user) = make_event_ship(user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_START + 1.day)
 
   test "an earned sticker is claimed as a free order of its own kind, with its address, in one go" do
     earn!
@@ -57,13 +57,12 @@ class ShipEventsClaimTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotUnique) { duplicate.save! }
   end
 
-  test "claiming before it is earned is refused and writes nothing: open, and waiting for review" do
+  test "claiming before it is earned is refused and writes nothing, one second short too" do
     assert_no_difference "Order.count" do
       error = assert_raises(ShipEvents::NotEarned) { ShipEvents::Claim.call(user: @user) }
       assert_match(/Ship 5 hours/, error.message)
-      make_event_ship(@user, status: "submitted", coded: 5 * 3600)
-      error = assert_raises(ShipEvents::NotEarned) { ShipEvents::Claim.call(user: @user) }
-      assert_match(/waiting for review/, error.message)
+      make_event_ship(@user, status: "submitted", coded: 5 * 3600 - 1)
+      assert_raises(ShipEvents::NotEarned) { ShipEvents::Claim.call(user: @user) }
     end
   end
 
@@ -78,10 +77,9 @@ class ShipEventsClaimTest < ActiveSupport::TestCase
     assert_equal "event_sticker", order.kind
   end
 
-  test "claiming stays open after the event ends, for someone approved late" do
-    ship = make_event_ship(@user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_END - 1.hour)
+  test "claiming stays open after the event ends, for someone who shipped in time" do
+    make_event_ship(@user, status: "submitted", coded: 5 * 3600, submitted_at: EVENT_END - 1.hour)
     travel_to EVENT_END + 3.days
-    ship.update!(status: "approved", approved_seconds: 5 * 3600, reviewed_at: Time.current)
     assert_equal "event_sticker", ShipEvents::Claim.call(user: @user).kind
   end
 

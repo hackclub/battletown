@@ -1,4 +1,4 @@
-# A ship event: a window in which shipping `goal_seconds` of approved hours earns a limited sticker (a prize of kind `event`, see ShopItem). Staff write it
+# A ship event: a window in which shipping `goal_seconds` of coded time earns a limited sticker (a prize of kind `event`, see ShopItem). Staff write it
 # at /admin/ship_event, so starting one needs no deploy. One event runs at a time (two windows may not overlap). `starts_at` and `ends_at` are instants
 # (stored in UTC); a ship counts when it was SUBMITTED in [starts_at, ends_at) (ShipEvents::Progress has the whole rule).
 #
