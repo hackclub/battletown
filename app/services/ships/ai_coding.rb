@@ -1,13 +1,21 @@
 module Ships
-  # Asks Hackatime for the ship's "ai coding" seconds on its projects over its window, once while it waits for review, and keeps it (ported from
-  # Savepoint's Ship#fetch_hackatime_categories! and Hackatime.category_seconds). Unknown stays nil, and the review page then cuts nothing.
+  # Asks Hackatime how much of the ship's time on its projects over its window was "ai coding", Lapse and designing, once while it waits for review, and
+  # keeps it. Unknown stays nil, and the review page then cuts nothing.
+  #
+  # The figures are a split of the total: each gap between heartbeats is counted once and belongs to one category. Never ask the stats endpoint for one
+  # category's seconds (filter_by_category): it measures only the matching heartbeats and bridges the gaps between them, so a few AI heartbeats scattered
+  # through a session take all the coding between them, and the categories add up to far more than was coded.
   module AiCoding
-    CATEGORY = "ai coding".freeze
-    LAPSE_CATEGORY = "timelapsing".freeze
+    # AI and Lapse come from Hackatime's own split (GET /api/v1/authenticated/project_time, `read` scope). It has no designing figure, so designing is
+    # split here from the raw heartbeats, and only when the player has any.
+    DESIGNING_CATEGORY = "designing".freeze
+    HEARTBEAT_TIMEOUT = 120
+    # Days of raw heartbeats read for designing; over this the art figure is left unknown rather than loading the web process.
+    MAX_DESIGN_DAYS = 62
 
     module_function
 
-    def fetch!(ship, client_factory: ->(connection) { Hackatime::Client.new(connection) })
+    def fetch!(ship, client_factory: Lapse.method(:hackatime_client))
       return unless ship.status_submitted? && (ship.ai_coding_seconds.nil? || ship.art_seconds.nil? || ship.lapse_seconds.nil?)
 
       figures = live_figures(ship, client_factory: client_factory)
@@ -21,8 +29,9 @@ module Ships
     end
 
     # Hackatime's [ai coding, art, lapse] seconds for the ship's window and projects (art and lapse nil when either could not be read), :none when the ship names no
-    # Hackatime project, or nil when Hackatime cannot be asked. Works for a draft too (the pre-ship warnings ask it before Send). Raises Hackatime::Client::Error.
-    def live_figures(ship, client_factory: ->(connection) { Hackatime::Client.new(connection) })
+    # Hackatime project, or nil when Hackatime cannot be asked. Works for a draft too (the pre-ship warnings ask it before Send; they only need the
+    # AI figure, so they pass art: false and designing is never read for them). Raises Hackatime::Client::Error.
+    def live_figures(ship, client_factory: Lapse.method(:hackatime_client), art: true)
       connection = ship.user.hackatime_connection
       return if connection.nil? || connection.needs_reconnect?
 
@@ -41,17 +50,55 @@ module Ships
       from = [ from, cutoff ].max if cutoff && cutoff < to
 
       client = client_factory.call(connection)
-      seconds = ->(category) do
-        body = client.get_json("/api/v1/users/my/stats", start_date: from.utc.iso8601(3), end_date: (to - 0.001).utc.iso8601(3),
-                               filter_by_project: names.join(","), filter_by_category: category, total_seconds: true)
-        total = body["total_seconds"] || body.dig("data", "total_seconds")
-        total&.to_i
+      # project_time takes whole epoch seconds, start included and end excluded.
+      split = client.get_json("/api/v1/authenticated/project_time", projects: names.join(","), start_date: from.to_f.ceil, end_date: to.to_i)
+      ai = split["ai_seconds"]&.to_i
+      lapse = split["lapse_seconds"]&.to_i
+      total = split["total_seconds"]&.to_i
+      return if ai.nil? || lapse.nil? || total.nil?
+      return [ ai, nil, nil ] unless art
+
+      designing = designing_seconds(client, ship, names, from, to)
+      art_seconds = ([ designing + lapse, total - ai ].min unless designing.nil?)
+      [ ai, art_seconds, (lapse if art_seconds) ]
+    end
+
+    # Designing's share of the time on `names`, split the way project_time splits it (Hackatime's Heartbeatable#project_time_breakdown): gaps are measured
+    # per project across all categories, each worth at most the timeout; a gap within the timeout belongs to the heartbeat that opens it, a longer one to
+    # the heartbeat that starts the next session. nil when it can't be worked out.
+    def designing_seconds(client, ship, names, from, to)
+      # Only a yes or no: this figure bridges gaps, so it is never used as the designing time itself.
+      body = client.get_json("/api/v1/users/my/stats", start_date: from.utc.iso8601(3), end_date: to.utc.iso8601(3),
+                             filter_by_project: names.join(","), filter_by_category: DESIGNING_CATEGORY, total_seconds: true)
+      any = body["total_seconds"] || body.dig("data", "total_seconds")
+      return if any.nil?
+      return 0 if any.to_i.zero?
+
+      windows = HackatimeDayWindow.where(user_id: ship.user_id, local_date: ship.window_dates, hackatime_uid: ship.user.hackatime_connection.hackatime_uid.to_s).order(:starts_at).to_a
+      return if windows.size > MAX_DESIGN_DAYS
+
+      beats = Hash.new { |hash, name| hash[name] = [] }
+      windows.each do |window|
+        first = [ window.starts_at, from ].max.to_f
+        last = [ window.ends_at, to ].min.to_f - 0.001
+        next if last <= first
+
+        Lapse.heartbeats_between(client, first, last, Lapse::SPLIT_DEPTH).each do |heartbeat|
+          next unless heartbeat.is_a?(Hash) && names.include?(heartbeat["project"].to_s)
+
+          time = Float(heartbeat["time"], exception: false)
+          beats[heartbeat["project"].to_s] << [ time, heartbeat["id"].to_i, heartbeat["category"].to_s.strip.downcase == DESIGNING_CATEGORY ] if time
+        end
       end
-      ai = seconds.call(CATEGORY)
-      designing = seconds.call("designing")
-      lapse = seconds.call(LAPSE_CATEGORY)
-      art = (designing + lapse unless designing.nil? || lapse.nil?)
-      [ ai, art, lapse ]
+
+      beats.values.sum do |list|
+        list.sort_by { |time, id, _| [ time, id ] }.each_cons(2).sum do |(opened, _, opening), (closed, _, closing)|
+          gap = closed - opened
+          (gap > HEARTBEAT_TIMEOUT ? closing : opening) ? [ gap, HEARTBEAT_TIMEOUT ].min : 0
+        end
+      end.round
+    rescue Hackatime::Client::Error
+      nil
     end
 
     # When the previous counting ship on one of `names` was sent, if it ends on this ship's first date (the date they share): its time is on that ship, and a row recorded

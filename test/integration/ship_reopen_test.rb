@@ -39,6 +39,7 @@ class ShipReopenTest < ActionDispatch::IntegrationTest
     sign_in_admin
     patch request_changes_admin_ship_path(@ship), params: { reason_note: "Commit more" }
     assert_equal "changes_needed", @ship.reload.status
+    @ship.update_columns(ai_coding_seconds: 100, art_seconds: 50, lapse_seconds: 10)
     get admin_ship_path(@ship)
     assert_select "form[action=?]", reopen_admin_ship_path(@ship)
 
@@ -51,6 +52,7 @@ class ShipReopenTest < ActionDispatch::IntegrationTest
     assert_nil ship.reviewer_id
     assert_nil ship.reviewed_at
     assert_not ship.hours_spent?
+    assert_equal [ nil, nil, nil ], [ ship.ai_coding_seconds, ship.art_seconds, ship.lapse_seconds ]
     assert_includes Ship.waiting, ship
     event = AdminAuditEvent.where(action: "ship_reopened").last
     assert_equal @admin.id, event.actor_id
