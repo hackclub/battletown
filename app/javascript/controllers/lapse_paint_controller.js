@@ -610,7 +610,7 @@ export default class extends Controller {
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"
     this.status.dataset.variant = { done: "success", unwatched: "warning", partial: "muted" }[this.status.dataset.state]
     const afkTotal = covered(this.afk)
-    this.note.textContent = { checking: "Checking for idle (AFK) stretches...", off: "Automatic AFK detection is not available for this recording: paint idle stretches as ineligible yourself.", done: afkTotal > 0 ? `AFK detection marked ${Math.round(afkTotal / 60)} min as ineligible (hatched). Paint over it if it was real work.` : "AFK detection found no idle stretches." }[this.afkState]
+    this.note.textContent = { checking: "Checking for idle (AFK) stretches...", off: "AFK check failed for this recording: paint idle stretches as ineligible yourself.", done: afkTotal > 0 ? `AFK detection marked ${Math.round(afkTotal / 60)} min as ineligible (hatched). Paint over it if it was real work.` : "No AFK spans." }[this.afkState]
   }
 
   detectAfk() {
@@ -619,8 +619,15 @@ export default class extends Controller {
 
   async runAfk() {
     try {
-      const response = await fetch(this.afkUrlValue, { method: "POST", headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content || "", Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ timelapse_id: this.keyValue, length_seconds: Math.round(this.lengthValue) }) })
-      const answer = await response.json()
+      // The server checks in the background: it answers `pending` until the result is stored, so ask again every few seconds (up to 6 minutes).
+      let response, answer
+      for (let attempt = 0; attempt < 120; attempt++) {
+        response = await fetch(this.afkUrlValue, { method: "POST", headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content || "", Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ timelapse_id: this.keyValue, length_seconds: Math.round(this.lengthValue) }) })
+        answer = await response.json()
+        if (!response.ok || !answer.pending) break
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+      }
+      if (answer.pending) answer = { available: false }
       if (!response.ok || !answer.available) { this.afkState = "off"; this.draw(); return }
       this.afk = (answer.afk || []).map((range) => [...range])
       this.afkKnown = true

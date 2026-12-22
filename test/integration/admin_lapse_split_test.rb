@@ -5,6 +5,7 @@ require_relative "../support/ships_test_support"
 # Lapse totals; POST .../lapse_afk stores the idle stretches automatic detection found.
 class AdminLapseSplitTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
+  include ActiveJob::TestHelper
 
   H = 3600
 
@@ -74,15 +75,27 @@ class AdminLapseSplitTest < ActionDispatch::IntegrationTest
     assert_in_delta 0.25, response.parsed_body["lapse_cut"], 0.001
   end
 
-  test "idle stretches found by AFK detection count as ineligible until the reviewer paints over them" do
+  def ask_afk
+    post lapse_afk_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H }.to_json, headers: { "Content-Type" => "application/json" }
+  end
+
+  test "the first ask for AFK detection starts the job and answers pending, the next ask after it ran has the stretches" do
     stub_method(Lapse, :playback_url, ->(*) { "https://cdn.example/t1.mp4" }) do
       stub_method(Lapse::Afk, :intervals, ->(*) { [ [ 600, 1800 ] ] }) do
-        post lapse_afk_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H }.to_json, headers: { "Content-Type" => "application/json" }
+        assert_enqueued_with(job: LapseAfkJob, args: [ @ship.id, "t1", H ]) { ask_afk }
+        assert_response :success
+        assert_equal({ "available" => true, "pending" => true }, response.parsed_body)
+        assert_equal 0, rows.count
+
+        perform_enqueued_jobs
       end
     end
-    assert_response :success
-    assert_equal true, response.parsed_body["available"]
     assert_equal [ [ 600, 1800 ] ], rows.sole.afk
+
+    ask_afk
+    assert_equal true, response.parsed_body["available"]
+    assert_nil response.parsed_body["pending"]
+    assert_equal [ [ 600, 1800 ] ], response.parsed_body["afk"]
     assert_in_delta 1200 / 3600.0, response.parsed_body["lapse_cut"], 0.001
 
     paint("t1", H, [ [ 0, 600, "art" ], [ 1800, H, "art" ] ])
@@ -91,11 +104,31 @@ class AdminLapseSplitTest < ActionDispatch::IntegrationTest
     assert_equal true, response.parsed_body["complete"], "idle time counts as painted"
 
     paint("t1", H, [ [ 0, 1500, "art" ], [ 1500, H, "code" ] ])
-    assert_in_delta 0, response.parsed_body["lapse_cut"], 0.001
+    assert_in_delta 0, response.parsed_body["lapse_cut"], 0.001, "the reviewer's paint over an idle stretch wins"
   end
 
-  test "says AFK detection is not available when there is no ffmpeg or video, and asks again later" do
-    stub_method(Lapse, :playback_url, ->(*) { nil }) { post lapse_afk_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H } }
+  test "a recording with no idle stretch is stored as checked with none" do
+    stub_method(Lapse, :playback_url, ->(*) { "https://cdn.example/t1.mp4" }) do
+      stub_method(Lapse::Afk, :intervals, ->(*) { [] }) do
+        ask_afk
+        perform_enqueued_jobs
+      end
+    end
+    assert_equal [], rows.sole.afk
+    ask_afk
+    assert_equal [], response.parsed_body["afk"]
+  end
+
+  test "says AFK detection is not available when there is no video, and the job leaves a marker so the page stops asking" do
+    memory = ActiveSupport::Cache::MemoryStore.new
+    stub_method(Rails, :cache, ->(*) { memory }) do
+      stub_method(Lapse, :playback_url, ->(*) { nil }) do
+        ask_afk
+        assert_equal true, response.parsed_body["pending"]
+        perform_enqueued_jobs
+        ask_afk
+      end
+    end
     assert_equal false, response.parsed_body["available"]
     assert_equal 0, rows.count
   end
