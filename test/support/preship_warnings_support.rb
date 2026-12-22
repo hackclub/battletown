@@ -7,7 +7,7 @@ module PreshipWarningsSupport
   def fake_github(files: %w[main.py scenes/farm.py], readme: "Space Farm is a farming game. " * 8, commits: [], calls: nil)
     lambda do |path|
       calls << path if calls
-      if path.include?("/readme") then [ 200, { "encoding" => "base64", "content" => Base64.strict_encode64(readme) }.to_json ]
+      if path.include?("/readme") then [ 200, { "encoding" => "base64", "content" => Base64.strict_encode64(readme), "html_url" => "https://github.com/octo/space-farm/blob/main/README.markdown" }.to_json ]
       elsif path.include?("/git/trees/") then [ 200, { "truncated" => false, "tree" => files.map { |file| { "type" => "blob", "path" => file } } }.to_json ]
       elsif path.include?("per_page=100") then [ 200, commits.map { |at| { "sha" => SecureRandom.hex(4), "commit" => { "committer" => { "date" => at.utc.iso8601 }, "message" => "work" } } }.to_json ]
       elsif path.include?("/commits") then [ 200, [ { "sha" => "abc123" } ].to_json ]

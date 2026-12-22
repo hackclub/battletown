@@ -53,11 +53,18 @@ module Ships
           if code == 404 then :none
           elsif code == 200
             data = JSON.parse(body.to_s)
+            @readme_html_url = data["html_url"]
             data["encoding"] == "base64" ? Base64.decode64(data["content"].to_s).force_encoding("UTF-8").scrub : data["content"].to_s
           end
         rescue JSON::ParserError
           nil
         end
+      end
+
+      # The README's page on GitHub as the README API reports it (its html_url), known once `readme` has read it; nil otherwise.
+      def readme_html_url
+        readme
+        @readme_html_url
       end
 
       # { paths: [file paths], truncated: bool } at head_sha, nil when unknown.

@@ -50,10 +50,11 @@ module PreshipWarningsHelper
 
   def preship_readme_copy = "Your README is only a few lines. Say what your project is and how to run or play it."
 
-  # Where "Edit it on GitHub" goes: the README on the repository's default branch. Nil for a repository we cannot send them to edit on.
-  def preship_readme_edit_url(repo_url)
-    match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(repo_url.to_s).to_s)
-    "https://github.com/#{match[:owner]}/#{match[:repo]}/edit/HEAD/README.md" if match && Projects::RepoUrl.github?(Projects::RepoUrl.normalize(repo_url.to_s))
+  # Where "Edit it on GitHub" goes: the README's own page as GitHub reports it (the README API's html_url, .../blob/<branch>/<file>) turned into its edit page.
+  # Nil when GitHub did not say, or the address is not a github.com blob page: the link is then left out rather than guessed.
+  def preship_readme_edit_url(result)
+    url = result.facts[:html_url].to_s
+    url.sub("/blob/", "/edit/") if url.match?(%r{\Ahttps://github\.com/[^/]+/[^/]+/blob/[^?#]+\z})
   end
 
   def preship_playable_copy(result)

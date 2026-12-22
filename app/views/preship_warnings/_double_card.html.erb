@@ -1,7 +1,9 @@
-<%# locals: (result:, project:) -%>
+<%# locals: (result:, project:, header:) -%>
 <%# Replaces the ship form until a different Hackatime project is linked: another program already counted this project's time. BLOCKS (the server refuses the ship too). The card is the "No time to ship yet" card. -%>
+<%# The same header row as the form (back button, "<project> · ship N · hours · Not sent yet"), so the player knows which project this is. -%>
+<p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "btn", "data-variant": "round", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= header %></span></p>
 <section class="card ship-window stack preship-card" aria-labelledby="ship-window-heading" data-testid="preship-double">
   <h2 id="ship-window-heading" class="card-title">Before you ship</h2>
-  <p><strong><%= project.name %></strong>: <%= preship_double_copy(result) %></p>
-  <p class="preship-card__actions"><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "cream" %><%= link_to "Link a different Hackatime project", edit_project_path(project, from: "dashboard"), class: "btn", "data-variant": "primary" %></p>
+  <p><%= preship_double_copy(result) %></p>
+  <p class="preship-card__actions"><%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %><%= link_to "Link a different Hackatime project", edit_project_path(project, from: "dashboard"), class: "btn", "data-variant": "primary" %></p>
 </section>

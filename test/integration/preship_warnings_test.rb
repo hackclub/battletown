@@ -58,8 +58,16 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     with_feature(:preship_warnings) { form }
     assert_select "[data-testid=preship-readme]", 1
     assert_select "[data-testid=preship-readme]", text: /Your README is only a few lines\. Say what your project is and how to run or play it\./
-    assert_select "[data-testid=preship-readme] a[href=?][target=_blank]", "https://github.com/octo/space-farm/edit/HEAD/README.md", text: "Edit it on GitHub"
+    assert_select "[data-testid=preship-readme] a[href=?][target=_blank]", "https://github.com/octo/space-farm/edit/main/README.markdown", text: "Edit it on GitHub"
     assert_select "label.option:has(#confirm-readme) + [data-testid=preship-readme]", 1, "the note sits right under the tick box"
+  end
+
+  test "the README link is left out when GitHub did not give the README's address" do
+    github = fake_github(readme: "A game.")
+    Live.http = ->(path) { code, body = github.call(path); [ code, (path.include?("/readme") ? JSON.parse(body).except("html_url").to_json : body) ] }
+    with_feature(:preship_warnings) { form }
+    assert_select "[data-testid=preship-readme]", 1
+    assert_select "[data-testid=preship-readme] a", 0
   end
 
   test "a README that says enough, or one that could not be read, gets no note; and with the flag off nothing is asked or drawn" do
@@ -107,7 +115,7 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
   test "a repository holding only a zip gets a red alert at the top, and both Submit buttons are locked" do
     Live.http = fake_github(files: %w[space-farm.zip README.md])
     with_feature(:preship_warnings) { form }
-    assert_select ".ship-sheet > [data-testid=preship-zip].alert[data-variant=destructive][role=alert]", text: /Your repo has only a zip\s+Unzip it and commit the real files/
+    assert_select ".ship-sheet > [data-testid=preship-zip].alert[data-variant=destructive][role=alert]", text: /Your repo has only a zip\. Unzip it and commit the real files/
     assert_select "button.ship-submit[data-preship-locked=1]", 2
     assert_select ".preship-lock", text: /Locked until the repo has the files/
     assert_select "form#ship-form", 1, "the form is still there"
@@ -175,10 +183,13 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     Live.double_claim = -> { verdict(programs: [ "Cupid" ]) }
     with_feature(:preship_warnings) { form }
     assert_select "[data-testid=preship-double]", 1
-    assert_select "[data-testid=preship-double]", text: /Space Farm: This project's Hackatime time is already counted in Cupid\. Hours only count for one program/
+    assert_select "[data-testid=preship-double]", text: /Before you ship\s+This project's Hackatime time is already counted in Cupid\. Hours only count for one program/
     assert_select "[data-testid=preship-double] a[href=?]", dashboard_path, text: "Back to the dashboard"
     assert_select "[data-testid=preship-double] a[href=?]", edit_project_path(@project, from: "dashboard"), text: "Link a different Hackatime project"
     assert_select "form#ship-form", 0
+    assert_select "p.ship-bar-line .ship-line", text: /#{Regexp.escape(@project.name)} · ship 1 · .* · Not sent yet/, count: 1
+    assert_select "[data-testid=preship-double] .btn[data-variant=cream]", 0
+    assert_select "[data-testid=preship-double]", text: /Double Dip/, count: 0
   end
 
   test "no card with the flag off, for a record that could not hold this time, or when the check could not run" do

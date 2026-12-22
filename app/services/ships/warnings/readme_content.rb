@@ -19,7 +19,7 @@ module Ships
         return Warnings.unchecked("readme_content", "no README (the form blocks that)") if text == :none
 
         words = prose_words(text)
-        facts = { prose_words: words, characters: text.length }
+        facts = { prose_words: words, characters: text.length, html_url: (@context.source.readme_html_url if @context.source.respond_to?(:readme_html_url)) }.compact
         words < MIN_WORDS ? Warnings.warn("readme_content", facts) : Warnings.ok("readme_content", facts)
       end
 
