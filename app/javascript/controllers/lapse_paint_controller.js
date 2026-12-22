@@ -89,6 +89,21 @@ export const hasGap = (list, length) => {
   return length - cursor > GAP
 }
 
+// Paints every stretch from 0 to `end` that nothing covers yet (no paint, no AFK) as `kind`, and leaves every painted stretch as it is (Armand, 2026-12-21:
+// "it should fill in the gaps, not overwrite everything"). Returns the new segments, or null when there was no hole.
+export const fillHoles = (segments, afk, end, kind) => {
+  let cursor = 0, out = segments, filled = false
+  const holes = []
+  union([...segments.map(([a, b]) => [a, b]), ...afk]).forEach(([a, b]) => {
+    if (a >= end) return
+    if (a - cursor > 0.01) holes.push([cursor, a])
+    cursor = Math.max(cursor, b)
+  })
+  if (end - cursor > 0.01) holes.push([cursor, end])
+  holes.forEach(([a, b]) => { out = paintRange(out, a, b, kind); filled = true })
+  return filled ? out : null
+}
+
 // Fills the old tick slivers (see HEAL_VIDEO): returns { seen, segments, healed }. maxGap is in real seconds. A gap is only filled where what was watched
 // and what was painted (with AFK) both stop: the mark of the lost stretch. A stretch painted nothing on purpose (0) while watched is left as it is.
 export const heal = (seen, segments, afk, length, maxGap) => {
@@ -527,10 +542,18 @@ export default class extends Controller {
 
   // Every way of switching (the keys 1, 2, 3, 0 and the legend's chips) comes here. What played since the last tick is painted the old color first, so the
   // new color starts exactly where the old one ended: no gap between them, playing or paused, at any speed.
+  // Picking a color also paints every stretch not painted yet from the start up to the playhead in it, at once, playing, paused or skipped to (Armand,
+  // 2026-12-21: skip to the end and press 1 and all of it not painted yet is art). Painting is not watching: what was watched still only grows as it plays.
   setPaint(kind) {
     active = this
     if (this.video && !this.video.paused) this.tick()
     this.paint = kind
+    if (kind) {
+      const playing = this.video && !this.video.paused
+      const upTo = !this.video ? this.lengthValue : playing ? (this.lastT ?? this.position() ?? this.now()) : this.now()
+      const filled = fillHoles(this.segments, this.afk, Math.min(upTo, this.lengthValue), kind)
+      if (filled) { this.segments = filled; this.changed(); return }
+    }
     this.draw()
   }
 
@@ -580,7 +603,10 @@ export default class extends Controller {
     const keys = Object.entries(KEYS).map(([key, kind]) => `<button type="button" class="lapse-paint__chip" data-paint="${kind}" aria-pressed="${this.paint === kind}"><kbd class="kbd">${key}</kbd> <span class="badge" data-variant="${this.paint === kind ? "info" : "plain"}"><i class="lapse-paint__swatch lapse-paint__swatch--${kind}"></i>${LABELS[kind]}</span></button>`)
     this.legend.innerHTML = `${keys.join(" ")} <button type="button" class="lapse-paint__chip" data-paint="none" aria-pressed="${this.paint === null}"><kbd class="kbd">0</kbd> Stop</button> <span class="field__hint lapse-paint__now">${this.paint ? `Painting ${LABELS[this.paint].toLowerCase()} as it plays` : "Not painting: press 1, 2 or 3 while it plays"}</span>`
     const watched = covered(this.seen), painted = covered([...this.segments.map(([a, b]) => [a, b]), ...this.afk])
-    this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 ? "Not watched yet." : `Watched ${this.pct(watched)}%, painted ${this.pct(painted)}%. Watch to the end and paint every stretch.`
+    // Watching and painting are separate: say which of the two is still left.
+    const watchedAll = !hasGap(this.seen, this.lengthValue), paintedAll = !hasGap([...this.segments.map(([a, b]) => [a, b]), ...this.afk], this.lengthValue)
+    const left = !watchedAll && !paintedAll ? "Watch to the end and paint every stretch." : !watchedAll ? "Watch it to the end." : "Paint every stretch."
+    this.status.textContent = this.isComplete() ? "Watched and painted: done." : watched < 1 && painted < 1 ? "Not watched yet." : `Watched ${watchedAll ? 100 : Math.min(this.pct(watched), 99)}%, painted ${paintedAll ? 100 : Math.min(this.pct(painted), 99)}%. ${left}`
     this.status.dataset.state = this.isComplete() ? "done" : watched < 1 ? "unwatched" : "partial"
     this.status.dataset.variant = { done: "success", unwatched: "warning", partial: "muted" }[this.status.dataset.state]
     const afkTotal = covered(this.afk)

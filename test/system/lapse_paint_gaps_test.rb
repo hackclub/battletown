@@ -46,6 +46,12 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
         switchTo: (how, kind) => { if (how === "key") press(KEYS[kind]); else paint.legend.querySelector('[data-paint="' + kind + '"]').click() },
         // Playing reached the end: the last timeupdate, then pause, then ended (the media spec's order).
         finish: () => { state.currentTime = state.duration; frame(); fire("timeupdate"); state.paused = true; fire("pause"); state.ended = true; fire("ended") },
+        // Puts the paint in a given state (segments, seen, afk), paused at `media` seconds of video, the paint switched off.
+        load: (segments, seen, afk, media) => {
+          drive.reset(); paint.segments = segments; paint.seen = seen; paint.afk = afk; paint.draw()
+          state.currentTime = media; fire("seeking"); fire("seeked"); drive.frame()
+          fire("pointerdown") // the player was clicked: its keys are live
+        },
         reset: () => { paint.segments = []; paint.seen = []; paint.paint = null; paint.lastT = null; paint.playedTo = null; state.currentTime = 0; state.paused = true; state.ended = false },
         // One run of switches: `how` is "key" or "chip", `mode` "playing" or "paused" (switching before play), `rate` 1 or 8. Every switch is noted with the playhead.
         run: (how, mode, rate) => {
@@ -56,6 +62,7 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
           const sw = (kind) => { drive.switchTo(how, kind); marks.push([kind, drive.at()]) }
           if (mode === "paused") {
             state.currentTime = 10; fire("seeking"); fire("seeked"); drive.frame()
+            marks.push(["art", 0]) // the first color fills every hole from 0 up to the playhead at once (even paused)
             sw("art"); sw("code") // two switches while paused, no tick between
             drive.play()
           } else {
@@ -136,9 +143,11 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
     assert_in_delta LENGTH, segments.last[1], 0.01, message
   end
 
-  # What the switches should have painted: each color from the playhead where it was switched on to where the next switch came, "none" paints nothing.
+  # What the switches should have painted: each color from the playhead where it was switched on to where the next switch came. "none" paints nothing while it
+  # plays, but the next color picked fills that unpainted stretch (holes are filled up to the playhead), so a "none" takes the color of the next real switch.
   def expected_segments(marks, end_at)
     out = []
+    marks = marks.each_with_index.map { |(kind, at), index| [ kind == "none" ? marks.drop(index + 1).map(&:first).find { |k| k != "none" } || "none" : kind, at ] }
     marks.each_with_index do |(kind, at), index|
       finish = index + 1 < marks.size ? marks[index + 1][1] : end_at
       next if kind == "none" || finish - at < 0.01
@@ -244,6 +253,62 @@ class LapsePaintGapsTest < ApplicationSystemTestCase
         assert_in_delta result["first"], result["segments"][1][0], 0.01, "#{rate}x: the color after the pause does not start where the last ended"
         assert_in_delta result["end"], result["segments"][1][1], 0.01, "#{rate}x"
       end
+    end
+  end
+
+  # Armand's fill-the-holes rule (2026-12-21): picking 1, 2 or 3 paints every unpainted stretch from 0 to the playhead at once, never repainting a painted or AFK
+  # stretch, playing, paused or after a seek. Painting is not watching: what was watched only grows by playing.
+  test "skipping to the end and picking a color paints all of it but does not count it as watched" do
+    with_recording do
+      page.execute_script("const d = window.drive; d.state.currentTime = d.state.duration; d.fire('seeking'); d.fire('seeked'); d.frame(); d.fire('pointerdown'); d.press('1')")
+      state = page.evaluate_script("({ segments: #{PAINT}.segments, seen: #{PAINT}.seen, complete: #{PAINT}.isComplete(), status: #{PAINT}.status.textContent })")
+      assert_equal [ [ 0, LENGTH, "art" ] ], state["segments"]
+      assert_empty state["seen"], "painting is not watching"
+      refute state["complete"]
+      assert_equal "Watched 0%, painted 100%. Watch it to the end.", state["status"]
+      wait_until("the painted recording was never saved", wait: 8) { split.segments.present? }
+      assert_equal [ [ 0, LENGTH, "art" ] ], split.segments
+      assert_empty split.seen
+      refute split.complete?
+    end
+  end
+
+  %w[key chip].each do |how|
+    test "picking a color by #{how} fills only the holes up to the playhead and leaves painted and AFK stretches alone" do
+      old = { segments: [ [ 600, 1200, "code" ], [ 2400, 3000, "off" ] ], seen: [ [ 0, 5000 ] ], afk: [ [ 3600, 4200 ] ] }
+      with_recording(saved: old) do
+        page.execute_script("const d = window.drive; d.load([[600,1200,'code'],[2400,3000,'off']], [[0,5000]], [[3600,4200]], 80); d.switchTo(#{how.to_json}, 'off')") # playhead at 4800
+        state = page.evaluate_script("({ segments: #{PAINT}.segments, seen: #{PAINT}.seen, afk: #{PAINT}.afk })")
+        kind_at = ->(second) { state["segments"].find { |a, b, _| a <= second && second < b }&.last }
+        assert_equal "off", kind_at.call(300), "the hole before the first stretch"
+        assert_equal "code", kind_at.call(900), "a painted stretch keeps its color"
+        assert_equal "off", kind_at.call(1800), "the hole between"
+        assert_equal "off", kind_at.call(2700)
+        assert_equal "off", kind_at.call(3300), "the hole before the AFK stretch"
+        assert_nil kind_at.call(3900), "the AFK stretch is not painted over"
+        assert_equal "off", kind_at.call(4500), "the hole after the AFK stretch, up to the playhead"
+        assert_nil kind_at.call(4900), "nothing past the playhead changes"
+        assert_in_delta 4800, state["segments"].map { |_, b, _| b }.max, 0.5
+        assert_equal [ [ 600, 1200, "code" ] ], state["segments"].select { |_, _, kind| kind == "code" }
+        assert_equal [ [ 0, 5000 ] ], state["seen"]
+        assert_equal [ [ 3600, 4200 ] ], state["afk"]
+      end
+    end
+  end
+
+  test "the status says whether watching or painting is left, and never 100 while something is missing" do
+    with_recording do
+      status = lambda do |segments, seen|
+        page.evaluate_script("(() => { const p = #{PAINT}; p.segments = #{segments.to_json}; p.seen = #{seen.to_json}; p.afk = []; p.draw(); return p.status.textContent })()")
+      end
+      pct = ->(seconds) { (seconds * 100.0 / LENGTH).round }
+      assert_equal "Not watched yet.", status.call([], [])
+      assert_equal "Watched 0%, painted 100%. Watch it to the end.", status.call([ [ 0, LENGTH, "art" ] ], [])
+      assert_equal "Watched 100%, painted 0%. Paint every stretch.", status.call([], [ [ 0, LENGTH ] ])
+      assert_equal "Watched #{pct.call(4000)}%, painted #{pct.call(2000)}%. Watch to the end and paint every stretch.", status.call([ [ 0, 2000, "art" ] ], [ [ 0, 4000 ] ])
+      assert_equal "Watched 99%, painted 100%. Watch it to the end.", status.call([ [ 0, LENGTH, "art" ] ], [ [ 0, LENGTH - 10 ] ])
+      assert_equal "Watched 100%, painted 99%. Paint every stretch.", status.call([ [ 0, LENGTH - 10, "art" ] ], [ [ 0, LENGTH ] ])
+      assert_equal "Watched and painted: done.", status.call([ [ 0, LENGTH, "art" ] ], [ [ 0, LENGTH ] ])
     end
   end
 
