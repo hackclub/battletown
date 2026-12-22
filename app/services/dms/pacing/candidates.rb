@@ -7,7 +7,7 @@ module Dms
       module_function
 
       def gather(state, trigger)
-        list = [ ShipLadder.candidate(state), Dms::StreakSaver.candidate(state), Dms::LinkNudge.candidate(state), Dms::PluginSetup.candidate(state),
+        list = [ ShipLadder.candidate(state), Dms::StreakSaver.candidate(state), Dms::LinkNudge.candidate(state), Dms::PluginSetup.candidate(state), Dms::GettingStarted.candidate(state),
                  Dms::Milestones.candidate(state), Dms::Cheer.candidate(state) ]
         list << Dms::CommitShipReminder.commit_candidate(state) if trigger == :sync
         list.compact.select { |candidate| sendable?(state, candidate) }

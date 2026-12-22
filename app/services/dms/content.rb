@@ -45,6 +45,9 @@ module Dms
     end
 
     def self.for_send(send)
+      step = GettingStarted.step_for(send) # a getting-started conversation that has moved on from its opening message
+      return GettingStarted.content(send, step) if step
+
       variant = send.dm_variant
       vars = send.vars
       text = Template.render(variant.body, vars)
@@ -107,6 +110,8 @@ module Dms
     # The address a link button redirects to, with the person's values filled in, or nil when `position` is not a link button of this send's variant or the
     # address is not a plain http(s) one.
     def self.link_target(send, position)
+      return GettingStarted.link_target(position) if send.dm_message.key == GettingStarted::KEY && position.is_a?(Integer) && position >= GettingStarted::LINK_BASE
+
       own = send.dm_variant&.buttons&.size.to_i
       return Pacing::Extras.link_target(send, position - own) if position.is_a?(Integer) && position >= own
 
@@ -132,6 +137,5 @@ module Dms
     rescue URI::InvalidURIError
       nil
     end
-    private_class_method :web_address
   end
 end

@@ -77,7 +77,7 @@ shared:
   quiet_after_ignored_of_ten: 7
   critical_only_after_more_ignored: 8
   # How long a message is given before it counts as ignored, by message key (hours); `default` for the rest.
-  ignore_after_hours: { commit_reminder: 2, project_link: 24, plugin_setup: 72, default: 6 }
+  ignore_after_hours: { commit_reminder: 2, project_link: 24, plugin_setup: 72, getting_started: 72, default: 6 }
   # Three ignored critical messages and two late ships: the ship plan collapses to one message.
   critical_tired_ignored: 3
   critical_tired_late_ships: 2
