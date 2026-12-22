@@ -1,23 +1,117 @@
-<%# Style 2 of the review queue. Edit ONLY this file and app/assets/stylesheets/queue_style_2.css (scope every rule under .queue-style-2).
-    Local: stats, a Ships::ReviewStats::Snapshot (see app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
-    The CSP refuses inline style="" attributes: use classes (Tailwind utilities work here) or the stylesheet. Aggregates only: show no person or project. -%>
-<%# Placeholder: the numbers as a plain list, to prove the data flows. %>
-<h1>Review queue</h1>
-<dl>
-  <dt>Typical wait</dt><dd><%= review_duration(stats.typical_wait) %> — from <%= pluralize(stats.decided_30d_count, "ship") %> in the last <%= stats.window_days %> days</dd>
-  <dt>Waiting now</dt><dd><%= stats.waiting_count %></dd>
-  <dt>Decided in the last 7 days</dt><dd><%= stats.decided_7d_count %></dd>
-  <dt>Oldest waiting</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd>
-  <dt>Median waiting age</dt><dd><%= review_duration(stats.median_waiting_age) %></dd>
-  <% stats.waiting_buckets.each do |name, count| %>
-    <dt>Waiting, <%= name.to_s.tr("_", " ") %></dt><dd><%= count %></dd>
-  <% end %>
-  <% stats.weeks.each do |week| %>
-    <dt>Week of <%= week.starts_on.iso8601 %> to <%= week.ends_on.iso8601 %></dt>
-    <dd><%= week.decided_count %> decided, typical <%= review_duration(week.typical_wait) %>, longest <%= review_duration(week.longest_wait) %></dd>
-  <% end %>
-  <% stats.daily.each do |day| %>
-    <dt>Day <%= day.date.iso8601 %></dt><dd><%= day.decided_count %> decided, typical <%= review_duration(day.typical_wait) %></dd>
-  <% end %>
-  <dt>Updated</dt><dd><%= time_ago_in_words(stats.computed_at) %> ago</dd>
-</dl>
+<%# Style 2 of the review queue: stat tiles. Four equal cards (one figure each), then the waiting-age chart beside the week-by-week table,
+    then the method note in a folded accordion and the updated line. Local: stats (Ships::ReviewStats::Snapshot). Wording: review_duration.
+    CSP: no style="", so the chart is inline SVG with geometry attributes and the rest is classes in queue_style_2.css (scoped under .queue-style-2).
+    Aggregates only: no person, project or ship is shown. -%>
+<%
+  # "23 hours" -> a big 23 and a small "hours". Words ("under an hour") and the dash for no figure stay whole, in the small size.
+  figure = lambda do |text|
+    number, unit = text.to_s.split(" ", 2)
+    if number.match?(/\A\d+\z/)
+      safe_join([ content_tag(:span, number, class: "qs2-figure__number"), " ", content_tag(:span, unit, class: "qs2-figure__unit") ])
+    elsif text == "—"
+      content_tag(:span, text, class: "qs2-figure__number")
+    else
+      content_tag(:span, text, class: "qs2-figure__unit qs2-figure__unit--lone")
+    end
+  end
+
+  buckets = [
+    [ :under_a_day, "Under a day" ],
+    [ :one_to_three_days, "1 to 3 days" ],
+    [ :three_to_seven_days, "3 to 7 days" ],
+    [ :over_a_week, "Over a week" ]
+  ].map { |key, label| [ key, label, stats.waiting_buckets.fetch(key, 0).to_i ] }
+  bucket_max = [ buckets.map(&:last).max, 1 ].max
+  track_w = 360
+  bar_h = 24
+  row_h = 54
+  chart_h = row_h * buckets.size - 8
+  chart_summary = buckets.map { |_, label, count| "#{label}: #{count}" }.join(", ")
+
+  week_label = lambda do |week|
+    a, b = week.starts_on, week.ends_on
+    a.month == b.month ? "#{a.strftime('%b')} #{a.day}–#{b.day}" : "#{a.strftime('%b')} #{a.day} – #{b.strftime('%b')} #{b.day}"
+  end
+%>
+<div class="qs2">
+  <header class="qs2-head">
+    <h1 class="qs2-title">Review queue</h1>
+    <p class="qs2-lead">Every ship is checked by a person on the Battletown team. This shows how long that is taking right now.</p>
+  </header>
+
+  <ul class="qs2-tiles" role="list">
+    <li class="card qs2-tile">
+      <h2 class="qs2-label">Typical wait</h2>
+      <p class="qs2-figure"><%= figure.call(review_duration(stats.typical_wait)) %></p>
+      <p class="qs2-note"><%= stats.decided_30d_count.zero? ? "No ships decided in the last #{stats.window_days} days" : "From #{pluralize(stats.decided_30d_count, 'ship')} decided in the last #{stats.window_days} days" %></p>
+    </li>
+    <li class="card qs2-tile">
+      <h2 class="qs2-label">Waiting now</h2>
+      <p class="qs2-figure"><%= figure.call(stats.waiting_count.to_s) %></p>
+      <p class="qs2-note"><%= stats.waiting_count == 1 ? "Ship" : "Ships" %> waiting for a decision</p>
+    </li>
+    <li class="card qs2-tile">
+      <h2 class="qs2-label">Decided in 7 days</h2>
+      <p class="qs2-figure"><%= figure.call(stats.decided_7d_count.to_s) %></p>
+      <p class="qs2-note"><%= stats.decided_7d_count == 1 ? "Ship" : "Ships" %> a person has decided</p>
+    </li>
+    <li class="card qs2-tile">
+      <h2 class="qs2-label">Longest wait now</h2>
+      <p class="qs2-figure"><%= figure.call(review_duration(stats.oldest_waiting_age)) %></p>
+      <p class="qs2-note"><%= stats.oldest_waiting_age.nil? ? "Nothing is waiting" : "The middle wait is #{review_duration(stats.median_waiting_age)}" %></p>
+    </li>
+  </ul>
+
+  <div class="qs2-pair">
+    <section class="card qs2-panel" aria-labelledby="qs2-waiting-title">
+      <h2 class="qs2-panel__title" id="qs2-waiting-title">How long they've been waiting</h2>
+      <p class="qs2-panel__sub">Ships waiting now, by how long.</p>
+      <svg class="qs2-chart" viewBox="0 0 <%= track_w %> <%= chart_h %>" role="img" aria-label="<%= chart_summary %>" focusable="false">
+        <% buckets.each_with_index do |(key, label, count), i| %>
+          <% y = i * row_h %>
+          <% fill_w = count.zero? ? 0 : [ (count.to_f / bucket_max * track_w).round(1), 44 ].max %>
+          <% old = key == :over_a_week %>
+          <text class="qs2-chart__label" x="0" y="<%= y + 14 %>"><%= label %></text>
+          <rect class="qs2-chart__track" x="0" y="<%= y + 22 %>" width="<%= track_w %>" height="<%= bar_h %>" rx="<%= bar_h / 2 %>" />
+          <% if count.positive? %>
+            <rect class="qs2-chart__fill<%= ' qs2-chart__fill--old' if old %>" x="0" y="<%= y + 22 %>" width="<%= fill_w %>" height="<%= bar_h %>" rx="<%= bar_h / 2 %>" />
+            <text class="qs2-chart__count qs2-chart__count--on" x="<%= fill_w - 12 %>" y="<%= y + 22 + bar_h / 2 %>" text-anchor="end" dominant-baseline="central"><%= count %></text>
+          <% else %>
+            <text class="qs2-chart__count" x="12" y="<%= y + 22 + bar_h / 2 %>" dominant-baseline="central">0</text>
+          <% end %>
+        <% end %>
+      </svg>
+    </section>
+
+    <section class="card qs2-panel" aria-labelledby="qs2-weeks-title">
+      <h2 class="qs2-panel__title" id="qs2-weeks-title">Week by week</h2>
+      <p class="qs2-panel__sub">Ships decided each week, newest first.</p>
+      <div class="qs2-table" tabindex="0" role="region" aria-label="Week by week, scrolls sideways if it does not fit">
+        <table class="table" data-variant="zebra">
+          <thead>
+            <tr><th scope="col">Week</th><th scope="col" class="num">Decided</th><th scope="col">Typical</th><th scope="col">Longest</th></tr>
+          </thead>
+          <tbody>
+            <% stats.weeks.each do |week| %>
+              <tr>
+                <th scope="row"><%= week_label.call(week) %></th>
+                <td class="num"><%= week.decided_count %></td>
+                <td><%= review_duration(week.typical_wait) %></td>
+                <td><%= review_duration(week.longest_wait) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="accordion qs2-method" data-variant="boxed">
+    <details>
+      <summary><span>How we work this out</span><%= icon("chevron-down", size: 20, class: "qs2-method__chevron") %></summary>
+      <p>Waits are medians, not averages, because a few slow reviews would distort an average. The typical wait covers the last <%= stats.window_days %> days. Withdrawn ships and staff or test accounts are left out. A ship that is sent back and shipped again counts as a new ship.</p>
+    </details>
+  </div>
+
+  <p class="qs2-updated">Updated <%= time_ago_in_words(stats.computed_at) %> ago</p>
+</div>

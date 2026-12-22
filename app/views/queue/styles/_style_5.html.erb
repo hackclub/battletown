@@ -1,23 +1,92 @@
-<%# Style 5 of the review queue. Edit ONLY this file and app/assets/stylesheets/queue_style_5.css (scope every rule under .queue-style-5).
-    Local: stats, a Ships::ReviewStats::Snapshot (see app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
-    The CSP refuses inline style="" attributes: use classes (Tailwind utilities work here) or the stylesheet. Aggregates only: show no person or project. -%>
-<%# Placeholder: the numbers as a plain list, to prove the data flows. %>
-<h1>Review queue</h1>
-<dl>
-  <dt>Typical wait</dt><dd><%= review_duration(stats.typical_wait) %> — from <%= pluralize(stats.decided_30d_count, "ship") %> in the last <%= stats.window_days %> days</dd>
-  <dt>Waiting now</dt><dd><%= stats.waiting_count %></dd>
-  <dt>Decided in the last 7 days</dt><dd><%= stats.decided_7d_count %></dd>
-  <dt>Oldest waiting</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd>
-  <dt>Median waiting age</dt><dd><%= review_duration(stats.median_waiting_age) %></dd>
-  <% stats.waiting_buckets.each do |name, count| %>
-    <dt>Waiting, <%= name.to_s.tr("_", " ") %></dt><dd><%= count %></dd>
-  <% end %>
-  <% stats.weeks.each do |week| %>
-    <dt>Week of <%= week.starts_on.iso8601 %> to <%= week.ends_on.iso8601 %></dt>
-    <dd><%= week.decided_count %> decided, typical <%= review_duration(week.typical_wait) %>, longest <%= review_duration(week.longest_wait) %></dd>
-  <% end %>
-  <% stats.daily.each do |day| %>
-    <dt>Day <%= day.date.iso8601 %></dt><dd><%= day.decided_count %> decided, typical <%= review_duration(day.typical_wait) %></dd>
-  <% end %>
-  <dt>Updated</dt><dd><%= time_ago_in_words(stats.computed_at) %> ago</dd>
-</dl>
+<%# Style 5 of the review queue: "One sentence". A headline built from the data, one quiet line, one small card, and everything else folded in accordions.
+    Local: stats, a Ships::ReviewStats::Snapshot. Aggregates only: no person, project or ship is shown. Styles: queue_style_5.css. -%>
+<%
+  buckets = [
+    [:under_a_day, "Under a day"],
+    [:one_to_three_days, "1 to 3 days"],
+    [:three_to_seven_days, "3 to 7 days"],
+    [:over_a_week, "Over a week"]
+  ]
+  fmt_day = ->(d) { d.strftime("%b ") + d.day.to_s }
+  week_label = lambda do |week|
+    if week.starts_on.month == week.ends_on.month
+      "#{week.starts_on.strftime('%b')} #{week.starts_on.day}–#{week.ends_on.day}"
+    else
+      "#{fmt_day.(week.starts_on)} – #{fmt_day.(week.ends_on)}"
+    end
+  end
+  typical = stats.typical_wait
+  headline =
+    if typical
+      typical < 1.hour ? "Ships are taking under an hour to review right now." : "Ships are taking about #{review_duration(typical).tr(" ", "\u00a0")} to review right now."
+    elsif stats.waiting_count.positive?
+      "#{stats.waiting_count} #{stats.waiting_count == 1 ? 'ship is' : 'ships are'} waiting for a review right now."
+    else
+      "No ships are waiting for a review right now."
+    end
+  minutes_ago = [((Time.current - stats.computed_at) / 60).floor, 0].max
+  updated = minutes_ago < 1 ? "Updated less than a minute ago" : "Updated #{pluralize(minutes_ago, 'minute')} ago"
+%>
+<div class="queue-one">
+  <header class="queue-one__head">
+    <h1 class="queue-one__headline"><%= headline %></h1>
+    <p class="queue-one__line">
+      <%= pluralize(stats.waiting_count, "ship") %> <%= stats.waiting_count == 1 ? "is" : "are" %> waiting
+      <span aria-hidden="true">·</span>
+      <%= stats.decided_7d_count %> decided in the last 7 days
+    </p>
+    <p class="queue-one__note">Every ship is checked by a person on the Battletown team.</p>
+  </header>
+
+  <section class="card queue-one__card" data-variant="panel-white" aria-label="How long ships have been waiting">
+    <h2 class="queue-one__card-title">Waiting now, by age</h2>
+    <dl class="queue-one__groups">
+      <% buckets.each do |key, label| %>
+        <div class="queue-one__group">
+          <dt class="queue-one__label"><%= label %></dt>
+          <dd class="queue-one__num"><%= stats.waiting_buckets[key] %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+
+  <div class="accordion queue-one__folds" data-variant="boxed" data-multiple>
+    <details>
+      <summary><span>Longest current wait</span><b><%= review_duration(stats.oldest_waiting_age) %></b></summary>
+      <p class="queue-one__fact">Middle wait: <strong><%= review_duration(stats.median_waiting_age) %></strong></p>
+      <p class="queue-one__small">Half of the ships waiting now have waited less than the middle wait, half longer.</p>
+    </details>
+
+    <details>
+      <summary><span>Week by week</span><b><%= stats.weeks.size %> weeks</b></summary>
+      <div class="table-container">
+        <table class="table" data-variant="zebra">
+          <thead>
+            <tr><th scope="col">Week</th><th scope="col" class="queue-one__r">Decided</th><th scope="col" class="queue-one__r">Typical wait</th><th scope="col" class="queue-one__r">Longest wait</th></tr>
+          </thead>
+          <tbody>
+            <% stats.weeks.each do |week| %>
+              <tr>
+                <th scope="row"><%= week_label.(week) %></th>
+                <td class="queue-one__r"><%= week.decided_count %></td>
+                <td class="queue-one__r"><%= review_duration(week.typical_wait) %></td>
+                <td class="queue-one__r"><%= review_duration(week.longest_wait) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details>
+      <summary><span>How we count</span></summary>
+      <ul class="queue-one__method">
+        <li>The typical wait is a median, not an average, because a few slow reviews would distort an average. It comes from <%= pluralize(stats.decided_30d_count, "ship") %> decided in the last <%= stats.window_days %> days.</li>
+        <li>Withdrawn ships and staff or test accounts are left out.</li>
+        <li>A ship that was sent back and shipped again counts as a new ship.</li>
+      </ul>
+    </details>
+  </div>
+
+  <p class="queue-one__updated"><%= updated %></p>
+</div>

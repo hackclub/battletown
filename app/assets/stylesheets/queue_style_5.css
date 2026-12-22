@@ -1,1 +1,49 @@
-/* Review queue, style 5. Scope every rule under .queue-style-5. Basecoat parts and tokens are available (see app/assets/tailwind). */
+/* Review queue, style 5: "One sentence". One centered column; a headline, one quiet line, one card, three closed folds. */
+.queue-style-5 .queue-one {
+  --one-gap: var(--space-6);
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) 6rem; /* the bottom clears the fixed style switcher */
+  display: grid;
+  gap: var(--one-gap);
+}
+
+.queue-style-5 .queue-one__head { display: grid; gap: var(--space-2); text-align: center; }
+.queue-style-5 .queue-one__headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 6vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.queue-style-5 .queue-one__line { margin: 0; font-size: var(--text-lg, 1.125rem); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.queue-style-5 .queue-one__line span { margin-inline: 0.35em; }
+.queue-style-5 .queue-one__note { margin: 0; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+.queue-style-5 .queue-one__card { padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); box-shadow: none; }
+.queue-style-5 .queue-one__card-title { margin: 0 0 var(--space-3); text-align: center; font: inherit; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+.queue-style-5 .queue-one__groups { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); text-align: center; }
+.queue-style-5 .queue-one__group { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2); min-inline-size: 0; }
+.queue-style-5 .queue-one__num { margin: 0; font-family: var(--font-display); font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.queue-style-5 .queue-one__label { font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+.queue-style-5 .queue-one__folds { display: grid; gap: var(--space-2); }
+.queue-style-5 .queue-one__folds > details > summary { min-block-size: 3rem; align-items: center; }
+.queue-style-5 .queue-one__folds > details > summary b { font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.queue-style-5 .queue-one__folds > details > :not(summary) { margin-block: 0; }
+.queue-style-5 .queue-one__folds > details > summary + * { margin-block-start: var(--space-1); }
+.queue-style-5 .queue-one__fact { font-size: var(--text-base, 1rem); }
+.queue-style-5 .queue-one__fact strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-lg, 1.25rem); }
+.queue-style-5 .queue-one__small { margin-top: var(--space-3); font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+.queue-style-5 .queue-one__method { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--space-2); }
+.queue-style-5 .queue-one__r { text-align: right; font-variant-numeric: tabular-nums; }
+.queue-style-5 .queue-one .table-container { overflow-x: auto; border: 0; box-shadow: none; background: none; }
+
+.queue-style-5 .queue-one__updated { margin: 0; text-align: center; font-size: var(--text-sm, 0.875rem); color: var(--color-text-muted); }
+
+@media (max-width: 30rem) {
+  .queue-style-5 .queue-one__groups { grid-template-columns: repeat(2, 1fr); row-gap: var(--space-4); }
+}

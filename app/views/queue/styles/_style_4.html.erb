@@ -1,23 +1,147 @@
-<%# Style 4 of the review queue. Edit ONLY this file and app/assets/stylesheets/queue_style_4.css (scope every rule under .queue-style-4).
-    Local: stats, a Ships::ReviewStats::Snapshot (see app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
-    The CSP refuses inline style="" attributes: use classes (Tailwind utilities work here) or the stylesheet. Aggregates only: show no person or project. -%>
-<%# Placeholder: the numbers as a plain list, to prove the data flows. %>
-<h1>Review queue</h1>
-<dl>
-  <dt>Typical wait</dt><dd><%= review_duration(stats.typical_wait) %> — from <%= pluralize(stats.decided_30d_count, "ship") %> in the last <%= stats.window_days %> days</dd>
-  <dt>Waiting now</dt><dd><%= stats.waiting_count %></dd>
-  <dt>Decided in the last 7 days</dt><dd><%= stats.decided_7d_count %></dd>
-  <dt>Oldest waiting</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd>
-  <dt>Median waiting age</dt><dd><%= review_duration(stats.median_waiting_age) %></dd>
-  <% stats.waiting_buckets.each do |name, count| %>
-    <dt>Waiting, <%= name.to_s.tr("_", " ") %></dt><dd><%= count %></dd>
-  <% end %>
-  <% stats.weeks.each do |week| %>
-    <dt>Week of <%= week.starts_on.iso8601 %> to <%= week.ends_on.iso8601 %></dt>
-    <dd><%= week.decided_count %> decided, typical <%= review_duration(week.typical_wait) %>, longest <%= review_duration(week.longest_wait) %></dd>
-  <% end %>
-  <% stats.daily.each do |day| %>
-    <dt>Day <%= day.date.iso8601 %></dt><dd><%= day.decided_count %> decided, typical <%= review_duration(day.typical_wait) %></dd>
-  <% end %>
-  <dt>Updated</dt><dd><%= time_ago_in_words(stats.computed_at) %> ago</dd>
-</dl>
+<%# Style 4 of the review queue, "Chart first": the trend of the typical wait is the page. Edit ONLY this file and app/assets/stylesheets/queue_style_4.css (every rule under .queue-style-4).
+    Local: stats, a Ships::ReviewStats::Snapshot (app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
+    The CSP refuses inline style="": the chart is inline SVG with geometry attributes only, as the pace chart is (Dashboard::PaceChart, dashboard/v2/_pace_chart): the numbers are worked out
+    here, every coordinate is an attribute, colors and dashes come from classes. Two drawings of the same data (wide and narrow) so text and columns stay readable at 390px; CSS shows one.
+    Aggregates only: no person, project or ship. -%>
+<%
+  daily = stats.daily
+  known = daily.map(&:typical_wait).compact
+  hour = 3600
+  top_value = [ known.max.to_i, hour ].max
+  steps = [ 1, 2, 3, 6, 12, 24, 48, 72, 120, 168, 240, 336, 504, 720 ].map { |h| h * hour }
+  step = steps.find { |s| top_value / s.to_f <= 3 } || steps.last
+  y_max = (top_value / step.to_f).ceil * step
+  ticks = (1..(y_max / step)).map { |n| n * step }
+  sorted = known.sort
+  middle = sorted.empty? ? nil : (sorted.size.odd? ? sorted[sorted.size / 2] : ((sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0).round)
+  tick_text = ->(seconds) { (seconds % 86_400).zero? ? pluralize(seconds / 86_400, "day") : review_duration(seconds) }
+  short_day = ->(date) { date.strftime("%b %-d") }
+  drawings = [
+    { key: "wide",   w: 720, h: 250, left: 64, right: 26, top: 14, bottom: 30, bar: 0.62, every: 7 },
+    { key: "narrow", w: 340, h: 230, left: 56, right: 24, top: 12, bottom: 28, bar: 0.56, every: 14 }
+  ]
+  buckets = [
+    [ :under_a_day,         "Under a day",    "under-a-day" ],
+    [ :one_to_three_days,   "1 to 3 days",    "one-to-three" ],
+    [ :three_to_seven_days, "3 to 7 days",    "three-to-seven" ],
+    [ :over_a_week,         "Over a week",    "over-a-week" ]
+  ]
+  waiting_total = stats.waiting_buckets.values.sum
+  bar_w = 1000.0
+  cursor = 0.0
+  segments = buckets.filter_map do |key, label, tone|
+    count = stats.waiting_buckets[key].to_i
+    next if count.zero?
+    width = (count / waiting_total.to_f * bar_w)
+    seg = { label: label, tone: tone, count: count, x: cursor.round(1), width: width.round(1) }
+    cursor += width
+    seg
+  end
+  from_ships = "from #{pluralize(stats.decided_30d_count, 'ship')}"
+%>
+<div class="queue-chart">
+  <header class="queue-chart__head">
+    <h1 class="queue-chart__title">Review queue</h1>
+    <p class="queue-chart__intro">A person on the Battletown team checks every ship. This is how long that is taking right now.</p>
+    <p class="queue-chart__figure" aria-label="Typical wait: <%= review_duration(stats.typical_wait) %>">
+      <span class="queue-chart__big"><%= review_duration(stats.typical_wait) %></span>
+      <span class="queue-chart__cap">typical wait, <%= from_ships %> in the last <%= stats.window_days %> days</span>
+    </p>
+  </header>
+
+  <figure class="card queue-chart__card" data-variant="panel-white">
+    <figcaption class="queue-chart__label">Typical wait, day by day</figcaption>
+    <% drawings.each do |d| %>
+      <%
+        plot_w = d[:w] - d[:left] - d[:right]
+        plot_h = d[:h] - d[:top] - d[:bottom]
+        base = d[:top] + plot_h
+        slot = plot_w / daily.size.to_f
+        col = (slot * d[:bar]).round(1)
+        y_for = ->(seconds) { (base - seconds.to_f / y_max * plot_h).round(1) }
+      %>
+      <svg class="queue-chart__svg queue-chart__svg--<%= d[:key] %>" viewBox="0 0 <%= d[:w] %> <%= d[:h] %>" aria-hidden="true" focusable="false">
+        <% ticks.each do |t| %>
+          <line class="queue-chart__grid" x1="<%= d[:left] %>" y1="<%= y_for.(t) %>" x2="<%= d[:w] - d[:right] %>" y2="<%= y_for.(t) %>"/>
+          <text class="queue-chart__tick" x="<%= d[:left] - 8 %>" y="<%= (y_for.(t) + 4).round(1) %>" text-anchor="end"><%= tick_text.(t) %></text>
+        <% end %>
+        <line class="queue-chart__base" x1="<%= d[:left] %>" y1="<%= base %>" x2="<%= d[:w] - d[:right] %>" y2="<%= base %>"/>
+        <% daily.each_with_index do |day, i| %>
+          <% x = (d[:left] + i * slot + (slot - col) / 2).round(1) %>
+          <% if day.typical_wait %>
+            <% h = [ (day.typical_wait.to_f / y_max * plot_h), 2 ].max.round(1) %>
+            <rect class="queue-chart__col" x="<%= x %>" y="<%= (base - h).round(1) %>" width="<%= col %>" height="<%= h %>" rx="2"><title><%= short_day.(day.date) %>: <%= review_duration(day.typical_wait) %> from <%= pluralize(day.decided_count, "ship") %></title></rect>
+          <% else %>
+            <rect class="queue-chart__col queue-chart__col--few" x="<%= x %>" y="<%= base - 5 %>" width="<%= col %>" height="5" rx="2"><title><%= short_day.(day.date) %>: <%= day.decided_count.zero? ? "no ships decided" : "#{pluralize(day.decided_count, 'ship')} decided, too few for a typical wait" %></title></rect>
+          <% end %>
+          <% if (daily.size - 1 - i) % d[:every] == 0 %>
+            <text class="queue-chart__tick" x="<%= (x + col / 2).round(1) %>" y="<%= base + 19 %>" text-anchor="middle"><%= short_day.(day.date) %></text>
+          <% end %>
+        <% end %>
+        <% if middle %>
+          <line class="queue-chart__median" x1="<%= d[:left] %>" y1="<%= y_for.(middle) %>" x2="<%= d[:w] - d[:right] %>" y2="<%= y_for.(middle) %>"/>
+        <% end %>
+      </svg>
+    <% end %>
+    <ul class="queue-chart__key">
+      <% if middle %><li><span class="queue-chart__swatch queue-chart__swatch--median"></span>Middle day, <%= review_duration(middle) %></li><% end %>
+      <li><span class="queue-chart__swatch queue-chart__swatch--few"></span>Fewer than 3 ships decided</li>
+    </ul>
+    <p class="visually-hidden">Typical wait for each of the last <%= daily.size %> days. The middle day is <%= review_duration(middle) %>. The weekly table below has the same figures by week.</p>
+  </figure>
+
+  <section class="card queue-chart__card queue-chart__waiting" data-variant="panel-white" aria-labelledby="queue-waiting-title">
+    <h2 class="queue-chart__label" id="queue-waiting-title">Waiting now</h2>
+    <dl class="queue-chart__facts">
+      <div><dt>In the queue</dt><dd><%= stats.waiting_count %></dd></div>
+      <div><dt>Longest wait</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd><dd class="queue-chart__sub">middle <%= review_duration(stats.median_waiting_age) %></dd></div>
+      <div><dt>Decided, last 7 days</dt><dd><%= stats.decided_7d_count %></dd></div>
+    </dl>
+    <% if segments.any? %>
+      <svg class="queue-chart__stack" viewBox="0 0 <%= bar_w.to_i %> 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <% segments.each do |seg| %>
+          <rect class="queue-chart__seg queue-chart__seg--<%= seg[:tone] %>" x="<%= seg[:x] %>" y="0" width="<%= seg[:width] %>" height="28"><title><%= seg[:label] %>: <%= seg[:count] %> waiting</title></rect>
+        <% end %>
+      </svg>
+    <% else %>
+      <p class="queue-chart__empty">Nothing is waiting right now.</p>
+    <% end %>
+    <ul class="queue-chart__legend">
+      <% buckets.each do |key, label, tone| %>
+        <li><span class="queue-chart__dot queue-chart__dot--<%= tone %>"></span><span><%= label %></span><b><%= stats.waiting_buckets[key].to_i %></b></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <div class="accordion queue-chart__folds" data-variant="boxed" data-multiple>
+    <details>
+      <summary><span>Week by week</span></summary>
+      <div class="queue-chart__scroll">
+        <table class="table" data-variant="zebra">
+          <thead><tr><th scope="col">Week</th><th scope="col">Decided</th><th scope="col">Typical wait</th><th scope="col">Longest wait</th></tr></thead>
+          <tbody>
+            <% stats.weeks.each do |week| %>
+              <tr>
+                <th scope="row"><%= week.starts_on.strftime("%b %-d") %> – <%= week.ends_on.strftime("%-d") %></th>
+                <td><%= week.decided_count %></td>
+                <td><%= review_duration(week.typical_wait) %></td>
+                <td><%= review_duration(week.longest_wait) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <details>
+      <summary><span>How this is worked out</span></summary>
+      <ul class="queue-chart__method">
+        <li>Waits are medians, not averages, because a few slow reviews would distort an average.</li>
+        <li>The window is the last <%= stats.window_days %> days. A figure built from fewer than 3 ships is not shown.</li>
+        <li>Withdrawn ships and staff or test accounts are left out.</li>
+        <li>A ship sent back and shipped again counts as a new ship.</li>
+      </ul>
+    </details>
+  </div>
+
+  <p class="queue-chart__updated">Updated <%= time_ago_in_words(stats.computed_at) %> ago</p>
+</div>

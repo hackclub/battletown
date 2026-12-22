@@ -1,23 +1,121 @@
-<%# Style 3 of the review queue. Edit ONLY this file and app/assets/stylesheets/queue_style_3.css (scope every rule under .queue-style-3).
-    Local: stats, a Ships::ReviewStats::Snapshot (see app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
-    The CSP refuses inline style="" attributes: use classes (Tailwind utilities work here) or the stylesheet. Aggregates only: show no person or project. -%>
-<%# Placeholder: the numbers as a plain list, to prove the data flows. %>
-<h1>Review queue</h1>
-<dl>
-  <dt>Typical wait</dt><dd><%= review_duration(stats.typical_wait) %> — from <%= pluralize(stats.decided_30d_count, "ship") %> in the last <%= stats.window_days %> days</dd>
-  <dt>Waiting now</dt><dd><%= stats.waiting_count %></dd>
-  <dt>Decided in the last 7 days</dt><dd><%= stats.decided_7d_count %></dd>
-  <dt>Oldest waiting</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd>
-  <dt>Median waiting age</dt><dd><%= review_duration(stats.median_waiting_age) %></dd>
-  <% stats.waiting_buckets.each do |name, count| %>
-    <dt>Waiting, <%= name.to_s.tr("_", " ") %></dt><dd><%= count %></dd>
-  <% end %>
-  <% stats.weeks.each do |week| %>
-    <dt>Week of <%= week.starts_on.iso8601 %> to <%= week.ends_on.iso8601 %></dt>
-    <dd><%= week.decided_count %> decided, typical <%= review_duration(week.typical_wait) %>, longest <%= review_duration(week.longest_wait) %></dd>
-  <% end %>
-  <% stats.daily.each do |day| %>
-    <dt>Day <%= day.date.iso8601 %></dt><dd><%= day.decided_count %> decided, typical <%= review_duration(day.typical_wait) %></dd>
-  <% end %>
-  <dt>Updated</dt><dd><%= time_ago_in_words(stats.computed_at) %> ago</dd>
-</dl>
+<%# Style 3 of the review queue, "game-flavored". Local: stats, a Ships::ReviewStats::Snapshot. Aggregates only: no person, project or ship.
+    Drawn with the dashboard's parts: the boss's stepped HP slab (hard lip, deep-pink rim) for the waiting ages, chunky flat panels with hard shadows, Poetsen One for the figures.
+    Design laws: one focal point (the typical wait); one type scale (tokens); flat colors from the palette; hard shadows only; concentric corners (panel radius = inner radius + padding);
+    contrast: navy on yellow and sky, cream on pink and blue; the page never scrolls sideways; the last block leaves room for the fixed style bar. The CSP forbids style="": the bar is SVG geometry. %>
+<%
+  bucket_defs = [
+    [:under_a_day,         "Under a day",  "sky"],
+    [:one_to_three_days,   "1 to 3 days",  "yellow"],
+    [:three_to_seven_days, "3 to 7 days",  "pink"],
+    [:over_a_week,         "Over a week",  "deep"]
+  ]
+  buckets_total = stats.waiting_buckets.values.sum
+  bar_w = 600.0
+  bar_x = 0.0
+  segments = bucket_defs.map do |key, label, tone|
+    count = stats.waiting_buckets[key].to_i
+    w = buckets_total.positive? ? (bar_w * count / buckets_total) : 0
+    seg = { key: key, label: label, tone: tone, count: count, x: bar_x.round(2), w: w.round(2) }
+    bar_x += w
+    seg
+  end
+  week_max = stats.weeks.map(&:decided_count).max.to_i
+%>
+<div class="queue-style-3__page">
+  <header class="queue-style-3__head">
+    <h1>Review queue</h1>
+    <p class="queue-style-3__intro">Every ship is checked by a person on the Battletown team. This shows how long that is taking right now.</p>
+  </header>
+
+  <section class="queue-style-3__hero" aria-label="Right now">
+    <div class="queue-style-3__panel queue-style-3__panel--focus" data-tone="pink">
+      <p class="queue-style-3__label">Typical wait</p>
+      <p class="queue-style-3__big"><%= review_duration(stats.typical_wait) %></p>
+      <p class="queue-style-3__note">
+        <% if stats.decided_30d_count.to_i.positive? %>
+          from <%= pluralize(stats.decided_30d_count, "ship") %> decided in the last <%= stats.window_days %> days
+        <% else %>
+          no ships decided in the last <%= stats.window_days %> days
+        <% end %>
+      </p>
+    </div>
+
+    <div class="queue-style-3__side">
+      <div class="queue-style-3__panel" data-tone="yellow">
+        <p class="queue-style-3__label">Waiting now</p>
+        <p class="queue-style-3__figure"><%= stats.waiting_count %></p>
+      </div>
+      <div class="queue-style-3__panel" data-tone="blue">
+        <p class="queue-style-3__label">Decided in 7 days</p>
+        <p class="queue-style-3__figure"><%= stats.decided_7d_count %></p>
+      </div>
+      <div class="queue-style-3__panel queue-style-3__panel--wide" data-tone="white">
+        <p class="queue-style-3__label">Longest wait now</p>
+        <p class="queue-style-3__figure"><%= review_duration(stats.oldest_waiting_age) %></p>
+        <p class="queue-style-3__note">the middle wait is <%= review_duration(stats.median_waiting_age) %></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="queue-style-3__ages card" data-variant="panel-white" aria-labelledby="queue-3-ages">
+    <h2 id="queue-3-ages">How long ships have been waiting</h2>
+    <% if buckets_total.positive? %>
+      <svg class="queue-style-3__bar" viewBox="0 0 <%= bar_w.to_i %> 56" role="img" aria-label="<%= segments.map { |s| "#{s[:count]} waiting #{s[:label].downcase}" }.join(', ') %>">
+        <defs><clipPath id="queue-3-clip"><rect x="0" y="0" width="<%= bar_w.to_i %>" height="44" rx="14"/></clipPath></defs>
+        <rect class="queue-style-3__lip" x="0" y="8" width="<%= bar_w.to_i %>" height="48" rx="14"/>
+        <g clip-path="url(#queue-3-clip)">
+          <% segments.each do |s| %>
+            <% next if s[:w].zero? %>
+            <rect class="queue-style-3__seg" data-tone="<%= s[:tone] %>" x="<%= s[:x] %>" y="0" width="<%= s[:w] %>" height="44"/>
+          <% end %>
+        </g>
+        <% segments.each do |s| next if s[:w].zero? || s[:x].zero? %>
+          <rect class="queue-style-3__cut" x="<%= (s[:x] - 1.5).round(2) %>" y="0" width="3" height="44"/>
+        <% end %>
+        <rect class="queue-style-3__rim" x="1.5" y="1.5" width="<%= bar_w.to_i - 3 %>" height="41" rx="13"/>
+      </svg>
+    <% else %>
+      <svg class="queue-style-3__bar" viewBox="0 0 <%= bar_w.to_i %> 56" role="img" aria-label="Nothing is waiting">
+        <rect class="queue-style-3__lip" x="0" y="8" width="<%= bar_w.to_i %>" height="48" rx="14"/>
+        <rect class="queue-style-3__empty" x="1.5" y="1.5" width="<%= bar_w.to_i - 3 %>" height="41" rx="13"/>
+      </svg>
+    <% end %>
+    <ul class="queue-style-3__legend">
+      <% segments.each do |s| %>
+        <li data-tone="<%= s[:tone] %>">
+          <span class="queue-style-3__chip" aria-hidden="true"></span>
+          <span class="queue-style-3__legend-label"><%= s[:label] %></span>
+          <b><%= s[:count] %></b>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="queue-style-3__weeks card" data-variant="panel-white" aria-labelledby="queue-3-weeks">
+    <h2 id="queue-3-weeks">Week by week</h2>
+    <div class="queue-style-3__table-wrap">
+      <table class="table queue-style-3__table" data-variant="zebra">
+        <thead>
+          <tr><th scope="col">Week</th><th scope="col" class="queue-style-3__num">Decided</th><th scope="col" class="queue-style-3__num">Typical wait</th><th scope="col" class="queue-style-3__num">Longest wait</th></tr>
+        </thead>
+        <tbody>
+          <% stats.weeks.each do |week| %>
+            <tr>
+              <th scope="row"><%= week.starts_on.strftime("%b %-d") %> to <%= week.ends_on.strftime("%b %-d") %></th>
+              <td class="queue-style-3__num"><%= week.decided_count %></td>
+              <td class="queue-style-3__num"><%= review_duration(week.typical_wait) %></td>
+              <td class="queue-style-3__num"><%= review_duration(week.longest_wait) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="queue-style-3__method">
+    <summary>How this is worked out</summary>
+    <p>Waits are medians, not averages, because a few slow reviews would distort an average. The figures cover the last <%= stats.window_days %> days. Withdrawn ships and staff or test accounts are left out. A ship that was sent back and shipped again counts as a new ship.</p>
+  </details>
+
+  <p class="queue-style-3__updated">Updated <%= time_ago_in_words(stats.computed_at) %> ago</p>
+</div>

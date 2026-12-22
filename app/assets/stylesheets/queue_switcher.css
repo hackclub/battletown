@@ -1,15 +1,22 @@
-/* The fixed bar that flips between the review queue's five styles (queue/show.html.erb). */
+/* The pill that flips between the review queue's five styles (queue/show.html.erb). A white pill with a hard
+   cream edge, docked bottom-center, so it covers as little as possible; the page gets matching room at the end. */
 .queue-switcher {
   position: fixed;
-  inset-inline: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
   z-index: 50;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.75rem;
-  padding: 0.5rem;
-  background: rgb(0 0 0 / 0.75);
-  color: #fff;
+  padding: 0.375rem 0.375rem 0.375rem 1rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0.25rem 0 var(--color-cream-edge);
+  color: var(--color-text);
   font-size: 0.875rem;
+}
+
+body:has(.queue-switcher) {
+  padding-bottom: 4.5rem;
 }
