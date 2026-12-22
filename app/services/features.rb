@@ -75,7 +75,11 @@ module Features
     fraud_check: "Fraudy check on the review page",
     # Another program's earlier claim on the same work moves the time a Hackatime name counts from (Ships::DoubleClaimFloor, HackatimeNameFloor). Off: no cutoff is
     # found, applied or read, and every window is what it was before.
-    double_claim_floor: "Leave out time another program already counted"
+    double_claim_floor: "Leave out time another program already counted",
+    # Needs `double_claim_floor`. Time a project already shipped to another program is left out BEFORE it is shown (Ships::ShippedElsewhere): the dashboard, the ship form, the coins
+    # and the hours a ship records all start from the trimmed figure, with no warning or note about double claims. Off: nothing is looked up ahead of a ship, and the cutoff after
+    # submit (Ships::DoubleClaimFloor) works as before.
+    trim_shipped_elsewhere: "Leave out time shipped elsewhere before it is shown"
   }.freeze
   NAMES = KNOWN.keys.freeze
   # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.

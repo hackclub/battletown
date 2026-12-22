@@ -44,6 +44,7 @@ module Bosses
     # the query (`blocked: false`), so a waiting ship's later hours still count there.
     BLOCKERS_MARK = "/*blockers*/".freeze
     FLOORS_MARK = "/*FLOORS*/".freeze
+    RANGES_MARK = "/*RANGES*/".freeze
     BLOCKERS = <<~SQL.squish.freeze
       AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
       AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
@@ -89,8 +90,9 @@ module Bosses
                          AND hour_entries.local_date >= links.first_date
                          AND (hour_entries.created_by IS NULL OR hour_entries.created_by NOT LIKE :staff_simulation)
         LEFT JOIN covered ON covered.project_id = links.project_id AND covered.name = links.name
-        WHERE covered.until_date IS NULL OR hour_entries.local_date > covered.until_date
-           OR (hour_entries.local_date = covered.until_date AND hour_entries.recorded_at > covered.cut)
+        WHERE (covered.until_date IS NULL OR hour_entries.local_date > covered.until_date
+           OR (hour_entries.local_date = covered.until_date AND hour_entries.recorded_at > covered.cut))
+           /*RANGES*/
         GROUP BY links.project_id, links.user_id, hour_entries.local_date
         HAVING SUM(hour_entries.seconds) > 0
       ),
@@ -178,7 +180,7 @@ module Bosses
     def sql_for(ships_config, hours_config, blocked: true)
       bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
                                                             staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
-      bound.sub(FLOORS_MARK) { floors_sql }.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
+      bound.sub(FLOORS_MARK) { floors_sql }.sub(RANGES_MARK) { ranges_sql }.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
     end
 
     # The latest standing cutoff of the name (HackatimeNameFloor, flag `double_claim_floor`) as one more lower bound of the first counted date, mirroring Ships::Window.
@@ -188,6 +190,15 @@ module Bosses
 
       "(SELECT MAX(floors.cutoff_date) + #{HackatimeNameFloor::DAYS_AFTER_CUTOFF.to_i} FROM hackatime_name_floors floors WHERE floors.user_id = projects.user_id " \
         "AND floors.hackatime_project = hackatime_links.hackatime_project AND floors.lifted_at IS NULL)"
+    end
+
+    # Days another program already counted on a name (HackatimeNameRange, flag `trim_shipped_elsewhere`), left out of the ledger rows, as Ships::Window does. Nothing at all
+    # (not even the table's name) with the flag off or the table missing.
+    def ranges_sql
+      return "" unless HackatimeNameFloor.enabled? && HackatimeNameRange.enabled? && HackatimeNameRange.table_ready?
+
+      "AND NOT EXISTS (SELECT 1 FROM hackatime_name_ranges skipped WHERE skipped.user_id = links.user_id AND skipped.hackatime_project = links.name AND skipped.lifted_at IS NULL " \
+        "AND hour_entries.local_date BETWEEN skipped.from_date AND skipped.to_date)"
     end
 
     # The unshipped hours as damage: times the multiplier, floored, then capped at the health left. The percent is the difference of two floors,

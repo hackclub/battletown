@@ -47,7 +47,8 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     r2_storage: [], # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
     double_claim_floor: [], # another program's earlier claim moves a name's counts-from date (Ships::DoubleClaimFloor): no routes of its own; staff's undo route works with the flag off
     preship_warnings: [], # the pre-ship warnings (Ships::Warnings::Live): no routes of their own
-    preship_ai_warning: [] # only the dashboard AI badge: no routes
+    preship_ai_warning: [], # only the dashboard AI badge: no routes
+    trim_shipped_elsewhere: [] # time shipped elsewhere is left out before it is shown (Ships::ShippedElsewhere): no routes of its own
   }.freeze
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.

@@ -48,12 +48,14 @@ module Ships
       [ Hours::Days.first_counted_date(user), config.project_time_from ].compact.max
     end
 
-    def call(project, config: Ships::Config.current, simulated: true)
+    # `floors` ({ name => first counted date }) and `ranges` ({ name => [date ranges] }) stand in for the stored ones when given ({} for none): a read-only "what would be
+    # left" (Ships::ShippedElsewhere compares a window with and without them).
+    def call(project, config: Ships::Config.current, simulated: true, floors: nil, ranges: nil)
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
       return build({}, names, !Ship.window_taken.where(project_id: project.id).exists?) if names.empty?
 
       ships = relevant_ships(project)
-      by_date = entries(project, names, config, simulated, ships).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      by_date = entries(project, names, config, simulated, ships, floors: floors, ranges: ranges).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
       build(by_date, names, ships.none? { |ship| ship.project_id == project.id && ship.counting })
     end
 
@@ -96,9 +98,10 @@ module Ships
     end
 
     # The ledger rows inside the window: for each linked name, the rows no counting ship owns (see "Who owns a row" below), never before the first counted date.
-    def entries(project, names, config, simulated, ships = nil, floors: nil, recorded_until: nil)
+    def entries(project, names, config, simulated, ships = nil, floors: nil, ranges: nil, recorded_until: nil)
       ships ||= relevant_ships(project)
       floors ||= HackatimeNameFloor.counts_from(project.user_id, names) # another program already counted a name up to a date (flag double_claim_floor)
+      ranges ||= HackatimeNameRange.ranges_for(project.user_id, names) # ... or on some days of it (flag trim_shipped_elsewhere)
       rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
       rows = rows.where("hour_entries.recorded_at <= ?", recorded_until) if recorded_until
       rows = rows.without_staff_simulation unless simulated
@@ -106,6 +109,7 @@ module Ships
       names.map do |name|
         scope = rows.where(hackatime_project: name)
         scope = scope.where(local_date: floors[name]..) if floors[name]
+        Array(ranges[name]).each { |days| scope = scope.where.not(local_date: days) }
         mine = ships.select { |ship| ship.names_for(project, names).include?(name) }
         counting = mine.select(&:counting)
         next scope if counting.empty?
@@ -124,7 +128,7 @@ module Ships
       return nil if names.empty? || ship.submitted_at.nil?
 
       ships = replay_ships(ship)
-      entries(ship.project, names, config, true, ships, floors: floors, recorded_until: ship.submitted_at).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      entries(ship.project, names, config, true, ships, floors: floors, ranges: HackatimeNameRange.ranges_at(ship.user_id, names, at: ship.submitted_at), recorded_until: ship.submitted_at).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
     end
 
     # `relevant_ships` as it stood when `ship` was submitted: only the user's EARLIER ships, a ship a cutoff changed at its original dates.
