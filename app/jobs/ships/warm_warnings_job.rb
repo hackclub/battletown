@@ -5,9 +5,11 @@ module Ships
 
     def perform(project_id, keys)
       project = Project.find_by(id: project_id)
-      return unless project && Ships::Warnings::Live.enabled?(project.user)
+      return unless project
 
-      Ships::Warnings::Live.warm(project, keys)
+      # Only what this player's flags allow: with just `preship_ai_warning` on, nothing but ai_share is ever asked.
+      allowed = Array(keys).map(&:to_s) & Ships::Warnings::Live.dashboard_keys(project.user)
+      Ships::Warnings::Live.warm(project, allowed) if allowed.any?
     end
   end
 end

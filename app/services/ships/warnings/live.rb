@@ -27,7 +27,18 @@ module Ships
 
       module_function
 
+      # Every pre-ship warning (flag `preship_warnings`): the commit nudge, the AI badge, the ship-form notes and the two blocks.
       def enabled?(user = nil) = Features.enabled?(:preship_warnings, user)
+
+      # Only the dashboard's AI badge and its card (flag `preship_ai_warning`, or the full flag, which includes it). It asks one detector, ai_share, and can never refuse a ship.
+      def ai_enabled?(user = nil) = enabled?(user) || Features.enabled?(:preship_ai_warning, user)
+
+      # The dashboard warnings this player may be asked about: commit_cadence needs the full flag, ai_share either flag.
+      def dashboard_keys(user = nil)
+        return %w[commit_cadence ai_share] if enabled?(user)
+
+        ai_enabled?(user) ? %w[ai_share] : []
+      end
 
       # { key => Result } for the keys in `only`. `fresh` skips what is remembered (the answer is still remembered, so the page that follows agrees). `wait: false` never asks: what is not remembered comes back
       # :unchecked ("warming") and is asked by a background job. `repo_url`, `demo_url` and `names` replace the project's own (a form being sent says what it holds now).

@@ -315,10 +315,11 @@ module Dashboard
     PRESHIP_MIN_SECONDS = 30.minutes.to_i
 
     def preship_results
-      return {} unless Ships::Warnings::Live.enabled?(user) && project && active_project && project.readiness == :ready && project.window_seconds >= PRESHIP_MIN_SECONDS
+      keys = Ships::Warnings::Live.dashboard_keys(user)
+      return {} unless keys.any? && project && active_project && project.readiness == :ready && project.window_seconds >= PRESHIP_MIN_SECONDS
       return {} if hackatime_connect_step || stage.cta.in?(%i[fix rejected guide link continue view])
 
-      found = Ships::Warnings::Live.call(active_project, only: %w[commit_cadence ai_share], wait: false)
+      found = Ships::Warnings::Live.call(active_project, only: keys, wait: false)
       found.select { |key, result| key == "ai_share" ? Ships::Warnings::Live.ai_badge?(result) : result.warn? }
     end
     private :preship_results

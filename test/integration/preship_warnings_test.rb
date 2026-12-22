@@ -304,5 +304,60 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     assert_select ".preship-flag", 0
   end
 
+  # --- the flag split: preship_ai_warning is only the dashboard AI badge ---
+
+  test "flag combinations: neither shows nothing, ai only shows the AI badge alone, the full flag shows both, both together the same" do
+    remember("ai_share", :ok, { hackatime_share: 0.3, ai_hours: 0.9, commits: 3 })
+    remember("commit_cadence", :warn, { reason: "no_commits", hours: 3.0, commits: 0 })
+    dashboard
+    assert_select ".preship-flag", 0
+    assert_select ".next-step__row", text: /Commit and push/, count: 0
+    with_feature(:preship_ai_warning) { dashboard }
+    assert_select ".preship-flag", 1
+    assert_select ".next-step__row", text: /Commit and push/, count: 0
+    with_feature(:preship_warnings) { dashboard }
+    assert_select ".preship-flag", 1
+    assert_select ".next-step__row", text: /Commit and push/
+    with_feature(:preship_warnings) { with_feature(:preship_ai_warning) { dashboard } }
+    assert_select ".preship-flag", 1
+    assert_select ".next-step__row", text: /Commit and push/
+  end
+
+  test "with only preship_ai_warning the dashboard and the warm job ask ai_share and nothing else" do
+    Rails.cache.clear
+    with_feature(:preship_ai_warning) do
+      assert_equal %w[ai_share], Live.dashboard_keys(@user)
+      assert_enqueued_with(job: Ships::WarmWarningsJob, args: [ @project.id, %w[ai_share] ]) { dashboard }
+      asked = []
+      stub_method(Live, :call, ->(_project, only:, **) { asked.concat(Array(only)); {} }) do
+        Ships::WarmWarningsJob.perform_now(@project.id, %w[commit_cadence ai_share readme_content double_dip])
+      end
+      assert_equal %w[ai_share], asked
+      assert_not Live.enabled?(@user)
+    end
+  end
+
+  test "with only preship_ai_warning the ship form shows no warning and the server never refuses, even for a zip-only repository or a double claim" do
+    Live.http = fake_github(files: %w[space-farm.zip])
+    Live.double_claim = -> { raise "never asked" }
+    calls = []
+    Live.http = fake_github(files: %w[space-farm.zip], calls: calls)
+    sign_in_as @user
+    with_feature(:preship_ai_warning) do
+      get new_project_ship_path(@project)
+      assert_response :success
+      assert_select "[data-testid=preship-zip], [data-testid=preship-readme], [data-testid=preship-playable]", 0
+      assert_empty calls, "the ship form asks GitHub for no warning"
+      assert_difference("Ship.count", 1) { post project_ships_path(@project), params: ship_params }
+    end
+  end
+
+  test "neither flag: the warm job asks nothing" do
+    asked = []
+    stub_method(Live, :call, ->(_project, only:, **) { asked.concat(Array(only)); {} }) { Ships::WarmWarningsJob.perform_now(@project.id, %w[commit_cadence ai_share]) }
+    assert_empty asked
+    assert_equal [], Live.dashboard_keys(@user)
+  end
+
   include ActiveJob::TestHelper
 end
