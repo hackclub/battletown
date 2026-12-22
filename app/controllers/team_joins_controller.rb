@@ -4,7 +4,10 @@
 # An unknown, expired or replaced token is one and the same plain "link does not work" 404, so the page never says which crews
 # exist; tokens are random 96-bit values, found by exact match, and the pages are never cached or indexed.
 class TeamJoinsController < ApplicationController
+  include TeamInviteReturn
+
   before_action { require_feature!(:team) }
+  before_action :keep_team_invite
   before_action :require_login, :require_onboarded
   before_action :set_no_store
   before_action :set_team
@@ -27,6 +30,10 @@ class TeamJoinsController < ApplicationController
   end
 
   private
+
+  def require_login
+    redirect_to root_path, alert: "Sign up with Hack Club to join your friend's team." unless signed_in?
+  end
 
   def set_team
     @team = Teams::Crew.find_by_token(params[:token])

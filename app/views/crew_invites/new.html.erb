@@ -1,8 +1,8 @@
 <%# The team pop-up's body (and, without JavaScript, a plain page), the one place a team is managed (Armand, 2026-12-04: "this page should not exist"). Top to bottom,
     under the picture and title (crew_invites/_head, fixed in the dialog while this scrolls): one list, the people in the team and then the people who asked to
     join (Accept and Decline), how it works and the team's link with its Copy button, and leaving last. The forms answer (TeamsController, TeamRequestsController) by showing this again with a message. A team member leaving or accepting somebody changes what
-    the dashboard behind shows, so the "changed" marker has the dashboard load again when the pop-up closes. team_invite_controller.js copies the link (and asks for
-    it when the person has no crew yet, which starts their team). -%>
+    the dashboard behind shows, so the "changed" marker has the dashboard load again when the pop-up closes. team_invite_controller.js copies the link. With no team
+    yet, nothing starts until "Get link" is pressed (Armand, 2026-12-22); a team whose link expired gets a fresh one asked for on opening. -%>
 <% content_for :title, "Invite your team" %>
 <turbo-frame id="crew_invite" class="goal-frame crew-sheet">
   <%= render "crew_invites/head", members: (@members || [ current_user ]), open: [ @config.max_size - (@members || [ current_user ]).size, 1 ].min.clamp(0, 1) %>
@@ -10,7 +10,8 @@
   <div class="crew-invite"
        data-controller="team-invite"
        data-team-invite-link-url-value="<%= link_crew_invites_path %>"
-       data-team-invite-general-link-value="<%= @general_link %>">
+       data-team-invite-general-link-value="<%= @general_link %>"
+       data-team-invite-start-value="<%= @team.nil? %>">
     <% if flash[:changed] %><span hidden data-modal-target="changed"></span><% end %>
     <% if flash[:notice].present? %><p class="alert" role="status"><%= flash[:notice] %></p><% end %>
     <% if flash[:alert].present? %><p class="alert" data-variant="destructive" role="alert"><%= flash[:alert] %></p><% end %>
@@ -56,7 +57,7 @@
     <% if @cooldown %>
       <p class="alert" data-variant="warning">You left a team recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
     <% elsif @slots.positive? %>
-      <%= render "crew_invites/share", config: @config, link: @general_link %>
+      <%= render "crew_invites/share", config: @config, link: @general_link, expires_at: @general_link_expires_at, start: @team.nil? %>
     <% end %>
   </div>
   </div>

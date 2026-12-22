@@ -1,7 +1,10 @@
 # The signed-in home page. All the numbers and sentences come from Dashboard::Presenter; this only settles the user's
 # finished days first (lazily, the same call `rake game:settle` makes for everyone) and hands the presenter to the view.
 class DashboardController < ApplicationController
+  include TeamInviteReturn
+
   before_action :require_login, :require_onboarded
+  before_action :resume_team_invite, only: :show
 
   def show
     Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
