@@ -16,7 +16,8 @@ module Ships
         verdict = safely { @context.double_claim&.call }
         cupid = safely { @context.cupid&.call }
         cupid = cupid["game"] if cupid.is_a?(Hash) && cupid["game"].is_a?(Hash)
-        claims = verdict && !verdict.unchecked? ? verdict.possible : []
+        # Flag `trim_shipped_elsewhere`: a record of another program is left out of the hours before they are shown (Ships::ShippedElsewhere), so it is neither a warning nor a block. Cupid stays.
+        claims = verdict && !verdict.unchecked? && !Features.enabled?(:trim_shipped_elsewhere) ? verdict.possible : []
         cupid_hit = cupid.is_a?(Hash) && (cupid["listed"] == true || cupid["ships"].to_i.positive? || cupid["approvedHours"].to_f.positive?)
         if claims.any? || cupid_hit
           programs = claims.flat_map(&:programs).uniq

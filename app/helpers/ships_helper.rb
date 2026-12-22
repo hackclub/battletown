@@ -29,6 +29,17 @@ module ShipsHelper
     "#{number} #{number == '1' ? 'hour' : 'hours'}"
   end
 
+  # The one calm line under the Coding time row when time the player shipped to another program was left out of it (Ships::ShippedElsewhere, flag `trim_shipped_elsewhere`),
+  # read from the stored cutoffs only: "Time you shipped to Terra isn't counted here." nil when nothing was removed.
+  def shipped_elsewhere_note(project, window)
+    return unless Rails.configuration.x.shipped_elsewhere_note
+
+    programs = Ships::ShippedElsewhere.programs(project, window)
+    return if programs.empty?
+
+    "Time you shipped to #{programs.to_sentence(last_word_connector: ', and ', two_words_connector: ' and ')} isn't counted here."
+  end
+
   def ship_status_label(ship) = STATUS_LABELS.fetch(ship.status)
 
   # Badge colour classes per status; the label is always the words, never colour alone.

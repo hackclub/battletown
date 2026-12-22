@@ -392,6 +392,7 @@ class ShipsController < ApplicationController
   def load_window
     Hackatime::SyncNow.now(current_user) # the ledger only holds what was synced; refresh it so time coded since the last sync is on this page
     @window = Ships::Window.call(@project)
+    Ships::ShippedElsewhere.ensure_fresh(@project) # queues a background look when the last one is old; this page never waits on it
     @readiness = readiness
     @previous_ship = @project.ships.window_taken.where.not(id: @ship&.id).order(:window_end_date).last
   end

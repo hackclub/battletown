@@ -27,6 +27,9 @@ class HackatimeLink < ApplicationRecord
   # Linking or unlinking a Hackatime project changes the coded time waiting on the project, which goes to Loops (Loops::UserSync).
   after_commit(unless: :staff_simulation?, on: %i[create destroy]) { user&.flag_loops_resync! }
 
+  # A newly linked name may hold time another program already counted: found in the background, before the player sees the hours (Ships::ShippedElsewhere, flag `trim_shipped_elsewhere`).
+  after_commit(unless: :staff_simulation?, on: :create) { Ships::ShippedElsewhere.request(project) }
+
   validates :hackatime_project, length: { in: 1..NAME_MAX }, format: { with: NAME_FORMAT, message: "can only use letters, numbers, spaces and . _ - / : + # @ ( ) ~ [ ]" }
   validates :hackatime_project, uniqueness: { scope: :user_id, message: "is already linked to one of your projects" }
   validates :link_method, inclusion: { in: METHODS }

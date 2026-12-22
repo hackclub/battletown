@@ -5,6 +5,7 @@ Rails.application.configure do
 
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
+  config.x.shipped_elsewhere_note = ENV["SHIPPED_ELSEWHERE_NOTE"] != "off"
 
   # Do not eager load code on boot.
   config.eager_load = false

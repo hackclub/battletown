@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_173512) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -464,7 +464,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_173512) do
     t.index ["user_id", "hackatime_project", "source_record_id"], name: "index_name_floors_on_person_name_record", unique: true
     t.index ["user_id"], name: "index_hackatime_name_floors_on_user_id"
     t.check_constraint "(lifted_at IS NULL) = (lifted_reason IS NULL)", name: "name_floors_lift_check"
-    t.check_constraint "cutoff_source::text = 'approved_at'::text", name: "name_floors_source_check"
+    t.check_constraint "cutoff_source::text = ANY (ARRAY['approved_at'::character varying, 'cupid_reviewed'::character varying]::text[])", name: "name_floors_source_check"
+  end
+
+  create_table "hackatime_name_ranges", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "hackatime_project", limit: 120, null: false
+    t.date "from_date", null: false
+    t.date "to_date", null: false
+    t.string "source_record_id", limit: 40, null: false
+    t.string "program", limit: 200
+    t.decimal "other_hours", precision: 8, scale: 2
+    t.datetime "lifted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "hackatime_project", "source_record_id", "from_date"], name: "index_name_ranges_on_person_name_record_from", unique: true
+    t.index ["user_id"], name: "index_hackatime_name_ranges_on_user_id"
+    t.check_constraint "from_date <= to_date", name: "name_ranges_order_check"
   end
 
   create_table "hca_credentials", force: :cascade do |t|
@@ -1726,6 +1742,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_173512) do
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "hackatime_links", "users", on_delete: :cascade
   add_foreign_key "hackatime_name_floors", "users", on_delete: :cascade
+  add_foreign_key "hackatime_name_ranges", "users", on_delete: :cascade
   add_foreign_key "hca_credentials", "users", on_delete: :cascade
   add_foreign_key "hour_entries", "users", on_delete: :cascade
   add_foreign_key "imported_ships", "projects", on_delete: :cascade

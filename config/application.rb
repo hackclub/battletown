@@ -32,6 +32,8 @@ module Battletown
     config.action_dispatch.default_headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
     # Hack Club Auth (see config/initializers/omniauth.rb).
+    # Whether the ship form says, under Coding time, that time shipped to another program was left out (Ships::ShippedElsewhere). Development can switch it off to compare (SHIPPED_ELSEWHERE_NOTE=off).
+    config.x.shipped_elsewhere_note = true
     config.x.hca.issuer = ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")
     config.x.hca.redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/hack_club/callback"
     # The Hack Club Auth app's credentials (also used to revoke the stored sign-in token, Hca::TokenRevoker).

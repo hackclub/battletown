@@ -33,7 +33,10 @@ module UnifiedYsws
       end
     end
 
-    Entry = Data.define(:record_id, :program_ids, :program_names, :approved_at, :created_at, :hours, :email, :ties, :same_person) do
+    # `ranges`: [[Hackatime project, first day, last day (ISO)]] the row's text gives for a project it names (the Terra format); `unranged`: the projects it names at least once with
+    # no range after the name. Only dates are kept, never the text.
+    Entry = Data.define(:record_id, :program_ids, :program_names, :approved_at, :created_at, :hours, :email, :ties, :same_person, :ranges, :unranged) do
+      def initialize(record_id:, program_ids:, program_names:, approved_at:, created_at:, hours:, email:, ties:, same_person:, ranges: [], unranged: []) = super
       def inspect = "#<UnifiedYsws::Lookup::Entry #{record_id}>"
 
       def code_or_playable? = ties.any? { |tie| tie.kind != :person_project }
@@ -95,7 +98,9 @@ module UnifiedYsws
         hours: (Float(first(fields[@config.field(:hours)]), exception: false) if fields[@config.field(:hours)]),
         email: first(fields[@config.field(:email)]).to_s.strip.presence,
         ties: ties,
-        same_person: same_person
+        same_person: same_person,
+        ranges: ranges_for(fields, ties),
+        unranged: unranged_for(fields, ties)
       )
     end
 
@@ -111,6 +116,30 @@ module UnifiedYsws
       return [] if text.blank?
 
       @names.select { |name| names_project?(text, name) }
+    end
+
+    def text_of(fields) = [ @config.field(:hours_justification), @config.field(:description) ].flat_map { |id| Array(fields[id]) }.join(" ")
+
+    # The dated ranges after each match of a named project: [[name, from, to]].
+    def ranges_for(fields, ties)
+      text = text_of(fields)
+      ties.select { |tie| tie.kind == :person_project }.flat_map do |tie|
+        matches_of(text, tie.project).filter_map { |match| (range = parse_range(text[match.end(0)..])) && [ tie.project, range.first.iso8601, range.last.iso8601 ] }
+      end.uniq
+    end
+
+    def unranged_for(fields, ties)
+      text = text_of(fields)
+      ties.select { |tie| tie.kind == :person_project }.filter_map { |tie| tie.project if matches_of(text, tie.project).any? { |match| parse_range(text[match.end(0)..]).nil? } }.uniq
+    end
+
+    def matches_of(text, name) = text.to_enum(:scan, project_pattern(name)).map { Regexp.last_match }.select { |match| whole_name?(text, match) }
+
+    def parse_range(after)
+      range = after.to_s.match(RANGE) or return
+      [ Date.new(range[3].to_i, range[1].to_i, range[2].to_i), Date.new(range[6].to_i, range[4].to_i, range[5].to_i) ].then { |from, to| from <= to ? [ from, to ] : nil }
+    rescue Date::Error
+      nil
     end
 
     # A hyphen or a dot inside a longer name is part of that name ("Universal-Existence" is not "Universal-Existence-WebOS", "site" is not "site.github.io"),

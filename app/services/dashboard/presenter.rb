@@ -558,6 +558,7 @@ module Dashboard
       return unless active
 
       window = Ships::Window.call(active)
+      Ships::ShippedElsewhere.ensure_fresh(active) # queues a background look when the last one is old; the page only reads stored cutoffs
       links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
       recent = active.ships.newest_first.limit(20).to_a # every ship the step could be about
       latest = recent.first

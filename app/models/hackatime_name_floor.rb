@@ -5,7 +5,7 @@
 class HackatimeNameFloor < ApplicationRecord
   # Decision 2: time coded ON the cutoff date is left out too, so the name counts from the day after. Set to 0 to count the cutoff day itself.
   DAYS_AFTER_CUTOFF = 1
-  SOURCES = %w[approved_at].freeze
+  SOURCES = %w[approved_at cupid_reviewed].freeze
 
   belongs_to :user
   belongs_to :lifted_by, class_name: "User", optional: true, foreign_key: :lifted_by_id # no database key: see the migration

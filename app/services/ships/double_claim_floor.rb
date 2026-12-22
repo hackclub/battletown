@@ -51,6 +51,9 @@ module Ships
       apply(ship, verdict, found, now)
     end
 
+    # The rows for these cutoffs, written ahead of a ship by Ships::ShippedElsewhere (the same rows a submit's job writes). Returns how many were created.
+    def store_floors(user_id, found, names) = store(user_id, found, names)
+
     def standing_on?(user_id, names) = HackatimeNameFloor.standing.where(user_id: user_id, hackatime_project: names).exists?
 
     # The date a record's cutoff counts from, or nil for no cutoff. One small method so the rule can be flipped: only an APPROVED record has counted hours.

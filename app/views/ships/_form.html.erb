@@ -20,6 +20,7 @@
   <% end %>
 <% end %>
 <% if form_shown && !preship_double %>
+  <% elsewhere_note = shipped_elsewhere_note(project, window) %>
   <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ships = reviewer_notes_sources(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
@@ -169,7 +170,7 @@
           <% end %>
 
           <%= render "ships/item", key: "coding", order: 120, label: "Coding time", always_done: true, no_summary: true,
-                     value: [ linked.to_sentence.presence, ship_hours(window.seconds) ].compact.join(" · ") do %>
+                     value: safe_join([ [ linked.to_sentence.presence, ship_hours(window.seconds) ].compact.join(" · "), (tag.span(elsewhere_note, class: "ship-item__sub") if elsewhere_note) ].compact) do %>
             <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, inline: true, hide_rules: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
           <% end %>
         </div>

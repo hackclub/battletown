@@ -29,6 +29,8 @@ class Project < ApplicationRecord
   before_validation :normalize_fields
   before_validation :claim_active_slot, on: :create
   # The current project (the active one) and its name go to Loops (Loops::UserSync): the owner is due for the next run when either changes.
+  # New links can tie the project to a record of another program (Ships::ShippedElsewhere, flag `trim_shipped_elsewhere`).
+  after_commit -> { Ships::ShippedElsewhere.request(self) }, on: :update, if: -> { saved_change_to_repo_url? || saved_change_to_demo_url? }
   after_commit -> { user&.flag_loops_resync! }, if: -> { saved_change_to_active? || (active? && saved_change_to_name?) }
   # Deleting the active project, when no other takes its place (nothing is saved then), leaves them with none.
   after_destroy_commit -> { user&.flag_loops_resync! }, if: :active?
