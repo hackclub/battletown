@@ -233,6 +233,8 @@ Rails.application.routes.draw do
   get "terms", to: redirect(Legal::URL, status: 301), format: false
   # The docs: /docs is the first page and /docs/<slug> the others (only known slugs match). coding_time_docs is the older name
   # for the coding-time page, which the landing FAQ and the sign-up pledge link to.
+  # The public review queue: how long ships take to get reviewed (aggregates only). Keep above the /:ref catch-all.
+  get "queue", to: "queue#show", as: :review_queue, format: false
   get "docs", to: "pages#docs", as: :docs, format: false
   get "docs/coding-time", to: "pages#docs", defaults: { page: "coding-time" }, as: :coding_time_docs, format: false
   get "docs/:page", to: "pages#docs", as: :docs_section, constraints: { page: Regexp.union(DocsHelper::SLUGS - [ "start" ]) }, format: false

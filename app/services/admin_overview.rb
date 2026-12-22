@@ -132,11 +132,7 @@ module AdminOverview
   end
 
   def decision(first, today)
-    decided = Ship.where(user_id: User.analytics_included.select(:id), status: %w[approved rejected changes_needed], reviewed_at: AdminClock.midnight(first)...AdminClock.midnight(today + 1))
-    median, approved, rejected = decided.pick(
-      Arel.sql("percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (ships.reviewed_at - ships.submitted_at)))"),
-      Arel.sql("COUNT(*) FILTER (WHERE ships.status = 'approved')"), Arel.sql("COUNT(*) FILTER (WHERE ships.status IN ('rejected', 'changes_needed'))")
-    )
+    median, approved, rejected = Ships::ReviewStats.decision_summary(AdminClock.midnight(first)...AdminClock.midnight(today + 1))
     Decision.new(median_seconds: median&.to_f&.round, approved: approved.to_i, rejected: rejected.to_i)
   end
 

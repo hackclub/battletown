@@ -1,0 +1,19 @@
+<% content_for :title, "Review queue" %>
+<% content_for :meta_description, "How long ships take to get reviewed on Battletown, updated every few minutes." %>
+<%# The public review queue. @stats is a Ships::ReviewStats::Snapshot: aggregates only, never a person, project or ship. Its look is one of five
+    styles while one is being picked (?style=1..5, queue/styles/_style_<n>.html.erb). Only those partials and queue_style_<n>.css change. %>
+<div class="queue queue-style-<%= @style %>">
+  <%= render "queue/styles/style_#{@style}", stats: @stats %>
+</div>
+
+<% if @switcher %>
+  <%# Flips between the five looks. Shown while ?style is in the address, or in development. %>
+  <nav class="queue-switcher" aria-label="Page style">
+    <span class="queue-switcher__label">Style</span>
+    <div class="button-group">
+      <% QueueController::STYLES.each do |n| %>
+        <%= link_to n, review_queue_path(style: n), class: "btn", data: { variant: (n == @style ? "primary" : "outline"), size: "sm" }, aria: { current: (n == @style ? "page" : nil) } %>
+      <% end %>
+    </div>
+  </nav>
+<% end %>

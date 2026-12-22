@@ -76,7 +76,7 @@ class BasecoatTest < ActionDispatch::IntegrationTest
     site_text = (Dir[Rails.root.join("app/assets/stylesheets/*.css")] + Dir[Rails.root.join("app/{views,helpers,javascript}/**/*.{erb,rb,js}")]).reject { |f| f.include?("dev/basecoat") || f.include?("basecoat_") }.map { |f| File.read(f) }.join("\n")
     roots = { "tooltip" => "data-tooltip", "dropdown-menu" => "dropdown-menu", "popover" => "popover", "kbd" => ".kbd" }
     # Kinds the site itself is ported to (docs/basecoat-port.md): its markup IS the part, and the legacy rules are gone, so the site using the class is the point.
-    ported = %w[button card badge alert table progress empty dialog tabs accordion toast]
+    ported = %w[button card badge alert table progress empty dialog tabs accordion toast button-group]
     # ...but none of the legacy modifier classes may survive in markup: they have no CSS any more (a `badge--success` once rendered plain).
     legacy = /class="(?:[^"]*\s)?(?:badge--(?:primary|active|info|success|danger|warning|muted)|card--(?:cream|sky|flat|chunky|tight)|card__(?:title|media))(?=[\s"])/
     assert_no_match(legacy, site_text, "a legacy modifier class of a ported kind is still in a template")
@@ -130,7 +130,21 @@ class BasecoatTest < ActionDispatch::IntegrationTest
 
   test "no utility class built into the site build is a class the site's stylesheets define" do
     built = Rails.root.join("vendor/assets/builds/tailwind.css").read
-    utilities = built[/@layer tw-utilities\{(.*)\}\z/m, 1].to_s.gsub(/url\([^)]*\)|"[^"]*"/, "").scan(/\.([a-z][a-z0-9_-]*)/).flatten.uniq
+    # The braces of the first `@layer tw-utilities{ ... }` block only (the build goes on with other layers after it, and a greedy match once read all of them).
+    start = built.index("@layer tw-utilities{")
+    block = ""
+    if start
+      depth = 0
+      built[start..].each_char.with_index do |char, index|
+        depth += 1 if char == "{"
+        depth -= 1 if char == "}"
+        next unless depth.zero?
+
+        block = built[(start + "@layer tw-utilities{".size)...(start + index)]
+        break
+      end
+    end
+    utilities = block.gsub(/url\([^)]*\)|"[^"]*"/, "").scan(/\.([a-z][a-z0-9_-]*)/).flatten.uniq
     site = Dir[Rails.root.join("app/assets/stylesheets/*.css")].map { |f| File.read(f) }.join("\n")
     clash = utilities.select { |klass| site.match?(/\.#{Regexp.escape(klass)}(?![A-Za-z0-9_-])/) }
     assert_empty clash, "utilities that restyle existing pages: #{clash.inspect}"

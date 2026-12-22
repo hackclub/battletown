@@ -92,3 +92,4 @@
 
 /* Where utilities are looked for. Empty on purpose in step 0: no site file is ported yet, so the site build emits no utility.
    Add a file here when it is ported to Basecoat parts (basecoat_toast_controller.js is only used by /dev/basecoat, see showcase.css). */
+@source "../../views/queue";

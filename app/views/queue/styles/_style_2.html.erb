@@ -1,0 +1,23 @@
+<%# Style 2 of the review queue. Edit ONLY this file and app/assets/stylesheets/queue_style_2.css (scope every rule under .queue-style-2).
+    Local: stats, a Ships::ReviewStats::Snapshot (see app/services/ships/review_stats.rb). Wording: review_duration(seconds), time_ago_in_words.
+    The CSP refuses inline style="" attributes: use classes (Tailwind utilities work here) or the stylesheet. Aggregates only: show no person or project. -%>
+<%# Placeholder: the numbers as a plain list, to prove the data flows. %>
+<h1>Review queue</h1>
+<dl>
+  <dt>Typical wait</dt><dd><%= review_duration(stats.typical_wait) %> — from <%= pluralize(stats.decided_30d_count, "ship") %> in the last <%= stats.window_days %> days</dd>
+  <dt>Waiting now</dt><dd><%= stats.waiting_count %></dd>
+  <dt>Decided in the last 7 days</dt><dd><%= stats.decided_7d_count %></dd>
+  <dt>Oldest waiting</dt><dd><%= review_duration(stats.oldest_waiting_age) %></dd>
+  <dt>Median waiting age</dt><dd><%= review_duration(stats.median_waiting_age) %></dd>
+  <% stats.waiting_buckets.each do |name, count| %>
+    <dt>Waiting, <%= name.to_s.tr("_", " ") %></dt><dd><%= count %></dd>
+  <% end %>
+  <% stats.weeks.each do |week| %>
+    <dt>Week of <%= week.starts_on.iso8601 %> to <%= week.ends_on.iso8601 %></dt>
+    <dd><%= week.decided_count %> decided, typical <%= review_duration(week.typical_wait) %>, longest <%= review_duration(week.longest_wait) %></dd>
+  <% end %>
+  <% stats.daily.each do |day| %>
+    <dt>Day <%= day.date.iso8601 %></dt><dd><%= day.decided_count %> decided, typical <%= review_duration(day.typical_wait) %></dd>
+  <% end %>
+  <dt>Updated</dt><dd><%= time_ago_in_words(stats.computed_at) %> ago</dd>
+</dl>
