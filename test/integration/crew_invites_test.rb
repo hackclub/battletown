@@ -81,9 +81,73 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     sign_in_as @ann
     get new_crew_invite_path
     assert_response :success
-    assert_select "button.crew-invite__copy[disabled]"
+    assert_select "button.crew-invite__copy:not([disabled])", text: "Get link"
+    assert_select "[data-team-invite-start-value=?]", "true"
+    assert_select "[data-team-invite-target=expiry]", "Getting a link starts your team."
     assert_select "[data-team-invite-link-url-value=?]", link_crew_invites_path
     assert_equal 0, Team.count, "opening the pop-up starts nothing"
+  end
+
+  test "the pop-up and the link's answer say when the link expires" do
+    sign_in_as @ann
+    post link_crew_invites_path, as: :json
+    assert_equal "This link expires in 3 days.", json["expires"]
+    travel 49.hours do
+      get new_crew_invite_path
+      assert_select "[data-team-invite-target=expiry]", "This link expires in about 23 hours."
+    end
+  end
+
+  test "a link that does not work says how long links last" do
+    sign_in_as @ben
+    get team_join_path("a" * 16)
+    assert_response :not_found
+    assert_match(/Invite links work for 3 days\./, response.body)
+  end
+
+  # --- the link kept through sign-in ---
+
+  test "a signed-out visitor who opens a link lands back on it after signing in, once" do
+    team = Teams::Crew.create!(user: @ann)
+    get team_join_path(team.invite_token)
+    assert_redirected_to root_path
+    assert_equal "Sign up with Hack Club to join your friend's team.", flash[:alert]
+
+    sign_in_as @ben
+    get dashboard_path
+    assert_redirected_to team_join_path(team.invite_token)
+    follow_redirect!
+    assert_select "h1", "Ask to join Annie's team?"
+    assert_equal 0, TeamJoinRequest.count, "nothing is asked for by itself"
+
+    get dashboard_path
+    assert_response :success
+  end
+
+  test "a new player keeps the link through onboarding, which does not offer to start a team" do
+    team = Teams::Crew.create!(user: @ann)
+    get team_join_path(team.invite_token)
+    newcomer = onboarded_user("New Person", "UNEW00000009")
+    newcomer.update_columns(onboarded_at: nil, onboarding_step: 0)
+    sign_in_as newcomer
+    get onboarding_step_path("crew")
+    assert_not_includes response.body, "Start a team"
+
+    newcomer.update_columns(onboarded_at: Time.current)
+    get dashboard_path
+    assert_redirected_to team_join_path(team.invite_token)
+  end
+
+  test "a signed-in player who is still onboarding comes back to the link once they are done" do
+    team = Teams::Crew.create!(user: @ann)
+    newcomer = onboarded_user("New Person", "UNEW00000009")
+    newcomer.update_columns(onboarded_at: nil)
+    sign_in_as newcomer
+    get team_join_path(team.invite_token)
+    assert_redirected_to onboarding_path
+    newcomer.update_columns(onboarded_at: Time.current)
+    get dashboard_path
+    assert_redirected_to team_join_path(team.invite_token)
   end
 
   test "there is no search, no personal invite and no message button any more" do
@@ -104,6 +168,17 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select ".crew-invite__copy", 0
     assert_select ".badge", text: "5 of 5 people"
     assert_select "form[action=?] button[title=?]", leave_team_path, "Leave team"
+  end
+
+  test "leaving asks to confirm, and only mentions a wait when other people are in the team" do
+    team = Teams::Crew.create!(user: @ann)
+    sign_in_as @ann
+    get new_crew_invite_path
+    assert_select "form[action=?][data-turbo-confirm=?]", leave_team_path, "Leave this team?"
+
+    Teams::Crew.join!(user: @ben, token: team.invite_token)
+    get new_crew_invite_path
+    assert_select "form[action=?][data-turbo-confirm=?]", leave_team_path, "Leave this team? You can join another one after 24 hours."
   end
 
   # --- the general link ---

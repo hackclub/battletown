@@ -38,8 +38,10 @@ class ApplicationController < ActionController::Base
   def sign_in(user)
     previous_token = analytics_token
     quiz = session[Onboarding::Answers::SESSION_KEY] # the quiz answers outlive the sign-in (the editor answer prefills the Hackatime step)
+    invite = session[TeamInviteReturn::SESSION_KEY] # so does a team invite link opened before signing in
     reset_session
     session[Onboarding::Answers::SESSION_KEY] = quiz if quiz
+    session[TeamInviteReturn::SESSION_KEY] = invite if invite
     session[:user_id] = user.id
     @current_user = user
     user.record_sign_in! # last_signed_in_at, and due for the Loops sync

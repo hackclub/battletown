@@ -44,7 +44,11 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     assert_text "+5%"
     assert_text "Your invite link:"
 
-    assert_selector ".crew-invite__url-head", text: "/team/join/" # the link was asked for when the pop-up opened (no crew yet), which started one
+    assert_text "Getting a link starts your team."
+    assert_equal 0, Team.count, "opening the pop-up starts no team"
+    click_button "Get link"
+    assert_selector ".crew-invite__url-head", text: "/team/join/"
+    assert_text "This link expires in 3 days."
     team = Team.sole
     assert_equal [ @user.id ], team.memberships.pluck(:user_id)
     click_button "Copy"

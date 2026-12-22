@@ -77,12 +77,25 @@ class ScheduledTaskJobTest < ActiveSupport::TestCase
       assert_kind_of Fugit::Cron, Fugit.parse_cron(entry["schedule"]), "#{key}: #{entry['schedule']}"
     end
     schedule = RECURRING.values.to_h { |entry| [ entry["args"], entry["schedule"] ] }
-    assert_equal "*/5 * * * *", schedule[[ "unified:push" ]]
-    assert_equal "*/15 * * * *", schedule[[ "dms:decide" ]]
+    assert_equal "*/5 * * * *", schedule[[ "notifications:dispatch" ]]
+    assert_equal "1-59/5 * * * *", schedule[[ "unified:push" ]]
+    assert_equal "2-59/15 * * * *", schedule[[ "dms:decide" ]]
     assert_equal "20 * * * *", schedule[[ "crescent:sync", "terra:sync" ]]
     assert_equal "7 * * * *", schedule[[ "game:settle", "hackatime:sync[all]" ]]
     assert_equal "30 4 * * *", schedule[[ "privacy:purge_tokens", "notifications:prune" ]]
     assert_equal "30 12 * * 0", schedule[[ "r2:sweep" ]]
+  end
+
+  test "starts are spread out: every frequency is kept, two tasks at most start on a minute, and no 15-minute task starts in the hours sync's window" do
+    minutes = RECURRING.transform_values { |entry| Fugit.parse_cron(entry["schedule"]).minutes || (0..59).to_a }
+    frequent = minutes.select { |_, list| list.size > 1 }
+    assert_equal({ 12 => 5, 4 => 4 }, frequent.values.map(&:size).tally, "five tasks every 5 minutes and four every 15")
+    frequent.each { |key, list| assert_equal [ 60 / list.size ], list.each_cons(2).map { |a, b| b - a }.uniq, "#{key} is not evenly spaced" }
+
+    hours = RECURRING.transform_values { |entry| Fugit.parse_cron(entry["schedule"]).hours || (0..23).to_a }
+    starts = RECURRING.keys.flat_map { |key| hours[key].product(minutes[key]) }.tally
+    assert_empty starts.select { |_, count| count > 2 }.keys, "[hour, minute] with more than two starts"
+    frequent.select { |_, list| list.size == 4 }.each { |key, list| assert_empty list & (7..14).to_a, "#{key} starts during the hours sync" }
   end
 
   test "solid queue accepts config/recurring.yml and runs nothing outside production" do

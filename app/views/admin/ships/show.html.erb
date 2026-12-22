@@ -97,7 +97,7 @@
           <%= form_with url: request_changes_admin_ship_path(ship), method: :patch, class: "admin-form",
                         data: { turbo_confirm: "Ask for changes? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
             <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
-            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn", "data-variant": "cream", "data-width": "wrap" %>
+            <%= form.submit "Ask for changes: make it your own, add what the tutorial lacks", class: "btn", "data-variant": "cream", "data-width": "wrap" %>
           <% end %>
         <% end %>
       </section>

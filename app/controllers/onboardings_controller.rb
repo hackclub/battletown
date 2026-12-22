@@ -27,6 +27,8 @@ class OnboardingsController < ApplicationController
     "found" => %i[heard_about]
   }.freeze
 
+  include TeamInviteReturn
+
   helper_method :subject, :answers, :hackatime_required?, :pace_frame?
 
   # The dashboard's "Change goal" pop-up (dashboard/_pace_dialog) loads the schedule step into this Turbo Frame.
@@ -107,7 +109,7 @@ class OnboardingsController < ApplicationController
     return false unless signed_in? && !current_user.onboarded?
 
     (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?)) ||
-      (@step == "crew" && params[:invite].blank? && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask (unless they just started it and are inviting)
+      (@step == "crew" && params[:invite].blank? && (TeamMembership.exists?(user_id: current_user.id) || team_invite_waiting?)) # already in a crew, or came by a friend's link (asked there after onboarding): nothing to ask (unless they just started it and are inviting)
   end
 
   # The optional crew step (flag `team`, so the step is only ever visible with it on): start a team or skip. Every answer

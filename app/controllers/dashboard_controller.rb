@@ -1,10 +1,15 @@
 # The signed-in home page. All the numbers and sentences come from Dashboard::Presenter; this only settles the user's
 # finished days first (lazily, the same call `rake game:settle` makes for everyone) and hands the presenter to the view.
 class DashboardController < ApplicationController
+  include TeamInviteReturn
+
   before_action :require_login, :require_onboarded
+  before_action :resume_team_invite, only: :show
 
   def show
-    Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
+    # Fresh hours within a minute of looking, in the background; the hourly cron is only the safety net. The time and kind of request are only for the job's log line.
+    via = request.headers["X-Sec-Purpose"] == "prefetch" ? "prefetch" : (background_request? ? "background" : "page")
+    Hackatime::SyncNow.later(current_user, requested_at: Time.current, via: via)
     settle_finished_days
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
     hackatime_options = hackatime_options_for_picker

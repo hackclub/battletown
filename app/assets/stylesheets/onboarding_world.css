@@ -516,7 +516,8 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 
 /* The onboarding team step after "Start a team": the team pop-up's picture and invite link (crew_invites/_head, _share), on the page instead of in a dialog.
    The page heading already says "Invite your team", so the pop-up's own title is hidden; the picture gets the pop-up's rounded corners. */
-.crew-step-invite { display: grid; gap: var(--space-4); width: 100%; max-width: 32rem; margin-inline: auto; }
+.crew-step-invite { display: grid; gap: var(--space-2); width: 100%; max-width: 32rem; margin-inline: auto; }
 .crew-step-invite .crew-invite__title { display: none; }
 .crew-step-invite .crew-invite__art { border-radius: var(--radius-lg); overflow: hidden; }
 .crew-step-invite .onboarding__actions { margin-top: var(--space-2); }
+.crew-step-invite .crew-invite { gap: var(--space-4); } /* tighter than the pop-up, so Continue stays clear of the wave with the expiry line added */
