@@ -31,7 +31,16 @@ namespace :ships do
     ships = ships.where(id: ENV["IDS"].split(",")) if ENV["IDS"].present?
 
     rows = ships.map do |ship|
-      context = Ships::Warnings::Context.from_ship(ship, as_of: ship.submitted_at, http: github, gitea_http: gitea, cupid: -> { Ships::Warnings::Cupid.lookup(ship.demo_url, ship.repo_url, fetch: cupid_fetch) })
+      # The Unified DB is read today, so records another program approved after this ship was sent are dropped: a check before Send could not have seen them.
+      # (Cupid has no history: its answer is today's.)
+      double_claim = lambda do
+        verdict = UnifiedYsws::DoubleClaim.check(ship)
+        next verdict unless verdict.respond_to?(:claims)
+
+        seen = verdict.claims.reject { |claim| (at = claim.approved_at || claim.created_at) && Time.zone.parse(at.to_s) > ship.submitted_at }
+        verdict.with(claims: seen)
+      end
+      context = Ships::Warnings::Context.from_ship(ship, as_of: ship.submitted_at, http: github, gitea_http: gitea, double_claim: double_claim, cupid: -> { Ships::Warnings::Cupid.lookup(ship.demo_url, ship.repo_url, fetch: cupid_fetch) })
       results = Ships::Warnings.call(context, only: only).index_by(&:key)
       puts "#{ship.id} #{ship.status} #{categories[ship.id].to_a.join('+')} #{results.values.map { |r| "#{r.key}=#{r.status}" }.join(' ')}" if ENV["FACTS"].in?(%w[1 2])
       puts "  #{results.values.map { |r| "#{r.key}: #{r.facts.to_json}" }.join("\n  ")}" if ENV["FACTS"] == "1"

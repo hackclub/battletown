@@ -35,8 +35,9 @@ module Ships
           Warnings.warn("ai_share", facts.merge(reason: "hackatime"))
         elsif trailer_share && tagged >= TRAILER_MIN && trailer_share >= TRAILER_SHARE
           Warnings.warn("ai_share", facts.merge(reason: "commit_messages"))
-        elsif share.nil? && commits.nil?
-          Warnings.unchecked("ai_share", "no Hackatime figure and no commits")
+        elsif share.nil?
+          # Hackatime could not say, so its figure (the main signal) was never read: not a pass.
+          Warnings.unchecked("ai_share", commits.nil? ? "no Hackatime figure and no commits" : "no Hackatime figure")
         else
           Warnings.ok("ai_share", facts)
         end
