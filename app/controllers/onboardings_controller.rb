@@ -288,20 +288,17 @@ class OnboardingsController < ApplicationController
     attributes = step_params
     return attributes unless @step == "schedule" && attributes.key?(:time_zone)
 
-    attributes.merge(time_zone: stored_time_zone_name(attributes[:time_zone]))
-  end
+    # The pace pop-up posts this form too: a zone chosen in Settings (or one kept from before detection) is not the browser's to replace.
+    return attributes.except(:time_zone) if subject.onboarded? && !subject.time_zone_detectable?
 
-  IANA_LOOKING = %r{\A[A-Za-z_]+(/[A-Za-z0-9_+-]+)+\z}
+    name = stored_time_zone_name(attributes[:time_zone])
+    attributes.merge!(time_zone_source: "browser") if signed_in? && name == TimeZoneName.from_browser(attributes[:time_zone])
+    attributes.merge(time_zone: name)
+  end
 
   def stored_time_zone_name(raw)
     raw = raw.to_s.strip
-    zones = ActiveSupport::TimeZone.all
-    return raw if zones.any? { |zone| zone.name == raw } # a zone name from the settings-style picker
-    return "UTC" if %w[UTC Etc/UTC GMT Etc/GMT].include?(raw)
-    return zones.find { |zone| zone.tzinfo.name == raw }.name if zones.any? { |zone| zone.tzinfo.name == raw }
-    return raw unless raw.blank? || raw.match?(IANA_LOOKING) # not a zone name at all: let validation refuse it
-
-    subject.time_zone.presence || "UTC"
+    TimeZoneName.from_browser(raw) || (raw.blank? || raw.match?(TimeZoneName::IANA_LOOKING) ? subject.time_zone.presence || "UTC" : raw) # not a zone name at all: let validation refuse it
   end
 
   # Analytics for a saved step: the first run through is onboarding events (the answers reduced to enums, never the idea or the times); a

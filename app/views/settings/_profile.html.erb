@@ -33,6 +33,14 @@
     </fieldset>
   <% end %>
 
+  <% zone = current_user.time_zone.presence || "UTC" %>
+  <div class="field">
+    <%= label_tag "time_zone", "Time zone", class: "label" %>
+    <%= select_tag "time_zone", options_for_select(time_zone_options, zone), class: "select", aria: { describedby: "time-zone-hint" } %>
+    <%= hidden_field_tag "time_zone_was", zone %>
+    <p class="field__hint" id="time-zone-hint">Your days, streak and reminders follow this.<%= " We set it from your browser until you pick one." if current_user.time_zone_detectable? %></p>
+  </div>
+
   <div class="settings__actions">
     <%= submit_tag "Save profile settings", class: "btn", "data-variant": "primary", "data-size": "lg" %>
   </div>

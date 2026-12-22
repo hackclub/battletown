@@ -90,7 +90,8 @@ module Ships
       first_counted = Hours::Days.first_counted_date(ship.user)
       dates = ship.window_dates
       settled = DailyResult.where(user_id: ship.user_id, local_date: dates).pluck(:local_date).to_set
-      dates.reject { |date| date < first_counted || settled.include?(date) || Game::Days.settled?(date, zone, now) }
+      unfinished = Game::OpenDates.first_unfinished(ship.user, now: now)
+      dates.reject { |date| date < first_counted || settled.include?(date) || (Game::Days.settled?(date, zone, now) && !(unfinished && date >= unfinished)) }
     end
 
     # Hours text from the form ("1.25") to whole seconds, or the coded time when blank. Raises Invalid with a friendly message.

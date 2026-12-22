@@ -5,7 +5,7 @@ module Dms
   # Rules (section 2.3 of the proposal):
   #   - only for a streak of 3 or more days whose day has not counted yet;
   #   - the time is personal: the player's usual streak-mark time (the median of their last 7 counted days) plus 3 hours, kept between 18:00 and 21:00, else 19:30;
-  #   - the 5-hour cooldown is respected: while today's mark could not count yet nothing is said, so "15 minutes saves it" is never untrue;
+  #   - the 2-hour cooldown is respected: while today's mark could not count yet nothing is said, so "15 minutes saves it" is never untrue;
   #   - with a streak freeze ready only streaks of 7 days or more are reminded, and the copy says the freeze is there ("you have a streak freeze, which is used if you don't code today"); with no freeze nothing is added (Armand, 2026-12-16);
   #   - night coders are skipped (the day's mark came after 22:00 on 40 percent or more of their last counted days): quiet hours would hold it anyway;
   #   - one message a day, plus one "last call" at 21:15 for a streak of 7 days or more.

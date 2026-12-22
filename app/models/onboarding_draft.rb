@@ -63,6 +63,7 @@ class OnboardingDraft < SimpleDelegator
 
       user[name] = self[name] unless self[name].blank? || self[name] == 0
     end
+    user.time_zone_source = "browser" if time_zone.present? && user.time_zone_source != "chosen"
     # Different times belong to the days they were picked with: a chosen schedule replaces the account's, overrides included.
     user.coding_times = coding_times if coding_days.positive?
     unlocked = onboarding_step == SIGNUP_STEP ? SIGNUP_STEP + 1 : onboarding_step
