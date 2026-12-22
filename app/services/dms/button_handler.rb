@@ -12,7 +12,7 @@ module Dms
   module ButtonHandler
     LINK_METHOD = "confirmed".freeze
     NOT_ACTIVE = "That button isn't active any more.".freeze
-    OWN_ACTIONS = { LinkNudge::KEY => %w[confirm none], Intro::KEY => %w[unsubscribe] }.freeze
+    OWN_ACTIONS = { LinkNudge::KEY => %w[confirm none], Intro::KEY => %w[unsubscribe], GettingStarted::KEY => [ GettingStarted::ACTION ] }.freeze
     PACING_ACTIONS = [ Pacing::ShipLadder::LATER, Pacing::ShipLadder::STOP, "critical_only", "keep_alerts" ].freeze
 
     module_function
@@ -30,11 +30,20 @@ module Dms
       return update(action, text: NOT_ACTIVE) unless parts[1] == send.dm_message.key
 
       kind = parts[2].to_s
+      return getting_started(send, action, kind, value["v"]) if send.dm_message.key == GettingStarted::KEY
+
       send.with_lock do
         send.update!(acted_at: send.acted_at || Time.current, action: kind.sub(/_\d+\z/, "").first(60))
         dispatch(send, action, kind, value["v"])
       end
     end
+
+    # The getting-started conversation does its own bookkeeping and locks the row only briefly (its check calls Hackatime, which must not happen under a lock).
+    def getting_started(send, action, kind, target)
+      answered = kind.sub(/_\d+\z/, "") == GettingStarted::ACTION && GettingStarted.press(send, action, target)
+      update(action, text: NOT_ACTIVE) unless answered
+    end
+    private_class_method :getting_started
 
     def dispatch(send, action, kind, value)
       case [ send.dm_message.key, kind.sub(/_\d+\z/, "") ]
@@ -138,7 +147,8 @@ module Dms
     def escape(text) = text.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
     private_class_method :escape
 
-    # Replaces the message: one line, and (when given) one link button. Never raises on a Slack failure: the press already did its work.
+    # Replaces the message: one line, and (when given) one link button. Never raises on a Slack failure: the press already did its work. (Public: the
+    # getting-started conversation says "not active" the same way.)
     def update(action, text:, buttons: [])
       blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
       if buttons.any?
@@ -148,6 +158,5 @@ module Dms
       Rails.logger.warn("dms.button update_failed code=#{result.error_code}") unless result.ok?
       nil
     end
-    private_class_method :update
   end
 end

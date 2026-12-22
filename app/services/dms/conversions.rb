@@ -6,7 +6,7 @@ module Dms
   #
   #   cheer           the player's day counts again on the NEXT local day after the cheer's day (vars["date"])
   #   streak_saver    the day the saver was offered for (vars["date"]) counts
-  #   plugin_setup    the first Hackatime hour entry recorded within 48 hours after the offer (converted_at is when it was recorded)
+  #   plugin_setup    the first Hackatime hour entry recorded within 48 hours after the offer (converted_at is when it was recorded); getting_started the same
   #   milestone_*     the click on the DM's button (clicked_at): they have no other goal
   #
   # A goal reached too late is never marked (a cheer is not converted by a day two days later). Marking is once: a row that has converted_at is left alone.
@@ -15,7 +15,8 @@ module Dms
     STREAK_SAVER = "streak_saver".freeze
     PLUGIN_SETUP = "plugin_setup".freeze
     MILESTONES = %w[milestone_first_session milestone_halfway].freeze
-    KEYS = ([ CHEER, STREAK_SAVER, PLUGIN_SETUP ] + MILESTONES).freeze
+    GETTING_STARTED = Dms::GettingStarted::KEY
+    KEYS = ([ CHEER, STREAK_SAVER, PLUGIN_SETUP, GETTING_STARTED ] + MILESTONES).freeze
 
     LOOKBACK = 5.days
     PLUGIN_WINDOW = 48.hours
@@ -37,7 +38,7 @@ module Dms
       at = case row.dm_message.key
       when CHEER then cheer_goal(user, row, today, now)
       when STREAK_SAVER then saver_goal(user, row, today, now)
-      when PLUGIN_SETUP then plugin_goal(user, row)
+      when PLUGIN_SETUP, GETTING_STARTED then plugin_goal(user, row)
       else row.clicked_at
       end
       return false unless at

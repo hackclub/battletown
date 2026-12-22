@@ -30,6 +30,7 @@ module Dms
         when Dms::StreakSaver::KEY then streak(send, state)
         when Dms::LinkNudge::KEY then link(send, state)
         when Dms::PluginSetup::KEY then plugin(send, state)
+        when Dms::GettingStarted::KEY then getting_started(send, state)
         else Verdict.new(true, nil)
         end
       end
@@ -64,9 +65,19 @@ module Dms
         Verdict.new(!linked, "You're all set ✓ Your hours count from here.")
       end
 
+      ARRIVED = "Hackatime time is arriving ✓ Nice, you're set up.".freeze
+
       def plugin(send, state)
-        arrived = HourEntry.where(user_id: state.user.id, source: "hackatime").exists?
-        Verdict.new(!arrived, "Hackatime time is arriving ✓ Nice, you're set up.")
+        arrived = Dms::PluginSetup.hackatime_time?(state.user)
+        Verdict.new(!arrived, ARRIVED)
+      end
+
+      # A conversation the player has started is never turned into a line because their time arrived (they may be mid-answer, or about to press "Check if it
+      # works"); only a card they never touched is, the same way the plugin message is.
+      def getting_started(send, state)
+        return Verdict.new(true, nil) if Dms::GettingStarted.opened?(send)
+
+        plugin(send, state)
       end
     end
   end

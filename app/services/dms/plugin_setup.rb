@@ -3,6 +3,8 @@ module Dms
   # but has had no time from it at all: no hour entry from Hackatime in the ledger, any project, linked or not (time on an unlinked project proves the
   # plugin works, and the project-link nudge covers that case).
   #
+  # Dms::GettingStarted took over this audience: this message steps aside (candidate is nil) for anyone it is on for or was sent to, and stays in place, off.
+  #
   # Eligible: onboarded, a Hackatime connection at least 24 hours old that has synced and does not need reconnecting (a broken link is a different problem),
   # and no Hackatime hour entry ever. It goes through Dms::Engine.offer: at most 2 sends (max_sends_per_user), 72 hours apart (cooldown_hours), and
   # one per local date. The button opens Hackatime's editor guides, the page onboarding links to. Its goal (a first hour entry within 48 hours) is marked by
@@ -19,6 +21,7 @@ module Dms
       return nil unless user&.onboarded?
 
       subject = "#{KEY}:#{state.today.iso8601}"
+      return nil if GettingStarted.takes_over?(user) # the getting-started message took over this audience (and never goes to the same person)
       return nil if Engine.check(user: user, key: KEY, subject_key: subject, now: state.now).last
       return nil unless connected_without_time?(user, state.now)
 
@@ -32,7 +35,10 @@ module Dms
       return false unless connection && !connection.reconnect_needed?(now: now) && connection.last_synced_at
       return false unless connection.connected_at <= now - MIN_AGE
 
-      !HourEntry.where(user_id: user.id, source: "hackatime").exists?
+      !hackatime_time?(user)
     end
+
+    # Any Hackatime hour entry at all, on any project, linked or not.
+    def hackatime_time?(user) = HourEntry.where(user_id: user.id, source: "hackatime").exists?
   end
 end
