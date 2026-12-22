@@ -28,6 +28,9 @@ class SlackProfile < ApplicationRecord
     # The row for `user` without its picture bytes, or nil.
     def for(user) = without_picture.find_by(user_id: user.id)
 
+    # The same for several people in one query: { user id => row }, nothing for a person with no row.
+    def for_all(user_ids) = without_picture.where(user_id: user_ids).index_by(&:user_id)
+
     # The short version tag of the picture to show for this person (the avatar address carries it, so a changed picture is a new
     # address), or nil: no row, the picture switched off, or no picture stored. One small query, never the bytes.
     def picture_version(user_id)

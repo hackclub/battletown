@@ -65,6 +65,7 @@ module Bosses
 
       keys = ids.to_h { |id| [ Fighters.key_for(id, boss), id ] }
       users = User.where(id: ids).index_by(&:id)
+      profiles = SlackProfile.for_all(ids)
       drawn = circles.map(&:key)
       # A teammate the twelve left out because others did more is not "at rest" if they coded: they say what they coded (crew_totals), and rest only below the 15 minutes
       # that make a fighter.
@@ -75,7 +76,7 @@ module Bosses
         next unless users[id]
 
         seconds, shipped = totals.fetch(id, [ 0, false ])
-        [ circle_for(users[id], key, seconds: seconds, shipped: shipped), seconds < Hours::Config.current.active_seconds ]
+        [ circle_for(users[id], key, seconds: seconds, shipped: shipped, profile: profiles[id]), seconds < Hours::Config.current.active_seconds ]
       end
       [ you, crew, circles.reject { |circle| circle.you || keys.key?(circle.key) } ]
     end
@@ -249,12 +250,13 @@ module Bosses
       active = Hours::Config.current.active_seconds
       totals = totals.select { |_, (seconds, _)| seconds >= active }
       users = User.where(id: totals.keys).index_by(&:id)
-      totals.filter_map { |id, (seconds, shipped)| users[id] && circle_payload(circle_for(users[id], Fighters.key_for(id, boss), seconds: seconds, shipped: shipped)) }
+      profiles = SlackProfile.for_all(totals.keys)
+      totals.filter_map { |id, (seconds, shipped)| users[id] && circle_payload(circle_for(users[id], Fighters.key_for(id, boss), seconds: seconds, shipped: shipped, profile: profiles[id])) }
     end
 
     # A circle for somebody who is not among the drawn (a teammate who has not coded, or you): their name, color and picture. Without `seconds` no coded time, no hit.
-    def circle_for(user, key, you: false, seconds: 0, shipped: false)
-      row = SlackProfile.for(user)
+    def circle_for(user, key, you: false, seconds: 0, shipped: false, profile: SlackProfile.for(user))
+      row = profile
       slug = user.public_slug
       Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), you: you,
                            size: seconds.zero? ? 1 : Fighters.size_for(seconds), tier: seconds.zero? && !shipped ? :idle : Fighters.tier_for(seconds, shipped), minutes: seconds / 60,
