@@ -27,7 +27,7 @@ module Ships
       def self.live_ai_seconds(ship)
         return unless ship.status_draft?
 
-        figures = Ships::AiCoding.live_figures(ship)
+        figures = Ships::AiCoding.live_figures(ship, art: false)
         figures == :none ? 0 : figures&.first
       rescue StandardError
         nil
