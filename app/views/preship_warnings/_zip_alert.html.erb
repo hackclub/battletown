@@ -1,0 +1,4 @@
+<%# locals: (result:) -%>
+<%# The red alert at the top of the ship form: the repository holds no project files, and Submit is locked until it does. BLOCKS (the server refuses the ship too: ShipsController#preship_refused). -%>
+<% title, text = preship_zip_copy(result) %>
+<p class="alert preship-alert" data-variant="destructive" role="alert" data-testid="preship-zip"><%= title %>. <%= text %></p>

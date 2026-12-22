@@ -297,7 +297,8 @@ export default class extends Controller {
     this.say(this.barCountTarget, left === 0 ? "All done" : `${left} to do`)
     ;[this.openCountTarget, this.leftCountTarget, this.barCountTarget].forEach((pill) => { pill.dataset.zero = left === 0 ? "1" : "0" })
     this.barCountTarget.disabled = left === 0
-    this.submitTargets.forEach((button) => { button.disabled = left > 0 })
+    // A button the pre-ship warnings locked (the repository holds no project files) stays locked whatever is ticked.
+    this.submitTargets.forEach((button) => { button.disabled = left > 0 || button.dataset.preshipLocked === "1" })
   }
 
   // A count that changes nudges into place instead of jumping.

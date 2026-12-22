@@ -1,0 +1,27 @@
+/* The pre-ship warnings (flag `preship_warnings`): the little CSS they need. Everything else is the site's own parts (alert, badge, card, ship-hint, next-step). */
+.preship-note { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--color-warning-ink); font-weight: 700; }
+.preship-note__icon { display: grid; place-items: center; flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.preship-note a { color: inherit; text-underline-offset: 0.18em; }
+.preship-note--under-box { margin: 0; }
+.preship-note--field { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.preship-note--field > p { display: flex; gap: var(--space-3); margin: 0; align-items: flex-start; }
+.preship-note__how { margin-left: 2.25rem; }
+.preship-note__how summary { cursor: pointer; font-weight: 800; text-decoration: underline; text-underline-offset: 0.18em; }
+.preship-note__how ol { margin: var(--space-2) 0 0; padding-left: 1.25rem; font-weight: 600; color: var(--color-text); }
+.preship-note__how li + li { margin-top: var(--space-1); }
+.preship-lock { display: flex; gap: var(--space-2); align-items: center; margin: var(--space-2) 0 0; }
+.preship-alert { margin: 0; }
+.preship-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+
+.preship-flag { position: relative; display: inline-block; }
+.preship-flag__badge { cursor: pointer; list-style: none; gap: var(--space-1); padding-block: 0; font-size: var(--text-xs); min-block-size: 1.375rem; }
+.preship-flag__badge::-webkit-details-marker { display: none; }
+.preship-flag__panel { position: absolute; z-index: 5; inset-block-end: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: min(22rem, calc(100vw - var(--space-8))); }
+.preship-flag:not([data-ready]) .preship-flag__panel { visibility: hidden; } /* until ai_flag_controller.js has restored a remembered close */
+.preship-flag__panel p { margin: 0; }
+.preship-flag__panel p + p { margin-top: var(--space-2); }
+.stage__next--v2 > .preship-flag { position: absolute; inset-block-start: 0.6rem; /* even air above (to the band edge) and below (to the "Commit · Daily goal" label) */ inset-inline-end: 2.4rem; }
+.stage__next--v2 { position: relative; }
+/* The AI badge's icon: an orange info circle (no orange token exists on the site, so this one is local to the badge). */
+.preship-flag { --preship-orange: #e8650a; }
+.preship-flag__icon { display: inline-grid; place-items: center; color: var(--preship-orange); line-height: 0; }
