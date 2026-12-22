@@ -227,7 +227,7 @@ module AdminMcp::Tools::Ships
                         additionalProperties: { type: "object", properties: { answer: { type: "string", enum: [ *Ships::ReviewDraft::ANSWERS, Ships::ReviewDraft::CLEAR ] }, reason: { type: "string", maxLength: Ships::ReviewDraft::REASON_MAX } },
                                                 required: %w[answer] } },
              todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "The to-do list for Changes needed, one thing each." },
-             next_time_todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "For an APPROVAL with a small fault: what to ask for on their NEXT ship, one thing each (e.g. \"Upload a new screenshot of what this ship added next time\"). The ship stays approved and paid; these become checks on the next review. Fills the Approve box \"Changes for next time\"." },
+             next_time_todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "For an APPROVAL with a small fault: what to ask for on their NEXT ship, one thing each (e.g. \"Add a new screenshot of what this ship added next time\"). The ship stays approved and paid; these become checks on the next review. Fills the Approve box \"Changes for next time\"." },
              technical_features: { type: "string", maxLength: Ship::DESCRIPTION_MAX, description: "What is technically interesting: the hard parts, libraries, algorithms, hardware." } },
            required: %w[ship_id]
 
