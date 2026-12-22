@@ -165,7 +165,7 @@ class Project < ApplicationRecord
 
   def normalize_fields
     self.name = name.to_s.squish
-    self.idea = idea.to_s.strip.presence
+    self.idea = idea.to_s.gsub(/\r\n?/, "\n").strip.presence # a line break counts as one character, as in the text box
     self.repo_url = with_https(repo_url.to_s.strip.presence)
     self.demo_url = with_https(demo_url.to_s.strip.presence)
     self.guide_key = guide_key.presence
