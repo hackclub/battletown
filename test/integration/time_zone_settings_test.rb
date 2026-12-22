@@ -18,6 +18,7 @@ class TimeZoneSettingsTest < ActionDispatch::IntegrationTest
   test "the UTC fallback takes the browser's zone, and keeps following it" do
     detect "America/Toronto"
     assert_response :no_content
+    assert_nil response.headers["Set-Cookie"], "a background request never writes the session"
     assert_equal [ "Eastern Time (US & Canada)", "browser" ], @user.reload.values_at(:time_zone, :time_zone_source)
 
     detect "Asia/Calcutta"
