@@ -89,7 +89,7 @@ class PreshipWarningsTest < ActionDispatch::IntegrationTest
     @project.update_columns(demo_url: "https://github.com/octo/space-farm")
     with_feature(:preship_warnings) { form }
     assert_select "[data-testid=preship-playable]", 1
-    assert_select "[data-testid=preship-playable] p", text: /Your playable link is a GitHub page with only code\. Put a build/
+    assert_select "[data-testid=preship-playable] p", text: /Your playable link is a GitHub page with only code\. Put what people need to run it/
     assert_select "[data-testid=preship-playable] details summary", text: "How to make a release"
     assert_select "[data-testid=preship-playable] details ol li", 4
     assert_select "[data-testid=preship-playable] details[open]", 0

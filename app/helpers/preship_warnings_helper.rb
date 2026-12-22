@@ -3,7 +3,7 @@
 module PreshipWarningsHelper
   GO = "Commit and push as you work, about once an hour.".freeze
   AI_ENDING = "More than a third and the project gets rejected, and a rejected project can't be shipped again. Code the rest yourself or start a different project.".freeze
-  RELEASE = "Put a build (an .exe, or a zip for Mac or Linux) in a GitHub release on your repo and link that release.".freeze
+  RELEASE = "Put what people need to run it in a GitHub release on your repo and link that release. If it's a website, put it online (GitHub Pages works) and link that.".freeze
 
   # { key => Result } of the ones that warn on the ship form (and, for a blocking one, with evidence that blocks). Empty with the flag off. Asked once per request.
   def preship_form(project)
@@ -71,13 +71,13 @@ module PreshipWarningsHelper
     case result.facts[:kind]
     when "archive_only" then [ "Your repo has only a zip", "Unzip it and commit the files inside, your code and everything it needs to run, so people can open it. You can send this ship once they are there." ]
     when "godot_project_missing" then [ "Your repo is missing project.godot", "Commit project.godot with your scenes and scripts so people can open it. You can send this ship once it is there." ]
-    else [ "Your repo has no project files", "Commit the real files of your project (code, scenes, assets) so people can open it. You can send this ship once they are there." ]
+    else [ "Your repo has no project files", "Commit the real files of your project, your code and everything it needs to run, so people can open it. You can send this ship once they are there." ]
     end
   end
 
   def preship_double_copy(result)
     programs = Array(result.facts[:programs]).map(&:to_s).reject(&:blank?)
     where = programs.any? ? programs.to_sentence : "another program"
-    "This project's Hackatime time is already counted in #{where}. Hours only count for one program, so ship a project you haven't shipped anywhere else."
+    "This project's Hackatime time is already counted in #{where}. Hours only count for one program, so ship time you haven't shipped anywhere else."
   end
 end
