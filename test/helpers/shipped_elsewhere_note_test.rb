@@ -4,7 +4,11 @@ class ShippedElsewhereNoteTest < ActionView::TestCase
   include ShipsHelper
 
   def note_for(programs)
-    Ships::ShippedElsewhere.stub(:programs, programs) { shipped_elsewhere_note(Object.new, Object.new) }
+    original = Ships::ShippedElsewhere.method(:programs)
+    Ships::ShippedElsewhere.define_singleton_method(:programs) { |*| programs }
+    shipped_elsewhere_note(Object.new, Object.new)
+  ensure
+    Ships::ShippedElsewhere.define_singleton_method(:programs, original)
   end
 
   test "names one program" do
