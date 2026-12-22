@@ -4,6 +4,8 @@
 # Queues (config/queue.yml): `long` for the slow ones (2 threads), `default` for the rest (2 threads).
 # config/job_schedule.yml lists the same tasks with their longest normal gap; test/jobs/scheduled_task_job_test.rb keeps both in step with lib/tasks.
 # r2:sweep is a dry run (counts only) until APPLY=1 is set on the web deployment.
+# Minutes are staggered (one web pod with limited CPU runs these beside the site): each 5-minute task has its own minute of the five, the 15-minute tasks
+# use minutes 1 to 4 of each quarter so none starts in the hourly hours sync's window (:07 to :14), and at most two tasks start on any minute.
 # development and test are listed (empty) on purpose: Solid Queue reads the whole file when the current environment has no key, and would take `production` for a task.
 development: {}
 test: {}
@@ -13,17 +15,17 @@ production:
     class: ScheduledTaskJob
     queue: default
     args: [ "unified:push" ]
-    schedule: "*/5 * * * *"
+    schedule: "1-59/5 * * * *"
   loops_sync:
     class: ScheduledTaskJob
     queue: default
     args: [ "loops:sync" ]
-    schedule: "*/5 * * * *"
+    schedule: "2-59/5 * * * *"
   admin_warm:
     class: ScheduledTaskJob
     queue: default
     args: [ "admin:warm" ]
-    schedule: "*/5 * * * *"
+    schedule: "3-59/5 * * * *"
   notifications_dispatch:
     class: ScheduledTaskJob
     queue: default
@@ -33,27 +35,27 @@ production:
     class: ScheduledTaskJob
     queue: default
     args: [ "r2:drain" ]
-    schedule: "*/5 * * * *"
+    schedule: "4-59/5 * * * *"
   terra_pay_milestones:
     class: ScheduledTaskJob
     queue: default
     args: [ "terra:pay_milestones" ]
-    schedule: "*/15 * * * *"
+    schedule: "1-59/15 * * * *"
   dms_decide:
     class: ScheduledTaskJob
     queue: long
     args: [ "dms:decide" ]
-    schedule: "*/15 * * * *"
+    schedule: "2-59/15 * * * *"
   notifications_ship_reminders:
     class: ScheduledTaskJob
     queue: default
     args: [ "notifications:ship_reminders" ]
-    schedule: "*/15 * * * *"
+    schedule: "3-59/15 * * * *"
   ops_watchdog:
     class: ScheduledTaskJob
     queue: default
     args: [ "ops:watchdog" ]
-    schedule: "*/15 * * * *"
+    schedule: "4-59/15 * * * *"
   ysws_sync:
     class: ScheduledTaskJob
     queue: long

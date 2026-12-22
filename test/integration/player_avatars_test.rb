@@ -66,6 +66,19 @@ class PlayerAvatarsTest < ActionDispatch::IntegrationTest
     assert_response :not_modified
   end
 
+  test "the current version's address is kept for 30 days in the browser only; no version or an old one for an hour with revalidation" do
+    sign_in_as @viewer
+    get player_avatar_path(@owner.public_slug, v: @sha.first(10))
+    assert_response :success
+    assert_equal "max-age=#{30.days.to_i}, private, immutable", response.headers["Cache-Control"]
+
+    [ avatar_path_for(@owner), player_avatar_path(@owner.public_slug, v: "0" * 10) ].each do |path|
+      get path
+      assert_response :success
+      assert_equal "max-age=3600, private, must-revalidate", response.headers["Cache-Control"], path
+    end
+  end
+
   test "unknown, malformed and picture-less slugs are one identical 404" do
     plain = make_player("plain", name: "Plain")
     nopic = make_player("nopic", name: "Nopic")
