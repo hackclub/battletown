@@ -9,25 +9,41 @@
 #   Ships::ReviewStats.compute    # the same, worked out now
 #
 # The snapshot holds aggregates only: no person, project or ship ever reaches the view. Every wait figure built from fewer than MINIMUM_SAMPLE
-# ships is nil (the count it came from is carried beside it, so a view can say "from 2 ships").
+# ships is nil (the count it came from is carried beside it, so a view can say "from 2 ships"). The "9 in 10" figure is stricter
+# (MINIMUM_SAMPLE_NEARLY_ALL ships), and the recent split needs MINIMUM_SPLIT_SAMPLE.
 module Ships
   module ReviewStats
     DECIDED = %w[approved rejected changes_needed].freeze
     WINDOW_DAYS = 30
     MINIMUM_SAMPLE = 3
     CACHE_FOR = 5.minutes
-    CACHE_KEY = "review-stats/v1".freeze
+    MINIMUM_SAMPLE_NEARLY_ALL = 10 # the 90th percentile of fewer ships is just the slowest one or two
+    RECENT_DAYS = 7
+    SPLIT_SIZE = 100 # the split looks at this many of the newest decisions, whatever their dates
+    MINIMUM_SPLIT_SAMPLE = 10
+    # pace = recent_typical_wait / typical_wait: under QUICKER_BELOW is :quicker, up to NORMAL_UP_TO :normal, up to SLOWER_UP_TO :slower,
+    # above that :much_slower.
+    QUICKER_BELOW = 0.75
+    NORMAL_UP_TO = 1.25
+    SLOWER_UP_TO = 1.75
+    CACHE_KEY = "review-stats/v2".freeze
 
     # Seconds from sent in to decided, and its median: the shared definitions.
     WAIT_SECONDS_SQL = "EXTRACT(EPOCH FROM (ships.reviewed_at - ships.submitted_at))".freeze
     MEDIAN_SQL = "percentile_cont(0.5) WITHIN GROUP (ORDER BY #{WAIT_SECONDS_SQL})".freeze
+    NEARLY_ALL_SQL = "percentile_cont(0.9) WITHIN GROUP (ORDER BY #{WAIT_SECONDS_SQL})".freeze
 
     # typical_wait: median seconds (nil under MINIMUM_SAMPLE ships); longest_wait: the slowest, same rule. Weeks run Monday to Sunday.
     Week = Data.define(:starts_on, :ends_on, :decided_count, :typical_wait, :longest_wait)
     Day = Data.define(:date, :decided_count, :typical_wait)
     # Seconds are Integers. waiting_buckets keys: :under_a_day, :one_to_three_days, :three_to_seven_days, :over_a_week.
+    # nearly_all_wait: 90th percentile over the 30 days (nil under MINIMUM_SAMPLE_NEARLY_ALL ships). recent_typical_wait: median over the last
+    # RECENT_DAYS Eastern days (nil under MINIMUM_SAMPLE). pace: :quicker, :normal, :slower or :much_slower, nil when either wait is nil.
+    # recent_split: counts of the newest SPLIT_SIZE decisions, { within_a_day:, one_to_three_days:, over_three_days:, sample: } (same edges as
+    # waiting_buckets: a day exactly is "one to three", three days exactly is "over three"), nil under MINIMUM_SPLIT_SAMPLE.
     Snapshot = Data.define(:typical_wait, :decided_30d_count, :waiting_count, :decided_7d_count, :oldest_waiting_age, :median_waiting_age,
-                           :waiting_buckets, :weeks, :daily, :computed_at, :window_days)
+                           :waiting_buckets, :weeks, :daily, :computed_at, :window_days,
+                           :nearly_all_wait, :recent_typical_wait, :pace, :recent_split)
 
     module_function
 
@@ -53,18 +69,45 @@ module Ships
     def compute(now: Time.current)
       today = AdminClock.today(now)
       window = AdminClock.midnight(today - (WINDOW_DAYS - 1))...AdminClock.midnight(today + 1)
-      week_window = AdminClock.midnight(today - 6)...AdminClock.midnight(today + 1)
+      week_window = AdminClock.midnight(today - (RECENT_DAYS - 1))...AdminClock.midnight(today + 1)
 
-      median, count = decided(window).pick(Arel.sql(MEDIAN_SQL), Arel.sql("COUNT(*)"))
+      median, nearly_all, count = decided(window).pick(Arel.sql(MEDIAN_SQL), Arel.sql(NEARLY_ALL_SQL), Arel.sql("COUNT(*)"))
+      recent_median, recent_count = decided(week_window).pick(Arel.sql(MEDIAN_SQL), Arel.sql("COUNT(*)"))
+      typical = shown(median, count)
+      recent_typical = shown(recent_median, recent_count)
       waiting = waiting_ages(now)
 
       Snapshot.new(
-        typical_wait: shown(median, count), decided_30d_count: count.to_i,
-        waiting_count: waiting.size, decided_7d_count: decided(week_window).count,
+        typical_wait: typical, decided_30d_count: count.to_i,
+        waiting_count: waiting.size, decided_7d_count: recent_count.to_i,
         oldest_waiting_age: (waiting.max if waiting.size >= MINIMUM_SAMPLE), median_waiting_age: (median_of(waiting) if waiting.size >= MINIMUM_SAMPLE),
         waiting_buckets: buckets(waiting), weeks: weeks(today), daily: daily(today),
-        computed_at: now, window_days: WINDOW_DAYS
+        computed_at: now, window_days: WINDOW_DAYS,
+        nearly_all_wait: shown(nearly_all, count, minimum: MINIMUM_SAMPLE_NEARLY_ALL), recent_typical_wait: recent_typical,
+        pace: pace(recent_typical, typical), recent_split: recent_split
       )
+    end
+
+    # How the last week compares with the 30-day typical wait; nil when either is unknown.
+    def pace(recent, typical)
+      return nil if recent.nil? || typical.nil? || typical.zero?
+
+      ratio = recent.to_f / typical
+      if ratio < QUICKER_BELOW then :quicker
+      elsif ratio <= NORMAL_UP_TO then :normal
+      elsif ratio <= SLOWER_UP_TO then :slower
+      else :much_slower
+      end
+    end
+
+    # The newest SPLIT_SIZE decisions (any date), counted into three groups; nil when fewer than MINIMUM_SPLIT_SAMPLE.
+    def recent_split
+      waits = decided(nil).order(reviewed_at: :desc, id: :desc).limit(SPLIT_SIZE).pluck(Arel.sql(WAIT_SECONDS_SQL)).map { |seconds| seconds.to_f.floor }
+      return nil if waits.size < MINIMUM_SPLIT_SAMPLE
+
+      groups = buckets(waits)
+      { within_a_day: groups[:under_a_day], one_to_three_days: groups[:one_to_three_days],
+        over_three_days: groups[:three_to_seven_days] + groups[:over_a_week], sample: waits.size }
     end
 
     # Ages in seconds of the ships waiting now (measured people only).
@@ -117,8 +160,8 @@ module Ships
     end
 
     # A figure worked out from `count` ships, as whole seconds, or nil when that is too few to publish.
-    def shown(value, count)
-      value&.to_f&.round if count.to_i >= MINIMUM_SAMPLE
+    def shown(value, count, minimum: MINIMUM_SAMPLE)
+      value&.to_f&.round if count.to_i >= minimum
     end
 
     def median_of(numbers)

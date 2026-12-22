@@ -127,6 +127,82 @@ class Ships::ReviewStatsTest < ActiveSupport::TestCase
     assert_equal 1, snapshot.decided_7d_count
   end
 
+  test "nearly_all_wait is the 90th percentile of the 30-day decided waits, nil under 10 ships" do
+    9.times { |i| ship(wait: (i + 1).hours) }
+    assert_nil snapshot.nearly_all_wait
+    assert_equal 9, snapshot.decided_30d_count
+    ship(wait: 10.hours)
+    # waits 1..10 hours: p90 = 9 hours + 0.1 * (10 - 9) hours = 9.1 hours
+    assert_equal (9.1 * 3600).round, snapshot.nearly_all_wait
+    ship(wait: 40.days, decided_at: NOW - 35.days) # outside the 30 days
+    assert_equal (9.1 * 3600).round, snapshot.nearly_all_wait
+  end
+
+  test "recent_typical_wait is the median of the last 7 days only, nil under 3 ships" do
+    ship(wait: 1.hour, decided_at: NOW - 1.day); ship(wait: 3.hours, decided_at: NOW - 2.days)
+    ship(wait: 20.hours, decided_at: NOW - 10.days); ship(wait: 30.hours, decided_at: NOW - 12.days)
+    assert_nil snapshot.recent_typical_wait
+    ship(wait: 5.hours, decided_at: NOW - 3.days)
+    assert_equal 3.hours.to_i, snapshot.recent_typical_wait
+    assert_equal 3, snapshot.decided_7d_count
+    assert_equal 5, snapshot.decided_30d_count
+  end
+
+  test "pace bands from recent / typical, and nil when a figure is missing" do
+    assert_equal :quicker, Ships::ReviewStats.pace(74, 100)
+    assert_equal :normal, Ships::ReviewStats.pace(75, 100)
+    assert_equal :normal, Ships::ReviewStats.pace(125, 100)
+    assert_equal :slower, Ships::ReviewStats.pace(126, 100)
+    assert_equal :slower, Ships::ReviewStats.pace(175, 100)
+    assert_equal :much_slower, Ships::ReviewStats.pace(176, 100)
+    assert_nil Ships::ReviewStats.pace(nil, 100)
+    assert_nil Ships::ReviewStats.pace(100, nil)
+    assert_nil snapshot.pace
+  end
+
+  test "pace in the snapshot compares the last week with the 30 days" do
+    3.times { |i| ship(wait: 10.hours, decided_at: NOW - (20 + i).days) }
+    3.times { |i| ship(wait: 20.hours, decided_at: NOW - (i + 1).days) }
+    stats = snapshot # waits: 3 x 10h, 3 x 20h -> typical 15h; recent 20h; ratio 1.33
+    assert_equal 15.hours.to_i, stats.typical_wait
+    assert_equal 20.hours.to_i, stats.recent_typical_wait
+    assert_equal :slower, stats.pace
+  end
+
+  test "recent_split counts the newest decisions with the waiting_buckets edges, nil under 10" do
+    day = 1.day.to_i
+    waits = [ 1.hour, day - 1, day, 2.days, 3.days - 1, 3.days, 5.days, 9.days, 2.hours ]
+    waits.each_with_index { |wait, i| ship(wait: wait, decided_at: NOW - (i + 1).hours) }
+    assert_nil snapshot.recent_split
+    ship(wait: 4.hours, decided_at: NOW - 12.hours)
+    assert_equal({ within_a_day: 4, one_to_three_days: 3, over_three_days: 3, sample: 10 }, snapshot.recent_split)
+  end
+
+  test "recent_split looks at the newest 100 only, whatever their dates" do
+    ship_wait = 30.days.to_i
+    101.times { |i| ship(wait: 2.hours, decided_at: NOW - 200.days + i.minutes) }
+    ship(wait: ship_wait, decided_at: NOW - 100.days) # newer than all of those: in
+    split = snapshot.recent_split
+    assert_equal 100, split[:sample]
+    assert_equal 1, split[:over_three_days]
+    assert_equal 99, split[:within_a_day] # the oldest of the 102 is cut
+    assert_equal 0, split[:one_to_three_days]
+  end
+
+  test "withdrawn, staff and simulated ships stay out of every new figure" do
+    11.times { |i| ship(wait: (i + 1).hours) }
+    before = snapshot
+    ship(status: "withdrawn")
+    ship(wait: 20.days, user: make_user("sim3", uid: "sim!z"))
+    ship(wait: 20.days, status: "rejected", user: make_user("sim4", uid: "sim!w"))
+    after = snapshot
+    assert_equal before.nearly_all_wait, after.nearly_all_wait
+    assert_equal before.recent_typical_wait, after.recent_typical_wait
+    assert_equal before.pace, after.pace
+    assert_equal before.recent_split, after.recent_split
+    assert_equal 11, after.recent_split[:sample]
+  end
+
   test "the page and /admin read the same median" do
     ship(wait: 1.hour); ship(wait: 3.hours); ship(wait: 9.hours)
     program = AdminOverview.program(today: NOW.to_date)
