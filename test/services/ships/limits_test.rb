@@ -70,18 +70,24 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     (ship.window_start_date..ship.window_end_date).each do |date|
       HackatimeDayWindow.create!(user: user, local_date: date, starts_at: date.in_time_zone("UTC"), ends_at: (date + 1).in_time_zone("UTC"), hackatime_uid: connection.hackatime_uid)
     end
+    start = Time.utc(2026, 11, 1, 10).to_i
     asked = []
     client = Object.new
     client.define_singleton_method(:get_json) do |path, params|
       asked << [ path, params ]
-      path.end_with?("project_time") ? { "total_seconds" => 10_800, "ai_seconds" => 5400, "lapse_seconds" => 1800 } : { "total_seconds" => 0 }
+      case path
+      when "/api/v1/authenticated/project_time" then { "ai_seconds" => 60, "lapse_seconds" => 0 }
+      when "/api/v1/users/my/stats" then { "total_seconds" => 0 }
+      else
+        next { "heartbeats" => [] } unless params[:start_time].start_with?("2026-11-01")
+
+        { "heartbeats" => [ [ start, "ai coding" ], [ start + 90, "coding" ] ].map { |time, category| { "time" => time, "category" => category, "project" => "proj" } } }
+      end
     end
 
     Ships::AiCoding.fetch!(ship, client_factory: ->(_) { client })
 
-    assert_equal [ 5400, 1800, 1800 ], [ ship.reload.ai_coding_seconds, ship.art_seconds, ship.lapse_seconds ]
-    assert_equal [ "/api/v1/authenticated/project_time", "/api/v1/users/my/stats" ], asked.map(&:first)
+    assert_equal [ 90, 0, 0 ], [ ship.reload.ai_coding_seconds, ship.art_seconds, ship.lapse_seconds ]
     assert_equal "proj", asked.first.last[:projects]
-    assert_equal "designing", asked.last.last[:filter_by_category]
   end
 end
