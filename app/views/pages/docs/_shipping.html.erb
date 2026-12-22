@@ -1,6 +1,6 @@
 <h2 id="shipping">Shipping</h2>
 <p>Shipping is making your project experienceable for other people. When you ship, you deal damage to the boss, the more damage you deal the more coins you get!</p>
-<p>There is no minimum or maximum hours you can ship, but time past <%= docs_hours(docs_game.deflation_start_seconds) %> counts for less coins.</p>
+<p>There is no minimum or maximum hours you can ship, but time past <%= docs_hours(docs_game.deflation_start_seconds) %> since your last ship counts for less coins. On a project's first ship, only time past <%= docs_hours(docs_game.first_ship_deflation_start_seconds) %> does.</p>
 <p>Shipping is not a one time thing, you're encouraged to keep working on the same project and ship again and again! The things you add when you ship don't need to be complete or polished, they just need to exist in some form.</p>
 
 <h2 id="needs">What a ship needs</h2>

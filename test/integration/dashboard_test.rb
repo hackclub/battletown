@@ -267,8 +267,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-goal", 1
   end
 
-  # The ship prompts for a project's first ship (no earlier ship): a quiet note from 4h, the loud "Ship now!" alert from 5h, and what an hour
-  # earns once the first ship's own fall starts (10h to 11h). The normal-ship wording is in test/services/ships/deflation_notice_test.rb.
+  # The ship prompts for a project's first ship (no earlier ship): nothing until an hour before its own fall (10h to 11h), then the loud alert, and
+  # what an hour earns inside the fall. The normal-ship wording is in test/services/ships/deflation_notice_test.rb.
   def deflation_dashboard(seconds)
     make_project(@user)
     connect_hackatime(@user)
@@ -279,29 +279,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "under 4 unshipped hours the dashboard says nothing about shipping or the rate" do
+  test "a first ship under 9 unshipped hours says nothing about the rate, at 4 hours or at 5" do
     sign_in_as @user
-    deflation_dashboard(4 * 3600 - 60)
+    deflation_dashboard(5 * 3600)
     assert_select "#dash-deflation-line", 0
     assert_select "#dash-ship-warning", 0
   end
 
-  test "from 4 hours the warning box says how long is left, under the Ship step" do
+  test "a first ship's warning box starts at 9 hours and says how long is left" do
     sign_in_as @user
-    deflation_dashboard(4 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship within 1h more coding."
+    deflation_dashboard(9 * 3600)
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship now, within 1h more coding to keep the full 10 coins an hour. Hours past 10h earn less."
   end
 
-  test "just under 4 hours there is no warning yet" do
+  test "a first ship at exactly 10 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
-    deflation_dashboard(4 * 3600 - 60)
-    assert_select "#dash-ship-warning", 0
-  end
-
-  test "exactly 5 hours shows the Ship now alert in the site's warning style" do
-    sign_in_as @user
-    deflation_dashboard(5 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship now! You've coded 5h on this project. From 10h each hour earns less."
+    deflation_dashboard(10 * 3600)
+    assert_select ".stage__next p#dash-ship-warning.alert[data-variant=warning]", "Ship now! You've coded 10h on this project. Each extra hour earns fewer coins, down to 8 an hour."
   end
 
   test "a first ship in its fall says what an hour earns, alongside the alert" do

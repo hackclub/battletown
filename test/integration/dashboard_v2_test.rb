@@ -762,8 +762,8 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "#ship-dialog h2#ship-dialog-title", text: "Time to ship"
     assert_select "#ship-dialog .ship-modal__big", text: "Send Space Farm to a reviewer."
     assert_select "#ship-dialog .ship-modal__sub b", text: "4 hours 35 minutes"
-    assert_equal "Ship now, within 25m more coding.", presenter.ship_warning
-    assert_select "#ship-dialog p#ship-dialog-warning", text: presenter.ship_warning
+    assert_nil presenter.ship_warning, "a first ship has the full rate until 10h, so nothing warns at 4h 35m"
+    assert_select "#ship-dialog p#ship-dialog-warning", 0
     coins = Dashboard::ShipEstimate.coins(presenter)
     assert_operator coins, :>, 30
     assert_select "#ship-dialog .ship-rewards li", 2
@@ -804,11 +804,11 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "#ship-spot a.stage__cta", 1
   end
 
-  test "a first ship says so: on this project, and the first ship's own warning" do
+  test "a first ship says so: on this project, with no rate warning this early" do
     coding(16_500)
     v2_dashboard
     assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding on this project."
-    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship now, within 25m more coding."
+    assert_select "#ship-dialog #ship-dialog-warning", 0
   end
 
   test "a later ship says since your last ship, with the full-rate warning, and the key follows the last ship" do
@@ -824,10 +824,10 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "dialog#ship-dialog[data-ship-prompt-key-value='ship-parked:#{project.id}:#{ship.id}']", 1
   end
 
-  test "past the warning hour the pop-up carries the loud warning" do
-    coding(5 * 3600 + 600)
+  test "past a first ship's warning hour the pop-up carries the loud warning" do
+    coding(10 * 3600 + 600)
     v2_dashboard
-    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip now! You've coded 5h 10m on this project\./
+    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip now! You've coded 10h 10m on this project\./
   end
 
   test "with no boss there is one reward card, the coins" do

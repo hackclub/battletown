@@ -8,7 +8,7 @@ class UserNote < ApplicationRecord
   belongs_to :user
   belongs_to :author, class_name: "User", optional: true
 
-  normalizes :body, with: ->(text) { text.to_s.gsub(/[[:cntrl:]&&[^\n]]/, " ").gsub(/[ \t]+/, " ").strip }
+  normalizes :body, with: ->(text) { text.to_s.gsub(/\r\n?/, "\n").gsub(/[[:cntrl:]&&[^\n]]/, " ").gsub(/[ \t]+/, " ").strip }
   validates :body, presence: true, length: { maximum: BODY_MAX }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
