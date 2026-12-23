@@ -66,3 +66,9 @@
 .ship-result__quote, .reviewer-notes__quote { margin: 0; overflow-wrap: anywhere; }
 .reviewer-notes__quote { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--color-border); }
 .project__ships-closed { font-weight: 700; }
+
+/* The waiting ship's place in line (ships/show). */
+.ship-queue__facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: 0; }
+.ship-queue__facts div { display: flex; flex-direction: column; gap: 0.15rem; }
+.ship-queue__facts dt { font-size: var(--text-sm); color: var(--color-text-muted); font-weight: 700; }
+.ship-queue__facts dd { margin: 0; font-size: var(--text-xl); font-family: var(--font-display); }

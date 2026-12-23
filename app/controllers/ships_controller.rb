@@ -16,6 +16,7 @@ class ShipsController < ApplicationController
 
   def show
     @breakdown = @ship.coin_breakdown if @ship.status_approved?
+    @queue = Ships::QueueEstimate.for(@ship) # set_ship only finds the signed-in player's own ship
   end
 
   def new
