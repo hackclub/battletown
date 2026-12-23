@@ -13,17 +13,18 @@ class WhoamiSystemTest < ApplicationSystemTestCase
 
   def stub!(mode) = @config.whoami_url = "/test_support/whoami/#{mode}"
 
-  test "signed in at Hack Club: both buttons read as log in and send the sign-in request" do
+  test "signed in at Hack Club: the buttons read as log in and send the sign-in request" do
     stub!("signed_in")
     visit root_path
-    assert_selector ".hero a.cta[data-whoami-state='login'] .cta__label", text: "Log in with Hack Club"
-    assert_selector "#final-title ~ a.cta[data-whoami-state='login']", text: "Log in with Hack Club"
+    assert_selector ".lc-hero .cta[data-whoami-state='login'] .cta__label", text: "Log in with Hack Club"
+    assert_selector ".lc-dock .cta[data-whoami-state='login']", text: "Log in with Hack Club", visible: :all
+    assert_no_selector ".lc-hero .lc-bar__input", wait: 0 # a known visitor has no email to give
     assert_no_text "Sign up for free stickers"
     assert_empty page.all("form#whoami-login-form input", visible: :all).map { |i| i[:name] } - [ "authenticity_token" ]
     # Nothing from whoami is posted to us: the click is the ordinary sign-in request (OmniAuth's request phase, here a redirect to the callback).
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: "ident!whoami-sys", extra: { raw_info: {} })
-    first(".hero a.cta").click
+    first(".lc-hero .cta").click
     assert_no_current_path "/"
   ensure
     OmniAuth.config.test_mode = false
@@ -36,49 +37,45 @@ class WhoamiSystemTest < ApplicationSystemTestCase
       visit root_path
       sleep 2.6 if mode == "slow" # past both the 1.5 s limit and the stub's delay: still no late jump
       sleep 0.4
-      assert_selector ".hero a.cta .cta__label", text: /Sign up for free stickers/, wait: 1
-      assert_no_selector "a.cta[data-whoami-state='login']", wait: 0
+      assert_selector ".lc-hero .cta .cta__label", text: "Sign up", wait: 1
+      assert_no_selector ".cta[data-whoami-state='login']", wait: 0
     end
   end
 
-  # One click advances each single-choice step (no Continue).
+  # One click advances each single-choice step (no Continue); the quiz questions in between are answered with their first option.
   def walk_to_the_pledge
     visit "/onboarding/age"
-    find(".transition--welcome", wait: 2).click if page.has_selector?(".transition--welcome", wait: 2)
-    assert_no_selector ".transition"
-    find("label.choice", match: :first).click
-    assert_current_path "/onboarding/prize", wait: 8
-    find("label.choice", match: :first).click
-    assert_current_path "/onboarding/project", wait: 8
-    assert_no_selector ".transition", wait: 6
-    find("label.choice", text: "Game").click
-    assert_current_path "/onboarding/schedule", wait: 8
-    assert_no_selector ".transition", wait: 6
-    find("label.choice", text: "1 hour").click
+    30.times do
+      break if page.has_current_path?("/onboarding/signup", wait: 0.3)
+      if page.has_selector?(".transition", wait: 0.3)
+        page.has_selector?(".transition--welcome", wait: 0) ? find(".transition--welcome").click : sleep(0.5)
+      elsif page.has_selector?("label.choice", wait: 0.3)
+        path = page.current_path
+        find("label.choice", match: :first).click
+        assert_no_current_path path, wait: 8
+      elsif page.has_button?("Continue", wait: 0.3)
+        click_button "Continue"
+      end
+    end
     assert_current_path "/onboarding/signup", wait: 8
   end
 
-  test "the pledge writes the first name on the signature line as the hold fills" do
+  test "the pledge writes the first name on the signature line (the sign-up screen has no hold to fill, so it is simply there)" do
     stub!("signed_in")
     walk_to_the_pledge
-    assert_no_selector ".pledge__signed-name", wait: 0 # nothing until the hold starts
-    button = find(".pledge__hold")
-    page.driver.browser.action.click_and_hold(button.native).pause(duration: 0.7).perform
     assert_selector ".pledge__signature .pledge__signed-name", text: "Ada"
-    page.driver.browser.action.release.perform
   end
 
   test "with no name known the signature line stays empty" do
     stub!("signed_out")
     walk_to_the_pledge
-    page.driver.browser.action.click_and_hold(find(".pledge__hold").native).pause(duration: 0.5).release.perform
+    sleep 0.5
     assert_no_selector ".pledge__signed-name", wait: 0
   end
 
   test "a very long name is cut to 40 characters" do
     stub!("signed_in_long")
     walk_to_the_pledge
-    page.driver.browser.action.click_and_hold(find(".pledge__hold").native).pause(duration: 0.5).perform
     assert_selector ".pledge__signed-name", text: /\AA{1,40}\z/
   end
 end

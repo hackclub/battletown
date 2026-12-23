@@ -3,6 +3,8 @@ require "test_helper"
 # Hack Club Auth's whoami is asked from the browser (see test/system/whoami_test.rb for the behavior). Here: what the server renders, and that
 # it never receives or stores anything from it.
 class WhoamiTest < ActionDispatch::IntegrationTest
+  include OnboardingQuiz
+
   setup do
     @config = Rails.configuration.x.hca
     @was = [ @config.whoami_enabled, @config.whoami_url ]
@@ -25,11 +27,11 @@ class WhoamiTest < ActionDispatch::IntegrationTest
     enable!
     get root_path
     doc = Nokogiri::HTML(response.body)
-    buttons = doc.css("a.cta[data-controller='whoami-login']")
+    buttons = doc.css(".cta[data-controller='whoami-login']")
     assert_equal 2, buttons.size
     assert_equal "/test_support/whoami/signed_in", buttons.first["data-whoami-login-url-value"]
     assert_equal "Log in with Hack Club", buttons.first["data-whoami-login-label-value"]
-    assert_match(%r{/onboarding}, buttons.first["href"]) # without JavaScript or an answer it is the plain link
+    assert_match(%r{/onboarding}, doc.at_css("a.cta[data-controller='whoami-login']")["href"]) # without JavaScript or an answer it is the plain link
     form = doc.at_css("form#whoami-login-form")
     assert_equal "/auth/hack_club", form["action"]
     assert_equal "post", form["method"]
@@ -50,7 +52,7 @@ class WhoamiTest < ActionDispatch::IntegrationTest
     follow_redirect!
     get root_path
     assert_select "form#whoami-login-form", false
-    assert_select "a.cta[data-controller='whoami-login']", false
+    assert_select ".cta[data-controller='whoami-login']", false
     assert_select "a.cta .cta__label", text: "Continue setup", minimum: 1 unless response.redirect?
   ensure
     OmniAuth.config.test_mode = false
@@ -61,8 +63,7 @@ class WhoamiTest < ActionDispatch::IntegrationTest
     enable!
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: "A game" } }
-    patch onboarding_step_path("schedule"), params: { user: { coding_day_names: User::DAYS, coding_time: "18:00", time_zone: "UTC", pace_minutes: "60" } }
+    reach_quiz_step("signup")
     get onboarding_step_path("signup")
     assert_select ".pledge__signature[data-controller='whoami-signature']", 1
     assert_select ".pledge__signature[data-action*='pledge-hold:progress@window']", 1

@@ -70,7 +70,8 @@
             <% if email_bar %><%= hidden_field_tag :authenticity_token, form_authenticity_token, autocomplete: "off" %><input class="input lc-bar__input" data-variant="recessed" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" aria-label="Your email address"><% end %>
             <div class="lc-btn" data-landing-dock-target="watch">
               <% if email_bar %>
-                <button type="submit" class="slab-btn cta" data-landing-cta="hero"><%= render "landing/cta_face", label: "Sign up" %></button>
+                <%# For a visitor Hack Club Auth already knows, this reads "Log in" and sends the sign-in request instead of the email (whoami_login_controller.js). %>
+                <%= tag.button type: "submit", class: "slab-btn cta", data: { landing_cta: "hero" }.merge(whoami_login_data) do %><%= render "landing/cta_face", label: "Sign up" %><% end %>
               <% elsif @program %>
                 <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
                 <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>

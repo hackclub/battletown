@@ -21,6 +21,8 @@ export default class extends Controller {
     this.element.dataset.turbo = "false"
     this.element.setAttribute("role", "button")
     this.element.dataset.whoamiState = "login"
+    // The hero's email bar: a known visitor has no email to give, so the box steps aside.
+    this.element.closest(".lc-bar")?.querySelector(".lc-bar__input")?.style.setProperty("display", "none")
     this.swapped = true
   }
 
