@@ -10,18 +10,14 @@
   <% when "submitted" %>
     <p class="alert projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
     <% if @queue %>
-      <section class="card ship-queue stack" aria-labelledby="ship-queue-heading">
-        <h2 id="ship-queue-heading" class="card-title">Where your ship is in line</h2>
+      <section class="card ship-queue stack" aria-label="Review queue">
         <dl class="ship-queue__facts">
-          <div><dt>Waiting for</dt><dd><%= distance_of_time_in_words(@queue.waiting_for) %></dd></div>
-          <div><dt>Place in the review queue</dt><dd><%= @queue.place.ordinalize %></dd></div>
+          <div><dt>Waiting</dt><dd><%= distance_of_time_in_words(@queue.waiting_for) %></dd></div>
+          <div><dt>Place in line</dt><dd><%= @queue.place.ordinalize %></dd></div>
           <% if @queue.expected_on %>
             <div><dt>Expected review</dt><dd>about <%= l(@queue.expected_on, format: "%b %-d, %Y") %></dd></div>
           <% end %>
         </dl>
-        <% if @queue.expected_on %>
-          <p class="projects-hint muted">A guess from how many ships reviewers finished this past week. Hack Club HQ is closed Dec 25 to Jan 3, and no reviews happen then.</p>
-        <% end %>
       </section>
     <% end %>
   <% when "approved" %>
