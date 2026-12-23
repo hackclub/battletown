@@ -2,6 +2,9 @@ require "test_helper"
 
 # The prize step shows six prizes first (the picture is the subject); the rest sit behind "See all prizes", in the same card style.
 class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
+  # The prize picker only offers prizes reachable before the program ends (Dec 31), so a real clock makes these tests drift.
+  setup { travel_to Time.zone.local(2026, 12, 10, 12) }
+
   FEATURED = %w[custom_sticker keychain tshirt orpheus_plushie mechanical_keyboard headphones].freeze
 
   setup do
