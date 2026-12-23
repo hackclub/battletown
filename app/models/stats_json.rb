@@ -41,7 +41,7 @@ class StatsJson
     AdminMetrics.daily_active(days: DAYS, today: @today).map { |day| { date: day.date.iso8601, count: day.active_users } }
   end
 
-  # Battle Town has no project weighting: a ship is approved or it is not, and review adjusts its hours. So a weighted project is one approved
+  # Battletown has no project weighting: a ship is approved or it is not, and review adjusts its hours. So a weighted project is one approved
   # ship of a measured player (staff and test accounts left out, as on /admin), counted on the Eastern day it was approved.
   def weighted_projects
     ships = Ship.where(status: "approved", user_id: User.analytics_included.select(:id))
