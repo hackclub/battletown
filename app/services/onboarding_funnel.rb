@@ -17,7 +17,7 @@
 # sign-up counts only the people who came down the river. The drop-off on a row is what the step before it had that this one did not.
 #
 # Cohort: pass `week:` (the Friday a Game::Weeks week starts on) to count only that week. Players: users.signed_up_on (the player's own local date).
-# Visitors: the UTC start of their visit. nil means all time.
+# Visitors: the start of their visit, on the same Eastern-date weeks (AdminClock). nil means all time.
 #
 # "First coded day" is a day with at least the 15-minute streak threshold in the hours ledger, from the day the player signed up (the same rule as
 # AdminMetrics). Whether Hackatime hours from projects the player has not linked count is one switch: CODED_DAY_LINKED_ONLY below (or `linked_only:`).
@@ -140,7 +140,8 @@ class OnboardingFunnel
     VISITOR_STEPS.to_h { |key, _, _| [ key, row[key.to_s].to_i ] }
   end
 
-  def window = @week ? { from: @week.window.begin, to: @week.window.end } : {}
+  # The week as instants on the admin clock (Eastern midnight Friday to Eastern midnight Friday), the same days as the players' signed_up_on.
+  def window = @week ? { from: AdminClock.window(@week.starts_on).begin, to: AdminClock.window(@week.starts_on + 7).begin } : {}
 
   # ---- Players (from sign-up) ----
 
@@ -216,12 +217,15 @@ class OnboardingFunnel
     row = select(sql, **cohort_dates).first
     [
       Median.new(key: :hackatime, label: "Sign-up to connecting Hackatime", value: number(row["hackatime_median"]), people: row["hackatime_people"].to_i, unit: :seconds),
-      Median.new(key: :coded, label: "Sign-up to first coded day", value: number(row["coded_median"]), people: row["coded_people"].to_i, unit: :days),
+      Median.new(key: :coded, label: "Sign-up to first coded day", value: days(row["coded_median"]), people: row["coded_people"].to_i, unit: :days),
       Median.new(key: :ship, label: "Sign-up to first ship sent for review", value: number(row["ship_median"]), people: row["ship_people"].to_i, unit: :seconds)
     ]
   end
 
   def number(value) = value.nil? ? nil : value.to_f.round
+
+  # A median of whole days can fall between two (1.5): keep the half rather than round it up to 2.
+  def days(value) = value.nil? ? nil : value.to_f.round(1)
 
   def cohort_dates = (@week ? { first_day: @week.starts_on, last_day: @week.ends_on } : {}).merge(window)
 

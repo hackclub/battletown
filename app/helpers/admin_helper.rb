@@ -170,7 +170,7 @@ module AdminHelper
 
   def funnel_duration(median)
     return "No one yet" if median.value.nil?
-    return pluralize(median.value, "day") if median.unit == :days
+    return pluralize(tidy_number(median.value), "day") if median.unit == :days
 
     seconds = median.value
     return pluralize(tidy_number(seconds / 86_400.0), "day") if seconds >= 86_400
