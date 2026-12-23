@@ -23,7 +23,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     assert_equal %w[flagged fulfillment review], json["queues"].keys.sort
     assert_equal %w[count oldest_at], json["queues"]["review"].keys.sort
     assert_equal StatsJson::DAYS, json["daily_active_users"].size
-    assert_equal Ship.where(status: "approved").count, json["weighted_projects"]["total"]
+    assert_equal Ship.where(status: "approved", user_id: User.analytics_included.select(:id)).count, json["weighted_projects"]["total"]
     assert_equal json["weighted_projects"]["total"], json["weighted_projects"]["by_day"].sum { |row| row["count"] }
   end
 end

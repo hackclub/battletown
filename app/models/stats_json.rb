@@ -42,11 +42,11 @@ class StatsJson
   end
 
   # Battle Town has no project weighting: a ship is approved or it is not, and review adjusts its hours. So a weighted project is one approved
-  # ship, counted on the Eastern day it was approved.
+  # ship of a measured player (staff and test accounts left out, as on /admin), counted on the Eastern day it was approved.
   def weighted_projects
-    times = Ship.where(status: "approved").pluck(Arel::Nodes::NamedFunction.new("COALESCE", [ Ship.arel_table[:reviewed_at], Ship.arel_table[:updated_at] ]))
-    zone = ActiveSupport::TimeZone[AdminClock.zone_name] || Time.zone
-    by_day = times.map { it.in_time_zone(zone).to_date }.tally.sort.map { |date, count| { date: date.iso8601, count: } }
-    { total: times.size, by_day: }
+    ships = Ship.where(status: "approved", user_id: User.analytics_included.select(:id))
+    counts = ships.group(Arel.sql(AdminClock.sql_date("ships.reviewed_at"))).count
+    by_day = counts.map { |date, count| { date: date.to_date.iso8601, count: } }.sort_by { it[:date] }
+    { total: counts.values.sum, by_day: }
   end
 end
