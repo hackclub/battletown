@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The "Returning users" panel on /admin/metrics (feature flag `returning`): weekly aggregates, admins only.
+# The welcome-back chart in the people section of /admin (feature flag `returning`): weekly aggregates, admins only.
 class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
   setup do
     OmniAuth.config.test_mode = true
@@ -33,8 +33,20 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
                          subject_id: 1, idempotency_key: "metrics-nudge-2")
   end
 
+  test "a nudge sent at 23:30 Eastern on a Thursday is in that week, one at 00:30 Eastern on the Friday in the next" do
+    travel_to Time.utc(2026, 12, 4, 6) do # 01:00 EST on Friday 4 Dec: a new week began at Eastern midnight
+      Notification.create!(user: @teen, kind: "returning_nudge", status: "sent", scheduled_for: Time.current, due_at: Time.current,
+                           sent_at: Time.utc(2026, 12, 4, 4, 30), subject_id: 1, idempotency_key: "nudge-thursday") # 23:30 EST Thursday (Friday in UTC)
+      Notification.create!(user: @admin, kind: "returning_nudge", status: "sent", scheduled_for: Time.current, due_at: Time.current,
+                           sent_at: Time.utc(2026, 12, 4, 5, 30), subject_id: 1, idempotency_key: "nudge-friday") # 00:30 EST Friday
+      weeks = ReturningMetrics.call.weeks
+      assert_equal [ Date.new(2026, 11, 27), Date.new(2026, 12, 4) ], weeks.last(2).map(&:starts_on)
+      assert_equal [ 1, 1 ], weeks.last(2).map(&:nudges_sent)
+    end
+  end
+
   test "the aggregates count windows and sent nudges per week, nothing else" do
-    today = Time.current.utc.to_date
+    today = AdminClock.today
     seed_rows(today)
     panel = ReturningMetrics.call(today: today)
     assert_equal ReturningMetrics::WEEKS, panel.weeks.size
@@ -46,15 +58,15 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
   end
 
   test "an admin sees the panel while the flag is on, with no names or ids" do
-    seed_rows(Time.current.utc.to_date)
+    seed_rows(AdminClock.today)
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @admin
     with_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :success
-      assert_select "h2#metrics-returning", "Returning users"
-      assert_select "table caption", /Welcome-back windows and nudges per week/
-      assert_no_match(/#{Regexp.escape(@teen.display_name)}|#{Regexp.escape(@teen.email)}/, response.body.split("metrics-returning").last)
+      assert_select "figcaption .admin-chart__name", "Welcome-backs"
+      assert_select "svg[aria-label*=?]", "Welcome-back windows started and nudges sent per week"
+      assert_no_match(/#{Regexp.escape(@teen.display_name)}|#{Regexp.escape(@teen.email)}/, response.body)
     end
   end
 
@@ -62,10 +74,9 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @admin
     without_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :success
-      assert_select "#metrics-returning", 0
-      assert_no_match(/Returning users|welcome-back/i, response.body)
+      assert_no_match(/Welcome-backs|welcome-back/i, response.body)
     end
   end
 
@@ -73,7 +84,7 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @teen
     with_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :not_found
     end
   end

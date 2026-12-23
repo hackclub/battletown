@@ -2,23 +2,26 @@ module DevSimulator
   # Makes simulated players ship, the way the app does it: each ship gets a fresh project of the player's with its own linked
   # Hackatime name, the hours are written to the ledger under that name (Hours::Credit, source "manual", over today and the
   # days just before it, inside the backfill window and never past the daily cap) and Ships::Submit turns them into a submitted ship.
-  # Submit runs the same defeat check a real ship does, so the boss falls here exactly when it would for real.
+  # Submit puts the ship on the live boss with the damage multiplier of the moment and runs the same defeat check a real ship does, so the
+  # boss falls here exactly when it would for real, and the next one appears in the same breath (a later ship in the same call then hits it).
   #
   # The ledger holds at most one daily cap of hours per day over the backfill window, far less than the biggest ship here
   # (MAX_HOURS), so only what fits is credited that way; the rest of the ship's hours is written as "adjustment" rows (the one
   # source that is not capped, in chunks of at most one day each) on today. That way a big hit always lands in full.
   #
-  # A player holds at most Project::MAX_PER_USER projects and a project holds one ship until staff decide it, so a player
-  # runs out after about ten ships: that is counted under `skipped` (:no_project), as is a ship the app refused (:refused).
+  # A project holds one ship until staff decide it, so a player with no free project gets a new one. A ship the app refused is counted under
+  # `skipped` (:refused).
   #
   #   mode "all"      every simulated player
   #   mode "percent"  that percent of them, picked at random (`percent` 1..100)
   #   mode "count"    that many of them, picked at random (`count` 1..MAX_CREATE)
   #
   # `hours_min`..`hours_max` is the range one ship's hours are drawn from (whole minutes): at least the hours a ship needs
-  # (ships.min_hours), at most MAX_HOURS. Anything outside that is refused, not trimmed.
+  # above zero, at most MAX_HOURS. Anything outside that is refused, not trimmed.
   class Ship
-    Result = Data.define(:shipped, :skipped, :seconds, :players)
+    # `seconds` is the hours the ships hold (raw, before any multiplier); `damage` is what they dealt, in HP-seconds like Bosses::Damage (each ship's
+    # seconds times the multiplier it was stamped with, floored once over the sum): Bosses::BossMath.to_hp turns it into HP for words.
+    Result = Data.define(:shipped, :skipped, :seconds, :players, :damage)
 
     MODES = %w[all percent count].freeze
 
@@ -46,16 +49,18 @@ module DevSimulator
       skipped = Hash.new(0)
       shipped = 0
       shipped_seconds = 0
+      weighted = 0
       ids.each do |id|
         outcome = ship_one(User.find(id), @random.rand(range) / 60 * 60)
         if outcome.is_a?(Symbol)
           skipped[outcome] += 1
         else
           shipped += 1
-          shipped_seconds += outcome.coded_seconds # what the ship really holds: the damage the boss takes
+          shipped_seconds += outcome.coded_seconds # what the ship really holds
+          weighted += outcome.coded_seconds * outcome.damage_multiplier_milli # what it deals: the hours times the multiplier it got
         end
       end
-      Result.new(shipped: shipped, skipped: skipped.to_h, seconds: shipped_seconds, players: ids.size)
+      Result.new(shipped: shipped, skipped: skipped.to_h, seconds: shipped_seconds, players: ids.size, damage: weighted / 1000)
     end
 
     private
@@ -71,9 +76,7 @@ module DevSimulator
     # Hours (a number or a numeric string) as seconds, inside what one ship may hold.
     def hours(value, name)
       number = Float(value.to_s.strip, exception: false)
-      floor = (@config.min_seconds / 3600.0).round(2)
-      floor = floor.to_i if floor == floor.to_i
-      raise Refused, "#{name} must be a number from #{floor} to #{MAX_HOURS}" unless number && number >= floor && number <= MAX_HOURS
+      raise Refused, "#{name} must be a number above 0 up to #{MAX_HOURS}" unless number && number.positive? && number <= MAX_HOURS
 
       (number * 3600).round
     end
@@ -90,10 +93,9 @@ module DevSimulator
       end
     end
 
-    # The submitted ship, or why not as a symbol: :no_project, :refused.
+    # The submitted ship, or why not as a symbol: :refused.
     def ship_one(player, seconds)
       project = free_project(player)
-      return :no_project unless project
 
       plan = plan_credits(player, seconds)
       name = link_name(project)
@@ -102,18 +104,17 @@ module DevSimulator
                            created_by: CREATED_BY, idempotency_key: "sim:ship:#{project.id}:#{date.iso8601}")
       end
       credit_overflow(player, project, name, seconds - plan.sum(&:last))
-      ship = ::Ships::Submit.call(project: project, attributes: { description: "A simulated ship.", repo_url: "https://github.com/sim-players/sim-#{project.id}" }, submit: true)
+      ship = ::Ships::Submit.call(project: project, attributes: { description: "A simulated ship.", repo_url: "https://github.com/sim-players/sim-#{project.id}", demo_url: "https://sim-players.example.com/sim-#{project.id}", tutorial_based: false }, submit: true)
       ship.persisted? && ship.status_submitted? ? ship : :refused
     rescue Hours::Credit::Rejected, ::Ships::Submit::Refused
       :refused
     end
 
-    # A project of the player's that has never shipped, or a new one while they have room for it.
+    # A project of the player's that has never shipped, or a new one.
     def free_project(player)
       used = ::Ship.where(user_id: player.id).select(:project_id)
       project = player.projects.where.not(id: used).order(:id).first
       return project if project
-      return if player.projects.count >= Project::MAX_PER_USER
 
       Project.create!(user: player, name: "Sim project #{player.projects.count + 1}", kind: "game")
     end

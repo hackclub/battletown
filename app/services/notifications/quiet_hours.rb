@@ -20,5 +20,11 @@ module Notifications
       date += 1 if crosses_midnight && minute >= start_minute
       Reminders.instant_for(zone, date, end_minute / 60, end_minute % 60)
     end
+
+    # When a message due at `instant` actually goes out: the dispatcher holds one that falls inside the window until the
+    # window ends (`deferral`), so this is that end, or `instant` itself outside the window. What Settings tells the player.
+    def delivery_time(instant, zone, config: Config.current)
+      deferral(instant, zone, config: config) || instant
+    end
   end
 end

@@ -10,6 +10,7 @@ module Plinko
   #     passed since the day it was earned. Drops use the oldest ball first.
   #   - At the end of each day the bank keeps at most `max_balls_banked`; a ball over the cap pushes out the oldest.
   #   - A day with a drop dated later than today (a player who moved west) is still walked, so a drop is never undone.
+  # A staff member's simulated time (StaffSimulation) earns no balls: the drops it would make stay forever and the weekly board is public.
   module Balls
     Result = Data.define(:available, :earned_total, :dropped_total, :seconds_to_next, :full, :last_usable_on) do
       def any? = available.positive?
@@ -21,7 +22,7 @@ module Plinko
     def for(user, now: Time.current, config: Config.current)
       today = Hours::Days.today(user, now: now)
       first = [ Hours::Days.first_counted_date(user), config.earning_starts_on ].compact.max
-      seconds = first > today ? {} : Hours::Totals.seconds_by_date(user, first..today)
+      seconds = first > today ? {} : Hours::Totals.seconds_by_date(user, first..today, simulated: false)
       drops = PlinkoDrop.where(user_id: user.id).group(:local_date).count
       compute(daily_seconds: seconds, drops_by_date: drops, today: today, config: config)
     end

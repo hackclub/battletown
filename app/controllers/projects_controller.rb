@@ -1,108 +1,141 @@
 class ProjectsController < ApplicationController
+  include ProjectDetailsParams
+
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
-  before_action :set_project, only: %i[edit update destroy activate archive unarchive link save_link]
+  before_action :set_project, only: %i[edit destroy activate]
+  before_action :set_project_to_link, only: %i[link save_link]
 
   def index
-    @live = current_user.projects.live.oldest_first.includes(:hackatime_links)
-    @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links)
+    Hackatime::SyncNow.later(current_user) # fresh hours for the next look, in the background (the ship form syncs on the spot)
+    @overview = Projects::Overview.for(current_user)
     @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
   end
 
+  # A new project: a name, the Hackatime projects to count time from, or both. The page, and the same form inside the modal frame.
   def new
-    @project = current_user.projects.build(kind: "undecided")
+    @project = Project.new(user: current_user, kind: "undecided")
+    load_picker
+    @chosen = @options_ok && @options.one? ? @options : [] # a single candidate is pre-ticked: the tap on the button is the consent
   end
 
   def create
-    @project = current_user.projects.build(project_params)
-    # The lock keeps two quick submits from slipping past the project limit.
-    saved = current_user.with_lock { @project.save }
-    if saved
-      redirect_to projects_path, notice: "#{@project.name} added.#{' It is your active project.' if @project.active?}"
+    name = project_fields[:name].to_s.squish
+    names = chosen_hackatime_names.reject(&:blank?)
+    return render_new_failure(Project.new(user: current_user, kind: "undecided", name: name.first(Project::NAME_RANGE.max)), "Give it a name or pick a Hackatime project.", names: names) if name.empty? && names.empty?
+
+    made = Projects::Create.call(user: current_user, attributes: { name: name }, hackatime_names: names)
+    if made.ok?
+      project = made.project.reload
+      track_event(:project_created, source: "new_project", project_kind: project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
+      notice = project.active? ? "Added #{project.display_name}." : "Added #{project.display_name}. It becomes your active project when you start coding on it."
+      redirect_to projects_path, notice: notice, status: :see_other
     else
-      render :new, status: :unprocessable_content
+      render_new_failure(made.project, nil, names: names)
     end
   end
 
+  # The read-first rows: each field is saved alone by ProjectFieldsController, so there is no form here and no Hackatime list to load.
   def edit
     @suggestions = @project.link_suggestions.pending.order(:id)
-    @links = @project.hackatime_links.order(:id)
+    @window = Ships::Window.call(@project)
+    @ships = ship_history([ @project ]).fetch(@project.id, [])
+    @open_ships = @project.ships.open_now.order(:id).to_a
   end
 
-  def update
-    if @project.update(project_params)
-      redirect_to projects_path, notice: "Saved."
-    else
-      @suggestions = @project.link_suggestions.pending.order(:id)
-      @links = @project.hackatime_links.order(:id)
-      render :edit, status: :unprocessable_content
-    end
-  end
-
-  # The short way to link Hackatime, from the dashboard: only the name and the Hackatime projects, chosen from a searchable
-  # list of the ones they have coded on. The long edit page keeps every other field.
+  # The short way to link Hackatime, from the dashboard: only the Hackatime projects, chosen from a searchable list of the ones they
+  # have coded on. It opens in a modal. With a project id it links to that project; without one (/projects/link) linking makes the
+  # project, and the project takes its name from the Hackatime project.
   def link
-    load_hackatime_options
+    @project.name = project_fields[:name].to_s.first(Project::NAME_RANGE.max) if project_fields[:name].present? # the name typed before "Try again"
+    load_picker(@project)
+    @chosen = @linked if @project.persisted? # Change from the dashboard: the project's current links start ticked
   end
 
   def save_link
     chosen = params.dig(:hackatime_link, :hackatime_projects)
-    names = chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project)) # the typed field, when the list was not available
-    result = Projects::LinkHackatime.call(project: @project, user: current_user, project_name: params.dig(:project, :name), hackatime_names: names)
+    names = (chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project))).map { |name| name.to_s.strip }.reject(&:empty?) # the old typed field is still accepted from an old form
+    result = if @project.persisted? && names.any?
+      # The saved set equals what is ticked: ticking links, unticking unlinks (only the link, never time or ships).
+      saved = Projects::SaveDetails.call(project: @project, user: current_user, hackatime_names: names)
+      @link_change = saved
+      Projects::LinkHackatime::Result.new(ok: saved.ok?, error: saved.project.errors.full_messages.to_sentence.presence, links: saved.added.map { |name| HackatimeLink.new(hackatime_project: name) })
+    elsif @project.persisted?
+      Projects::LinkHackatime.call(project: @project, user: current_user, project_name: nil, hackatime_names: names)
+    else
+      made = names.empty? ? nil : Projects::Create.call(user: current_user, attributes: {}, hackatime_names: names)
+      if made.nil?
+        Projects::LinkHackatime::Result.new(ok: false, error: "Pick a Hackatime project to link.", links: [])
+      elsif made.ok?
+        track_event(:project_created, source: "hackatime_link", project_kind: made.project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
+        Projects::LinkHackatime::Result.new(ok: true, error: nil, links: made.project.hackatime_links.to_a)
+      else
+        Projects::LinkHackatime::Result.new(ok: false, error: made.project.errors.full_messages.to_sentence, links: [])
+      end
+    end
     if result.ok?
-      redirect_to dashboard_path, notice: "Linked #{result.links.map(&:hackatime_project).to_sentence}.", status: :see_other
+      redirect_to dashboard_path, notice: link_notice(result), status: :see_other
     else
       @error = result.error
       @chosen = names.map { |name| name.to_s.strip }
-      load_hackatime_options
+      load_picker(@project)
       render :link, status: :unprocessable_content
     end
   end
 
   def destroy
     unless @project.deletable?
-      return redirect_to(projects_path, alert: "#{@project.name} has a ship waiting or approved, so it can't be deleted. Archive it instead.", status: :see_other)
+      return redirect_to(projects_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted.", status: :see_other)
     end
 
     @project.discard!
-    redirect_to projects_path, notice: "#{@project.name} deleted.", status: :see_other
+    redirect_to projects_path, notice: "#{@project.display_name} deleted.", status: :see_other
   end
 
+  # Their own choice: it holds against the automatic switch (Projects::AutoSwitch). `return_to` is "dashboard" or "projects" (the default).
   def activate
-    if @project.make_active!
-      redirect_to projects_path, notice: "#{@project.name} is now your active project.", status: :see_other
-    else
-      redirect_to projects_path, alert: "Unarchive #{@project.name} first to make it active.", status: :see_other
-    end
-  end
-
-  def archive
-    @project.archive!
-    redirect_to projects_path, notice: "#{@project.name} archived. You can bring it back any time.", status: :see_other
-  end
-
-  def unarchive
-    @project.unarchive!
-    redirect_to projects_path, notice: "#{@project.name} is back.", status: :see_other
+    @project.make_active!
+    current_user.record_active_choice!
+    redirect_to (params[:return_to] == "dashboard" ? dashboard_path : projects_path), notice: "#{@project.display_name} is now your active project.", status: :see_other
   end
 
   private
 
-  # The list the link page offers: ok false means Hackatime could not be asked (the page then shows a typed field).
-  def load_hackatime_options
-    options = Hackatime::ProjectNames.for(current_user)
-    @options_ok = options.ok?
-    @options = options.names
+  # The new-project form again, with what was typed and ticked, and the error beside it.
+  def render_new_failure(project, message, names: [])
+    project.errors.add(:base, message) if message
+    @project = project
+    @chosen = names
+    load_picker
+    render :new, status: :unprocessable_content
+  end
+
+  # The toast after saving the Hackatime projects: what was linked and what was unlinked.
+  def link_notice(result)
+    removed = @link_change&.removed || []
+    return "Linked #{result.links.map(&:hackatime_project).to_sentence}." if removed.empty? && result.links.any?
+
+    parts = []
+    parts << "Linked #{result.links.map(&:hackatime_project).to_sentence}" if result.links.any?
+    parts << "Unlinked #{removed.to_sentence}" if removed.any?
+    parts.any? ? "#{parts.join(". ")}." : "Your Hackatime projects are saved."
+  end
+
+  # Each project's ships, newest first, for the "Ships" part of its card: { project_id => [ship, ...] }. One query for all the
+  # cards, and only the columns the card shows (so the description, the daily snapshot and the screenshots are not read).
+  # The user is the current user's, so the card never reads `ship.user`.
+  def ship_history(projects)
+    ships = current_user.ships.where(project_id: projects.map(&:id)).newest_first
+                        .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :review_todos, :reviewed_at, :boss_counted, :submitted_at, :created_at)
+    ships.group_by(&:project_id)
   end
 
   def set_project
     @project = current_user.projects.find(params[:id])
   end
 
-  # status, active and guide_key are never taken from the form: they change only through the member actions above.
-  def project_params
-    raw = params[:project]
-    attrs = raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new
-    attrs.permit(:name, :kind, :idea, :repo_url, :demo_url)
+  # The link page: the project in the address, or (at /projects/link) a new one that linking will save.
+  def set_project_to_link
+    @project = params[:id] ? current_user.projects.find(params[:id]) : Project.new(user: current_user, kind: "undecided")
   end
 end

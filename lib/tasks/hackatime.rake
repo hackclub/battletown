@@ -7,31 +7,54 @@ namespace :hackatime do
     target = args[:target].to_s.strip
     abort "hackatime:sync failed: pass all or a user id, e.g. hackatime:sync[all]" if target.empty?
 
-    # Same setting as the rest of the app (Hackatime.source): never call Hackatime unless live hours are switched on.
-    source_name = Hackatime.source_name
-    if source_name != "http"
-      puts "hackatime:sync skipped: the hours source is #{source_name}, not http (set HOURS_SOURCE=http to sync)"
-      next
+    JobRun.record("hackatime:sync") do |run|
+      # Same setting as the rest of the app (Hackatime.source): never call Hackatime unless live hours are switched on.
+      source_name = Hackatime.source_name
+      if source_name != "http"
+        puts "hackatime:sync skipped: the hours source is #{source_name}, not http (set HOURS_SOURCE=http to sync)"
+        next
+      end
+
+      user_ids = Hackatime::SyncOrder.user_ids(target == "all" ? nil : Integer(target, 10))
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      source = Hackatime::HttpSource.new
+      counts = Hash.new(0)
+      credited = Hours::Sync::Summary.empty
+      # Least recently synced first, so a run cut short by its time limit still reaches everyone over a few runs (Hackatime::SyncOrder).
+      Hackatime::SyncOrder.each_user(user_ids) do |user|
+        started = Time.current
+        credited += Hours::Sync.call(user, source: source)
+        Projects::AutoSwitch.safely(user, since: started) # the project they started coding on becomes the active one
+        Dms::AfterSync.call(user)
+        counts[:synced] += 1
+      rescue Hackatime::Client::AuthError
+        counts[:needs_reconnect] += 1
+      rescue Hackatime::Client::RetryableError, Hackatime::Client::ResponseError
+        counts[:retry_later] += 1
+      end
+
+      # A safety net for the boss chain: it heals "the last ship's defeat check failed" (the boss sits at full damage unrecorded) and "there is no
+      # live boss" (an empty database, a boss that ended without a successor). Never fails the sync.
+      begin
+        spawned = Bosses::Spawn.ensure_live
+        Bosses::Live.spawned(spawned) if spawned
+        puts "hackatime:sync boss_spawned=1" if spawned
+      rescue StandardError => error
+        warn "hackatime:sync boss spawn failed error=#{error.class}"
+      end
+
+      # This process ends now: send the boss stage's last update (its in-process timer would never fire) before it does.
+      Bosses::Live.flush_pending
+
+      run.merge!(counts)
+      run[:elapsed_seconds] = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).round
+      run.merge!(credited_seconds: credited.credited_seconds, credited_days: credited.credited_days, unchanged_days: credited.unchanged_days,
+                 capped_days: credited.capped, rejected_days: credited.rejected)
+      puts "hackatime:sync users=#{counts[:synced]} needs_reconnect=#{counts[:needs_reconnect]} retry_later=#{counts[:retry_later]} " \
+           "credited_seconds=#{credited.credited_seconds} credited_days=#{credited.credited_days} " \
+           "unchanged_days=#{credited.unchanged_days} capped_days=#{credited.capped} rejected_days=#{credited.rejected} elapsed_seconds=#{run[:elapsed_seconds]}"
     end
-
-    users = User.where(id: HackatimeConnection.where(needs_reconnect: false).select(:user_id))
-    users = users.where(id: Integer(target, 10)) unless target == "all"
-
-    source = Hackatime::HttpSource.new
-    counts = Hash.new(0)
-    credited = Hours::Sync::Summary.empty
-    users.find_each do |user|
-      credited += Hours::Sync.call(user, source: source)
-      counts[:synced] += 1
-    rescue Hackatime::Client::AuthError
-      counts[:needs_reconnect] += 1
-    rescue Hackatime::Client::RetryableError, Hackatime::Client::ResponseError
-      counts[:retry_later] += 1
-    end
-
-    puts "hackatime:sync users=#{counts[:synced]} needs_reconnect=#{counts[:needs_reconnect]} retry_later=#{counts[:retry_later]} " \
-         "credited_seconds=#{credited.credited_seconds} credited_days=#{credited.credited_days} " \
-         "unchanged_days=#{credited.unchanged_days} capped_days=#{credited.capped} rejected_days=#{credited.rejected}"
   rescue ArgumentError => error
     abort "hackatime:sync failed: #{error.message}"
   end

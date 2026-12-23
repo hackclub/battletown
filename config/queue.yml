@@ -1,0 +1,25 @@
+# Solid Queue (config/recurring.yml runs the scheduled rake tasks through it; ScheduledTaskJob). It runs inside Puma only when SOLID_QUEUE_IN_PUMA=1
+# (config/puma.rb), forked from Puma: each worker below is its own process with its own database pool (config/database.yml sizes it). The tables are in
+# the primary database. `long` is for the slow tasks (the hours sync, the DM decider, the program syncs), `default` for the rest.
+default: &default
+  dispatchers:
+    - polling_interval: 5
+      batch_size: 500
+  workers:
+    - queues: long
+      threads: 2
+      processes: 1
+      polling_interval: 5
+    - queues: default
+      threads: 2
+      processes: 1
+      polling_interval: 5
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

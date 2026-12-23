@@ -70,6 +70,7 @@ class Shop::ConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "claiming the sticker twice at once makes one order" do
+    unlock_sticker!(@user)
     outcomes = race(
       -> { Shop::ClaimSticker.call(user: User.find(@user.id)) },
       -> { Shop::ClaimSticker.call(user: User.find(@user.id)) }

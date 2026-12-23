@@ -3,7 +3,7 @@ require "test_helper"
 # The static error pages are served as-is (outside the app's CSP middleware), so they must not
 # need inline scripts or styles; all styling comes from the same-origin /error.css.
 class ErrorPagesTest < ActiveSupport::TestCase
-  PAGES = %w[400 404 406-unsupported-browser 422 500].freeze
+  PAGES = %w[400 404 406-unsupported-browser 422 429 500].freeze
 
   def page_html(name) = Rails.public_path.join("#{name}.html").read
 
@@ -24,7 +24,7 @@ class ErrorPagesTest < ActiveSupport::TestCase
     PAGES.each do |code|
       html = page_html(code)
       assert_includes html, "<title>", "#{code}.html needs a title"
-      assert_includes html, "BattleTown</title>", "#{code}.html title ends with the brand"
+      assert_includes html, "Battletown</title>", "#{code}.html title ends with the brand"
       assert_includes html, "Battletown", "#{code}.html should be branded"
       assert_includes html, %(href="/error.css?v=#{error_css_version}"), "#{code}.html should link /error.css?v=#{error_css_version} (see the versioned stylesheet test)"
       assert_includes html, 'href="/"', "#{code}.html should link home"
@@ -47,7 +47,7 @@ class ErrorPagesTest < ActiveSupport::TestCase
       assert doc.at("p.code")&.text.to_s.match?(/\AError \d{3}\z/), "#{code} should show its status code"
       doc.css("img").each { |img| assert img.key?("alt"), "#{code} img #{img['src']} has no alt" }
       assert_equal "Battletown", doc.at("a.brand img")["alt"]
-      assert_equal "", doc.at("img.scene")["alt"], "the scene is decoration"
+      doc.css("img.scene, .vista img").each { |img| assert_equal "", img["alt"], "#{code}: scene art is decoration" }
       assert_equal "true", doc.at("svg.cta__arrow")["aria-hidden"]
     end
   end
@@ -71,7 +71,7 @@ class ErrorPagesTest < ActiveSupport::TestCase
     css = Rails.public_path.join("error.css").read
     assert_no_match(%r{url\(\s*["']?(https?:)?//}i, css)
     assert_no_match(/@import/i, css)
-    %w[error-logo.svg error-scene.svg].each do |file|
+    %w[error-logo.svg error-scene.svg error-signpost.svg error-tree.svg error-wave.svg].each do |file|
       svg = Rails.public_path.join(file).read
       assert_no_match(/<script|<foreignObject|\son[a-z]+\s*=|(?:href|src)\s*=\s*["'](?!#)/i, svg, file) # only internal #id references
     end

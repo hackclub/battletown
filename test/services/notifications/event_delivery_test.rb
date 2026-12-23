@@ -31,10 +31,10 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     Notifications::Outbox.enqueue(user: @user, kind: kind, subject_id: subject_id, key: key, now: now)
   end
 
-  def approved_ship(coded_hours: 3)
+  def approved_ship(coded_hours: 3, message: nil)
     coded_hours.times { |i| code(@user, D[7 + i], HOUR) }
     ship = submit_ship(@project)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: NOON)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", approval_message: message, now: NOON)
     ship.reload
   end
 
@@ -45,39 +45,39 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
   # --- copy ---
 
   test "every event template is short, friendly and names Hack Club correctly" do
-    Notification::EVENT_KINDS.each do |kind|
+    (Notification::EVENT_KINDS - Notification::RETIRED_KINDS - Notification::ENGINE_KINDS).each do |kind|
       template = CONFIG.template(kind)
       assert_operator template.length, :<=, 280, kind
       assert_no_match(/hackclub|HackClub|hack club/, template)
     end
   end
 
-  test "link_question names both projects and links to the projects page" do
+  test "link_question names both projects and asks yes or no" do
     suggestion = @project.link_suggestions.create!(hackatime_project: "space-farm-2")
     text = text_for(queue("link_question", suggestion.id))
     assert_includes text, "space-farm-2"
     assert_includes text, "Space Farm"
-    assert_includes text, "#{APP}/projects"
+    assert_no_match(%r{https?://}, text)
   end
 
-  test "ship_reminder and ship_mvp name the project, the hours and link to the ship form" do
+  test "ship_reminder and ship_mvp name the project and the hours" do
     code(@user, D[7], 5 * HOUR)
     code(@user, D[8], 5 * HOUR)
     reminder = text_for(queue("ship_reminder", @project.id, key: "r"))
     mvp = text_for(queue("ship_mvp", @project.id, key: "m"))
     assert_includes reminder, "5 hours on Space Farm"
     assert_includes mvp, "10 hours on Space Farm"
-    [ reminder, mvp ].each { |text| assert_includes text, "#{APP}/projects/#{@project.id}/ships/new" }
+    [ reminder, mvp ].each { |text| assert_no_match(%r{https?://}, text) }
   end
 
-  test "ship_approved gives the hours, the coins and the ship link; unverified people also get the unlock note" do
+  test "ship_approved gives the hours and the coins; unverified people also get the unlock note" do
     ship = approved_ship
     @user.update_columns(verification_status: "needs_submission")
     text = text_for(queue("ship_approved", ship.id))
     assert_includes text, "approved for 3 hours"
     assert_includes text, "#{ship.coin_breakdown[:total]} coins"
-    assert_includes text, "unlock when you verify your identity with Hack Club (https://auth.hackclub.com)"
-    assert_includes text, "#{APP}/ships/#{ship.id}"
+    assert_includes text, "unlock when you verify your identity with Hack Club."
+    assert_no_match(%r{https?://}, text)
 
     @user.update_columns(verification_status: "verified")
     verified = text_for(Notification.find_by!(kind: "ship_approved"))
@@ -85,13 +85,150 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_no_match(/\{|\}/, verified)
   end
 
-  test "ship_rejected carries the reason and a link that pre-fills the fix" do
+  # A reviewer's message on approval: its own paragraph at the end of the Slack text, whole, and escaped like every value (no mention, no link).
+  test "ship_approved with a message to the player ends with the lead-in and the words in quotes; without one the text is unchanged" do
+    ship = approved_ship(message: "i love this so much,\ngood work!")
+    row = queue("ship_approved", ship.id)
+    text = text_for(row)
+    assert text.end_with?(%(\n\nA reviewer said: "i love this so much,\ngood work!")), text
+    ship.update_columns(approval_message: nil)
+    plain = text_for(row)
+    assert_no_match(/A reviewer said/, plain)
+    assert_equal plain, text.delete_suffix(%(\n\nA reviewer said: "i love this so much,\ngood work!")), "nothing else in the message changes"
+    assert_equal "", Notifications::Message.approval_message_text(ship)
+  end
+
+  test "ship_approved with changes for next time ends with a For next time list after the message; without any the text is unchanged" do
+    ship = approved_ship(message: "so cool!")
+    row = queue("ship_approved", ship.id)
+    plain = text_for(row)
+    ship.update_columns(next_time_todos: [ "Move your playable link to a GitHub release", "Add a README\nwith a screenshot <!channel>" ])
+    text = text_for(row)
+    assert text.end_with?(%(\n\nA reviewer said: "so cool!"\n\nFor next time:\n- Move your playable link to a GitHub release\n- Add a README with a screenshot &lt;!channel&gt;)), text
+    ship.update_columns(next_time_todos: [])
+    assert_equal plain, text_for(row)
+    assert_equal "", Notifications::Message.next_time_text(ship)
+  end
+
+  test "the approval email carries the next-time to-dos for its templates, and nothing when there are none" do
+    ship = approved_ship
+    row = queue("ship_approved", ship.id)
+    assert_nil Notifications::Email::Content.build(row, @user)[:next_time]
+    ship.update_columns(next_time_todos: [ "Add a README" ])
+    assert_equal [ "Add a README" ], Notifications::Email::Content.build(row, @user)[:next_time]
+  end
+
+  test "a message to the player is escaped for Slack: no channel ping, no user mention, no link" do
+    ship = approved_ship
+    ship.update_columns(approval_message: "<!channel> hi <@U123> <https://evil.example|click> & *bold* https://example.com/x")
+    text = text_for(queue("ship_approved", ship.id))
+    quoted = text[/A reviewer said: ".*"\z/m]
+    assert_equal %(A reviewer said: "&lt;!channel&gt; hi &lt;@U123&gt; &lt;https://evil.example|click&gt; &amp; *bold* https://example.com/x"), quoted
+    assert_no_match(/<[!@h]/, text.sub(/\A.*?(?=A reviewer said)/m, ""), "no angle bracket syntax survives in the reviewer's words")
+  end
+
+  test "the approval email carries the message whole for its templates, and nothing when there is none" do
+    ship = approved_ship
+    row = queue("ship_approved", ship.id)
+    assert_nil Notifications::Email::Content.build(row, @user)[:approval_message]
+    ship.update_columns(approval_message: "Lovely work!\nSee you next time.")
+    assert_equal "Lovely work!\nSee you next time.", Notifications::Email::Content.build(row, @user)[:approval_message]
+  end
+
+  test "ship_approved says coded versus approved hours with the reason, and the unlock note follows the spend state" do
+    5.times { |i| code(@user, D[7 + i], HOUR) }
+    ship = submit_ship(@project)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 4 * HOUR, reduction_reason: "The demo was down for an hour", now: NOON)
+    row = queue("ship_approved", ship.id)
+    @user.update_columns(verification_status: "needs_submission")
+    assert_includes text_for(row), "You coded 5 hours and the reviewer approved 4: The demo was down for an hour."
+    email = Notifications::Email::Content.build(row, @user)
+    assert_equal "You coded 5 hours and the reviewer approved 4: The demo was down for an hour.", email[:reduction]
+    assert_includes email[:unlock_note], "verify your identity with Hack Club"
+
+    @user.update_columns(verification_status: "pending")
+    assert_includes Notifications::Email::Content.build(row, @user)[:unlock_note], "finishes checking your identity"
+    @user.update_columns(verification_status: "ineligible")
+    assert_includes Notifications::Email::Content.build(row, @user)[:unlock_note], "can't be verified for this program"
+    @user.update_columns(verification_status: "verified")
+    assert_nil Notifications::Email::Content.build(row, @user)[:unlock_note]
+    assert_equal "", Notifications::Message.reduction_text(approved_ship_for_full_hours)
+  end
+
+  def approved_ship_for_full_hours
+    other = make_project(@user, name: "Other", hackatime: "other-proj")
+    code(@user, D[20], HOUR, hackatime: "other-proj")
+    ship = submit_ship(other)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOON)
+    ship.reload
+  end
+
+  test "ship_rejected carries the reason and says the project can't be shipped again" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)
     Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "The demo link does not open")
     text = text_for(Notification.find_by!(kind: "ship_rejected"))
     assert_includes text, "The demo link does not open."
-    assert_includes text, "#{APP}/projects/#{@project.id}/ships/new?from=#{ship.id}"
+    assert_includes text, "can't be shipped again"
+    assert_no_match(%r{https?://}, text)
+  end
+
+  test "ship_changes_needed lists the to-dos" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game", "Add a line to the README on how to play" ])
+    assert_empty Notification.where(kind: "ship_rejected")
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    assert_includes text, "\u2022 Make the demo link open the game\n\u2022 Add a line to the README on how to play\n\nDo those"
+    assert_not_includes text, APP # the link is a Slack button, never in the text
+  end
+
+  test "a to-do with a line break is one line in Slack and in the email" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open\nand say which browser", "Add a README" ])
+    notification = Notification.find_by!(kind: "ship_changes_needed")
+    assert_includes text_for(notification), "\u2022 Make the demo link open and say which browser\n\u2022 Add a README\n"
+    assert_equal [ "Make the demo link open and say which browser", "Add a README" ], Notifications::Email::Content.build(notification, @user)[:todos]
+  end
+
+  test "Slack lists at most five to-dos, then says how many more are on the ship page" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    todos = (1..8).map { |n| "Fix thing number #{n}" }
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    assert_includes text, "\u2022 Fix thing number 5\n\u2026and 3 more on your ship page.\n\nDo those"
+    assert_not_includes text, "Fix thing number 6"
+  end
+
+  test "a to-do with a link is never cut through the address, in Slack or in the email, which lists every to-do whole" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    url = "https://example.com/#{'a' * 160}"
+    todos = [ "Read #{'word ' * 20}and open #{url}", "[Open the repo](#{url})", *(3..7).map { |n| "Thing #{n}" } ]
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    text.scan(%r{https://example\.com/\S*}) { |found| assert_match(/\Ahttps:\/\/example\.com\/a{160}\)?\z/, found) }
+    assert_includes text, "\u2022 Open the repo\n"
+    assert_not_includes text, "](" # markdown reduced to its link text
+    assert_no_match(/\u2026\./, text)
+
+    content = Notifications::Email::Content.build(Notification.find_by!(kind: "ship_changes_needed"), @user)
+    assert_equal todos.size, content[:todos].size
+    assert_equal todos, content[:todos], "the email keeps every to-do whole"
+  end
+
+  test "a cut reason has no full stop after the ellipsis and keeps a web address whole" do
+    cut = Notifications::Message.sentence("word " * 60)
+    assert cut.end_with?("\u2026"), cut
+    assert_not cut.end_with?("\u2026."), cut
+    assert_equal "Plain reason.", Notifications::Message.sentence("Plain reason")
+    url = "https://example.com/#{'b' * 200}"
+    assert_equal "See\u2026", Notifications::Message.sentence("See #{url}"), "an address that does not fit is dropped, never cut"
+    assert_includes Notifications::Message.sentence(url), url, "a line that is only an address keeps it whole"
+    assert_includes Notifications::Message.sentence("#{'x' * 130} #{url}"), "#{'x' * 130}\u2026"
+    assert_not_includes Notifications::Message.sentence("#{'x' * 130} #{url}"), "https"
   end
 
   test "names and reasons are shortened and escaped so they cannot open a Slack mention or link" do

@@ -47,6 +47,38 @@ module Hackatime
       rows
     end
 
+    # The instant the user's coding on `date` (the frozen window of that date, linked projects only) reached `needed` seconds, from Hackatime's
+    # heartbeat spans (`read` scope, the one Battletown already asks for), counting only coding at or after `not_before` when given. One call. nil
+    # when there is no connection, no window or no linked project (Hours::Marks then falls back to the ledger's credit times); :short when the
+    # spans are known but do not add up to `needed`. Errors from the client propagate.
+    def mark_instant(user:, date:, needed:, not_before: nil)
+      connection = user.hackatime_connection
+      return nil if connection.nil? || connection.needs_reconnect?
+
+      window = HackatimeDayWindow.find_by(user_id: user.id, local_date: date, hackatime_uid: connection.hackatime_uid.to_s)
+      projects = HackatimeLink.where(user_id: user.id).pluck(:hackatime_project)
+      return nil if window.nil? || window.empty? || projects.empty?
+
+      body = @client_factory.call(connection).get_json("/api/v1/users/my/heartbeats/spans",
+        start_date: window.starts_at.utc.iso8601(3), end_date: (window.ends_at - END_MARGIN).utc.iso8601(3), filter_by_project: projects.join(","))
+      SpanMark.instant(body["spans"], needed: needed, not_before: not_before) || :short
+    end
+
+    # The user's heartbeat spans, `[[start, end]]` in epoch seconds, for the named projects between two instants (the review page's commit timeline). nil when
+    # there is no connection or no project; client errors propagate (the caller treats them as "cannot say").
+    def spans(user:, from:, to:, projects:)
+      connection = user.hackatime_connection
+      return nil if connection.nil? || connection.needs_reconnect? || projects.empty?
+
+      body = @client_factory.call(connection).get_json("/api/v1/users/my/heartbeats/spans",
+        start_date: from.utc.iso8601(3), end_date: to.utc.iso8601(3), filter_by_project: projects.join(","))
+      Array(body["spans"]).filter_map do |span|
+        starts = Float(span["start_time"], exception: false)
+        ends = Float(span["end_time"], exception: false)
+        [ starts, ends ] if starts && ends && ends > starts
+      end
+    end
+
     private
 
     # Only a window frozen under the Hackatime account linked now: after a switch, the dates already frozen under the

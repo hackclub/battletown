@@ -9,6 +9,9 @@ Rails.application.configure do
   config.x.hackatime.client_secret = "test-client-secret"
   config.x.hackatime.sign_in_chain = false # a test that is about the chain turns it on
 
+  config.x.github.client_id = "test-github-client-id"
+  config.x.github.client_secret = "test-github-client-secret"
+
   # Fixed Hack Club Auth app credentials too (the address lookup revokes its token with them).
   config.x.hca.client_id = "test-hca-client-id"
   config.x.hca.client_secret = "test-hca-client-secret"

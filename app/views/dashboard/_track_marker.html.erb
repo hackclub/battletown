@@ -1,0 +1,8 @@
+<%# locals: (position:, reached:, icon:, label:, caption: nil, target: false) -%>
+<%# One reward on a track (dashboard/_boost_track): its icon sits on the bar at `position` percent, with one short label under it in a small dark rounded pill (lit
+    in the track's color once reached, dim before), and an optional small caption under the pill (the streak's day). -%>
+<span class="<%= class_names("track__marker", "is-reached": reached, "is-next": target && !reached) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= position %>">
+  <span class="track__icon"><%= icon %></span>
+  <span class="track__label"><%= label %></span>
+  <% if caption %><span class="track__caption"><%= caption %></span><% end %>
+</span>

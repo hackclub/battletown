@@ -25,6 +25,10 @@
 
 /public/assets
 
+# Tailwind + Basecoat build output (bin/rails tailwindcss:build); the .keep makes Propshaft see the directory at boot
+/vendor/assets/builds/*
+!/vendor/assets/builds/.keep
+
 # Ignore master key for decrypting credentials and more.
 /config/master.key
 /config/credentials/*.key
@@ -35,3 +39,6 @@
 *.dump
 
 .DS_Store
+
+# Python caches from the docs recording scripts
+__pycache__/

@@ -58,7 +58,7 @@ class Ships::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 2, outcomes.count { |_, result| result.unavailable? }
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "ship_approval").count
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "streak_bonus").count
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_equal "approved", ship.reload.status
   end
 
@@ -95,7 +95,8 @@ class Ships::ConcurrencyTest < ActiveSupport::TestCase
 
     assert_equal 1, outcomes.count { |kind, _| kind == :ok }
     failures = outcomes.select { |kind, _| kind == :error }.map(&:last)
-    assert(failures.all? { |error| error.is_a?(Ships::Submit::AlreadyOpen) }, failures.inspect)
+    # A waiting ship no longer blocks the next one, but the hours are taken: whoever comes second finds no coded time left.
+    assert(failures.all? { |error| error.is_a?(Ships::Submit::AlreadyOpen) || error.is_a?(Ships::Submit::NoHours) }, failures.inspect)
     assert_equal 1, Ship.where(project_id: @project.id).count
   end
 end

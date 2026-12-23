@@ -43,18 +43,18 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-item h3", text: "8BitDo Ultimate 2C"
+    assert_select ".item-tag__name", text: "8BitDo Ultimate 2C"
 
     archive("keychain")
     get shop_path
     assert_response :success
-    assert_select ".shop-item h3", text: "8BitDo Ultimate 2C", count: 0
-    assert_select ".shop-item", Prize.paid.size
+    assert_select ".item-tag__name", text: "8BitDo Ultimate 2C", count: 0
+    assert_select ".shelf-item", Prize.paid.size
 
     get shop_item_path("keychain")
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /That item isn't in the shop any more/
+    assert_select ".toast, .alert", /That item isn't in the armoury any more/
   end
 
   test "an item that never existed, and the free sticker, are still a plain 404 on the confirmation page" do
@@ -67,13 +67,14 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "an archived item is gone from the landing page for signed-out visitors" do
+    landing_prize!(name: "Landing pinetime")
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
-    archive("poster")
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
+    archive(LandingHelper::MORE_LOOT_KEYS.first)
     get "/"
     assert_response :success
-    assert_select ".prize h3", text: "Logitech G203", count: 0
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-more__name", text: /\ALanding pinetime/, count: 0
+    assert_select ".lc-more__item", 0
   end
 
   test "an archived item is gone from the onboarding picker but a stored pick of it still works" do
@@ -106,10 +107,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "a prize that was archived and then restored comes back everywhere" do
-    archive("poster")
-    ShopItem.find_by!(key: "poster").update!(active: true)
+    landing_prize!(name: "Landing pinetime")
+    key = LandingHelper::MORE_LOOT_KEYS.first
+    archive(key)
+    ShopItem.find_by!(key: key).update!(active: true)
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
   end
 
   # --- orders keep working ---
@@ -119,7 +122,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     archive("keychain")
     error = assert_raises(Shop::ItemUnavailable) { buy(@user, "keychain") }
-    assert_match(/isn't in the shop any more/, error.message)
+    assert_match(/isn't in the armoury any more/, error.message)
     assert_equal 0, Order.count
     assert_equal 200, Coins::Balance.total(@user)
 
@@ -127,7 +130,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     post orders_path, params: { prize_key: "keychain", idempotency_key: "abc123" }
     assert_redirected_to shop_path
     follow_redirect!
-    assert_select ".flash, .alert", /isn't in the shop any more/
+    assert_select ".toast, .alert", /isn't in the armoury any more/
     assert_equal 0, Order.count
   end
 
@@ -158,7 +161,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     buy(@user, "keychain")
     archive("keychain")
     sign_in_as @user
-    get orders_path
+    get_orders_list
     assert_response :success
     assert_select ".shop-order", /8BitDo Ultimate 2C/
   end
@@ -180,34 +183,35 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "the claim flow uses the free signup item as staff edited it" do
     ShopItem.find_by!(key: "signup_sticker").update!(name: "Welcome pin", description: "A pin, on us.", emoji: "📌")
+    unlock_sticker!(@user)
     sign_in_as @user
-    get shop_path
-    assert_select ".shop-sticker", /A pin, on us/
+    get dashboard_path
+    assert_select "dialog#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='/shop/sticker']"
     claim_sticker_as @user
     order = Order.find_by!(user: @user, kind: "signup_sticker")
     assert_equal [ "signup_sticker", "Welcome pin", 0 ], [ order.prize_key, order.prize_name, order.coins ]
   end
 
-  test "with the free sticker archived the shop hides the claim box and a claim is refused" do
+  test "with the free sticker archived the dashboard hides the claim pop-up and a claim is refused" do
     archive("signup_sticker")
     assert_nil Prize.free_signup
     assert_includes Prize.keys, "signup_sticker"
     sign_in_as @user
-    get shop_path
+    get dashboard_path
     assert_response :success
-    assert_select ".shop-sticker", 0
+    assert_select "dialog#sticker-offer-dialog", 0
 
     post shop_sticker_path
     assert_redirected_to shop_path
     assert_equal 0, Order.count
-    assert_raises(Shop::ItemUnavailable) { Shop::ClaimSticker.call(user: @user) }
+    assert_raises(Shop::ItemUnavailable) { Shop::ClaimSticker.call(user: unlock_sticker!(@user)) }
   end
 
   test "someone who claimed the sticker keeps the order when it is archived" do
     sign_in_as @user
     claim_sticker_as @user
     archive("signup_sticker")
-    get orders_path
+    get_orders_list
     assert_response :success
     assert_select ".shop-order", /sticker/i
     assert_equal 1, Order.where(user: @user, kind: "signup_sticker").count
@@ -222,11 +226,13 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "an item's picture appears on the shop, the landing page and the onboarding picker, from this site only" do
     processed = ShipImages::Processor.call(upload_file(png_bytes(80, 40)), config: ShopItems::Config.current)
-    ShopItem.find_by!(key: "poster").tap { |item| item.attach_image(processed) }.save!
-    path = ShopItem.without_content.find_by!(key: "poster").image_path
+    key = LandingHelper::MORE_LOOT_KEYS.first
+    landing_prize!(key).tap { |item| item.attach_image(processed) }.save!
+    path = ShopItem.without_content.find_by!(key: key).image_path
+    cutout_path = ShopItem.without_content.find_by!(key: key).cutout_image_path
 
     get "/"
-    assert_equal [ path ], css_select(".prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
+    assert_equal [ cutout_path ], css_select(".lc-more__item img").map { |img| img["src"] }.grep(%r{/shop/items/})
     sign_in_as users(:new_user)
     get onboarding_step_path("prize")
     assert_equal [ path ], css_select(".choice__image").map { |img| img["src"] }
@@ -235,18 +241,21 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     sign_in_as @user
     get shop_path
-    assert_equal [ path ], css_select(".shop-item__image").map { |img| img["src"] }
+    assert_equal [ cutout_path ], css_select("li.shelf-item .shelf-item__image").map { |img| img["src"] } # the tile stands the photo without its backdrop on the shelf
+    assert_equal [ cutout_path ], css_select("dialog .item-sheet__image").map { |img| img["src"] } # its pop-up stands the same cutout on its stage, fetched only when the pop-up opens
+    assert_select "dialog .item-sheet__image[loading=lazy]"
     assert_select "img[src^='http']", 0
   end
 
   # --- no extra queries ---
 
   test "the catalogue costs the landing page one query however many prizes there are" do
+    (LandingHelper::HERO_LOOT_KEYS + LandingHelper::MORE_LOOT_KEYS).each { |key| landing_prize!(key) }
     assert_equal 1, catalogue_queries { get "/" }
     ShopItem.insert_all!(10.times.map { |i| { key: "extra_#{i}", name: "Extra #{i}", description: "", coins: 5 + i, tier: "shop", kind: "regular", position: 100 + i, active: true, created_at: Time.current, updated_at: Time.current } })
     Prize.reload!
     assert_equal 1, catalogue_queries { get "/" }
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-more__item", LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size # the landing page shows its fixed set, not every prize
   end
 
   test "the catalogue costs the shop page one query" do
@@ -278,11 +287,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "a catalogue change shows on the very next request" do
+    landing_prize!(name: "Landing pinetime")
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
-    ShopItem.find_by!(key: "poster").update!(name: "Big poster")
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
+    ShopItem.find_by!(key: LandingHelper::MORE_LOOT_KEYS.first).update!(name: "Big pinetime")
     get "/"
-    assert_select ".prize h3", text: "Big poster"
-    assert_select ".prize h3", text: "Logitech G203", count: 0
+    assert_select ".lc-more__name", text: /\ABig pinetime/
+    assert_select ".lc-more__name", text: /\ALanding pinetime/, count: 0
   end
 end

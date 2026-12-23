@@ -17,7 +17,7 @@ class MerchTrack::ConfigTest < ActiveSupport::TestCase
     assert(config.items.all? { |item| item.name.present? && item.description.present? && item.emoji.present? })
   end
 
-  test "the item for a boss week follows the order, and after the last week it is none or the last item" do
+  test "the item for an event week follows the order, and after the last week it is none or the last item" do
     config = MerchTrack::Config.current
     assert_equal "week_1_sticker", config.item_for(0).key
     assert_equal "week_4_item", config.item_for(3).key

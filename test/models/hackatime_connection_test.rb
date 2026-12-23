@@ -56,6 +56,14 @@ class HackatimeConnectionTest < ActiveSupport::TestCase
     assert_not HackatimeConnection.new(expires_at: 10.minutes.from_now).expired?
   end
 
+  test "reconnect_needed? when Hackatime rejected the link, or the token ran out with nothing to renew it" do
+    assert_not HackatimeConnection.new.reconnect_needed?
+    assert HackatimeConnection.new(needs_reconnect: true).reconnect_needed?
+    assert HackatimeConnection.new(expires_at: 1.hour.ago).reconnect_needed?
+    assert_not HackatimeConnection.new(expires_at: 1.hour.ago, refresh_token: "refresh").reconnect_needed?, "the next sync renews it"
+    assert_not HackatimeConnection.new(expires_at: 1.hour.from_now).reconnect_needed?
+  end
+
   test "deleting the user deletes the connection and its tokens" do
     user = users(:onboarded)
     connect_hackatime(user)

@@ -22,7 +22,7 @@ class OnboardingDraftTest < ActiveSupport::TestCase
     d = OnboardingDraft.new(session)
     d.assign_attributes(prize_key: "tshirt", onboarding_step: 2)
     assert d.save
-    assert_equal %w[coding_days coding_time coding_times onboarding_step pace_minutes prize_key project_idea project_kind time_zone], session[OnboardingDraft::SESSION_KEY].keys.sort
+    assert_equal %w[coding_days coding_experience coding_time coding_times onboarding_step pace_minutes prize_key project_idea project_kind time_zone], session[OnboardingDraft::SESSION_KEY].keys.sort
     assert_equal "tshirt", OnboardingDraft.new(session).prize_key
     assert_equal "tshirt", OnboardingDraft.new(session).prize_key_in_database
   end

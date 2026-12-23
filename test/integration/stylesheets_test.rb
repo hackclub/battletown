@@ -17,7 +17,9 @@ class StylesheetsTest < ActionDispatch::IntegrationTest
   test "the layout links every stylesheet in app/assets/stylesheets (digested, same origin)" do
     get root_path
     hrefs = css_select("link[rel=stylesheet]").map { |link| link["href"] }
-    assert_equal Dir[STYLESHEETS.join("*.css")].size, hrefs.size
+    # every file in app/assets/stylesheets, plus the Tailwind + Basecoat build, linked FIRST so its cascade layers rank below the site's
+    assert_equal Dir[STYLESHEETS.join("*.css")].size + 1, hrefs.size
+    assert_match(/\A\/assets\/tailwind-/, hrefs.first)
     assert(hrefs.all? { |href| href.start_with?("/assets/") && href.match?(/-[0-9a-f]{8,}\.css\z/) }, hrefs.inspect)
     assert(hrefs.any? { |href| href.include?("components-") })
     assert(hrefs.any? { |href| href.include?("tokens-") })

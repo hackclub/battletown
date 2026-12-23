@@ -5,6 +5,9 @@ module Notifications
   # coding days, coding time, time zone or Slack id. It is idempotent: calling it twice (or concurrently) never makes
   # a second row. If the user is no longer eligible (not onboarded, no Slack id, no schedule, or the daily reminder
   # switched off in their preferences) pending rows are cancelled. The dispatcher calls it after each send to queue the following day.
+  #
+  # One reminder per local day: once a day's reminder has been sent, a schedule changed later that day (a later time in
+  # Settings, say, or a change made while that reminder was in flight) queues the next day's, never a second one today.
   module Scheduler
     KIND = "daily_reminder"
 
@@ -31,7 +34,18 @@ module Notifications
     def next_instant(user, now)
       return nil unless user.onboarded? && user.slack_id.present? && Preferences.enabled?(user, KIND)
 
-      Reminders.due_at(user, after: now)
+      Reminders.due_at(user, after: [ now, last_sent_day_end(user, now) ].compact.max)
+    end
+
+    # The last instant of the local day whose reminder was sent most recently, or nil. The day is the local date of the
+    # sent row's scheduled_for in the user's zone, so a reminder held back by quiet hours past midnight still belongs to the
+    # day it was for (and the next day's is not skipped). A row older than two days cannot reach past `now`, so only newer ones are read.
+    def last_sent_day_end(user, now)
+      zone = Reminders.lookup_zone(user.time_zone)
+      last = Notification.where(user_id: user.id, kind: KIND, status: "sent", scheduled_for: (now - 2.days)..).maximum(:scheduled_for)
+      return nil unless zone && last
+
+      Reminders.instant_for(zone, last.in_time_zone(zone).to_date + 1, 0, 0) - 1
     end
 
     def cancel_other_pending(user, keep:, now:)

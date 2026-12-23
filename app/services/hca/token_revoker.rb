@@ -1,5 +1,5 @@
 module Hca
-  # Revokes the one-time tokens of an address lookup at Hack Club Auth (POST /oauth/revoke), best effort and time-boxed: it
+  # Revokes the stored sign-in token at Hack Club Auth, when the person signs out or is deleted (POST /oauth/revoke), best effort and time-boxed: it
   # never raises, never retries, and gives up on whatever is left once BUDGET seconds have gone. The tokens are only ever held
   # in memory by the caller; this is the last place they are used. Nothing is logged but a count.
   module TokenRevoker

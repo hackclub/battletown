@@ -1,6 +1,11 @@
-<% editing = current_user&.onboarded? %>
 <% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
-<%# Someone already in (changing their plan from the dashboard or settings) still gets every field; the first run is one question. %>
-<%= render layout: "onboardings/frame", locals: editing ? { step: "schedule" } : { step: "schedule", title: "How long is a coding day?", encouragement: (prize ? safe_join([ "Pick the pace that gets you your ", tag.span(prize.name, class: "nowrap"), "." ]) : nil) } do %>
-  <%= render(editing ? "onboardings/schedule_full" : "onboardings/schedule_pace") %>
+<%# One question for everyone, first run or changing the plan later: how long a coding day is. Every day is a coding day (Armand, 2026-11-30:
+    "assume every day"), so there is no day picker, no per-day times and no time zone box (the browser's own zone is sent). %>
+<% if pace_frame? %>
+  <%# The dashboard's "Change goal" pop-up asked for it (an onboarded player's plan edit, in the Turbo Frame "pace"): the same form, no onboarding chrome. -%>
+  <%= render "onboardings/pace_frame" %>
+<% else %>
+  <%= render layout: "onboardings/frame", locals: { step: "schedule", title: "How long can you code each day?", encouragement: "" } do %>
+    <%= render "onboardings/schedule_pace" %>
+  <% end %>
 <% end %>

@@ -2,11 +2,17 @@
 # -> From a manifest -> pick the Hack Club workspace -> paste this file. Full steps: projects/battletown/runbooks/slack-app.md.
 # Schema: https://docs.slack.dev/reference/app-manifest
 #
-# The Rails app only sends direct messages (Notifications::Slack::WebApiAdapter calls chat.postMessage with a Slack
-# user id as the channel). Slack does not call this app back, so there is nothing to host and nothing to subscribe to.
+# The Rails app sends direct messages (Notifications::Slack::WebApiAdapter calls chat.postMessage with a Slack user id as
+# the channel) and reads ONE member's display name and picture for players who use their Slack name and picture
+# (SlackProfiles::Client calls users.info, in a background job, at most once a day per person), and invites each player into the
+# #battletown community channel (SlackCommunityInviteJob calls conversations.invite). Slack does not call this app
+# back for events, so there is nothing to subscribe to. It does call back for ONE thing: a press of a button in a message the bot sent
+# (Interactivity, below). Slack POSTs it to https://battletown.hackclub.com/slack/interactions (SlackInteractionsController), signed with the app's
+# signing secret, which the Rails app reads from SLACK_SIGNING_SECRET (Basic Information -> App Credentials -> Signing Secret).
 #
 # Adding a scope, event subscription, slash command or interactivity later needs the project owner's approval. If you
 # change the scopes, also change EXPECTED_SCOPES in app/services/notifications/slack/check.rb (a test compares them).
+# Changing a manifest here does nothing by itself: paste it into the app (App Manifest tab) for it to take effect.
 _metadata:
   major_version: 2
   minor_version: 1
@@ -19,8 +25,10 @@ display_information:
 
 features:
   bot_user:
-    # The bot's name in Slack.
-    display_name: Battletown
+    # The bot's name in Slack. Not plain "Battletown": a bot's username is in the same namespace as channel names, so a bot called
+    # "battletown" stops anyone creating #battletown ("That name is already taken by a channel, username, or user group"). On an
+    # app that already exists, also change App Home -> "Default name" (the lowercase username) to battletown-bot.
+    display_name: Battletown Bot
     # Not shown as online all the time: it only posts when the Rails app sends a reminder.
     always_online: false
 
@@ -28,14 +36,24 @@ oauth_config:
   scopes:
     # Bot scopes only; there are no user scopes, so the app can never act as a person.
     bot:
-      # Post messages as the bot, including into a person's DM with it. This is the only permission the app asks for.
-      # It cannot read messages, channels, users or email addresses.
+      # Add a player to the #battletown community channel when they sign in (conversations.invite, public channel).
+      - channels:manage
+      # Post messages as the bot, including into a person's DM with it. It cannot read messages or channels.
       - chat:write
+      # The same invite when the community channel is private. Only the channels the bot has been added to.
+      - groups:write
+      # Read a member's profile (users.info): display name and picture address, for players who use their Slack name and picture. Deliberately NOT
+      # users:read.email: the app never asks Slack for an email address (Hack Club Auth is where email comes from).
+      - users:read
 
 settings:
   # Not an organisation-wide app: it is installed in one workspace.
   org_deploy_enabled: false
-  # No Socket Mode: there are no events to receive. No event_subscriptions, interactivity or slash commands either.
+  # No Socket Mode: Slack calls the URL below over HTTPS. No event_subscriptions or slash commands.
   socket_mode_enabled: false
+  # One-tap buttons in the bot's messages. Slack POSTs a signed form here when someone presses one (block_actions).
+  interactivity:
+    is_enabled: true
+    request_url: https://battletown.hackclub.com/slack/interactions
   # The bot token does not expire or rotate. Revoke it from the app's OAuth & Permissions page if it leaks.
   token_rotation_enabled: false

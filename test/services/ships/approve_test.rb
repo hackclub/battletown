@@ -22,8 +22,10 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   end
 
   def approve(ship, hours: nil, now: NOW)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), now: now)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), reduction_reason: (hours ? "Part of it was idle time" : nil), now: now)
   end
+
+  def approve_with_message(ship, message) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, approval_message: message, now: NOW)
 
   def ledger = CoinTransaction.where(user_id: @user.id).order(:id)
 
@@ -47,13 +49,78 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 3 * HOUR, ship.approved_seconds
     assert_equal @reviewer, ship.reviewer
     assert_equal NOW, ship.reviewed_at
-    assert_equal [ 30, 2 ], [ result.credit.base_coins, result.credit.bonus_coins ]
-    assert_equal({ base: 30, bonus: 2, total: 32 }, ship.coin_breakdown)
+    assert_equal [ 30, 1 ], [ result.credit.base_coins, result.credit.bonus_coins ]
+    assert_equal({ base: 30, bonus: 1, quests: 0, total: 31 }, ship.coin_breakdown)
     assert_equal [ "ship_approval", "streak_bonus" ], ledger.map(&:kind)
     assert_equal [ [ "Ship", ship.id ] ] * 2, ledger.map { |row| [ row.reference_type, row.reference_id ] }
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_nil ship.payout_note
     assert_equal [ { ship_id: ship.id } ], payloads
+  end
+
+  test "a message to the player is stored stripped, with single line breaks kept and runs of blank lines squeezed" do
+    ship = three_hour_ship
+    approve_with_message(ship, "  i love this so much,\r\ngood work!  \n\n\n\n  see you next time\t\u0007 ")
+    assert_equal "i love this so much,\ngood work!\n\nsee you next time", ship.reload.approval_message
+  end
+
+  [ nil, "", "   \n\n  " ].each do |blank|
+    test "no message (#{blank.inspect}) stores nil and approves exactly as before" do
+      ship = three_hour_ship
+      result = approve_with_message(ship, blank)
+      assert result.approved?
+      assert_nil ship.reload.approval_message
+      assert_equal 31, Coins::Balance.total(@user)
+    end
+  end
+
+  test "a message over the limit is refused with nothing changed, and one exactly at the limit is kept" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_message(ship, "x" * (Ship::APPROVAL_MESSAGE_MAX + 1)) }
+    assert_match(/up to #{Ship::APPROVAL_MESSAGE_MAX} characters/, error.message)
+    assert_equal "submitted", ship.reload.status
+    assert_empty ledger
+    assert approve_with_message(ship, "y" * Ship::APPROVAL_MESSAGE_MAX).approved?
+    assert_equal Ship::APPROVAL_MESSAGE_MAX, ship.reload.approval_message.length
+  end
+
+  def approve_with_next_time(ship, text) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, next_time_todos: text, now: NOW)
+
+  test "changes for next time are stored one to-do a line, markers and blanks dropped, duplicates once, and the ship is approved and paid as ever" do
+    ship = three_hour_ship
+    result = approve_with_next_time(ship, "- Move the playable link to a GitHub release\r\n\n  1. Add a README  \n* move the playable link to a github release\nTwo\u2028lines")
+    assert result.approved?
+    assert_equal [ "Move the playable link to a GitHub release", "Add a README", "Two\nlines" ], ship.reload.next_time_todos
+    assert_equal 31, Coins::Balance.total(@user)
+    assert_nil ship.approval_message, "the message to the player is a separate thing"
+  end
+
+  [ nil, "", " \n - \n" ].each do |blank|
+    test "no changes for next time (#{blank.inspect}) stores an empty list" do
+      ship = three_hour_ship
+      assert approve_with_next_time(ship, blank).approved?
+      assert_equal [], ship.reload.next_time_todos
+    end
+  end
+
+  test "more than the to-do limit, or a list over the character limit, is refused with nothing changed" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_next_time(ship, (1..(Ship::TODO_MAX + 1)).map { |n| "Thing #{n}" }.join("\n")) }
+    assert_match(/up to #{Ship::TODO_MAX} things for next time/, error.message)
+    error = assert_raises(Ships::Approve::Invalid) { approve_with_next_time(ship, [ "a" * 1500, "b" * 1500, "c" * 1500 ].join("\n")) }
+    assert_match(/up to #{Ship::CHANGES_MAX} characters/, error.message)
+    assert_equal "submitted", ship.reload.status
+    assert_empty ledger
+  end
+
+  test "the database refuses next-time to-dos on a ship that is not approved" do
+    ship = three_hour_ship
+    assert_raises(ActiveRecord::StatementInvalid) { ship.update_columns(next_time_todos: [ "x" ]) }
+  end
+
+  test "the database refuses a message on a ship that is not approved" do
+    ship = three_hour_ship
+    assert_raises(ActiveRecord::StatementInvalid) { ship.update_columns(approval_message: "hello") }
   end
 
   test "approving again (a double click or a second admin) changes and credits nothing" do
@@ -63,7 +130,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     payloads = events("ship_approved.battletown") { assert approve(stale).unavailable? }
     assert_empty payloads
     assert_equal 2, ledger.count
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_equal "approved", ship.reload.status
   end
 
@@ -72,6 +139,25 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     approve(ship, hours: "2")
     assert_equal 2 * HOUR, ship.reload.approved_seconds
     assert_equal 20, ship.coin_breakdown[:base]
+    assert_equal "Part of it was idle time", ship.approved_hours_reason
+  end
+
+  test "lowering the hours needs a reason, and all the hours keep none" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 2 * HOUR, now: NOW) }
+    assert_match(/why/, error.message)
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "ignored", now: NOW)
+    assert_nil ship.reload.approved_hours_reason
+  end
+
+  test "a cut as small as a rounding still needs a reason, since the Unified YSWS justification states one" do
+    code(@user, D[1], 972) # 0.27 hours, approved in steps of 36 seconds
+    ship = submit_ship(@project)
+    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, now: NOW) }
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, reduction_reason: "Eleven minutes were idle.", now: NOW)
+    assert_equal "Eleven minutes were idle.", ship.reload.approved_hours_reason
   end
 
   test "approved hours are bounded: above zero, a step multiple, and never above the coded time" do
@@ -82,6 +168,23 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 0, ledger.count
     assert_equal "submitted", ship.reload.status
     assert_equal 2700, Ships::Approve.seconds_from_hours(ship, "0.75")
+  end
+
+  test "a ship shorter than a few steps is approved in finer steps, so the reviewer can lower it" do
+    code(@user, D[1], 972) # 0.27 hours: one 0.25 hour step would leave nothing to choose
+    ship = submit_ship(@project)
+    assert_equal 36, Ships::Config.current.step_seconds_for(ship.coded_seconds)
+    assert_equal 360, Ships::Approve.seconds_from_hours(ship, "0.1")
+    [ "0.105", "0.2699" ].each { |text| assert_raises(Ships::Approve::Invalid, text) { approve(ship, hours: text) } }
+    approve(ship, hours: "0.1")
+    assert_equal 360, ship.reload.approved_seconds
+  end
+
+  test "the step stays the configured one for ships long enough to have ten of them" do
+    config = Ships::Config.current
+    assert_equal 900, config.step_seconds
+    [ 3, 16, 30 ].each { |hours| assert_equal 900, config.step_seconds_for(hours * HOUR), "#{hours} hours" }
+    assert_equal [ 36, 180, 360, 360 ], [ 0.27, 0.5, 1, 2 ].map { |hours| config.step_seconds_for((hours * HOUR).to_i) }
   end
 
   test "hours text with an exponent or an absurd length is refused at once, not computed" do
@@ -114,14 +217,24 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   test "an unverified user gets the coins credited (they stay locked in the shop task, not here)" do
     assert @user.verification_needs_submission?
     approve(three_hour_ship)
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
   end
 
-  test "hours past the deflation threshold since the previous ship earn the lower rate" do
+  test "a project's first ship keeps the full rate to 10 hours" do
     (1..2).each { |day| code(@user, D[day], 4 * HOUR) }
     ship = submit_ship(@project)
-    result = approve(ship)
-    assert_equal 6 * 10 + 2 * 8, result.credit.base_coins
+    assert ship.first_on_project?
+    assert_equal 8 * 10, approve(ship).credit.base_coins
+  end
+
+  test "a later ship eases from the full rate at 5 hours since the previous ship to 8 an hour at 6" do
+    code(@user, D[1], 2 * HOUR)
+    approve(submit_ship(@project))
+    (5..6).each { |day| code(@user, D[day], 3 * HOUR) }
+    second = submit_ship(@project)
+    assert_not second.first_on_project?
+    # 5 hours at 10, the hour that eases from 10 to 8 (9 on average): 59 coins
+    assert_equal 59, approve(second).credit.base_coins
   end
 
   test "streak days still inside the grace period earn no bonus: reported before and after, and noted on the ship" do
@@ -146,7 +259,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_empty Ships::Approve.unsettled_dates(ship.reload, now: moment)
     result = approve(ship, now: moment)
     assert_empty result.unsettled_dates
-    assert_equal 2, result.credit.bonus_coins
+    assert_equal 1, result.credit.bonus_coins
   end
 
   # Ships::Submit and Project#discard! hold the user's row and then write ship rows; taking the ship first here could deadlock.
@@ -189,7 +302,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
 
   test "rejecting records the reason, credits nothing and emits the event with the ship id only" do
     ship = three_hour_ship
-    reason = Ships::Reject.reason_from(preset: Ships::Config.current.rejection_reasons.first, note: "Make the repo public.")
+    reason = Ships::Reject.reason_from(preset: Ships::Config.current.reject_reasons.first, note: "Make the repo public.")
     result = nil
     payloads = events("ship_rejected.battletown") { result = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: reason) }
 
@@ -216,15 +329,15 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 0, ledger.count
   end
 
-  test "a rejection reason is a preset and/or free text of at most 300 characters" do
-    preset = Ships::Config.current.rejection_reasons.first
+  test "a rejection reason is a preset and/or free text of at most 1000 characters" do
+    preset = Ships::Config.current.reject_reasons.first
     assert_equal preset, Ships::Reject.reason_from(preset: preset, note: "")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "", note: " Hello ")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "not a preset", note: "Hello"), "an unknown preset is ignored"
     assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "  ") }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 301) }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 300) }
-    assert_equal 300, Ships::Reject.reason_from(preset: "", note: "x" * 300).length
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 1001) }
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 1000) }
+    assert_equal 1000, Ships::Reject.reason_from(preset: "", note: "x" * 1000).length
   end
 
   test "events carry ids only, never a name or an email" do

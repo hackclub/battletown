@@ -98,7 +98,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
   # --- the queue ---
 
-  test "the queue lists waiting ships first, oldest first, with a status filter and counts, in orange admin UI with no email" do
+  test "the queue lists the waiting ships, oldest first, with a status filter and counts, in orange admin UI with no email" do
     @ship.update_columns(submitted_at: 1.day.ago)
     older = second_ship.tap { |ship| ship.update_columns(submitted_at: 3.days.ago) }
     done_project = make_project(@teen, name: "Finished thing", hackatime: "finished")
@@ -109,28 +109,60 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     get "/admin/ships"
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select ".admin-only h1", "Ship review queue"
-    assert_select "tbody tr th", text: "Casey Teen"
-    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select("tbody tr td:nth-child(2)").map(&:text)
-    assert_select "a[href=?]", "/admin/ships/#{older.id}", text: "Review"
-    assert_select "a[href=?]", "/admin/ships/#{done.id}", text: "View"
-    assert_select ".admin-filter", text: "All (3)"
-    assert_select ".admin-filter", text: "Waiting (2)"
+    assert_select ".review-page h1", "Ship review queue"
+    assert_select ".ship-card__player", text: "Casey Teen"
+    assert_equal [ "Website", "Cow Game" ], css_select(".ship-card__project").map(&:text)
+    assert_select "a.ship-card[href=?]", "/admin/ships/#{older.id}"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
+    assert_select "nav.admin-filters a", text: "All (3)"
+    assert_select ".ship-card__badges .badge", text: "Waiting 3 days"
+    assert_select ".ship-card__badges .badge[data-variant=warning]", text: "Waiting 24 h"
     assert_not_includes response.body, "casey@example.com"
     assert_not_includes response.body, "U0CASEY"
 
+    get "/admin/ships", params: { status: "all" }
+    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select(".ship-card__project").map(&:text)
+    assert_select "a.ship-card[href=?]", "/admin/ships/#{done.id}"
+    assert_select "nav.admin-filters a[aria-current=page]", text: "All (3)"
     get "/admin/ships", params: { status: "rejected" }
-    assert_select "tbody tr", 1
-    assert_select ".admin-filter--current", text: "Rejected (1)"
+    assert_select ".ship-card", 1
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Rejected (1)"
     get "/admin/ships", params: { status: "bogus" }
-    assert_select "tbody tr", 3
+    assert_select ".ship-card", 2
+    assert_select "nav.admin-filters a[aria-current=page]", text: "Waiting (2)"
+  end
+
+  def count_queries
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:sql].match?(/\A\s*(BEGIN|COMMIT|SAVEPOINT|RELEASE)/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
+  end
+
+  # `count` more waiting ships, each by its own teen on their own project (copies of @ship's columns).
+  def more_ships(count)
+    count.times do |n|
+      teen = User.create!(hca_uid: "queue-#{n}-#{SecureRandom.hex(3)}", display_name: "Queue Teen #{n}")
+      project = make_project(teen, name: "Queue #{n}", hackatime: "queue-#{n}")
+      Ship.insert!(@ship.attributes.except("id").merge("user_id" => teen.id, "project_id" => project.id))
+    end
+  end
+
+  test "the queue is the same handful of queries for 1 ship and for 21 (no query per ship, teen or project)" do
+    sign_in_admin
+    get "/admin/ships" # warm up
+    few = count_queries { get "/admin/ships" }
+    more_ships(20)
+    assert_equal few, count_queries { get "/admin/ships" }
+    assert_select ".ship-card", 21
+    assert_operator few, :<=, 9
   end
 
   test "the admin dashboard links to the queue with the waiting count" do
     sign_in_admin
     get "/admin"
-    assert_select ".admin-only a[href='/admin/ships']", "Ship review queue"
-    assert_select ".admin-link p", text: /1 waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /1\s+Ships waiting/
+    assert_select ".admin-total", text: /1\s+waiting/
   end
 
   # --- one ship ---
@@ -146,22 +178,22 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
     assert_response :success
     assert_select ".admin-only h1", "Review: Cow Game"
-    assert_select ".admin-dl", text: /Casey Teen/
-    assert_select ".admin-dl", text: /Needs submission/
-    assert_select ".admin-dl", text: /coins stay locked until verified/
-    assert_select ".admin-dl a[href=?]", REPO
-    assert_select ".admin-dl a[href=?]", "https://play.example.com/cows"
-    assert_select ".admin-dl", text: /space-farm/
-    assert_select ".admin-dl", text: /3 hours/
-    assert_select ".admin-dl", text: /Nov 7 to Nov 9/
-    assert_select ".admin-panel", text: /8-day streak, 15% bonus, freeze available/
-    assert_select "caption", text: "This teen's other ships"
-    assert_select "a[href=?]", "/admin/ships/#{old.id}"
+    assert_select ".snapshot__realname", text: /Casey Teen/
+    assert_select ".snapshot-warn[title*='Needs submission'][title*='Coins stay locked until verified']"
+    assert_select ".btn[data-variant~=icon-link][href=?]", REPO
+    assert_select ".btn[data-variant~=icon-link][href=?]", "https://play.example.com/cows"
+    assert_select ".snapshot-hackatime", text: /space-farm/
+    assert_select ".hours-graph__title", text: /3 h coded/
+    assert_select ".hours-graph__bar", 3
+    assert_select ".hours-graph__note", text: /8 days, 15% bonus, freeze available/
+    assert_select ".snapshot-card", 1, "this teen's other projects no longer have their own table"
     assert_select ".admin-warning", 0
     assert_select "form[action=?] input[type=submit][value=Approve]", "/admin/ships/#{@ship.id}/approve"
-    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/reject", minimum: 5
+    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/reject", count: Ships::Config.current.reject_reasons.size + 1
+    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/request_changes", count: Ships::Config.current.changes_needed_reasons.size + 1
     assert_not_includes response.body, "casey@example.com"
-    assert_not_includes response.body, "U0CASEY"
+    assert_equal 1, response.body.scan("U0CASEY").size, "the Slack id appears only in the link behind the Slack icon"
+    assert_select "a[href=?]", "https://hackclub.slack.com/team/U0CASEY"
   end
 
   test "a ship page warns when some streak days are not final yet and offers Approve anyway" do
@@ -173,23 +205,130 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
   # --- deciding ---
 
-  test "approving with the default hours credits the coins once and shows the result" do
+  test "approving with the default hours credits the coins once and says so on the way to the (empty) queue" do
     sign_in_admin
     # Follow the redirect inside the same pinned day: the session cookie expires 30 days after its last use.
     travel_to NOW do
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
-      assert_redirected_to "/admin/ships/#{@ship.id}"
+      assert_redirected_to "/admin/ships"
       follow_redirect!
     end
-    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 2 streak bonus coins/
+    assert_select ".toast[data-category='notice']", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
     @ship.reload
     assert_equal "approved", @ship.status
     assert_equal 3 * HOUR, @ship.approved_seconds
     assert_equal @admin, @ship.reviewer
-    assert_equal({ base: 30, bonus: 2, total: 32 }, @ship.coin_breakdown)
-    assert_equal 32, Coins::Balance.total(@teen)
-    assert_select ".admin-dl", text: /30 base \+ 2 streak bonus = 32 coins/
+    assert_nil @ship.claimed_by_id
+    assert_equal({ base: 30, bonus: 1, quests: 0, total: 31 }, @ship.coin_breakdown)
+    assert_equal 31, Coins::Balance.total(@teen)
+    travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
+    assert_select ".hours-graph__note", text: /30 base \+ 1 streak bonus = 31 coins/
     assert_select "form[action$='/approve']", 0
+    assert_select ".admin-queue", 0
+  end
+
+  test "approving with a message to the player stores it, audits it, and shows it to staff afterwards" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "  i love this so much,\ngood work!  " }
+      assert_redirected_to "/admin/ships"
+    end
+    @ship.reload
+    assert_equal "approved", @ship.status
+    assert_equal "i love this so much,\ngood work!", @ship.approval_message
+    audit = AdminAuditEvent.where(action: "ship_approved").sole.metadata
+    assert_equal @ship.approval_message.length, audit["approval_note_chars"], "the trail keeps the length, never the free text"
+    assert_not_includes audit.values.map(&:to_s).join(" "), "love this"
+    travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
+    assert_select ".hours-graph__note", text: /Message to the player: i love this so much,\s*good work!/
+  end
+
+  test "approving with the message box empty, or no message field at all, works as it always did" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "" }
+      assert_redirected_to "/admin/ships"
+    end
+    assert_equal "approved", @ship.reload.status
+    assert_nil @ship.approval_message
+    assert_equal 31, Coins::Balance.total(@teen)
+  end
+
+  test "a message over the limit sends the page back with what was typed and decides nothing" do
+    sign_in_admin
+    too_long = "z" * (Ship::APPROVAL_MESSAGE_MAX + 1)
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: too_long }
+    end
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", text: /message to the player can be up to #{Ship::APPROVAL_MESSAGE_MAX} characters/
+    assert_select "#ship-approval-message[value=?]", too_long
+    assert_equal "submitted", @ship.reload.status
+    assert_nil @ship.approval_message
+  end
+
+  test "the review page autosave keeps the approval message apart from the note, and the page puts both back" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/draft", params: { outcome: "approve", note: "- Fix the demo link", approval_message: "Lovely work!", answers: { name: "yes" } }
+      assert_response :success
+      get "/admin/ships/#{@ship.id}"
+    end
+    assert_equal({ "note" => "- Fix the demo link", "approval_message" => "Lovely work!" }, @ship.reload.review_draft.slice("note", "approval_message"))
+    assert_select "[data-review-checklist-draft-value*=?]", "Lovely work!"
+    assert_select "[data-review-checklist-draft-value*=?]", "Fix the demo link"
+    assert_select "textarea#review-bar-note[maxlength=?]", Ship::REASON_MAX.to_s
+    assert_select "input#ship-approval-message[form='ship-approve-form'][name='approval_message']"
+    # A decision clears the draft, message included.
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "Lovely work!" } }
+    assert_equal({}, @ship.reload.review_draft)
+  end
+
+  test "approving with changes for next time stores them as to-dos, apart from the message, and the review page offers the box" do
+    sign_in_admin
+    travel_to NOW do
+      get "/admin/ships/#{@ship.id}"
+      assert_select "textarea#ship-next-time-todos[form='ship-approve-form'][name='next_time_todos']"
+      assert_select "label[for='ship-next-time-todos']", text: "Changes for next time (optional)"
+      patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", approval_message: "so cool!", next_time_todos: "- Move the playable link to a GitHub release\n\n2. Add a README\u2028with a screenshot" }
+      assert_redirected_to "/admin/ships"
+    end
+    @ship.reload
+    assert_equal "approved", @ship.status
+    assert_equal "so cool!", @ship.approval_message
+    assert_equal [ "Move the playable link to a GitHub release", "Add a README\nwith a screenshot" ], @ship.next_time_todos
+    assert_equal [], @ship.review_todos
+    assert_equal 2, AdminAuditEvent.where(action: "ship_approved").sole.metadata["next_time_todos"]
+  end
+
+  test "too many things for next time sends the page back with what was typed and decides nothing" do
+    sign_in_admin
+    typed = (1..(Ship::TODO_MAX + 1)).map { |n| "Thing #{n}" }.join("\n")
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "", next_time_todos: typed } }
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", text: /up to #{Ship::TODO_MAX} things for next time/
+    assert_equal "submitted", @ship.reload.status
+    assert_equal [], @ship.next_time_todos
+  end
+
+  test "the autosave keeps the next-time to-dos in the draft and the page puts them back" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/draft", params: { outcome: "approve", approval_message: "Lovely!", next_time_todos: "- Use a release link" }
+      assert_response :success
+      get "/admin/ships/#{@ship.id}"
+    end
+    assert_equal "- Use a release link", @ship.reload.review_draft["next_time_todos"]
+    assert_select "[data-review-checklist-draft-value*=?]", "Use a release link"
+  end
+
+  test "changes needed and reject never carry an approval message, even if one is sent" do
+    sign_in_admin
+    travel_to NOW do
+      patch "/admin/ships/#{@ship.id}/request_changes", params: { reason_note: "- Fix the demo link", approval_message: "Lovely work!" }
+    end
+    assert_equal "changes_needed", @ship.reload.status
+    assert_nil @ship.approval_message
   end
 
   test "approving twice (a double click) credits once" do
@@ -200,9 +339,9 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships/#{@ship.id}"
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal 2, CoinTransaction.where(user_id: @teen.id).count
-    assert_equal 32, Coins::Balance.total(@teen)
+    assert_equal 31, Coins::Balance.total(@teen)
   end
 
   test "approved hours can be lowered in steps but never raised, and bad values change nothing" do
@@ -210,29 +349,33 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     [ "3.5", "0", "-1", "1.1", "lots" ].each do |text|
       travel_to NOW do
         patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: text }
-        assert_redirected_to "/admin/ships/#{@ship.id}"
-        follow_redirect!
+        assert_response :unprocessable_content
+        assert_select "input[name=approved_hours][value='#{text}']" if text == "lots" || text == "3.5"
       end
-      assert_select ".flash--alert", minimum: 1
+      assert_select ".toast[data-category='error']", minimum: 1
       assert_equal "submitted", @ship.reload.status, text
     end
     assert_equal 0, CoinTransaction.count
 
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75" } }
+    assert_equal "submitted", @ship.reload.status
+    assert_select ".toast[data-category='error']", text: /why/
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75", approved_hours_reason: "Idle time" } }
     assert_equal 6300, @ship.reload.approved_seconds
+    assert_equal "Idle time", @ship.approved_hours_reason
   end
 
   test "approving while recent days are unsettled still credits and leaves a note on the ship" do
     sign_in_admin
     travel_to Time.utc(2026, 11, 9, 12) do
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
-      follow_redirect!
+      get "/admin/ships/#{@ship.id}"
     end
     @ship.reload
     assert_equal "approved", @ship.status
     assert_match(/2026-11-09/, @ship.payout_note)
     assert_equal 30, @ship.coin_breakdown[:base]
-    assert_select ".admin-dl", text: /Payout note/
+    assert_select ".hours-graph__note", text: /Payout note/
   end
 
   test "an unverified teen's coins are credited by approval" do
@@ -253,13 +396,11 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select "form[action$='/reject']", 0
 
     patch "/admin/ships/#{@ship.id}/approve"
-    assert_redirected_to "/admin/ships/#{@ship.id}"
-    follow_redirect!
-    assert_select ".flash", /You can't review your own ship/
+    assert_response :unprocessable_content
+    assert_select ".toast", /You can't review your own ship/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "Nope" }
-    assert_redirected_to "/admin/ships/#{@ship.id}"
-    follow_redirect!
-    assert_select ".flash", /You can't review your own ship/
+    assert_response :unprocessable_content
+    assert_select ".toast", /You can't review your own ship/
 
     assert_equal "submitted", @ship.reload.status
     assert_equal 0, CoinTransaction.count
@@ -272,13 +413,13 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
       follow_redirect!
     end
-    assert_select ".flash--alert", text: /no longer waiting/
+    assert_select ".toast[data-category='error']", text: /no longer waiting/
     assert_equal "withdrawn", @ship.reload.status
     assert_equal 0, CoinTransaction.count
   end
 
   test "rejecting with a preset and free text saves the reason, credits nothing and the teen can see it" do
-    preset = Ships::Config.current.rejection_reasons.first
+    preset = Ships::Config.current.reject_reasons.first
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: preset, reason_note: "Make it public please." }
     assert_redirected_to "/admin/ships"
@@ -289,17 +430,18 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CoinTransaction.count
 
     follow_redirect!
-    assert_select ".flash--notice", text: /rejected/
+    assert_select ".toast[data-category='notice']", text: /rejected/
   end
 
   test "a rejection without a reason, or with one that is too long, is refused" do
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: "", reason_note: "  " }
-    follow_redirect!
-    assert_select ".flash--alert", text: /Give a reason/
-    patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 301 }
-    follow_redirect!
-    assert_select ".flash--alert", text: /up to 300 characters/
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", text: /Give a reason/
+    patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 1001 }
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", text: /up to 1000 characters/
+    assert_select "textarea[name=reason_note]", text: /\Ax{1001}\z/
     assert_equal "submitted", @ship.reload.status
   end
 
@@ -312,7 +454,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     make_admin(@teen) # any admin can read it
     sign_in_as @teen
     get "/admin/ships/#{@ship.id}"
-    assert_select ".admin-dl", text: /a former reviewer/
+    assert_select ".hours-graph__note", text: /a former reviewer/
   end
 
   test "decisions do not write names, emails or ship text to the request log" do

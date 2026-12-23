@@ -1,0 +1,58 @@
+<%# locals: (group:) -%>
+<% anchor = "group-#{group.key}" %>
+<% used = @group_uses.fetch(group.id, 0) %>
+<% active_options = group.options.count(&:active) %>
+<section class="card admin-panel admin-options__group" id="<%= anchor %>" aria-labelledby="<%= anchor %>-title">
+  <h2 id="<%= anchor %>-title" class="card-title">
+    <%= group.label_was %>
+    <%= group.active ? (group.required ? admin_badge("Required", "info") : admin_badge("Optional", "muted")) : admin_badge("Archived", "muted") %>
+  </h2>
+  <p class="small">
+    Key <code><%= group.key %></code> (fixed once created).
+    <%= used.zero? ? "No order has used this." : "Used by #{pluralize(used, 'order')}." %>
+  </p>
+  <% if group.active && active_options.zero? %>
+    <p class="alert" data-variant="warning" role="status">
+      <%= group.required ? "This group is required but has no active choices, so players won't be asked for it." : "This group has no active choices, so players won't see it." %>
+    </p>
+  <% end %>
+
+  <%= render "admin/shop_option_groups/group_form", group: group, used: used %>
+
+  <h3 id="<%= anchor %>-choices">Choices in <%= group.label_was %></h3>
+  <% if group.options.empty? %>
+    <p class="small">No choices yet. Add one below.</p>
+  <% else %>
+    <%= table_region("Choices in #{group.label_was}") do %>
+      <table class="table admin-table admin-options__table" data-variant="cards" aria-labelledby="<%= anchor %>-choices">
+        <thead>
+          <tr>
+            <th scope="col">Name players see</th>
+            <th scope="col" class="num admin-table__num">Extra coins</th>
+            <th scope="col" class="num admin-table__num">Extra cost (USD)</th>
+            <th scope="col" class="num admin-table__num">Extra coins before the sale</th>
+            <th scope="col">Picture</th>
+            <th scope="col" class="num admin-table__num">Position</th>
+            <th scope="col">Used by</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% choices = group.options.to_a %>
+          <% choices.each_with_index do |option, index| %>
+            <%= render "admin/shop_option_groups/option_row", group: group, option: option, used: @option_uses.fetch(option.id, 0),
+                                                              above: (choices[index - 1] if index.positive?), below: choices[index + 1] %>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <p class="small">Extra coins: 0 means no extra cost. They are added to the item's price. Orders already placed keep the price they were made at.</p>
+    <p class="small">
+      Extra cost (USD): what this choice adds to the item's cost to Hack Club, the same in every region (0 for none). Staff only; it is added to an
+      order's expected cost. Extra coins before the sale: the old extra coins, shown struck through while the sale lasts; leave it empty when the
+      choice is not on sale. Picture: shown when a player picks this choice, instead of the item's own; PNG, JPEG, WebP or GIF, re-saved as a WebP.
+    </p>
+  <% end %>
+
+  <%= render "admin/shop_option_groups/option_form", group: group %>
+</section>

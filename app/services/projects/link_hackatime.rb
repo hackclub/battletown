@@ -1,6 +1,6 @@
 module Projects
   # The short "link your Hackatime projects" flow: rename the project (optional) and link one or more Hackatime projects by
-  # their exact names, in one step, all or nothing. The long edit page stays for everything else.
+  # the names the list offers, in one step, all or nothing. The long edit page stays for everything else.
   #
   #   result = Projects::LinkHackatime.call(project: project, user: user, project_name: "Space Farm", hackatime_names: %w[space-farm])
   #   result.ok?     # => true when the rename and every link are saved
@@ -15,16 +15,17 @@ module Projects
 
     # The sentence shown for a link that did not save (also used by the long edit page's link form).
     def self.error_message(link, name, user)
-      return "Type the name of the Hackatime project to link." if name.blank?
+      return "Pick a Hackatime project from the list." if name.blank?
 
       # The uniqueness error carries a custom message, so ask the table instead of the error's type.
       other = HackatimeLink.project_for(user, name)
-      return "#{name} is already linked to #{other.name}. Unlink it there first." if other
+      return "#{name} is already linked to #{other.display_name}. Unlink it there first." if other
 
       "Couldn't link that: #{link.errors.full_messages.to_sentence}."
     end
 
-    def initialize(project:, user:, project_name:, hackatime_names:)
+    def initialize(project:, user:, project_name:, hackatime_names:, link_method: "manual")
+      @link_method = link_method
       @project = project
       @user = user
       @project_name = project_name
@@ -36,7 +37,7 @@ module Projects
       return failure("Add at least one Hackatime project to link.") if @names.empty?
 
       # Not built through the association, so the project's own validation does not trip over the links'.
-      links = @names.map { |name| HackatimeLink.new(project: @project, user: @user, hackatime_project: name, link_method: "manual") }
+      links = @names.map { |name| HackatimeLink.new(project: @project, user: @user, hackatime_project: name, link_method: @link_method) }
       bad = links.find { |link| !link.valid? }
       return failure(self.class.error_message(bad, bad.hackatime_project, @user)) if bad
       return failure(@project.errors.full_messages.to_sentence) unless @project.valid?

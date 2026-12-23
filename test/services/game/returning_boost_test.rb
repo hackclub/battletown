@@ -5,7 +5,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
   include CoinsHelper
 
   D = ->(day) { Date.new(2026, 11, day) }
-  CONFIG = Game::ReturningBoost::Config.new(idle_days: 7, boost_days: 3, floor_bps: 1030, max_windows: 3, nudge_max_idle_days: 30)
+  CONFIG = Game::ReturningBoost::Config.new(idle_days: 7, boost_days: 3, floor_bps: 750, max_windows: 3, nudge_max_idle_days: 30)
   # Qualifies on the 1st, then goes quiet for seven days (2nd to 8th), then comes back on the 9th and codes through the 12th.
   BACK = { D[1] => 900, D[9] => 900, D[10] => 900, D[11] => 900, D[12] => 900 }.freeze
   NOW = Time.utc(2026, 11, 13, 12)
@@ -27,7 +27,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
 
   test "the defaults come from game.yml" do
     config = Game::ReturningBoost.config
-    assert_equal [ 7, 3, 1030, 3, 30 ], [ config.idle_days, config.boost_days, config.floor_bps, config.max_windows, config.nudge_max_idle_days ]
+    assert_equal [ 7, 3, 750, 3, 30 ], [ config.idle_days, config.boost_days, config.floor_bps, config.max_windows, config.nudge_max_idle_days ]
     assert_equal Game::BonusRamp.bps(5), config.floor_bps
   end
 
@@ -54,11 +54,11 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
   end
 
   test "the floor raises low bonuses, never lowers high ones, and leaves zero alone" do
-    assert_equal 1030, Game::ReturningBoost.floor(500, in_window: true, config: CONFIG)
-    assert_equal 1030, Game::ReturningBoost.floor(1030, in_window: true, config: CONFIG)
-    assert_equal 2000, Game::ReturningBoost.floor(2000, in_window: true, config: CONFIG)
+    assert_equal 750, Game::ReturningBoost.floor(400, in_window: true, config: CONFIG)
+    assert_equal 750, Game::ReturningBoost.floor(750, in_window: true, config: CONFIG)
+    assert_equal 1500, Game::ReturningBoost.floor(1500, in_window: true, config: CONFIG)
     assert_equal 0, Game::ReturningBoost.floor(0, in_window: true, config: CONFIG)
-    assert_equal 500, Game::ReturningBoost.floor(500, in_window: false, config: CONFIG)
+    assert_equal 400, Game::ReturningBoost.floor(400, in_window: false, config: CONFIG)
   end
 
   test "windows replays a history once per idle period and honours the maximum" do
@@ -80,7 +80,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       @source.seconds = BACK
       settle
       # Day 1 of the first streak is 5%; the freeze covers the 2nd (no bonus); the 9th starts a fresh streak at 1.
-      assert_equal [ 500, 0, 1030, 1030, 1030, 920 ], [ D[1], D[2], D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
+      assert_equal [ 400, 0, 750, 750, 750, 670 ], [ D[1], D[2], D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
       window = WelcomeBackWindow.find_by!(user: @user)
       assert_equal [ D[9], D[11], 7 ], [ window.starts_on, window.ends_on, window.idle_days ]
       assert_equal 1, WelcomeBackWindow.where(user: @user).count
@@ -96,8 +96,8 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
 
     counters = ->(list) { list.values.map { |row| row.slice(:local_date, :raw_seconds, :quick_met, :goal_met, :freeze_used, :streak_15, :goal_streak, :freeze_available, :days_since_freeze) } }
     assert_equal counters.call(off), counters.call(on)
-    assert_equal [ 500, 0, 0, 0, 0, 0, 0, 0, 500, 700, 810, 920 ], off.values.map(&:bonus_bps)
-    assert_equal [ 500, 0, 0, 0, 0, 0, 0, 0, 1030, 1030, 1030, 920 ], on.values.map(&:bonus_bps)
+    assert_equal [ 400, 0, 0, 0, 0, 0, 0, 0, 400, 500, 580, 670 ], off.values.map(&:bonus_bps)
+    assert_equal [ 400, 0, 0, 0, 0, 0, 0, 0, 750, 750, 750, 670 ], on.values.map(&:bonus_bps)
   end
 
   test "with the flag off no window is written and the ramp pays as before" do
@@ -105,7 +105,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       @source.seconds = BACK
       settle
       assert_equal 0, WelcomeBackWindow.count
-      assert_equal [ 500, 700, 810, 920 ], [ D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
+      assert_equal [ 400, 500, 580, 670 ], [ D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
     end
   end
 
@@ -118,7 +118,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       settle
       assert_empty settle
       assert_equal 1, WelcomeBackWindow.count
-      assert_equal [ 1030, 1030, 1030, 920 ], [ D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
+      assert_equal [ 750, 750, 750, 670 ], [ D[9], D[10], D[11], D[12] ].map { |day| bonuses[day] }
     end
   end
 
@@ -126,9 +126,9 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
     with_feature(:returning) do
       @source.seconds = { D[1] => 900, D[9] => 900, D[10] => 0, D[11] => 900 }
       settle
-      assert_equal 1030, bonuses[D[9]]
+      assert_equal 750, bonuses[D[9]]
       assert_equal 0, bonuses[D[10]]
-      assert_equal 1030, bonuses[D[11]]
+      assert_equal 750, bonuses[D[11]]
       # The missed day broke the streak (the freeze was spent on the 2nd): the 11th starts over, and the floor still lifts it.
       assert_equal [ 1, 0, 1 ], [ D[9], D[10], D[11] ].map { |day| rows[day].streak_15 }
     end
@@ -139,7 +139,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       @source.seconds = { D[1] => 900, D[8] => 900 }
       settle
       assert_equal 0, WelcomeBackWindow.count
-      assert_equal 500, bonuses[D[8]]
+      assert_equal 400, bonuses[D[8]]
 
       other = build_user(created_on: D[1])
       @source.seconds = { D[1] => 900, D[9] => 900 }
@@ -153,7 +153,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       @source.seconds = { D[20] => 900 }
       settle(Time.utc(2026, 11, 22, 12))
       assert_equal 0, WelcomeBackWindow.count
-      assert_equal 500, bonuses[D[20]]
+      assert_equal 400, bonuses[D[20]]
     end
   end
 
@@ -163,7 +163,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       Game::ReturningBoost::Config.instance_variable_set(:@current, CONFIG.with(max_windows: 2))
       settle(Time.utc(2026, 11, 27, 12))
       assert_equal [ D[9], D[17] ], WelcomeBackWindow.where(user: @user).order(:starts_on).pluck(:starts_on)
-      assert_equal [ 1030, 1030, 500 ], [ D[9], D[17], D[25] ].map { |day| bonuses[day] }
+      assert_equal [ 750, 750, 400 ], [ D[9], D[17], D[25] ].map { |day| bonuses[day] }
     end
   end
 
@@ -171,8 +171,8 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
     with_feature(:returning) do
       @source.seconds = BACK.merge(D[13] => 900, D[14] => 900)
       settle(Time.utc(2026, 11, 15, 12))
-      # Streak days 4, 5 and 6 pay the plain ramp (9.2%, 10.3%, 11.3%): the floor is gone with the window.
-      assert_equal [ 920, 1030, 1130 ], [ D[12], D[13], D[14] ].map { |day| bonuses[day] }
+      # Streak days 4, 5 and 6 pay the plain ramp (6.7%, 7.5%, 8.3%): the floor is gone with the window.
+      assert_equal [ 670, 750, 830 ], [ D[12], D[13], D[14] ].map { |day| bonuses[day] }
     end
   end
 
@@ -186,7 +186,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       Game::Settle.call(user, through: Time.utc(2026, 11, 8, 12), source: @source)
       window = WelcomeBackWindow.find_by!(user: user)
       assert_equal [ Date.new(2026, 11, 5), Date.new(2026, 11, 7), 7 ], [ window.starts_on, window.ends_on, window.idle_days ]
-      assert_equal [ 1030, 1030, 0 ], [ Date.new(2026, 11, 5), Date.new(2026, 11, 6), Date.new(2026, 11, 7) ].map { |day| rows(user)[day].bonus_bps }
+      assert_equal [ 750, 750, 0 ], [ Date.new(2026, 11, 5), Date.new(2026, 11, 6), Date.new(2026, 11, 7) ].map { |day| rows(user)[day].bonus_bps }
     end
   end
 
@@ -196,7 +196,7 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
       @source.seconds = { Date.new(2026, 3, 22) => 900, Date.new(2026, 3, 30) => 900 }
       Game::Settle.call(user, through: Time.utc(2026, 4, 2, 12), source: @source)
       assert_equal [ Date.new(2026, 3, 30) ], WelcomeBackWindow.where(user: user).pluck(:starts_on)
-      assert_equal 1030, rows(user)[Date.new(2026, 3, 30)].bonus_bps
+      assert_equal 750, rows(user)[Date.new(2026, 3, 30)].bonus_bps
     end
   end
 
@@ -210,17 +210,17 @@ class Game::ReturningBoostTest < ActiveSupport::TestCase
     end
 
     boosted = with_feature(:returning) { pay.call(@user) }
-    # 10 coins an hour for 3 hours = 30; bonus 3 x 10.3% of 10 = 3.09 coins (total 33).
-    assert_equal [ 30, 3, 33 ], [ boosted.base_coins, boosted.bonus_coins, boosted.total_coins ]
-    assert_equal 33, Coins::Balance.total(@user)
+    # 10 coins an hour for 3 hours = 30; bonus 3 x 7.5% of 10 = 2.25 coins, rounded down (total 32).
+    assert_equal [ 30, 2, 32 ], [ boosted.base_coins, boosted.bonus_coins, boosted.total_coins ]
+    assert_equal 32, Coins::Balance.total(@user)
     again = with_feature(:returning) { pay.call(@user) }
     assert again.already_approved
-    assert_equal 33, Coins::Balance.total(@user)
+    assert_equal 32, Coins::Balance.total(@user)
 
     plain_user = build_user(created_on: D[1])
     plain = without_feature(:returning) { pay.call(plain_user) }
-    # 5%, 7%, 8.1%: 2.01 coins, total 32.
-    assert_equal [ 30, 2, 32 ], [ plain.base_coins, plain.bonus_coins, plain.total_coins ]
+    # 4%, 5%, 5.8%: 1.48 coins, rounded down, total 31.
+    assert_equal [ 30, 1, 31 ], [ plain.base_coins, plain.bonus_coins, plain.total_coins ]
   end
 
   test "unapproved time earns nothing: a boosted day with no approved hours pays no coins" do

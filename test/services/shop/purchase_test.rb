@@ -47,7 +47,7 @@ class Shop::PurchaseTest < ActiveSupport::TestCase
     give_coins(@user, 500)
     assert_raises(Shop::KeyConflict) { Shop::Purchase.call(user: @user, prize_key: "tshirt", idempotency_key: "signup_sticker") }
     assert_equal 0, Order.count
-    assert_equal "signup_sticker", Shop::ClaimSticker.call(user: @user).prize_key
+    assert_equal "signup_sticker", Shop::ClaimSticker.call(user: unlock_sticker!(@user)).prize_key
   end
 
   test "an unverified user cannot buy, even with coins, and nothing is written" do

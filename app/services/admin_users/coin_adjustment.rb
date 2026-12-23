@@ -1,13 +1,17 @@
 module AdminUsers
   # Add or take off coins as a new `adjustment` entry in the coin ledger (Coins::Ledger, the only writer). The earlier entries
-  # are never edited. Bounded to config `admin_users.max_adjust_coins` a time, and a balance can never go below zero.
+  # are never edited. No limit per adjustment (staff are trusted and every one is audited); only a balance below zero is refused, and the
+  # ledger's integer column sets a technical ceiling (MAX_COINS).
   class CoinAdjustment < Adjustment
+    # The ledger's `amount` is a 4-byte integer (2,147,483,647): this stays under it, so one entry can never overflow the column.
+    MAX_COINS = 2_000_000_000
+
     attribute :coins, :string
 
     validate :coins_are_usable
     validate :balance_stays_positive
 
-    def whole_coins = coins.to_s.match?(/\A\d{1,7}\z/) ? coins.to_i : nil
+    def whole_coins = coins.to_s.match?(/\A\d{1,10}\z/) ? coins.to_i : nil
 
     def amount = (whole_coins || 0) * sign
 
@@ -31,10 +35,9 @@ module AdminUsers
     end
 
     def coins_are_usable
-      max = Config.current.max_adjust_coins
-      return if whole_coins&.between?(1, max)
+      return if whole_coins&.between?(1, MAX_COINS)
 
-      errors.add(:coins, "must be a whole number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(max)}")
+      errors.add(:coins, "must be a whole number of 1 or more")
     end
 
     def balance_stays_positive

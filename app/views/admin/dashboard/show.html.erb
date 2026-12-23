@@ -1,134 +1,55 @@
 <% content_for :title, "Admin" %>
-<% order_counts = Order.where(status: %w[requested on_hold]).group(:status).count %>
-<% requested_orders = order_counts.fetch("requested", 0) %>
-<% held_orders = order_counts.fetch("on_hold", 0) %>
-<div class="container container--wide">
-  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <header class="page-header">
-      <h1>Admin dashboard</h1>
-      <p class="admin-dashboard__note">Read-only, aggregate counts only. No names, emails or ids are shown here. Signup days are UTC.</p>
-    </header>
+<%# What waits on staff, live, straight under the heading and before anything that has to be worked out. A tile is a link to its filtered queue;
+    big and warm while something is in it, quiet at zero. The NPS tile is the survey score, not a queue: quiet, and red only while answers are not
+    reaching Airtable (failed, needs review or a halted push), with the score kept plain so it does not read as the thing in trouble. Next to it, the score over the last 10 days (every answer),
+    which is never red: the sync problems show on the 30-day tile. %>
+<% tiles = [
+     { label: "Ships waiting", count: @waiting.ships, path: admin_ships_path, hint_always: true, hint: (@waiting.oldest_at ? ["oldest #{admin_wait_text(@waiting.oldest_at)}", ("#{@waiting.ships_flagged} on a flagged project" if @waiting.ships_flagged.positive?)].compact.join(" · ") : "none waiting"), tone: :hot },
+     { label: "Orders requested", count: @waiting.orders_requested, path: admin_orders_path(status: "requested"), tone: :hot },
+     { label: "Orders on hold", count: @waiting.orders_held, path: admin_orders_path(status: "on_hold"), tone: :hot },
+     ({ label: "Merch claims", count: @waiting.merch_requested, path: admin_merch_claims_path(status: "requested"), tone: :hot } if @waiting.merch_requested),
+     { label: "Flagged projects", count: @waiting.flagged_projects, path: admin_projects_path(review: "flagged"), tone: :alert },
+     ({ label: "Unified push", count: @waiting.unified, path: admin_unified_path, hint: "needs a look", tone: :alert } if @waiting.unified),
+     { label: "Image deletions", count: @waiting.r2, path: admin_r2_path, hint: "stuck", tone: :alert },
+     ({ label: tag.abbr("NPS", title: "Net Promoter Score: promoters minus detractors, as a percent of answers. One score per person, their newest in the last 30 days."),
+        shown: (@nps.score.nil? ? safe_join([ tag.span("–", aria: { hidden: true }), tag.span("no score yet", class: "visually-hidden") ]) : @nps.score.to_s),
+        on: @waiting.nps.positive?, path: admin_nps_path(view: "latest", anchor: ("nps-airtable" if @waiting.nps.positive?)), tone: :alert, score: true,
+        hint: (@waiting.nps.positive? ? pluralize(@waiting.nps, "Airtable sync problem") : "#{pluralize(@nps.promoters + @nps.passives + @nps.detractors, 'person')}, last 30 days"),
+        hint_always: true } if @nps),
+     ({ label: safe_join([ tag.abbr("NPS", title: "Net Promoter Score: promoters minus detractors, as a percent of answers. Every answer from the last #{Nps::Stats::RECENT_DAYS} days."), ", #{Nps::Stats::RECENT_DAYS} days" ]),
+        shown: (@nps_recent.nps.nil? ? safe_join([ tag.span("–", aria: { hidden: true }), tag.span("no score yet", class: "visually-hidden") ]) : @nps_recent.nps.to_s),
+        on: false, path: admin_nps_path(view: "10d"), tone: :alert, score: true,
+        hint: pluralize(@nps_recent.responses, "answer"), hint_always: true } if @nps_recent)
+   ].compact %>
+<div class="container container--wide admin-dashboard">
+  <header class="admin-dashboard__head">
+    <h1>Admin</h1>
+    <p class="admin-total<%= ' admin-total--zero' if @waiting.total.zero? %>"><strong><%= number_with_delimiter(@waiting.total) %></strong> waiting</p>
+    <%= button_to "Review next", next_admin_ships_path, class: "btn", "data-variant": "primary", "data-size": "sm", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
+  </header>
 
-    <nav aria-label="Admin sections" class="admin-sections">
-      <%# Grouped by what staff do: decide things people are waiting on, set up the game, read the numbers, switch features. %>
-      <h2 class="admin-sections__title">Waiting for you</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Ship review queue", admin_ships_path %></h3>
-          <p class="admin-link__count"><%= admin_badge("#{@pending_ships} waiting", @pending_ships.positive? ? "badge--warning" : "badge--muted") %></p>
-          <p class="small">Approve or reject submitted ships.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Shop orders", admin_orders_path %></h3>
-          <p class="admin-link__count"><%= admin_badge("#{requested_orders} requested", requested_orders.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{held_orders} on hold", "badge--muted") if held_orders.positive? %></p>
-          <p class="small">Ship, fulfil, hold or cancel what people ordered.</p>
-        </li>
-        <% if feature?(:merch_track) %>
-          <% requested_merch = MerchClaim.where(status: "requested").count %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Merch claims", admin_merch_claims_path %></h3>
-            <p class="admin-link__count"><%= admin_badge("#{requested_merch} requested", requested_merch.positive? ? "badge--warning" : "badge--muted") %></p>
-            <p class="small">Fulfil or cancel weekly reward claims.</p>
-          </li>
+  <ul class="admin-tiles" aria-label="Waiting for you">
+    <% tiles.each do |tile| %>
+      <li>
+        <% on = tile.fetch(:on) { tile[:count].positive? } %>
+        <%= link_to tile[:path], class: "card admin-tile", "data-variant": ["box tile", (tile[:tone] if on), ("score" if tile[:score])].compact.join(" ") do %>
+          <span class="admin-tile__count"><%= tile.fetch(:shown) { number_with_delimiter(tile[:count]) } %></span>
+          <span class="admin-tile__label"><%= tile[:label] %></span>
+          <% hint = tile[:hint] %>
+          <% if hint && (on || tile[:hint_always]) %><span class="admin-tile__hint"><%= hint %></span><% end %>
         <% end %>
-      </ul>
+      </li>
+    <% end %>
+  </ul>
 
-      <h2 class="admin-sections__title">People</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "People", admin_users_path %></h3>
-          <p class="small">Find a person, see their hours and coins, adjust with a reason.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Audit trail", admin_audit_path %></h3>
-          <p class="small">What staff changed or opened, and when.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Review</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Project review", admin_projects_path %></h3>
-          <% unreviewed = @project_reviews.fetch("unreviewed", 0) %>
-          <% flagged = @project_reviews.fetch("flagged", 0) %>
-          <p class="admin-link__count"><%= admin_badge("#{unreviewed} #{'project'.pluralize(unreviewed)} waiting for review", unreviewed.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{flagged} flagged", flagged.positive? ? "badge--danger" : "badge--muted") %></p>
-          <p class="small">Look at projects, mark them OK or flag them. Staff only.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Set up the game</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Shop items", admin_shop_items_path %></h3>
-          <p class="small">Names, prices in coins, pictures and order of the shop.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Weekly bosses", admin_bosses_path %></h3>
-          <p class="small">Names, art and health for each week's boss.</p>
-        </li>
-        <% if feature?(:quests) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Weekly quests", admin_quests_path %></h3>
-            <p class="small">The goal and reward for each boss week.</p>
-          </li>
-        <% end %>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Feature flags", flipper_ui_path, data: { turbo: false } %></h3>
-          <p class="small">Switch new features on or off.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Numbers</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Metrics", admin_metrics_path %></h3>
-          <p class="small">Daily and weekly actives, funnel, last active day.</p>
-        </li>
-        <% if feature?(:team) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Crews", admin_teams_path %></h3>
-            <p class="small">Crew sizes and bonus coins paid.</p>
-          </li>
-        <% end %>
-        <% if feature?(:plinko) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Plinko", admin_plinko_path %></h3>
-            <p class="small">Balls dropped and players per day and week.</p>
-          </li>
-        <% end %>
-        <% if feature?(:nps) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "NPS survey", admin_nps_path %></h3>
-            <p class="small">Score, trend and staff-only comments.</p>
-          </li>
-        <% end %>
-        <% if feature?(:email) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Email", admin_email_path %></h3>
-            <p class="small">Email rows per week, by status.</p>
-          </li>
-        <% end %>
-      </ul>
-    </nav>
-
-    <dl class="admin-stat grid">
-      <div class="card card--tight admin-stat__item">
-        <dt>Total users</dt>
-        <dd><%= number_with_delimiter(@stats.total_users) %></dd>
-      </div>
-      <div class="card card--tight admin-stat__item">
-        <dt>Onboarded</dt>
-        <dd><%= number_with_delimiter(@stats.onboarded) %></dd>
-      </div>
-    </dl>
-
-    <div class="admin-grid grid grid--2">
-      <%= render "admin/dashboard/table", caption: "Signups per day (last #{AdminStats::SIGNUP_DAYS} days)", heading: "Day (UTC)", rows: @stats.signups_per_day %>
-      <%= render "admin/dashboard/table", caption: "Onboarding funnel (people who reached each milestone)", heading: "Milestone", rows: @stats.onboarding_funnel %>
-      <%= render "admin/dashboard/table", caption: "Verification status", heading: "Status", rows: @stats.verification %>
-      <%= render "admin/dashboard/table", caption: "How people heard about us", heading: "Source", rows: @stats.referral_sources %>
-      <%= render "admin/dashboard/table", caption: "Prize picks", heading: "Prize", rows: @stats.prizes %>
-      <%= render "admin/dashboard/table", caption: "Project kinds", heading: "Kind", rows: @stats.project_kinds %>
-    </div>
+  <% { hours: "Hours", people: "People", pipeline: "Onboarding", program: "Program" }.each do |key, title| %>
+    <section class="admin-section" id="<%= key %>" aria-labelledby="admin-<%= key %>-title">
+      <%= turbo_frame_tag "admin-#{key}", src: admin_overview_path(key), loading: :lazy do %>
+        <div class="admin-section__loading" aria-busy="true">
+          <h2 id="admin-<%= key %>-title"><%= title %></h2>
+          <p class="small"><%= link_to "Loading…", admin_overview_path(key) %></p>
+        </div>
+      <% end %>
+    </section>
   <% end %>
 </div>

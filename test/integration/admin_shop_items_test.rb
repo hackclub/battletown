@@ -155,7 +155,9 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     delete "/admin/shop/tshirt"
     assert_response :not_found
-    assert_equal 0, Rails.application.routes.routes.count { |route| route.verb.to_s.include?("DELETE") && route.path.spec.to_s.start_with?("/admin/shop") }
+    # The only DELETEs under /admin/shop remove an unused option group or choice (never an item): they live under .../options/groups/.
+    deletes = Rails.application.routes.routes.select { |route| route.verb.to_s.include?("DELETE") && route.path.spec.to_s.start_with?("/admin/shop") }
+    assert deletes.all? { |route| route.path.spec.to_s.include?("/options/groups/") }
     assert ShopItem.exists?(key: "tshirt")
   end
 
@@ -170,7 +172,9 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     assert_equal ShopItem.active.in_order.map { |item| "item-#{item.key}" }, keys
     assert_select "tr#item-tshirt td", /50/
     assert_select "tr#item-tshirt", /5 hours/
-    assert_no_match(/\$|dollar|USD/i, response.body)
+    # Prices are coins only; dollars appear only in the staff cost columns and the Spending card (ShopItems::Costs, ShopItems::Spend).
+    assert_no_match(/\$|dollar|USD/i, css_select("tr#item-tshirt td.num").first.text)
+    assert_select "#spend-heading", "Spending"
     assert_select "nav[aria-label='Which items'] a[aria-current=page]", /In the shop \(10\)/
   end
 
@@ -227,7 +231,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "tr#item-pixel_pin", /Pixel pin/
-    assert_select ".flash, .alert", /Added Pixel pin/
+    assert_select ".toast, .alert", /Added Pixel pin/
     assert_equal "Pixel pin", Prize.find("pixel_pin").name
     assert_includes Prize.paid.map(&:key), "pixel_pin"
   end
@@ -246,10 +250,10 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
       post "/admin/shop", params: item_params(key: "Bad Key", name: "", coins: "0", description: "d" * 201)
     end
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /Key can only use lowercase letters/
-    assert_select ".admin-form__errors li", /Name can't be blank/
-    assert_select ".admin-form__errors li", /Coins must be more than 0/
-    assert_select ".admin-form__errors li", /Description is too long/
+    assert_select ".error-summary li", /Key can only use lowercase letters/
+    assert_select ".error-summary li", /Name can't be blank/
+    assert_select ".error-summary li", /Coins must be more than 0/
+    assert_select ".error-summary li", /Description is too long/
     assert_select "input[name='shop_item[key]'][value='Bad Key']"
   end
 
@@ -257,7 +261,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     post "/admin/shop", params: item_params(key: "tshirt")
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /Key is already used/
+    assert_select ".error-summary li", /Key is already used/
   end
 
   test "an item can be added archived, and stays out of the shop until restored" do
@@ -278,7 +282,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     post "/admin/shop", params: item_params(key: "second_sticker", kind: "free_signup", coins: "9")
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /already a free signup item/
+    assert_select ".error-summary li", /already a free signup item/
 
     ShopItem.where(kind: "free_signup").delete_all
     get "/admin/shop/new"
@@ -341,11 +345,11 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     users(:new_user).update_columns(prize_key: "poster")
     admin!
     get "/admin/shop/poster/edit"
-    assert_select ".alert--warning", /2 people are working toward this/
-    assert_select ".alert--warning", /Orders already made keep the price they were made at/
+    assert_select ".alert[data-variant=warning]", /2 people are working toward this/
+    assert_select ".alert[data-variant=warning]", /Orders already made keep the price they were made at/
 
     get "/admin/shop/keychain/edit"
-    assert_select ".alert--warning", 0
+    assert_select ".alert[data-variant=warning]", 0
   end
 
   test "the price line and live preview use coins and hours only" do
@@ -361,7 +365,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     patch "/admin/shop/tshirt", params: { shop_item: { name: "", coins: "-3", lock_version: shop_items(:tshirt).lock_version } }
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /Name can't be blank/
+    assert_select ".error-summary li", /Name can't be blank/
     assert_select "h1", "Edit 8BitDo Pro 2"
     assert_equal [ "8BitDo Pro 2", 50 ], ShopItem.find_by!(key: "tshirt").then { |item| [ item.name, item.coins ] }
   end
@@ -387,7 +391,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     patch "/admin/shop/keychain", params: { shop_item: { coins: "99", name: "Overwritten", lock_version: stale_version } }
     assert_redirected_to "/admin/shop/keychain/edit"
     follow_redirect!
-    assert_select ".flash, .alert", /Someone else changed 8BitDo Ultimate 2C while you were editing/
+    assert_select ".toast, .alert", /Someone else changed 8BitDo Ultimate 2C while you were editing/
     item = ShopItem.find_by!(key: "keychain")
     assert_equal [ "8BitDo Ultimate 2C", 35 ], [ item.name, item.coins ]
     assert_select "input[name='shop_item[coins]'][value='35']"
@@ -434,7 +438,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
         post "/admin/shop", params: item_params(image: upload_file(bytes, name: name, type: type))
       end
       assert_response :unprocessable_content, label
-      assert_select ".admin-form__errors li", /The picture:/, label
+      assert_select ".error-summary li", /The picture:/, label
     end
   end
 
@@ -445,13 +449,13 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     big = png_bytes(10, 10) + ("\0".b * (config.max_upload_bytes + 1))
     post "/admin/shop", params: item_params(image: upload_file(big))
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /MB; the limit is 2 MB for each picture/
+    assert_select ".error-summary li", /MB; the limit is 2 MB for each picture/
 
     bomb = png_bytes(5000, 5000)
     assert_operator bomb.bytesize, :<, config.max_upload_bytes, "a decompression bomb is tiny on the wire"
     post "/admin/shop", params: item_params(image: upload_file(bomb))
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /too large \(25 megapixels\)/
+    assert_select ".error-summary li", /too large \(25 megapixels\)/
     assert_nil ShopItem.find_by(key: "pixel_pin")
   end
 
@@ -459,7 +463,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     post "/admin/shop", params: item_params(image: "<script>")
     assert_response :unprocessable_content
-    assert_select ".admin-form__errors li", /wasn't a file we could read/
+    assert_select ".error-summary li", /wasn't a file we could read/
   end
 
   test "replacing a picture changes its version; removing it brings the emoji back" do
@@ -532,11 +536,11 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     patch "/admin/shop/keychain/restore"
     follow_redirect!
-    assert_select ".flash, .alert", /was already in the shop/
+    assert_select ".toast, .alert", /was already in the shop/
     patch "/admin/shop/keychain/archive"
     patch "/admin/shop/keychain/archive"
     follow_redirect!
-    assert_select ".flash, .alert", /was already archived/
+    assert_select ".toast, .alert", /was already archived/
   end
 
   test "the Up and Down buttons swap neighbours and renumber; the ends do nothing" do
@@ -553,10 +557,10 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     patch "/admin/shop/#{expected.first}/move", params: { direction: "up" }
     follow_redirect!
-    assert_select ".flash, .alert", /already at the top/
+    assert_select ".toast, .alert", /already at the top/
     patch "/admin/shop/#{expected.last}/move", params: { direction: "down" }
     follow_redirect!
-    assert_select ".flash, .alert", /already at the bottom/
+    assert_select ".toast, .alert", /already at the bottom/
     assert_equal expected, order.call
 
     patch "/admin/shop/#{expected.first}/move", params: { direction: "sideways" }
@@ -573,16 +577,13 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     assert_select rows[1], "button[disabled]", 0
   end
 
-  test "order on the shop, the landing page and the onboarding picker follows the positions staff set" do
+  test "the catalogue order the shop and the onboarding picker use follows the positions staff set" do
     admin!
     first = Prize.paid.first.key
     patch "/admin/shop/#{first}/move", params: { direction: "down" }
     expected = Prize.paid.map(&:key)
     assert_equal first, expected[1]
-
-    delete logout_path
-    get "/"
-    assert_equal expected, css_select(".prize h3").map(&:text).map { |name| Prize.paid.find { |prize| prize.name == name }.key }
+    # The landing page is not in this test: it shows a fixed set of prizes in its own order (LandingHelper), so the staff order does not reach it.
   end
 
   # --- audit ---
@@ -647,6 +648,6 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     get "/admin/shop"
     assert_response :success
-    assert_select ".alert--warning", /shop_items:import/
+    assert_select ".alert[data-variant=warning]", /shop_items:import/
   end
 end

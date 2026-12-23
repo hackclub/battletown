@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../../support/coins_helper"
 
-# Creating, joining, leaving and re-keying a crew, and every limit on them.
+# Creating, joining, leaving and re-keying a team, and every limit on them.
 class Teams::CrewTest < ActiveSupport::TestCase
   include CoinsHelper
 
@@ -16,7 +16,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
 
   def config = Teams::Config.current
 
-  test "starting a crew makes the starter its first member with a random short invite link that expires" do
+  test "starting a team makes the starter its first member with a random short invite link that expires" do
     team = Teams::Crew.create!(user: @ann, name: "  Night   owls ", now: NOW)
 
     assert_equal "Night owls", team.name
@@ -41,7 +41,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert_operator Team::TOKEN_BYTES * 8, :>=, 96
   end
 
-  test "one crew at a time: starting or joining a second is refused" do
+  test "one team at a time: starting or joining a second is refused" do
     team = Teams::Crew.create!(user: @ann, now: NOW)
     other = Teams::Crew.create!(user: @ben, now: NOW)
 
@@ -58,7 +58,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert_equal NOW + 1.hour, TeamMembership.find_by!(user_id: @ben.id).joined_at
   end
 
-  test "a crew holds at most the configured number of people" do
+  test "a team holds at most the configured number of people" do
     team = Teams::Crew.create!(user: @ann, now: NOW)
     extra = Array.new(config.max_size - 1) { build_user }
     extra.each { |user| Teams::Crew.join!(user: user, token: team.invite_token, now: NOW) }
@@ -93,7 +93,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert_raises(Teams::Crew::NotInCrew) { Teams::Crew.regenerate_invite!(user: @cat, now: NOW) }
   end
 
-  test "leaving removes the membership, starts the cooldown, and the last one out deletes the crew" do
+  test "leaving removes the membership, starts the cooldown, and the last one out deletes the team without one" do
     team = Teams::Crew.create!(user: @ann, now: NOW)
     Teams::Crew.join!(user: @ben, token: team.invite_token, now: NOW)
 
@@ -103,13 +103,15 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert Team.exists?(team.id)
 
     Teams::Crew.leave!(user: @ann, now: NOW + 1.day)
-    assert_not Team.exists?(team.id), "an empty crew is deleted"
+    assert_not Team.exists?(team.id), "an empty team is deleted"
+    assert_not TeamCooldown.exists?(user_id: @ann.id), "alone in the team by then: no wait"
     assert_raises(Teams::Crew::NotInCrew) { Teams::Crew.leave!(user: @ann, now: NOW) }
   end
 
-  test "after leaving, joining or starting another crew waits for the cooldown, and then works" do
+  test "after leaving, joining or starting another team waits for the cooldown, and then works" do
     other = Teams::Crew.create!(user: @cat, now: NOW)
     team = Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.join!(user: @ben, token: team.invite_token, now: NOW)
     Teams::Crew.leave!(user: @ann, now: NOW)
 
     error = assert_raises(Teams::Crew::CoolingDown) { Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW + 23.hours) }
@@ -119,7 +121,19 @@ class Teams::CrewTest < ActiveSupport::TestCase
     Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW + 24.hours)
     assert TeamMembership.exists?(user_id: @ann.id, team_id: other.id)
     assert_not TeamCooldown.exists?(user_id: @ann.id), "joining clears the cooldown"
+  end
+
+  test "leaving a team of one has no wait: join or start another at once" do
+    other = Teams::Crew.create!(user: @cat, now: NOW)
+    team = Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.leave!(user: @ann, now: NOW)
+    assert_not TeamCooldown.exists?(user_id: @ann.id)
     assert_not Team.exists?(team.id)
+
+    Teams::Crew.create!(user: @ann, now: NOW)
+    Teams::Crew.leave!(user: @ann, now: NOW)
+    Teams::Crew.join!(user: @ann, token: other.invite_token, now: NOW)
+    assert TeamMembership.exists?(user_id: @ann.id, team_id: other.id)
   end
 
   test "leaving never touches coins already paid" do
@@ -157,7 +171,7 @@ class Teams::CrewTest < ActiveSupport::TestCase
     assert_equal @ben, team.founder
   end
 
-  test "deleting a user deletes the membership, and the last member deleted takes the crew with them" do
+  test "deleting a user deletes the membership, and the last member deleted takes the team with them" do
     team = Teams::Crew.create!(user: @ann, now: NOW)
     Teams::Crew.join!(user: @ben, token: team.invite_token, now: NOW)
 
@@ -172,7 +186,8 @@ class Teams::CrewTest < ActiveSupport::TestCase
   # --- the settings ---
 
   test "the team config is validated when it is read" do
-    good = { max_size: 5, bonus_percent: 5.0, leave_cooldown_hours: 24, invite_ttl_hours: 72, pay_pending_days: 3 }
+    good = { max_size: 5, bonus_percent: 5.0, leave_cooldown_hours: 24, invite_ttl_hours: 72, pay_pending_days: 3,
+             request_ttl_days: 7, open_requests_per_person: 3 }
     assert_equal 500, Teams::Config.from_hash(good).bonus_bps
     assert_equal 250, Teams::Config.from_hash(good.merge(bonus_percent: 2.5)).bonus_bps
     assert_raises(ArgumentError) { Teams::Config.from_hash(good.merge(max_size: 1)) }
@@ -182,6 +197,6 @@ class Teams::CrewTest < ActiveSupport::TestCase
   end
 
   test "the defaults in config/game.yml" do
-    assert_equal [ 5, 500, 24 * 3600, 72 * 3600, 3 ], config.to_h.values
+    assert_equal [ 5, 500, 24 * 3600, 72 * 3600, 3, 7 * 86_400, 3 ], config.to_h.values.first(7)
   end
 end

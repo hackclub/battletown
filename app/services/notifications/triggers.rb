@@ -4,7 +4,7 @@ module Notifications
   # config/initializers/notification_triggers.rb.
   #
   #   project_link_suggested.battletown (suggestion_id)  -> link_question, one per suggestion
-  #   ship_approved.battletown / ship_rejected.battletown (ship_id) -> ship_approved / ship_rejected, one decision per ship
+  #   ship_approved / ship_rejected / ship_changes_needed.battletown (ship_id) -> the same kind, one decision per ship
   #                                                      (and, with the `email` flag on, one email row, Email::Triggers)
   #   ship_submitted.battletown (ship_id)                -> no message; pending ship reminders for that project are cancelled
   #   order_shipped / order_fulfilled / order_cancelled / order_refunded.battletown (order_id, actor_kind)
@@ -22,10 +22,12 @@ module Notifications
       "ship_submitted.battletown" => :ship_submitted,
       "ship_approved.battletown" => :ship_approved,
       "ship_rejected.battletown" => :ship_rejected,
+      "ship_changes_needed.battletown" => :ship_changes_needed,
       "order_shipped.battletown" => :order_shipped,
       "order_fulfilled.battletown" => :order_fulfilled,
       "order_cancelled.battletown" => :order_cancelled,
-      "order_refunded.battletown" => :order_refunded
+      "order_refunded.battletown" => :order_refunded,
+      "crew_join_requested.battletown" => :crew_join_requested
     }.freeze
 
     module_function
@@ -54,6 +56,8 @@ module Notifications
 
     def ship_rejected(payload) = decided(payload, "ship_rejected", "rejected")
 
+    def ship_changes_needed(payload) = decided(payload, "ship_changes_needed", "changes_needed")
+
     def order_shipped(payload) = order_status(payload, "order_shipped")
 
     def order_fulfilled(payload) = order_status(payload, "order_fulfilled")
@@ -61,6 +65,17 @@ module Notifications
     def order_cancelled(payload) = order_status(payload, "order_cancelled")
 
     def order_refunded(payload) = order_status(payload, "order_refunded")
+
+    # Someone asked to join a team by its general link: a DM to the team's founder with a link to the confirm page (one row per request and ask).
+    def crew_join_requested(payload)
+      guard("crew_join_requested") do
+        request = TeamJoinRequest.pending.includes(:team).find_by(id: payload[:request_id])
+        founder = request&.team&.founder
+        next unless founder
+
+        Outbox.enqueue(user: founder, kind: "crew_join_request", subject_id: request.id, key: "crew_join_request:#{request.id}:#{request.created_at.to_i}")
+      end
+    end
 
     def ship_submitted(payload)
       guard("ship_submitted") do

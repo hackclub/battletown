@@ -9,8 +9,10 @@ class Notifications::DeliveryPrivacyTest < ActiveSupport::TestCase
 
   setup do
     @user = create_user
+    admit_slack_ids(@user.slack_id)
     Notifications::Scheduler.schedule_next(@user, now: DUE - 6.hours)
   end
+  teardown { restore_slack_ids }
 
   def run_with(response: nil, error: nil)
     config = Notifications::Config.current

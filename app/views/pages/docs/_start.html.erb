@@ -1,0 +1,28 @@
+<h2 id="what-it-is">What Battletown is</h2>
+<p>Battletown is a You Ship, We Ship program from Hack Club. You build a project of your own, you ship it, and Hack Club ships you a prize.</p>
+<p>The hours you ship turn into coins, and coins buy prizes in the Armoury. Everyone's shipped hours also hit the same boss.</p>
+<%= docs_shot "dashboard-overview" %>
+
+<h2 id="how-it-works">How it works</h2>
+<ol class="docs__steps">
+  <li><strong>Code your project.</strong> <%= link_to "Hackatime", "https://hackatime.hackclub.com", rel: "noopener noreferrer" %>, Hack Club's free time tracker, records the time you spend in your editor. The bar on your dashboard fills as you code.</li>
+  <li><strong>Commit about once an hour.</strong> The bar has a mark at each hour. Commit when you reach one, and Battletown ticks the mark. New to git? <%= docs_link "GitHub Desktop", "github" %> does it with two buttons.</li>
+  <li><strong>Ship at 4 hours 30 minutes.</strong> Send a reviewer what you have: a link to try it, your code and a screenshot. It does not need to be finished. It needs to work.</li>
+  <li><strong>Get reviewed.</strong> A person on the Battletown team tries your project. Once they approve it, your hours turn into coins.</li>
+  <li><strong>Spend your coins.</strong> Order a prize in the Armoury. Then keep building, and ship again.</li>
+</ol>
+<%= docs_video "bar-fills" %>
+<p>The dashboard always tells you the one next thing to do, so you never have to work it out.</p>
+
+<h2 id="who-can-join">Who can join</h2>
+<p>Any teen aged 13 to 18. Battletown is free, and you sign in with your Hack Club account.</p>
+<p>You can build anything that you code yourself: a game, a website, an app, a command-line tool, a bot, a library. Hardware projects are not allowed.</p>
+
+<h2 id="dates">Dates</h2>
+<p>Battletown is in beta until <%= docs_date(docs_program_end) %>. We may extend it if it goes well.</p>
+<% if (sale_end = docs_sale_end) %>
+  <p>Prizes <%= docs_link "cost fewer coins", "coins", "sale" %> until then. Do not leave your last ship to the final day: a ship has to be reviewed before its coins arrive.</p>
+<% end %>
+
+<h2 id="help">Where to get help</h2>
+<p>Ask in <%= link_to "#battletown", "https://hackclub.enterprise.slack.com/archives/#{SlackCommunityInviteJob.channel_id}", rel: "noopener noreferrer" %> on the Hack Club Slack. The team and other players answer there.</p>

@@ -89,12 +89,20 @@ module Notifications
       "schedule_changed" unless valid_recipient?(row, user)
     end
 
-    def veto(_row, _user) = nil
+    # An engine DM is checked once more at send time: a reminder queued earlier must still be true now (Dms::Pacing::Recheck).
+    def veto(row, user) = row.kind == "dm" ? Dms::Pacing::Recheck.veto(row, user, now: @now) : nil
 
-    def build_content(row, user) = Message.build(row, user, config: @config)
+    # An engine DM (kind "dm") builds a Dms::Content (text and Block Kit blocks) from its DmSend; every other kind is text from notifications.yml.
+    def build_content(row, user)
+      row.kind == "dm" ? Dms::Content.build(row, user) : Message.content(row, user, config: @config)
+    end
 
-    def deliver(_row, user, text)
-      @adapter.deliver_dm(slack_id: user.slack_id, text: text)
+    def deliver(_row, user, content)
+      if content.is_a?(Dms::Content)
+        @adapter.deliver_dm(slack_id: user.slack_id, text: content.text, blocks: content.blocks)
+      else
+        @adapter.deliver_dm(slack_id: user.slack_id, text: content)
+      end
     rescue StandardError => e
       # Never log e.message: it could carry the recipient or text.
       Rails.logger.warn("notifications.dispatch adapter_error class=#{e.class.name}")
@@ -116,11 +124,15 @@ module Notifications
     end
 
     def triage(row, user)
+      return cancel(row, "retired", user) if Notification::RETIRED_KINDS.include?(row.kind) # a message that is no longer sent (the Slack survey DM): never delivered
       return cancel(row, "user_gone") unless user
       problem = recipient_problem(row, user)
       return cancel(row, problem, user) if problem
       return cancel(row, "opted_out", user) unless Preferences.enabled?(user, row.kind, channel: channel)
       return cancel(row, "stale", user) if @now - row.due_at > lateness_limit(row)
+
+      held = held_back(row, user)
+      return cancel(row, held, user) if held
 
       reason = veto(row, user)
       return cancel(row, reason, user) if reason
@@ -129,10 +141,20 @@ module Notifications
       return cancel(row, "subject_gone", user) unless text
 
       deferral = QuietHours.deferral(@now, ActiveSupport::TimeZone[user.time_zone], config: @config)
+      return cancel(row, "quiet_hours", user) if deferral && row.kind == "dm" # an engine DM never waits out the night: the decider looks again when quiet hours end, so no backlog is replayed
       return defer(row, deferral) if deferral
 
       row.update!(attempts: row.attempts + 1, due_at: @now + @config.lease)
       [ row, user, text ]
+    end
+
+    # The two limits the old kinds share with the engine (Dms::Pacing::DailyCap): the daily reminder does not go on a day the engine already DMed the person (its
+    # own nudges say the same thing), and no old nudge goes once the person has had the day's cap of messages. Engine DMs and results the player caused are never held here.
+    def held_back(row, user)
+      return nil unless Dms::Pacing::DailyCap::CAPPED_OLD_KINDS.include?(row.kind)
+      return "engine_dm_today" if daily?(row) && Dms::Pacing::DailyCap.engine_dm_today?(user, @now)
+
+      "daily_cap" if Dms::Pacing::DailyCap.reached?(user, now: @now, held_out: false)
     end
 
     # A daily reminder must still match the schedule it was queued for; an event only needs a recipient.
@@ -148,6 +170,7 @@ module Notifications
 
     def cancel(row, code, user = nil)
       row.update!(status: "cancelled", last_error_code: code)
+      track_dm(row, :skipped, code)
       @reschedule << user if user && daily?(row)
       @summary.cancelled += 1
       nil
@@ -163,10 +186,13 @@ module Notifications
       result = deliver(row, user, text)
       if result.ok? && !@adapter.delivers?
         row.update!(status: "skipped", last_error_code: "not_delivered")
+        track_dm(row, :skipped, "not_delivered")
         @summary.skipped += 1
         @reschedule << user if daily?(row)
       elsif result.ok?
         row.update!(status: "sent", sent_at: @now, last_error_code: nil)
+        track_dm(row, :sent, result)
+        Analytics::Product.notification_sent(row)
         @summary.sent += 1
         @reschedule << user if daily?(row)
       elsif result.systemic
@@ -180,10 +206,17 @@ module Notifications
         @summary.retried += 1
       else
         row.update!(status: "failed", last_error_code: safe_code(result.error_code))
+        track_dm(row, :failed, safe_code(result.error_code))
+        Analytics::Product.notification_failed(row, safe_code(result.error_code))
         @summary.failed += 1
         @reschedule << user if result.retryable && daily?(row)
         Rails.logger.info("notifications.dispatch failed notification_id=#{row.id} code=#{safe_code(result.error_code)}")
       end
+    end
+
+    # An engine DM's DmSend follows its outbox row to the end (sent with Slack's channel and ts, skipped, failed), so it never stays queued.
+    def track_dm(row, status, detail)
+      Dms::Delivery.record(row, status, detail, now: @now) if row.kind == "dm"
     end
 
     def release(row)

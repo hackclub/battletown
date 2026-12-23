@@ -1,67 +1,73 @@
-# /feedback/:token: the one-click NPS survey that the Slack DM links to (flag `nps`: no route exists while it is off).
+# GET /feedback and POST /feedback: the feedback page, a direct link a player can open any time (flag `nps` only; it does not need
+# `nps_prompt`, so it works while Orpheus is off). A plain form, no JavaScript needed.
 #
-# PUBLIC BY DESIGN: it works without logging in, so a click from Slack just works. The signed token in the path (Nps::Token:
-# purpose-scoped, tamper-proof, expires after `nps.token_ttl_days`) is the only credential, and it can do exactly one thing:
-# answer the survey once for its prompt window. Nothing personal is ever rendered here (no name, email, score or comment of
-# anyone: a repeat visit says only "you already answered"), and a bad, tampered, expired or unknown token all get the same
-# page, so it reveals nothing about who exists. Writes keep CSRF protection (the form carries the authenticity token).
+# The 1 to 10 question and the two boxes ("What are we doing well?", "How can we improve?") are always there, and a send needs a score AND
+# text in at least one box (Amber, 2026-12-14), so no entry is ever without a score.
+# Everything goes through Nps::Feedback: one entry per person per local day, a later answer the same day is added to it (the newest score
+# wins), and the score restarts the 3-day clock.
+#
+# - Signed out: home with the "sign in to continue" alert, whose Sign in button comes back here (SignInReturn).
+# - Not onboarded: onboarding, like every other player page.
+# - Staff, simulated players and testers (not Nps::Eligibility.participant?) see the page with a note that what they send is not recorded,
+#   and sending records nothing.
+# After a send the player goes straight back to the dashboard with a thank-you toast (a redirect, so a reload never sends twice). The free
+# text is never logged (the `nps` params are filtered) and never put back in a flash or a URL.
 class FeedbackController < ApplicationController
-  before_action :private_page
-  before_action :load_claims
+  THANKS = "Thanks for your feedback!".freeze
+  THANKS_NOT_RECORDED = "Thanks for trying it out. Nothing was recorded, because this is a staff or test account.".freeze
+
+  before_action { require_feature!(:nps) }
+  before_action :require_sign_in_here, :require_onboarded
+  before_action :no_store
 
   def show
-    return render(:thanks, locals: { again: true }) if answered?
-
-    @score = nil
-    @comment = nil
+    load_form
   end
 
   def create
-    return render(:thanks, locals: { again: true }) if answered?
+    answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
+    result = Nps::Feedback.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve], visit: analytics_visit_if_any)
+    if result.invalid?
+      @values = { doing_well: answer[:doing_well].to_s, improve: answer[:improve].to_s, score: answer[:score].to_s }
+      @errors = errors_by_field(result.errors.first, answer)
+      load_form
+      return render(:show, status: :unprocessable_content)
+    end
 
-    answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :comment) : {}
-    @score = answer[:score].to_s
-    @comment = NpsResponse.clean_comment(answer[:comment])
-    @errors = problems
-    return render(:show, status: :unprocessable_content) if @errors.any?
-
-    save_answer
+    redirect_to dashboard_path, notice: (result.not_recorded? ? THANKS_NOT_RECORDED : THANKS), status: :see_other
   end
 
   private
 
-  # The link can sit in chat history, so keep the page and the link out of caches, search engines and Referer headers (same-origin, not no-referrer: with no-referrer a browser sends "Origin: null" on the form POST and Rails refuses it).
-  def private_page
+  def require_sign_in_here
+    return if signed_in?
+
+    flash[SignInReturn::FLASH] = feedback_path
+    redirect_to root_path, alert: "Sign up with Hack Club to continue."
+  end
+
+  def load_form
+    @participant = Nps::Eligibility.participant?(current_user)
+    @copy = Nps::Copy.current
+    @values ||= {}
+    @errors ||= {}
+  end
+
+  # The one message Nps::Feedback refused with, put next to the field it is about: { score:, doing_well:, improve:, form: }.
+  def errors_by_field(message, answer)
+    texts = Nps::Submit.clean_texts(answer[:doing_well], answer[:improve])
+    case message
+    when Nps::Submit::SCORE_MESSAGE then { score: message }
+    when Nps::Submit::TEXT_MESSAGE then texts.select { |_column, text| text.to_s.length > NpsResponse::TEXT_MAX }.transform_values { message }
+    when Nps::DayEntry::FULL_MESSAGE
+      full = Nps::DayEntry.full_columns(current_user, texts, now: Time.current)
+      full.any? ? full.index_with { message } : { form: message }
+    when Nps::Feedback::TEXT_REQUIRED_MESSAGE then { doing_well: message }
+    else { form: message }
+    end
+  end
+
+  def no_store
     response.headers["Cache-Control"] = "no-store"
-    response.headers["Referrer-Policy"] = "same-origin"
-    response.headers["X-Robots-Tag"] = "noindex, nofollow"
-  end
-
-  def load_claims
-    @claims = Nps::Token.parse(params[:token])
-    @user = @claims && User.find_by(id: @claims.user_id)
-    render(:invalid, status: :not_found) unless @user
-  end
-
-  # One answer per survey: the same window, and also any window closer than the cooldown (a link stays valid for several days,
-  # so older DMs could otherwise each take an answer, and the cooldown after an answer only stops new prompts).
-  def answered?
-    reach = Nps::Config.current.cooldown_days - 1
-    NpsResponse.exists?(user_id: @user.id, prompt_window_date: (@claims.window_date - reach)..(@claims.window_date + reach))
-  end
-
-  def problems
-    errors = []
-    errors << "Pick a number from 0 to 10." unless @score.match?(/\A(?:10|[0-9])\z/)
-    errors << "Keep your comment to #{NpsResponse::COMMENT_MAX} characters or fewer." if @comment.to_s.length > NpsResponse::COMMENT_MAX
-    errors
-  end
-
-  def save_answer
-    NpsResponse.create!(user: @user, score: @score.to_i, comment: @comment, answered_at: Time.current, prompt_window_date: @claims.window_date)
-    render :thanks, locals: { again: false }
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    # A second tab or a double click answered first: the first answer stands.
-    answered? ? render(:thanks, locals: { again: true }) : raise
   end
 end

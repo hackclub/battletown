@@ -1,10 +1,26 @@
 # Game tunables, one top-level key per feature. Read through each feature's own config class
 # (hours: Hours::Config; coins and streaks: Game::Config). Tunables only: no per-user data and no secrets.
 shared:
+  # People coming from another Hack Club YSWS keep building here (app/services/ysws_import). The lookup is by program name, so each
+  # import is one entry shaped like this one, with its key in YswsImport::PROGRAMS. The Unified YSWS base is read with the existing AIRTABLE_TOKEN (config/airtable.yml).
+  # import_bonus_coins is the one-time coin bonus per person, paid when their onboarding finishes on the import path.
+  crescent:
+    ysws_name: "Crescent"
+    import_bonus_coins: 5
+  # ysws_name is the value of the Unified YSWS base's "YSWS–Name" column. "Terra" is the program's name; it has not been checked against the base.
+  terra:
+    ysws_name: "Terra"
+    # Terra pays no coins for joining (people who have the 5 coins from before keep them). Instead, a person on Terra's own list (YswsParticipant, loaded at
+    # /admin/terra) gets milestone_bonus_coins once when their approved hours here reach milestone_hours (YswsImport::Milestone, flag `terra_bonus`).
+    import_bonus_coins: 0
+    milestone_bonus_coins: 15
+    milestone_hours: 10
+
   # The hours ledger (app/services/hours/**).
   hours:
     # Where Hours::Sync gets Hackatime time when no source is named: null (nothing) or http (live Hackatime, for
-    # users who linked their account at /hackatime). The HOURS_SOURCE environment variable overrides it.
+    # users who linked their account at /hackatime). The HOURS_SOURCE environment variable overrides it. Null here, so
+    # development and test never call Hackatime; the production section below sets http.
     hours_source: null
     # The most coded time one user can have credited for one local date (anti-abuse). Positive credits are clamped to it.
     daily_cap_seconds: 43200
@@ -18,18 +34,42 @@ shared:
     days_before_signup_counted: 0
 
   # Staff user management (app/services/admin_users/**), read through AdminUsers::Config. Limits on one manual adjustment.
+  # Coin adjustments have no limit of their own (only the balance can never go below zero, and the ledger column's integer size).
   admin_users:
-    # The most coins one adjustment can add or take off.
-    max_adjust_coins: 500
     # The most coded minutes one adjustment can add or take off (1440 = 24 hours; the ledger's own limit is one day).
     max_adjust_minutes: 1440
     # Viewing a person's page is written to the audit trail at most once per staff member and person in this many minutes.
     view_audit_minutes: 10
 
+  # The staff metrics (AdminMetrics), read through AdminMetrics::Config.
+  admin:
+    # The HEADLINE daily active people (/admin, /admin/metrics, the hourly snapshot's people.active): a person is active on a day when their
+    # Hackatime time that day on projects linked to one of their Battletown projects adds up to at least this many seconds:
+    # 15 minutes. It intentionally equals the streak's 15 minutes today (streaks.quick_minutes), but is its own number, so tuning the streak
+    # rule never moves the daily active people. Manual credits, staff adjustments and visits do not count. A positive whole number of seconds,
+    # at most one day.
+    dau_min_coded_seconds: 900
+    # The SECONDARY "active either way" figure (kept so the old definition's history is not lost): a person counts when they used the platform
+    # (a signed-in page view) OR coded at least this many seconds that day on a linked live project, i.e. any real coding. Same rules otherwise.
+    # A positive whole number of seconds, at most one day.
+    dau_either_min_coded_seconds: 60
+    # The time zone the staff numbers' days run in (AdminClock): "today", "yesterday", the last N days and the Friday-to-Thursday weeks of
+    # /admin, /admin/metrics and /admin/analytics, the signups per day, and the hourly snapshot's day are all dates in this zone, midnight
+    # to midnight (23 or 25 hours on the daylight saving days). An IANA name, which PostgreSQL also knows (AT TIME ZONE). The hours ledger and
+    # the days of presence keep each person's own date, which this does not move (see AdminMetrics).
+    dau_time_zone: "America/New_York"
+
   # The onboarding prize step (OnboardingsHelper#onboarding_featured_prizes). The six shop item keys shown first, in order; the rest sit
   # behind "See all prizes". Chosen to span the hours range (1, 3, 5, 6, 30 and 50 hours at 10 coins an hour). A missing, short or
   # outdated list falls back to six prizes spread from the cheapest to the dearest.
   onboarding:
+    # The last day of the program (YYYY-MM-DD). EMPTY UNTIL THE REAL DATE IS KNOWN, and full launch must not go ahead while it is (run
+    # `bin/rails launch:check`). With a date, each prize card says the time a day needed to earn that prize by then, and the quiz offers "by the end of
+    # the program" and says when a pace is too slow (app/services/onboarding/daily_time.rb). With none, the cards still say a time a day, counted
+    # against the stand-in below; a past date, or more than 8 hours a day, falls back to the total hours.
+    program_ends_on: "2026-12-31" # Armand, 2026-11-30: the final end date is December 31
+    # STAND-IN until program_ends_on is set (Armand, 2026-11-27: about a month): the number of days the prize cards count against.
+    program_length_stand_in_days: 30
     featured_prizes:
       - custom_sticker
       - keychain
@@ -40,13 +80,44 @@ shared:
 
   # The coin economy and streaks (app/services/game/**, app/services/coins/**), read through Game::Config.
   coins:
-    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only.
+    # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's base coins are worked out
+    # exactly and rounded ONCE to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8). Its BONUS coins (streak,
+    # quests, team) are worked out exactly too and rounded DOWN, so together they never pass the exact bonus nor the cap below:
+    # the streak and quest rows written at approval are floored as one running total, the team row (which can come later) on
+    # its own (Coins::Conversion). Payouts already credited are never recomputed.
+    #
+    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
 
-    # Ship deflation (coins only, never boss damage): approved hours of a ship beyond this many since the previous
-    # ship convert at the multiplier. 0.8 means 8 coins per hour instead of 10 for the hours past the threshold.
-    deflation_after_hours: 6
+    # Ship deflation (coins only, never boss damage) is a gradient, not a step. Counting the hours since the previous
+    # ship (the hours of ONE ship, second by second), the rate is the full per_approved_hour until deflation_start_hours,
+    # then falls in a straight line over deflation_taper_hours down to per_approved_hour x deflation_multiplier
+    # (10 x 0.8 = 8 coins an hour), then stays there. A span's coins are the exact integral of that rate, so total coins
+    # are continuous in hours: nothing snaps at a boundary.
+    # The deflated rate need not be a whole number: the exact total is rounded once, at the end, to a whole coin.
+    # With the defaults: 10 an hour to 5h, easing to 8 an hour by 6h, 8 an hour after.
+    deflation_start_hours: 5
+    # A project's FIRST ship (no earlier ship that counts: a rejected or withdrawn ship doesn't) has no last ship to measure
+    # from, so the fall starts later: 10 an hour to 10h, easing to 8 by 11h. Must be at least deflation_start_hours.
+    first_ship_deflation_start_hours: 10
+    deflation_taper_hours: 1
+    # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, with
+    # "Ship within Nm more coding" from one hour before. It applies to every ship EXCEPT a project's first, which is warned
+    # the same way from first_ship_deflation_start_hours, where its own fall starts.
+    ship_warning_hours: 5
     deflation_multiplier: 0.8
+    # Hours coded BEFORE the gradient went live are never deflated, for every player. An absolute UTC timestamp, "YYYY-MM-DD HH:MM", or empty
+    # for no cutoff (set it to the merge time when this ships; empty means every hour can deflate). The ship still counts every second toward its
+    # 5h / 10h position, but a second whose hour entry was coded before the cutoff always pays the full rate. The hours ledger records the local
+    # DATE of the coding (HourEntry#local_date), not an instant, so a date counts as after the cutoff only if the whole date starts at or after it
+    # in the player's own time zone. Payouts already credited are never recomputed.
+    deflation_from: "2026-12-09 02:30"
+
+    # The most ALL bonuses together can add to one ship, as a whole percent of its exact base coins: the best streak day
+    # (the last ramp_percent value, or returning.floor_bps if higher), plus team.bonus_percent, plus the quest difficulties a
+    # ship can carry (one per tier, the max_per_ship biggest). The app refuses to boot when they add up to more
+    # (Game::BonusCap). 50 keeps a ship at most +50%: 15 streak + 5 team + 5/10/15 quests.
+    max_total_bonus_percent: 50
 
   streaks:
     # A local day counts for the 15-minute streak (the one that drives the bonus ramp and the freeze) at this many
@@ -54,6 +125,12 @@ shared:
     # at goal_minutes. Both are "at least": exactly the minimum counts.
     quick_minutes: 15
     goal_minutes: 60
+
+    # The cooldown between two streak days: a day counts for the 15-minute streak only when its coding reaches the quick mark at least this
+    # many hours after the previous counted day reached its mark, so coding at 11:45pm and again at 12:05am is one streak day, not two.
+    # Any time of day works otherwise (10am one day and 5pm the next keeps the streak). 0 turns the cooldown off. A day with no recorded
+    # mark time (history from before the cooldown) always satisfies it.
+    cooldown_hours: 2
 
     # A local day is settled (becomes an immutable daily_results row) this many hours after local midnight, so a
     # late Hackatime sync can still land on it.
@@ -65,22 +142,45 @@ shared:
     freeze_starts_available: true
 
     # Bonus percent on a day's base coins by 15-minute streak day (index 0 is day 1). Day 14 and beyond use the
-    # last value. One decimal each. Days 3 to 13 are the straight line from day 2 (7.0) to day 14 (20.0) rounded to
-    # one decimal; test/services/game/bonus_ramp_test.rb recomputes them. A missed day resets the streak to 0.
-    ramp_percent: [ 5.0, 7.0, 8.1, 9.2, 10.3, 11.3, 12.4, 13.5, 14.6, 15.7, 16.8, 17.8, 18.9, 20.0 ]
+    # last value. One decimal each. Days 3 to 13 are the straight line from day 2 (5.0) to day 14 (15.0) rounded to
+    # one decimal, a half up; test/services/game/bonus_ramp_test.rb recomputes them. A missed day resets the streak to 0.
+    # The last value counts toward coins.max_total_bonus_percent.
+    ramp_percent: [ 4.0, 5.0, 5.8, 6.7, 7.5, 8.3, 9.2, 10.0, 10.8, 11.7, 12.5, 13.3, 14.2, 15.0 ]
 
-  # The weekly boss (app/services/bosses/**).
+  # The boss chain (app/services/bosses/**): exactly one boss is live at a time and the next one appears the moment it is defeated.
+  # Which picture and name a boss gets, and the health and base rate of the NEXT boss, are set by staff at /admin/bosses (the keys below
+  # only say where those start).
   boss:
-    # Seconds on one's own submitted or approved ships (submitted in the boss week, UTC dates) that earn the "Boss slayer" badge when
-    # the boss falls (15 minutes, which any real ship passes: a ship needs ships.min_hours). Coding that is not shipped does not count.
+    # Seconds on one's own submitted or approved ships on a boss that earn the "Boss slayer" badge when it falls (15 minutes; a ship can be of any
+    # length). Raw ship seconds, never multiplied. Coding that is not shipped does not count.
     slayer_seconds: 900
-    # How many days after a boss ends the card keeps showing it (defeated or escaped) when no newer boss has started.
-    afterglow_days: 7
+    # Health of the first boss, in HP, and the first value of the "next boss" setting. Once the settings row exists, /admin/bosses owns it.
+    start_hp: 500
+    # The base damage of one shipped hour on the first boss (HP per hour; decimals are fine, down to 0.1). 500 HP at 10 HP an hour takes
+    # about 50 shipped hours. Same rule as start_hp: only the starting value.
+    start_hp_per_hour: 10
+    # The damage multiplier of a ship is the boss's base rate times (1 + a bonus). The bonus only ever raises it and grows with the
+    # hours shipped by everyone in the PREVIOUS calendar week (Friday to Thursday, UTC), a number fixed for the whole current week.
+    multiplier:
+      # Every full this-many hours shipped in the previous week add one step of bonus.
+      step_hours: 50
+      # Percent added to the base per step (a whole number; 10 means +10% a step).
+      bonus_percent_per_step: 10
+      # The bonus never goes above this many percent (100 means at most double the base).
+      max_bonus_percent: 100
+    # The health bar's lighter segment: the damage everyone's unshipped hours would deal if they were all shipped right now.
+    preview:
+      # How long the one shared total is reused for everyone watching, in seconds.
+      cache_seconds: 60
+
+  # The event calendar (Game::Weeks). Weeks run Friday to Thursday and are plain dates, independent of any boss.
+  weeks:
+    # The first Friday of the event; week 1 starts here. Must be a Friday. Weeks before it still exist (numbered 0 and below) so reports
+    # and cohorts of early testers keep their Friday buckets, but quests and the merch track start here.
+    starts_on: "2026-11-13"
 
   # The ship flow and staff review (app/services/ships/**), read through Ships::Config.
   ships:
-    # The fewest coded hours (since the last ship) a project needs before it can be shipped.
-    min_hours: 1.0
     # The first local date whose Hackatime time counts on a project (toward a ship, a project's totals, the dashboard's "to go"):
     # time on linked Hackatime projects before it is ignored, and the project picker only lists projects coded on since. A date
     # (YYYY-MM-DD) or empty for no cutoff. Streaks and the daily goal are not affected. Boss damage follows,
@@ -91,79 +191,98 @@ shared:
     # Hours coded on a project since its last ship at which Slack nudges it (app/services/notifications/ship_reminders.rb):
     # the first is the ship reminder, the second the MVP nudge. One DM per project per threshold per ship window.
     reminder_hours: [ 5, 10 ]
-    # Quick reasons offered to a reviewer when rejecting; free text (up to 300 characters in all) can be added.
-    rejection_reasons:
-      - The GitHub link does not open, or the repository is private
-      - The demo link does not open
-      - The description does not say what you built yet
-      - The hours do not match what is in the project yet
-      - Please add more to the project and ship again
+    # The tutorial guard (projects/battletown/DECISIONS.md, "Nobody ships a tutorial as it is"). The ship form asks whether the project is based on
+    # a tutorial, guide, jam or template; a "yes" needs a written explanation of what was changed or added, at least this many characters after
+    # extra spaces and line breaks are collapsed (the most is Ship::MADE_IT_OWN_MAX, 1000, which the database enforces too).
+    tutorial_own_min_chars: 120
+    # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
+    # so it says what to do next. Must be one of the changes_needed_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
+    tutorial_rejection_reason: &tutorial_rejection_reason "Make it your own: add features, design or data the tutorial doesn't have, then ship again"
+    # Quick to-dos offered to a reviewer when asking for changes. Each is phrased as something the player can do (it becomes a box they tick);
+    # free text can be added.
+    changes_needed_reasons:
+      - Make the code link open (public repository)
+      - Make the demo link open
+      - Say what you built in the description
+      - Make the hours match what is in the project
+      - Add more to the project and ship again
+      - *tutorial_rejection_reason
+    # DRAFT COPY (Armand to rewrite): the line a reviewer reads when part of a ship's time was left out because another program already counted it
+    # (Ships::DoubleClaimFloor). {program}, {hours}, {date}, {old_hours} and {new_hours} are filled in.
+    double_claim_cutoff_line: "{hours} h were approved in {program} on {date} for the same repository or link. Time up to {date} is left out, so this ship counts {new_hours} h (was {old_hours} h)."
+    # The same note for the other things that can have happened to the ship (DRAFT copy for Armand): nothing left (the ship stays in the queue and opens on Reject),
+    # and hours that could not be recalculated by themselves.
+    double_claim_empty_line: "{hours} h were approved in {program} on {date} for the same repository or link, and none of this ship's {old_hours} h are left."
+    double_claim_unreproducible_line: "{hours} h were approved in {program} on {date} for the same repository or link, but this ship's hours could not be recalculated automatically, so they are unchanged. Check the time up to {date} yourself."
+    # Quick reasons offered to a reviewer when rejecting. A rejection is final (the project can never be shipped again), so none of these
+    # promises a re-ship; free text (up to 1000 characters in all) can be added.
+    reject_reasons:
+      - Shipped to another program as well (double dipping)
+      - Not your own work
+      - Hackatime time doesn't match the project
 
-  # Weekly quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default).
-  # One admin-set quest per boss week, chosen from a fixed menu of goals the code checks by itself; the flat reward is
-  # paid with the person's next approved ship (ledger kind quest_reward), never at completion.
+  # Daily quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default). Staff write
+  # each quest by hand (a title, a description, an optional picture) and pick the day it goes live; nothing is generated. A player
+  # attaches quests to a ship when they submit it, and the reviewer ticks each one that was really done. Each ticked quest adds
+  # the quest percent (by difficulty) to that ship's coins, ADDITIVELY with the streak and team bonuses: coins = base x (1 + streak + crew + quests).
+  # A ship carries at most ONE quest of each difficulty (Quests::Attach keeps one per tier, and Quests::Bonus pays one per tier).
   quests:
-    # What the admin form pre-fills, and the most an admin may set. Coins only (1 coin is a small slice of one approved hour).
-    default_reward_coins: 15
-    max_reward_coins: 40
-    # Goals the admin can pick for a new quest. Must be keys of Quests::Goals::KEYS (a quest already made keeps working if a key is removed here).
-    allowed_goals: [ code_days, streak_days, ship_project, link_hackatime, add_project ]
-    # A quest is still checked this many days after its week ends, so time that syncs late still counts (the ledger accepts hours up to hours.max_backfill_days back).
-    evaluate_grace_days: 3
-    # Copy and limits for each goal. %{target} is the quest's number, %{minutes} the 15-minute streak bar (streaks.quick_minutes).
-    # `unit` words the progress line ("2 of 3 days"); a goal without a target is a single step ("Not yet" / "Done").
-    goals:
-      code_days:
-        title: "Code on %{target} different days"
-        description: "Code for at least %{minutes} minutes on %{target} different days this boss week."
-        unit: day
-        target: { min: 1, max: 7, default: 3 }
-      streak_days:
-        title: "Code %{target} days in a row"
-        description: "Code for at least %{minutes} minutes a day, %{target} days in a row, inside this boss week."
-        unit: day
-        target: { min: 2, max: 7, default: 3 }
-      ship_project:
-        title: "Ship a project"
-        description: "Send a ship in for review this boss week."
-      link_hackatime:
-        title: "Link a Hackatime project"
-        description: "Link one of your Hackatime projects to a project this boss week."
-      add_project:
-        title: "Add a project"
-        description: "Add a project to Battletown this boss week."
+    # What one confirmed quest adds, by its difficulty, as a percent of the base coins it covers (whole numbers: 10 is +10%). Staff
+    # choose a difficulty for every quest and aim for one of each a day, so these keys are also the tiers a day needs, in this order.
+    # They count toward coins.max_total_bonus_percent.
+    difficulties:
+      easy: 5
+      medium: 10
+      hard: 15
+    # The most quests that can be attached to one ship, and so count on it, never two of one difficulty (one of each tier is +30%).
+    max_per_ship: 3
+    # The quest bonus only covers this many of the ship's approved hours (so it scales with real shipped time and cannot be farmed
+    # with a tiny ship or a huge one). Hours past it earn normal pay. Counted at the full rate: while this is at most
+    # deflation_start_hours the deflation never touches the covered hours (see Quests::Bonus).
+    bonus_hours_cap: 5
+    # Quests are truly daily: with 0, a quest can be attached only on the day it goes live. A player who SELECTS a quest ("Set active") keeps it past
+    # that day, held with no time limit, until a submitted ship carries it or they unselect it. Raise this to give unselected quests extra days.
+    attach_window_days: 0
+    # The schedule page marks a day that lacks a quest of any tier, and the dashboard shows today's quests (one per tier).
+    # Limits for what staff write. They are what fits on the dashboard row, which is the same height for every quest: the title on one line and the
+    # description on two, measured at the narrowest stage width (1024px) in WebKit and Chromium. Longer copy would be cut, so it is refused.
+    title_max_chars: 22
+    description_max_chars: 56
 
   # The weekly merch track (app/services/merch_track/**), behind the Flipper flag `merch_track`. Hit the daily goal
-  # (streaks.goal_minutes) on this many days of a boss week to earn that week's item. No coins are involved; the team
+  # (streaks.goal_minutes) on this many days of an event week to earn that week's item. No coins are involved; the team
   # arranges delivery with the person on Slack. The items are placeholders until the designer replaces them. No prices
   # belong in this file (a test checks).
   merch_track:
-    # Settled daily-goal days (local dates inside the boss's week, from the day the account was created) needed to earn
+    # Settled daily-goal days (local dates inside the week, from the day the account was created) needed to earn
     # the week's item. A day the freeze covered is not a goal day. 1 to 7.
     days_required: 5
     # Claiming also needs at least one approved ship (ever), on top of identity verification with Hack Club.
     claim_requires_ship: true
-    # What a boss week beyond the list below earns: none (no reward) or repeat_last (the last item again).
+    # What a week beyond the list below earns: none (no reward) or repeat_last (the last item again).
     after_last_week: none
-    # One item per boss week, in order: the first boss earns the first item, and so on. key: lowercase letters, digits
+    # One item per event week, in order: week 1 earns the first item, and so on. key: lowercase letters, digits
     # and underscores, unique. name: up to 60 characters. description: up to 160. emoji: shown beside the name.
+    # image: optional file name in app/assets/images/merch (the card shows the emoji until it exists). Adding a week is one more entry here.
+    # The keys of weeks 2 to 4 stay as they were, because a claim stores its item key. Names, descriptions and pictures are the placeholders for the
+    # real merch (keychains and patches): TODO(merch) final names and artwork from the designer, then set `image` on each.
     week_items:
       - key: week_1_sticker
         name: Week 1 sticker
         description: A sticker to celebrate your first goal week.
         emoji: "\U0001F3F7"
       - key: week_2_item
-        name: Week 2 reward
-        description: Placeholder for the week 2 reward.
-        emoji: "\U0001F381"
+        name: Week 2 keychain # TODO(merch): final name and image
+        description: A Battletown keychain for your keys or your bag.
+        emoji: "\U0001F511"
       - key: week_3_item
-        name: Week 3 reward
-        description: Placeholder for the week 3 reward.
-        emoji: "\U0001F381"
+        name: Week 3 patch # TODO(merch): final name and image
+        description: An embroidered Battletown patch for your jacket or backpack.
+        emoji: "\U0001F9F5"
       - key: week_4_item
-        name: Week 4 reward
-        description: Placeholder for the week 4 reward.
-        emoji: "\U0001F3C6"
+        name: Week 4 keychain # TODO(merch): final name and image (a second keychain design)
+        description: A second Battletown keychain, a new design.
+        emoji: "\U0001F511"
 
   # The spending eligibility gate (app/services/eligibility/**), read through Eligibility::Config. Only used while the
   # Flipper flag `eligibility_gate` is on; with it off, spending needs verification only, exactly as before.
@@ -172,42 +291,51 @@ shared:
     # may be before spending asks the person to sign in again. Hack Club Auth is never called in between: a real
     # periodic refresh needs an API call that is not built (see projects/battletown/specs/contract.md, "Eligibility gate").
     verification_max_age_days: 30
-    # The neutral help sentence shown with the not-eligible note. A placeholder: set it to the real place to ask.
-    help_line: Questions? Ask in Slack.
+    # The neutral help sentence shown with the not-eligible note. {support} becomes where to ask (the Slack channel and the
+    # email address, from SUPPORT_SLACK_CHANNEL and SUPPORT_EMAIL; see app/services/support.rb).
+    help_line: "Questions? Ask in {support}."
 
-  # The NPS survey ("how likely are you to recommend Battletown?"), behind the Flipper flag `nps`
-  # (app/services/nps/**, Notifications::NpsPrompts). Read through Nps::Config.
+  # The NPS survey ("how likely would you be to recommend Battletown to a friend?"), in the app only (Orpheus), behind the Flipper flags `nps`
+  # (the cadence and the staff page), `nps_prompt` (the in-app prompt) and `nps_airtable` (the push). app/services/nps/**. Read through
+  # Nps::Config. There is no Slack message: someone who never opens Battletown is never asked.
   nps:
-    # Who is asked: someone who counted at least this many coded minutes on at least one of the last `active_days`
-    # local days (in their own time zone).
-    active_minutes: 15
-    active_days: 7
-    # At most one Slack message per person in this many days (one prompt window).
-    interval_days: 2
-    # After someone answers, leave them alone for this many days.
-    cooldown_days_after_answer: 14
-    # Stop asking after this many prompts in a row without an answer, until they answer or come back after
-    # `idle_days_reset` days with no coded day at all.
-    max_prompts_without_answer: 3
-    idle_days_reset: 14
-    # The link in the Slack message works for this many days and for one answer only.
-    token_ttl_days: 7
-    # Comments (free text from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
+    # Asked again this many days after the person last answered or last sent Orpheus away. The first ask is this many hours after
+    # onboarding, so people get to play first.
+    interval_days: 3
+    first_ask_after_hours: 24
+    # After this many dismissals in a row with no answer between them, the wait becomes `backoff_interval_days`, until they answer.
+    dismiss_backoff_after: 3
+    backoff_interval_days: 7
+    # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
+    # Staged timing (flag `nps_stages`; the settings above stay for the clock it replaces). An ask opens when a player reaches a stage: "played" after
+    # `played_seconds` of counted coding time on at least `played_dates` different local dates, "stuck" after `stuck_seconds` with no ship submitted, and
+    # "closing" in the last `closing_days` days of the program (onboarding.program_ends_on) for anyone with a "played" ask. At least `gap_days` days between
+    # the last answer or dismissal and the next ask.
+    played_seconds: 7200
+    played_dates: 2
+    stuck_seconds: 18000
+    gap_days: 7
+    closing_days: 4
 
-  # The crew ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
+  # The team ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
   team:
-    # The most people in one crew (a crew is 2 or more to earn anything).
+    # The most people in one team (a team is 2 or more to earn anything).
     max_size: 5
-    # Bonus percent of a day's base coins, paid at ship approval on each coded day that at least one crewmate also coded
+    # Bonus percent of a day's base coins, paid at ship approval on each coded day that at least one teammate also coded
     # (at least hours.active_seconds, 15 minutes). One decimal at most. Separate from the streak bonus, never boss damage.
+    # Counts toward coins.max_total_bonus_percent.
     bonus_percent: 5.0
-    # After leaving a crew, this many hours before joining another one.
+    # After leaving a team that has other people in it, this many hours before joining another one (no wait when leaving a team of one).
     leave_cooldown_hours: 24
     # An invite link works for this many hours after it was made or regenerated.
     invite_ttl_hours: 72
     # team:pay_pending only looks at ships approved within this many days.
     pay_pending_days: 3
+    # A join request (someone opened the team's general link) stays open for a team member to answer for this many days.
+    request_ttl_days: 7
+    # Slow-down per person: join requests open at once.
+    open_requests_per_person: 3
 
   # Plinko, the daily toy (app/services/plinko/**, read through Plinko::Config), behind the `plinko` flag. It never
   # awards coins or prizes: balls come from counted coded time and give points, nothing else.
@@ -250,8 +378,9 @@ shared:
     idle_days: 7
     # How many local days the boost lasts, counting the first day back.
     boost_days: 3
-    # The streak bonus floor in basis points (1 bp = 0.01%): 1030 is 10.3%, the day-5 value of streaks.ramp_percent.
-    floor_bps: 1030
+    # The streak bonus floor in basis points (1 bp = 0.01%): 750 is 7.5%, the day-5 value of streaks.ramp_percent. If it
+    # is ever above the ramp's last value it counts toward coins.max_total_bonus_percent instead of it.
+    floor_bps: 750
     # The most welcome-back windows (and nudges) one person can ever get.
     max_windows_per_user: 3
     # No nudge for someone who has been idle longer than this many days (so switching the flag on never messages people
@@ -260,8 +389,8 @@ shared:
 
   # Ship screenshots (app/services/ship_images/**), read through ShipImages::Config. Behind the Flipper flag `ship_screenshots`.
   ship_screenshots:
-    # How many screenshots one ship can carry (1 to 3: the database allows positions 1 to 3 only).
-    max_files: 3
+    # How many screenshots one ship can carry (1 to 5: the database allows positions 1 to 5 only).
+    max_files: 5
     # The biggest single upload accepted, in bytes (5 MB). Checked before the file is read; at most 5,000,000, the
     # database's own ceiling for a stored image. A whole request is capped at max_files x this plus a small allowance.
     max_upload_bytes: 5000000
@@ -275,6 +404,14 @@ shared:
     withdrawn_retention_days: 30
     # Uploads (ship form posts that carry files) one address can make in ten minutes.
     uploads_per_10_minutes: 12
+
+  # The free signup sticker (app/services/shop/sticker_unlock.rb), read through Shop::StickerUnlock::Config.
+  stickers:
+    # How many coded minutes a player needs before the free sticker is shown to them and can be claimed: the 15 minutes of coding that counts
+    # toward the game (all days since sign-up added together, the same counting as boss damage and streaks, see hours.days_before_signup_counted),
+    # not a single day. Until then the dashboard shows a "Free sticker" progress bar instead of the pop-up, and the claim page and the claim
+    # itself are refused. A whole number from 1 to 1440.
+    unlock_minutes: 15
 
   # Shop item pictures (app/services/shop_items/**), read through ShopItems::Config. Staff upload them at /admin/shop; they go
   # through the same safe re-encode as ship screenshots (ShipImages::Processor): type by magic bytes, pixel limit read from the
@@ -290,12 +427,13 @@ shared:
     # WebP quality of the stored copy (1 to 100).
     webp_quality: 85
 
-  # Weekly boss pictures (app/services/bosses/art_config.rb), read through Bosses::ArtConfig. Staff upload them at /admin/bosses; they
-  # go through the same safe re-encode as ship screenshots (ShipImages::Processor). A boss picture is a transparent cut-out that
-  # stands on the map, so it is kept larger than a shop picture and keeps its transparency.
+  # Boss pictures (app/services/bosses/art_config.rb), read through Bosses::ArtConfig. Staff upload them at /admin/bosses/images into a
+  # library and each new boss gets a random enabled one; they go through the same safe re-encode as ship screenshots
+  # (ShipImages::Processor). A boss picture is a transparent cut-out that stands on the map, so it is kept larger than a shop picture
+  # and keeps its transparency.
   boss_art:
     # The biggest picture upload accepted, in bytes (5 MB). Checked before the file is read; at most 5,000,000, the database's own
-    # ceiling for a stored image. A whole admin request is capped at this plus a small allowance.
+    # ceiling for a stored image. A whole admin request is capped at max_files_per_upload of these plus a small allowance.
     max_upload_bytes: 5000000
     # Decompression-bomb guard: the most megapixels a picture may have, read from its header before any pixel is decoded.
     max_megapixels: 16
@@ -303,8 +441,21 @@ shared:
     max_edge_px: 1600
     # WebP quality of the stored copy (1 to 100).
     webp_quality: 85
+    # Pictures accepted in one upload (staff pick several files at once).
+    max_files_per_upload: 5
+    # The library never holds more than this many pictures (they live in the database, so this keeps it small).
+    max_library_images: 60
+
+# Production credits live Hackatime time by default (so a missing HOURS_SOURCE variable cannot leave everyone with no hours).
+# Only this key is overridden: config_for(:game) deep-merges this section over `shared`. HOURS_SOURCE=null still switches it off.
+production:
+  hours:
+    hours_source: http
 
 # Tests use dates all over November 2026, so the project time cutoff is off there.
 test:
   ships:
     project_time_from:
+  # Tests build their own cutoffs (Game::Config#with); the shared one would put every test date before it.
+  coins:
+    deflation_from: ""

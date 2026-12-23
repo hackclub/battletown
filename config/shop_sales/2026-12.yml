@@ -1,0 +1,22 @@
+# The December 2026 sale: `bin/rails shop:sale:apply FILE=config/shop_sales/2026-12.yml` (a dry run unless APPLY=1; ShopItems::Sale reads it).
+# Load the costs first (`bin/rails shop:costs:load FILE=config/shop_costs/2026-12-08.yml`): each `to` is the price /admin/shop suggests from them,
+# the item's blended cost at $4 an approved hour ($5 for higher-value items) at the base rate, rounded up to whole coins (ShopItems::Costs).
+# `from` is the price each item had in production on 2026-12-08: a list that has gone out of date is refused. The sale shows until
+# config/shop_sale.yml's `ends_at` (23:59 Eastern, December 31); prices stay where it put them afterwards. The free signup sticker is never on sale,
+# and the XP-Pen tablet (new, India only) is added at its price by the cost file, not on sale. Coins only, as everywhere.
+items:
+  - { key: framework_grant, from: 40, to: 25 }
+  - { key: credits_3d_printing, from: 40, to: 25 }
+  - { key: free_domain, from: 44, to: 28 }
+  - { key: steam_gift_card_25, from: 100, to: 63 }
+  - { key: steam_gift_card_50, from: 200, to: 125 }
+  - { key: ugee_drawing_tablet, from: 232, to: 104 }
+  - { key: pinetime, from: 238, to: 126 }
+  - { key: pinecil, from: 238, to: 121 }
+  - { key: 8bitdo_ultimate_2, from: 298, to: 173 }
+  - { key: aula_f75, from: 400, to: 210 }
+  - { key: steam_gift_card_100, from: 400, to: 250 }
+  - { key: logitech_mx_master_4, from: 538, to: 260 }
+  - { key: logitech_g_pro_x_superlight_2_black, from: 738, to: 322 }
+  - { key: logitech_g_pro_x_superlight_2_white, from: 738, to: 322 }
+  - { key: bambu_a1_mini, from: 1102, to: 463 }

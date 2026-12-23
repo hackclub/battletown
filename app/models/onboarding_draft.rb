@@ -8,7 +8,7 @@ class OnboardingDraft < SimpleDelegator
   SIGNUP_STEP = 4
   # Index of the prize step: where an account resumes when the prize in its draft is no longer on offer.
   PRIZE_STEP = 1
-  ANSWERS = %w[prize_key project_kind project_idea coding_days coding_time coding_times time_zone pace_minutes].freeze
+  ANSWERS = %w[coding_experience prize_key project_kind project_idea coding_days coding_time coding_times time_zone pace_minutes].freeze
   # Never a real Hack Club Auth id: only there so the unsaved user passes its own presence validation.
   PLACEHOLDER_UID = "draft".freeze
 
@@ -63,6 +63,7 @@ class OnboardingDraft < SimpleDelegator
 
       user[name] = self[name] unless self[name].blank? || self[name] == 0
     end
+    user.time_zone_source = "browser" if time_zone.present? && user.time_zone_source != "chosen"
     # Different times belong to the days they were picked with: a chosen schedule replaces the account's, overrides included.
     user.coding_times = coding_times if coding_days.positive?
     unlocked = onboarding_step == SIGNUP_STEP ? SIGNUP_STEP + 1 : onboarding_step

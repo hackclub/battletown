@@ -1,0 +1,59 @@
+<%# The optional team step (flag `team`): "Code with a friend?". The same option rows as every other question (Armand, 2026-12-08: the old two-button
+    page was off-center and had no way to join). One click on a row moves on: start a team, or not now. "I have a team link" opens a box on this same
+    step for the link a friend sent; sending it asks that team to let you in (Teams::Invites.request_join!), and a teammate accepts on their dashboard.
+    Every answer moves on; nothing here is required (OnboardingsController#update_crew). -%>
+<% joining = @crew_join || params[:crew_action] == "join" %>
+<% membership = params[:invite].present? && TeamMembership.find_by(user_id: current_user.id) %>
+<% if membership %>
+  <%# Just started a team: invite people now. The same picture, link and Copy button as the dashboard's team pop-up (crew_invites/_head and _share,
+      copied by team_invite_controller.js), then Continue. The link is the team's general link: a friend who opens it asks to join, and a teammate accepts. %>
+  <% team = membership.team %>
+  <% config = Teams::Config.current %>
+  <% members = TeamMembership.where(team_id: team.id).includes(:user).order(:joined_at, :id).map(&:user) %>
+  <% link = team_join_url(team.invite_token) if team.invite_active? %>
+  <% expires_at = team.invite_expires_at if link %>
+  <%= render layout: "onboardings/frame", locals: { step: "crew", title: "Invite your team", encouragement: "Send your friends this link. When they open it, they ask to join." } do %>
+    <div class="crew-step-invite">
+      <%= render "crew_invites/head", members: members, open: [ config.max_size - members.size, 0 ].max %>
+      <div class="crew-invite" data-controller="team-invite" data-team-invite-link-url-value="<%= link_crew_invites_path %>" data-team-invite-general-link-value="<%= link %>">
+        <%= render "crew_invites/share", config: config, link: link, expires_at: expires_at %>
+      </div>
+      <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false } do %>
+        <%= hidden_field_tag :crew_action, "done", id: nil %>
+        <div class="onboarding__actions onboarding__actions--center"><%= button_tag "Continue", class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+<%= render layout: "onboardings/frame", locals: { step: "crew", encouragement: "Get #{team_bonus_percent_text}% more coins on days you and a teammate both code." } do %>
+  <% if joining %>
+    <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-join stack" do %>
+      <%= hidden_field_tag :crew_action, "join", id: nil %>
+      <div class="field<%= " field--invalid" if @crew_error %>">
+        <%= label_tag "crew_link", "Paste the team link your friend sent", class: "label" %>
+        <%= text_field_tag :crew_link, params[:crew_link], id: "crew_link", class: "input", autocomplete: "off", autofocus: true,
+              placeholder: "#{request.base_url}/team/join/…", aria: { describedby: ("crew-link-error" if @crew_error) } %>
+        <% if @crew_error %><p class="field__error" id="crew-link-error" role="alert"><%= @crew_error %></p><% end %>
+      </div>
+      <div class="onboarding__actions onboarding__actions--center">
+        <%= button_tag "Ask to join", class: "btn", "data-variant": "primary", "data-size": "lg" %>
+      </div>
+    <% end %>
+    <div class="onboarding__actions onboarding__actions--center">
+      <%= link_to "Back", onboarding_step_path("crew"), class: "btn", "data-variant": "ghost" %>
+    </div>
+  <% else %>
+    <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false } do %>
+      <%= tag.fieldset class: "onboarding__fieldset" do %>
+        <legend class="visually-hidden">Code with a friend?</legend>
+        <%= render "onboardings/choice_group", name: "crew_action",
+              options: [
+                { value: "create", label: "Start a team", id: "crew_action_create" },
+                { value: "join", label: "I have a team link", id: "crew_action_join" },
+                { value: "skip", label: "Not now", id: "crew_action_skip", apart: true }
+              ] %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+<% end %>

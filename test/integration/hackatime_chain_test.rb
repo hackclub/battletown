@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../support/hackatime_helper"
+require_relative "../support/token_revocation_double"
 
 # Straight after Hack Club sign-in, someone with no working Hackatime link is sent on to Hackatime (like Save Point's
 # sign-in chain): a page that posts itself to Hackatime's OAuth, then back to where the person belongs.
 class HackatimeChainTest < ActionDispatch::IntegrationTest
+  include TokenRevocationDouble
   include HackatimeHelper
 
   setup do
@@ -40,9 +42,9 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = true
     follow_redirect!
     assert_response :success
-    assert_select "title", /One more step/
-    assert_select "h1", /One more step: Hackatime/
-    assert_select "form[action='/auth/hackatime'][method=post][data-turbo=false][data-controller='auto-submit'] button", "Continue to Hackatime"
+    assert_select "title", text: /One more step/, count: 0
+    assert_select "h1", /Signing you in/
+    assert_select "form[action='/auth/hackatime'][method=post][data-turbo=false][data-controller='auto-submit'] button", "Continue"
     assert_select "input[name=authenticity_token]", 1
     assert_select ".site-header, .site-footer", 0
   ensure
@@ -99,7 +101,7 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
   test "a visitor's whole sign-up: draft, sign-in, the chain, Hackatime, then back on the account step with everything kept" do
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game" } }
+    walk_quiz_to("schedule")
     patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday], coding_time: "18:30", time_zone: "UTC" } }
 
     newcomer = User.new(hca_uid: "ident!chained")
@@ -117,8 +119,8 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
     assert user.hackatime_connection.present?
 
     follow_redirect!
-    assert_select "#hackatime-check .badge", "Connected"
-    assert_select "button", text: "Continue"
+    assert_nil flash[:notice] # no "Hackatime connected." while onboarding
+    assert_redirected_to onboarding_step_path("found") # Hackatime works, so the account step passes with no screen
   end
 
   test "someone who is already in and was chained lands on the dashboard after linking, not on the Hackatime page" do
@@ -131,7 +133,7 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
   end
 
   test "a refused or failed link from the chain goes back to the account step or the dashboard, and is never chained again" do
-    users(:new_user).update!(onboarding_step: 5) # where someone who just signed up at the end of onboarding is
+    users(:new_user).update!(onboarding_step: 5, prize_key: "tshirt") # where someone who just signed up at the end of onboarding is
     sign_in_with_hack_club(users(:new_user))
     get sign_in_hackatime_path
     get "/auth/failure", params: { strategy: "hackatime", message: "access_denied" }
@@ -146,7 +148,7 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
     get "/auth/failure", params: { strategy: "hackatime", message: "invalid_credentials" }
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash", /couldn't connect to Hackatime/i
+    assert_select ".toast", /couldn't connect to Hackatime/i
   end
 
   test "a link started from a page (not the chain) still ends where it always did" do
@@ -158,6 +160,6 @@ class HackatimeChainTest < ActionDispatch::IntegrationTest
     delete hackatime_path
     mock_hackatime(uid: "7004")
     get "/auth/hackatime/callback"
-    assert_redirected_to hackatime_path # no chain this time: someone on the Hackatime page connecting again
+    assert_redirected_to dashboard_path # no chain this time: someone on the Hackatime page connecting again
   end
 end

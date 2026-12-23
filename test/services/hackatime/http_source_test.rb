@@ -35,6 +35,37 @@ module Hackatime
       assert_not_nil connection.reload.last_synced_at
     end
 
+    test "mark_instant asks for the day's heartbeat spans on the linked projects only, with the read scope token, and reads the mark off them" do
+      @user.update!(time_zone: "UTC")
+      connect_hackatime(@user)
+      date = Date.new(2026, 11, 3)
+      @fake.on("GET", PROJECTS) { |_req| [ 200, { "projects" => [] } ] }
+      @source.daily_seconds(user: @user, from: date, to: date)
+      HackatimeLink.create!(user: @user, project: @user.projects.create!(name: "Space", kind: "game"), hackatime_project: "battletown", link_method: "manual")
+      spans = "/api/v1/users/my/heartbeats/spans"
+      start = Time.utc(2026, 11, 3, 23, 40).to_f
+      @fake.on("GET", spans) { |_req| [ 200, { "spans" => [ { "start_time" => start, "end_time" => start + 1200, "duration" => 1200 } ] } ] }
+
+      assert_equal Time.at(start + 900).utc, @source.mark_instant(user: @user, date: date, needed: 900)
+
+      request = @fake.requests_for("GET", spans).sole
+      assert_equal "battletown", request.query["filter_by_project"]
+      assert_equal "2026-11-03T00:00:00.000Z", request.query["start_date"]
+      assert_equal "Bearer #{SECRET_TOKEN}", request.headers["authorization"]
+    end
+
+    test "mark_instant is nil with no linked project, so no call is made" do
+      @user.update!(time_zone: "UTC")
+      connect_hackatime(@user)
+      date = Date.new(2026, 11, 3)
+      @fake.on("GET", PROJECTS) { |_req| [ 200, { "projects" => [] } ] }
+      @source.daily_seconds(user: @user, from: date, to: date)
+      @user.hackatime_links.delete_all
+
+      assert_nil @source.mark_instant(user: @user, date: date, needed: 900)
+      assert_empty @fake.requests_for("GET", "/api/v1/users/my/heartbeats/spans")
+    end
+
     test "each day is a window between the user's own local midnights" do
       @user.update!(time_zone: "Tokyo")
       connect_hackatime(@user)

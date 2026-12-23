@@ -13,7 +13,7 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     assert_not replay(899).first.quick_met
     assert replay(900).first.quick_met
     assert_equal 0, replay(899).first.bonus_bps
-    assert_equal 500, replay(900).first.bonus_bps
+    assert_equal 400, replay(900).first.bonus_bps
   end
 
   test "the goal needs 3600 seconds, 3599 does not count" do
@@ -25,19 +25,19 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
   test "bonus follows the ramp on streak days 1, 2, 3, 13, 14, 15 and 30" do
     results = Calc.replay([ QUICK ] * 30)
     bonuses = results.map(&:bonus_bps)
-    assert_equal [ 500, 700, 810 ], bonuses.first(3)
-    assert_equal 1890, bonuses[12]
-    assert_equal 2000, bonuses[13]
-    assert_equal 2000, bonuses[14]
-    assert_equal 2000, bonuses[29]
+    assert_equal [ 400, 500, 580 ], bonuses.first(3)
+    assert_equal 1420, bonuses[12]
+    assert_equal 1500, bonuses[13]
+    assert_equal 1500, bonuses[14]
+    assert_equal 1500, bonuses[29]
     assert_equal (1..30).to_a, streaks(results)
   end
 
-  test "a miss resets the streak and the next qualifying day is day 1 at 5%" do
+  test "a miss resets the streak and the next qualifying day is day 1 at 4%" do
     results = Calc.replay([ QUICK ] * 5 + [ 0 ] + [ 0 ] + [ QUICK ])
     # Day 6 is covered by the freeze, day 7 is a second miss with no freeze left: reset.
     assert_equal [ 1, 2, 3, 4, 5, 5, 0, 1 ], streaks(results)
-    assert_equal 500, results.last.bonus_bps
+    assert_equal 400, results.last.bonus_bps
   end
 
   test "a miss with no streak and an available freeze does not consume the freeze" do
@@ -108,7 +108,7 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     # The 15-minute streak was not broken by the day that missed the goal.
     assert_equal [ 1, 2, 3, 4 ], streaks(results)
     # Bonus comes from the 15-minute streak only.
-    assert_equal [ 500, 700, 810, 920 ], results.map(&:bonus_bps)
+    assert_equal [ 400, 500, 580, 670 ], results.map(&:bonus_bps)
   end
 
   test "a frozen day still resets the goal streak" do
@@ -142,5 +142,25 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     first = Calc.replay([ QUICK ] * 3)
     rest = Calc.replay([ QUICK ] * 2, state: first.last.state)
     assert_equal Calc.replay([ QUICK ] * 5).last, rest.last
+  end
+
+  test "the goal streak against the player's own goal (their pace) counts on its own; goal_met and goal_streak stay on the game's" do
+    state = Calc.initial_state
+    low = Calc.step(state, 1800, own_goal_seconds: 1800)
+    assert low.own_goal_met
+    assert_not low.goal_met
+    assert_equal [ 0, 1 ], [ low.state.goal_streak, low.state.own_goal_streak ]
+    high = Calc.step(low.state, 3600, own_goal_seconds: 7200)
+    assert high.goal_met
+    assert_not high.own_goal_met
+    assert_equal [ 1, 0 ], [ high.state.goal_streak, high.state.own_goal_streak ]
+    assert_equal low.state.streak_15 + 1, high.state.streak_15, "the 15-minute streak never looks at either goal"
+  end
+
+  test "without a goal of their own the personal streak is the goal streak, and a state built without one carries it" do
+    results = Calc.replay([ GOAL, GOAL, 100, GOAL ])
+    assert_equal results.map { |r| r.state.goal_streak }, results.map { |r| r.state.own_goal_streak }
+    assert_equal 4, Calc::State.new(streak_15: 1, goal_streak: 4, freeze_available: true, days_since_freeze: 0).own_goal_streak
+    assert_equal 0, Calc::State.new(streak_15: 1, goal_streak: 4, freeze_available: true, days_since_freeze: 0, own_goal_streak: 0).own_goal_streak
   end
 end

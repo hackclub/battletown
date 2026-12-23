@@ -1,10 +1,12 @@
 require "test_helper"
+require_relative "../support/sticker_helper"
 require_relative "../support/orders_helper"
 require_relative "../support/admin_sign_in"
 require "csv"
 
 # The staff queue, one order's page and every staff write, as a signed-in admin sees them.
 class AdminOrdersTest < ActionDispatch::IntegrationTest
+  include StickerTestHelper
   include OrdersTestHelper
   include AdminSignIn
 
@@ -12,7 +14,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     setup_orders_world(coins: 1000)
     @buyer.update_columns(created_at: Time.utc(2026, 11, 1, 12))
     @waiting = order_for(@buyer, prize: "tshirt", address: true)
-    @sticker = Shop::ClaimSticker.call(user: @other)
+    @sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@other))
     @done = order_for(@buyer, prize: "custom_sticker")
     Orders::Fulfil.call(order: @done, by: @staff, as: :staff)
   end
@@ -45,7 +47,8 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   # --- the queue ---
 
-  test "the list shows requested first, in an admin tool, with the person's name, Slack id and verification" do
+  test "the list shows requested first, in an admin tool, with the person's name, email, Slack id and verification" do
+    @buyer.update_columns(email: "pat.buyer@example.test")
     as_staff
     get admin_orders_path
     assert_response :success
@@ -56,11 +59,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_equal "order-#{@done.id}", rows.last, "the fulfilled order comes after the requested ones"
     assert_select "#order-#{@waiting.id}", text: /Pat Buyer/
     assert_select "#order-#{@waiting.id}", text: /Slack: U0ORDERBUY/
+    assert_select "#order-#{@waiting.id}", text: /Email: pat\.buyer@example\.test/
     assert_select "#order-#{@waiting.id}", text: /Identity: verified/
     assert_select "#order-#{@sticker.id}", text: /Identity: /
     assert_select "#order-#{@waiting.id} a", text: "Open"
     assert_select "tbody button", 0, "cancelling needs a reason, so it lives on the order page"
-    assert_no_match(/address|@example/i, css_select("tbody").text.gsub("Address needed", ""))
+    assert_no_match(/address/i, css_select("tbody").text.gsub("Address needed", ""))
   end
 
   test "queue order is requested, on hold, shipped, then finished" do
@@ -84,7 +88,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     as_staff
     get admin_orders_path
     tabs = css_select(".admin-filters a").map { |link| link.text.squish }
-    assert_equal [ "All (7)", "Requested (2)", "On hold (1)", "Shipped (1)", "Fulfilled (1)", "Cancelled (1)", "Refunded (1)" ], tabs
+    assert_equal [ "All (7)", "Requested (2)", "On hold (1)", "Shipped (1)", "Fulfilled (1)", "Canceled (1)", "Refunded (1)" ], tabs
     assert_select ".admin-filters a[aria-current=page]", text: "All (7)"
     assert_select "#on-hold-count", text: "1"
 
@@ -110,11 +114,11 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "search finds an item by part of its name or an order by its number, never a person" do
     as_staff
-    get admin_orders_path(q: "t-shi")
+    get admin_orders_path(q: Prize.find("tshirt").name[-5..].downcase)
     assert_select "tbody tr", 1
     assert_select "#order-#{@waiting.id}"
     get admin_orders_path(q: "STICKER")
-    assert_select "tbody tr", 2
+    assert_select "tbody tr", Order.all.count { |order| order.display_name.match?(/sticker/i) } # the placeholder catalog names decide how many
     get admin_orders_path(q: @waiting.id.to_s)
     assert_select "#order-#{@waiting.id}"
     get admin_orders_path(q: "##{@done.id}")
@@ -169,12 +173,14 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   # --- one order's page ---
 
   test "the order page shows the facts, the history and only the legal actions" do
+    @buyer.update_columns(email: "pat.buyer@example.test")
     as_staff
     get admin_order_path(@waiting)
     assert_response :success
     assert_select "h1", /Order ##{@waiting.id}/
     assert_select "section[aria-labelledby=order-facts]", text: /Pat Buyer/
     assert_select "section[aria-labelledby=order-facts]", text: /U0ORDERBUY/
+    assert_select "section[aria-labelledby=order-facts]", text: /pat\.buyer@example\.test/
     assert_select "form[action='#{hold_admin_order_path(@waiting)}']"
     assert_select "form[action='#{ship_admin_order_path(@waiting)}']"
     assert_select "form[action='#{fulfil_admin_order_path(@waiting)}']"
@@ -221,7 +227,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     get admin_order_path(order)
     items = css_select(".admin-history li").map { |li| li.text.squish }
     assert_equal 4, items.size
-    assert_match(/Cancelled \(requested to cancelled\).*Sam Staff.*Reason: Out of stock.*None left/, items.first)
+    assert_match(/Cancelled \(requested to canceled\).*Sam Staff.*Reason: Out of stock.*None left/, items.first)
     assert_match(/Released \(on hold to requested\)/, items[1])
     assert_match(/Held \(requested to on hold\).*Check stock/, items[2])
     assert_match(/Ordered.*the buyer/, items.last)
@@ -244,7 +250,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_order_path(@waiting)
     assert_predicate @waiting.reload, :on_hold?
     follow_redirect!
-    assert_select ".flash--notice", /on hold/i
+    assert_select ".toast[data-category='notice']", /on hold/i
     patch release_admin_order_path(@waiting)
     assert_predicate @waiting.reload, :requested?
     assert_equal 0, refunds_for.count
@@ -260,10 +266,11 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=order-facts] a[href='https://www.ups.com/track?tracknum=1Z999AA10123456784'][rel='noopener noreferrer nofollow']"
 
     bad = order_for(@buyer, prize: "custom_sticker", address: true)
-    patch ship_admin_order_path(bad), params: { tracking: { carrier: "ups", number: "<script>" } }
-    assert_redirected_to admin_order_path(bad)
-    follow_redirect!
-    assert_select ".flash--alert", /letters, numbers/
+    patch ship_admin_order_path(bad), params: { tracking: { carrier: "ups", number: "<script>" }, note: "Left at the desk" }
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /letters, numbers/
+    assert_select "input#ship_number[value=?]", "<script>"
+    assert_select "input#ship_note[value=?]", "Left at the desk"
     assert_predicate bad.reload, :requested?
     patch ship_admin_order_path(bad), params: { tracking: "not-a-hash" }
     assert_predicate bad.reload, :shipped?, "a stray tracking param is ignored and the order ships without tracking"
@@ -279,7 +286,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
       patch fulfil_admin_order_path(@waiting)
     end
     follow_redirect!
-    assert_select ".flash--notice", /Nothing changed/
+    assert_select ".toast[data-category='notice']", /Nothing changed/
     assert_equal first, @waiting.reload.fulfilled_at
     assert_equal 1, OrderEvent.where(order: @waiting, action: "fulfilled").count
   end
@@ -287,25 +294,28 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   test "cancel needs a reason and the typed word, then refunds once" do
     as_staff
     before = Coins::Balance.total(@buyer)
-    patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request" }
-    follow_redirect!
-    assert_select ".flash--alert", /Type CANCEL/
+    patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", note: "Asked in Slack" }
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /Type CANCEL/
+    assert_select "input#cancel_note[value=?]", "Asked in Slack"
+    assert_select "select#cancel_reason option[selected][value=buyer_request]"
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "nope" }
     assert_predicate @waiting.reload, :requested?
     patch cancel_admin_order_path(@waiting), params: { confirm: "cancel" }
-    follow_redirect!
-    assert_select ".flash--alert", /Pick a reason/
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /Pick a reason/
+    assert_select "input#cancel_confirm[value=cancel]"
     assert_predicate @waiting.reload, :requested?
     assert_equal 0, refunds_for.count
 
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: " Cancel ", note: "They asked" }
     assert_redirected_to admin_order_path(@waiting)
     follow_redirect!
-    assert_select ".flash--notice", /Cancelled/
+    assert_select ".toast[data-category='notice']", /Canceled/
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "cancel" }
     assert_equal before + 50, Coins::Balance.total(@buyer)
     assert_equal 1, refunds_for.count
-    assert_equal [ "cancelled", "buyer_request", "They asked", "staff" ], @waiting.events.where.not(action: "address_purged").last.then { |e| [ e.to_status, e.reason_code, e.note, e.actor_kind ] }
+    assert_equal [ "cancelled", "buyer_request", "They asked", "staff" ], @waiting.events.order(:id).last.then { |e| [ e.to_status, e.reason_code, e.note, e.actor_kind ] }
   end
 
   test "refund after shipping or fulfilment needs a reason and the typed word, and refunds once" do
@@ -325,13 +335,13 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   test "an illegal move says why and changes nothing" do
     as_staff
     patch release_admin_order_path(@done)
-    follow_redirect!
-    assert_select ".flash--alert", /isn't on hold/
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /isn't on hold/
     patch hold_admin_order_path(@done)
     assert_predicate @done.reload, :fulfilled?
     patch cancel_admin_order_path(@done), params: { reason_code: "other", confirm: "cancel" }
-    follow_redirect!
-    assert_select ".flash--alert", /can't be cancelled/
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /can't be canceled/
     assert_predicate @done.reload, :fulfilled?
     assert_equal 0, refunds_for.count
   end
@@ -344,8 +354,8 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_predicate @waiting.reload, :on_hold?
     assert_equal "Called them on Slack", @waiting.events.where(action: "note_added").last.note
     post note_admin_order_path(@waiting), params: { note: "" }
-    follow_redirect!
-    assert_select ".flash--alert", /Write a note/
+    assert_response :unprocessable_content
+    assert_select ".toast[data-category='error']", /Write a note/
     assert_equal 1, AdminAuditEvent.where(action: "order_note_added").count
   end
 
@@ -398,6 +408,56 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     Rack::Attack.enabled = false
   end
 
+  test "the order page and the CSV show what the order is expected to cost Hack Club, and whether it was estimated" do
+    as_staff
+    exact = order_in("requested")
+    exact.update_columns(cost_cents: 8499, cost_region: "UK", cost_estimated: false)
+    guessed = order_in("requested")
+    guessed.update_columns(cost_cents: 8381, cost_region: "ROW", cost_estimated: true)
+    unknown = order_in("requested")
+
+    get admin_order_path(exact)
+    assert_select "dd", "$84.99 (UK)"
+    get admin_order_path(guessed)
+    assert_select "dd", "$83.81 (ROW, estimated from the blended cost)"
+    get admin_order_path(unknown)
+    assert_select "dd", /Not known/
+
+    table = CSV.parse(export, headers: true)
+    rows = table.to_h { |row| [ row["order_id"].to_i, [ row["cost_usd"], row["cost_region"], row["cost_estimated"] ] ] }
+    assert_equal [ "84.99", "UK", "false" ], rows[exact.id]
+    assert_equal [ "83.81", "ROW", "true" ], rows[guessed.id]
+    assert_equal [ "", "", "" ], rows[unknown.id], "empty cells, like every other empty cell in the file"
+  end
+
+  test "staff record what Hack Club paid: shown against the expected cost, in the CSV, audited, and refused for nonsense or a cancelled order" do
+    as_staff
+    order = order_in("shipped")
+    order.update_columns(cost_cents: 8499, cost_region: "UK")
+
+    patch paid_admin_order_path(order), params: { paid_usd: "$88.40" }
+    assert_redirected_to admin_order_path(order)
+    assert_equal 8840, order.reload.paid_cents
+    follow_redirect!
+    assert_select "dd", "$88.40 ($3.41 more than expected)"
+    assert_equal({ "order_id" => order.id, "paid_cents_before" => nil, "paid_cents_after" => 8840, "cost_cents" => 8499 },
+                 AdminAuditEvent.where(action: "order_paid_recorded").sole.metadata)
+    assert_equal "88.40", CSV.parse(export, headers: true).find { |row| row["order_id"] == order.id.to_s }["paid_usd"]
+
+    patch paid_admin_order_path(order), params: { paid_usd: "about 90" }
+    assert_response :unprocessable_content
+    assert_select "input#paid_usd[value=?]", "about 90"
+    assert_equal 8840, order.reload.paid_cents
+
+    patch paid_admin_order_path(order), params: { paid_usd: "" }
+    assert_nil order.reload.paid_cents
+
+    cancelled = order_in("cancelled")
+    patch paid_admin_order_path(cancelled), params: { paid_usd: "10" }
+    assert_response :unprocessable_content
+    assert_nil cancelled.reload.paid_cents
+  end
+
   # --- CSV ---
 
   def export(**params)
@@ -414,7 +474,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_match(/attachment; filename="orders-\d{8}-\d{4}\.csv"/, response.headers["Content-Disposition"])
     assert_equal "no-store", response.headers["Cache-Control"]
     table = CSV.parse(body, headers: true)
-    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days], table.headers
+    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days cost_usd cost_region cost_estimated paid_usd options], table.headers # the choices column is always last
     assert_equal Order.count, table.size
     assert_not_includes body, "Pat Buyer"
     assert_not_includes body, "U0ORDERBUY"
@@ -427,12 +487,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "contact columns only with the checkbox, and that export is audited with the filter and row count" do
     as_staff
-    body = export(include_contact: "1", status: "requested", kind: "purchase", q: "shirt")
+    body = export(include_contact: "1", status: "requested", kind: "purchase", q: Prize.find("tshirt").name.split.first.downcase)
     table = CSV.parse(body, headers: true)
-    assert_equal %w[display_name slack_id ship_country], table.headers.last(3)
+    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated paid_usd options], table.headers.last(8)
     assert_equal [ [ "Pat Buyer", "U0ORDERBUY", "US" ] ], table.map { |row| row.values_at("display_name", "slack_id", "ship_country") }
     audit = AdminAuditEvent.where(action: "order_exported").last
-    assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => "shirt", "include_contact" => true, "row_count" => 1, "truncated" => false },
+    assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => Prize.find("tshirt").name.split.first.downcase, "include_contact" => true, "row_count" => 1, "truncated" => false },
                  audit.metadata)
     assert_not_includes audit.metadata.to_s, "Pat"
     assert_not_includes audit.metadata.to_s, "U0ORDERBUY"
@@ -467,8 +527,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     order_in("on_hold")
     as_staff
     get admin_root_path
-    assert_select "a[href='#{admin_orders_path}']", text: "Shop orders"
-    assert_select ".admin-link p", text: /2 requested/
-    assert_select ".admin-link p", text: /1 on hold/
+    assert_select "a.admin-tile[href=?]", admin_orders_path(status: "requested"), text: /2\s+Orders requested/
+    assert_select "a.admin-tile[href=?]", admin_orders_path(status: "on_hold"), text: /1\s+Orders on hold/
   end
 end

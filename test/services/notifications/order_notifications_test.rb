@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/notifications_helper"
 require_relative "../../support/email_helper"
@@ -6,6 +7,7 @@ require_relative "../../support/email_helper"
 # The buyer's order messages (order_shipped, order_fulfilled, order_cancelled, order_refunded): when a row is queued, what the
 # text says, and everything that stops it. Nothing real is sent (a fake adapter), and no text ever holds a tracking number.
 class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include NotificationsHelper
   include EmailHelper
@@ -31,6 +33,13 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
   def rows(kind = nil, channel: "slack_dm")
     scope = Notification.where(user_id: @buyer.id, channel: channel)
     kind ? scope.where(kind: kind) : scope
+  end
+
+  def content_for(row) = with_env("APP_URL" => APP) { Notifications::Message.content(row, @buyer.reload) }
+
+  def assert_order_button(row, order)
+    button = content_for(row).blocks.last[:elements].sole
+    assert_equal [ "See your order", "#{APP}/shop/orders/#{order.id}", "primary" ], [ button[:text][:text], button[:url], button[:style] ]
   end
 
   def text_for(row) = with_env("APP_URL" => APP) { Notifications::Message.build(row, @buyer.reload) }
@@ -139,8 +148,9 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     order = order_for
     Orders::Ship.call(order: order, by: @staff, as: :staff, tracking: { carrier: "ups", number: TRACKING }, note: "Packed in a blue box")
     text = text_for(rows("order_shipped").sole)
-    assert_includes text, "Battletown T-shirt"
-    assert_includes text, "#{APP}/shop/orders/#{order.id}"
+    assert_includes text, Prize.find("tshirt").name
+    assert_no_match(%r{https?://}, text)
+    assert_order_button(rows("order_shipped").sole, order)
     [ TRACKING, "ups", "UPS", "blue box", "tracking" ].each { |leak| assert_not_includes text, leak }
     assert_no_match(/\{|\}/, text)
   end
@@ -150,14 +160,24 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     Orders::Fulfil.call(order: order, by: @staff, as: :staff)
     text = text_for(rows("order_fulfilled").sole)
     assert_includes text, "handed over"
-    assert_includes text, "#{APP}/shop/orders/#{order.id}"
+    assert_order_button(rows("order_fulfilled").sole, order)
+  end
+
+  test "what players read is in US English: every Slack template, setting label and hint" do
+    config = Notifications::Config.current
+    words = /cancelled|armoury|colour|favourite|organis|recognis/i
+    Notification::KINDS.each do |kind|
+      text = [ (config.template(kind) if config.templates.key?(kind)), config.label(kind)["title"], config.label(kind)["hint"] ].compact.join(" ")
+      assert_no_match words, text, "#{kind} copy has a British spelling"
+    end
+    assert_equal "Order canceled by the team", config.label("order_cancelled")["title"]
   end
 
   test "cancelled and refunded say how many coins came back, but not why" do
     cancelled = order_for
     Orders::Cancel.call(order: cancelled, by: @staff, as: :staff, reason_code: "fraud_abuse", note: "Resale account")
     text = text_for(rows("order_cancelled").sole)
-    assert_includes text, "was cancelled. Your 50 coins are back."
+    assert_includes text, "was canceled. Your 50 coins are back."
     refunded = order_for
     Orders::Ship.call(order: refunded, by: @staff, as: :staff)
     Orders::Refund.call(order: refunded, by: @staff, as: :staff, reason_code: "address_problem", note: "Lost parcel")
@@ -167,7 +187,7 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
   end
 
   test "a free sticker order's message does not promise coins back" do
-    sticker = Shop::ClaimSticker.call(user: @buyer)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@buyer))
     Orders::Cancel.call(order: sticker, by: @staff, as: :staff, reason_code: "other")
     text = text_for(rows("order_cancelled").sole)
     assert_no_match(/coins/, text)
@@ -289,11 +309,11 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
       Orders::Ship.call(order: order, by: @staff, as: :staff, tracking: { carrier: "ups", number: TRACKING })
       row = rows(channel: "email").sole
       values = Notifications::Email::Content.build(row, @buyer)
-      assert_equal({ item: "Battletown T-shirt", link: "#{Notifications::Links.base}/shop/orders/#{order.id}" }, values)
+      assert_equal({ item: Prize.find("tshirt").name, link: "#{Notifications::Links.base}/shop/orders/#{order.id}" }, values)
       mail = with_env("APP_URL" => APP, "MAIL_FROM" => "Battletown <noreply@example.test>") do
         NotificationMailer.with(user: @buyer, values: values).order_shipped.message
       end
-      assert_equal "Your Battletown T-shirt order has shipped", mail.subject
+      assert_equal "Your #{Prize.find("tshirt").name} order has shipped", mail.subject
       [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
         assert_not_includes body, TRACKING
         assert_includes body, "/shop/orders/#{order.id}"

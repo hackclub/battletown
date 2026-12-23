@@ -23,9 +23,9 @@ class ShipImageTest < ActiveSupport::TestCase
 
   # --- the model ---
 
-  test "a screenshot needs a position of 1 to 3, a size, a SHA-256 and the ship's owner" do
+  test "a screenshot needs a position of 1 to 5, a size, a SHA-256 and the ship's owner" do
     assert create_image.persisted?
-    [ 0, 4, -1 ].each { |position| assert_not ShipImage.new(attributes(position: position)).valid?, position }
+    [ 0, 6, -1 ].each { |position| assert_not ShipImage.new(attributes(position: position)).valid?, position }
     assert_not ShipImage.new(attributes(width: 0)).valid?
     assert_not ShipImage.new(attributes(byte_size: ShipImage::MAX_BYTES_CEILING + 1)).valid?
     assert_not ShipImage.new(attributes(sha256: "nope")).valid?
@@ -41,6 +41,7 @@ class ShipImageTest < ActiveSupport::TestCase
 
   test "the default text for a screen reader is the position" do
     assert_equal "Screenshot 2", ShipImage.new(position: 2).alt_text
+    assert_equal "Screenshot 2 of Space Farm", ShipImage.new(position: 2).alt_text("Space Farm")
     assert_equal "A cow", ShipImage.new(position: 2, alt: "A cow").alt_text
   end
 
@@ -61,10 +62,10 @@ class ShipImageTest < ActiveSupport::TestCase
     ShipImage.transaction(requires_new: true) { ShipImage.insert!(values) }
   end
 
-  test "the database refuses a position outside 1 to 3, a size over the ceiling, a wrong size, bad dimensions and a bad hash" do
+  test "the database refuses a position outside 1 to 5, a size over the ceiling, a wrong size, bad dimensions and a bad hash" do
     insert_raw(position: 3)
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 0, sha256: "c" * 64) }
-    assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 4, sha256: "d" * 64) }
+    assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 6, sha256: "d" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, byte_size: 13, sha256: "e" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, width: 0, sha256: "f" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, sha256: "NOT-HEX") }
@@ -103,5 +104,24 @@ class ShipImageTest < ActiveSupport::TestCase
     assert_equal 1, result.deleted.fetch("ship_images")
     assert_equal 0, ShipImage.count
     assert User.exists?(other.id)
+  end
+
+  # --- the small rendition ---
+
+  test "lists never load the picture's bytes or its small rendition" do
+    create_image.update_columns(thumb: webp_bytes(4, 2))
+    row = ShipImage.without_content.find_by!(ship_id: @ship.id)
+    assert_raises(ActiveModel::MissingAttributeError) { row.content }
+    assert_raises(ActiveModel::MissingAttributeError) { row.thumb }
+    assert_raises(ActiveModel::MissingAttributeError) { @ship.images.first.thumb }
+    assert_equal webp_bytes(4, 2).b, row.thumb_bytes.b
+  end
+
+  test "a row with no rendition makes and keeps one from its stored picture" do
+    image = create_image
+    row = ShipImage.without_content.find(image.id)
+    made = row.thumb_bytes
+    assert_equal "WEBP", made.byteslice(8, 4)
+    assert_equal made.b, ShipImage.where(id: image.id).pick(:thumb).b
   end
 end

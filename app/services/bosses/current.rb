@@ -1,13 +1,13 @@
 module Bosses
-  # Which boss is live for a local date. Bosses never overlap, so there is at most one; `:none` between bosses,
-  # before the first and after the last. Dates are UTC dates, the same rule Bosses::Damage uses to put a ship in a week, so a
-  # card never shows a boss other than the one a ship just landed on.
+  # Which boss is live. There is exactly one, the row whose `ended_at` is NULL (nil only on an empty database, before the first boss is seeded).
+  # A defeat never rests on the stage: the successor is created in the same transaction, so a card never shows a boss that is down and waiting.
   module Current
     module_function
 
-    def for(date) = Boss.without_art_content.covering(date).first || :none
+    # The boss taking hits right now, or nil.
+    def live = Boss.live.first
 
-    # The boss live at an instant (its UTC date).
-    def at(now = Time.current) = self.for(Hours::Days.today("UTC", now: now))
+    # The boss that was alive at an instant (spawned at or before it, not yet ended), else `:none`. For history; the live boss is `live`.
+    def at(instant = Time.current) = Boss.live_at(instant).first || :none
   end
 end

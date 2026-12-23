@@ -10,6 +10,7 @@ module Notifications
         case row.kind
         when "ship_approved" then ship_approved(row, user)
         when "ship_rejected" then ship_rejected(row, user)
+        when "ship_changes_needed" then ship_changes_needed(row, user)
         when "returning_nudge" then returning_nudge(row, user)
         when "order_shipped" then order_shipped(row, user)
         end
@@ -32,16 +33,32 @@ module Notifications
         ship = user.ships.find_by(id: row.subject_id, status: "approved")
         return nil unless ship
 
-        { project: Message.short(ship.project.name), hours: Message.hours_text(ship.approved_seconds),
-          coins: ship.coin_breakdown[:total], locked: !user.verification_verified?, verify_url: ShopHelper::VERIFY_URL,
-          link: Links.ship(ship) }
+        # Flag `earning_boosts` off: one total and no lines, exactly as before.
+        boosts = Features.enabled?(:earning_boosts)
+        breakdown = ship.coin_lines if boosts
+        { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds),
+          coins: (boosts ? breakdown[:earned] : ship.coin_breakdown[:total]), lines: (Message.breakdown_lines(breakdown) if boosts),
+          crew_pending: (boosts && Message.crew_bonus_pending?(ship, user)), unlock_note: Message.unlock_text(user), verify_url: ShopHelper::VERIFY_URL,
+          reduction: Message.reduction_text(ship, reason: punctuated(ship.approved_hours_reason)).strip.presence, payout_note: ship.payout_note.presence, approval_message: ship.approval_message.presence, next_time: Ships::ReviewerNotes.next_time(ship).presence, link: Links.ship(ship) }
       end
+
+      # The reviewer's words whole (an email never cuts them), ending in a full stop.
+      def punctuated(text) = text.to_s.squish.then { |line| line.match?(/[.!?]\z/) ? line : "#{line}." }
 
       def ship_rejected(row, user)
         ship = user.ships.find_by(id: row.subject_id, status: "rejected")
         return nil unless ship
 
-        { project: Message.short(ship.project.name), reason: Message.sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+        { project: Message.short(ship.project.display_name), reason: Message.sentence(ship.rejection_reason), link: Links.ship(ship) }
+      end
+
+      def ship_changes_needed(row, user)
+        ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
+        return nil unless ship
+
+        notes = Ships::ReviewerNotes.for(ship)
+        { project: Message.short(ship.project.display_name), todos: notes.todos.map { |todo| todo.to_s.squish }, quote: (Message.sentence(notes.quote) if notes.quote),
+          link: Links.fix_ship(ship) }
       end
     end
   end

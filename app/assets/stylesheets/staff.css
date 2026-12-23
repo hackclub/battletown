@@ -3,7 +3,7 @@
  * that something is not shown to normal users. Green = development only (`.dev-only`), orange = admin only
  * (`.admin-only`). Do not write the classes by hand in views: use the `dev_tool` / `admin_tool` helpers
  * (app/helpers/staff_helper.rb), which gate server-side and add the screen reader text.
- * Works on any element, including `.btn`. Colours come from tokens.css (all pairs pass WCAG AA).
+ * Works on any element. Colours come from tokens.css (all pairs pass WCAG AA).
  */
 .dev-only {
   --staff-bg: var(--color-dev-bg);
@@ -53,19 +53,9 @@
 .dev-only--unlabelled, .admin-only--unlabelled { display: inline-flex; padding: var(--space-1); border-radius: var(--radius-full); }
 .dev-only--unlabelled::before, .admin-only--unlabelled::before { content: none; }
 
-/* A .btn inside a small staff chip (the header's "Dev login") takes the tint instead of its own colours (doubled classes
-   beat page-specific .btn rules). Buttons inside a whole staff page or panel keep their normal look, so Approve, Reject,
-   Fulfil and Save still read as buttons. */
-.dev-only--unlabelled.dev-only--unlabelled .btn.btn, .admin-only--unlabelled.admin-only--unlabelled .btn.btn {
-  border-color: transparent;
-  background: transparent;
-  color: var(--staff-ink);
-}
-.dev-only--unlabelled.dev-only--unlabelled .btn.btn:hover, .admin-only--unlabelled.admin-only--unlabelled .btn.btn:hover { border-color: var(--staff-border); }
+/* A .btn inside a small staff chip (the footer's "Dev login") is the button variant data-variant="staff-chip" (theme/button.css): it takes the
+   chip's tint instead of its own colors. Buttons inside a whole staff page or panel keep their normal look. */
 .dev-only form, .admin-only form { margin: 0; }
 
-/* A .btn that is itself the staff element (class on the button): keep it a pill. */
-.btn.dev-only, .btn.admin-only { border-radius: var(--radius-full); }
-
 /* Form fields in staff pages never outgrow a phone (a long placeholder otherwise sets the width of a text input). */
-.dev-only input, .dev-only select, .dev-only textarea, .admin-only input, .admin-only select, .admin-only textarea { max-width: 100%; box-sizing: border-box; }
+.dev-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"], input[type="range"], input[type="color"], input[type="button"]), .admin-only :is(.input, .select, .textarea, input[type="file"], input[type="submit"], input[type="hidden"], input[type="range"], input[type="color"], input[type="button"]) { max-width: 100%; box-sizing: border-box; }

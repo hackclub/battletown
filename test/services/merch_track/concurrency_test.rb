@@ -2,16 +2,16 @@ require "test_helper"
 require_relative "../../support/merch_helper"
 
 # Real threads on real connections, so these cannot run inside a rolled-back transaction. Each test builds its own
-# user and boss, and removes them (the database cascades to the claims) at the end.
+# user, and removes it (the database cascades to the claims) at the end. The week is week 1 of the event, a calendar week: no boss is needed.
 class MerchTrack::ConcurrencyTest < ActiveSupport::TestCase
   include MerchHelper
 
   self.use_transactional_tests = false
 
   setup do
-    @boss = Boss.create!(name: "Race boss", art_key: "placeholder", starts_on: Date.new(2031, 3, 7), ends_on: Date.new(2031, 3, 13), hp_seconds: HOUR)
-    @user = verified!(build_user(created_on: Date.new(2031, 3, 1)))
-    5.times { |offset| goal_day(@user, @boss.starts_on + offset) }
+    @week = Game::Weeks.starting(WEEK_START)
+    @user = verified!(build_user(created_on: Date.new(2026, 11, 1)))
+    5.times { |offset| goal_day(@user, @week.starts_on + offset) }
     approved_ship!(@user)
     Flipper.enable(:merch_track)
   end
@@ -19,7 +19,6 @@ class MerchTrack::ConcurrencyTest < ActiveSupport::TestCase
   teardown do
     Flipper.disable(:merch_track)
     User.where(id: @user.id).delete_all
-    Boss.where(id: @boss.id).delete_all
   end
 
   def race(*blocks)
@@ -42,8 +41,7 @@ class MerchTrack::ConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "a double click from two tabs at once makes exactly one claim" do
-    now = Time.utc(2031, 3, 14, 12)
-    claim = -> { MerchTrack::Claim.call(user: User.find(@user.id), boss: Boss.find(@boss.id), now: now) }
+    claim = -> { MerchTrack::Claim.call(user: User.find(@user.id), week: @week, now: AFTER_WEEK) }
     outcomes = race(claim, claim, claim)
 
     assert_equal [ :ok ] * 3, outcomes.map(&:first), outcomes.inspect

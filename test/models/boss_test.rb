@@ -4,30 +4,61 @@ require_relative "../support/bosses_helper"
 class BossTest < ActiveSupport::TestCase
   include BossesHelper
 
+  SPAWNED = Time.utc(2026, 11, 13, 9)
+
   # A failed statement aborts the surrounding test transaction, so each attempt runs in a savepoint.
-  def assert_db_rejects(**attrs)
-    columns = { name: "Boss", art_key: "placeholder", starts_on: FRIDAY, ends_on: THURSDAY, hp_seconds: 3600,
+  def assert_db_rejects(error = ActiveRecord::StatementInvalid, **attrs)
+    columns = { name: "Boss", hp: 500, hp_per_hour_milli: 10_000, number: 1000, spawned_at: SPAWNED, ended_at: SPAWNED + 1.day,
                 created_at: Time.current, updated_at: Time.current }.merge(attrs)
-    assert_raises(ActiveRecord::StatementInvalid, "#{attrs.inspect} should be rejected by the database") do
+    assert_raises(error, "#{attrs.inspect} should be rejected by the database") do
       Boss.transaction(requires_new: true) { Boss.insert_all!([ columns ]) }
     end
   end
 
   def build(**attrs)
-    Boss.new({ name: "Boss", art_key: "placeholder", starts_on: FRIDAY, ends_on: THURSDAY, hp_seconds: 3600 }.merge(attrs))
+    Boss.new({ name: "Boss", hp: 500, hp_per_hour_milli: 10_000, number: 1, spawned_at: SPAWNED }.merge(attrs))
   end
 
-  test "a valid boss saves and exposes its art path and range" do
+  test "a valid boss saves, is live, and exposes its health in HP and HP-seconds" do
     boss = make_boss
-    assert_equal "bosses/placeholder.webp", boss.art_path
-    assert_equal FRIDAY..THURSDAY, boss.range
+    assert_predicate boss, :live?
     assert_not boss.defeated?
-    assert File.exist?(Rails.root.join("app/assets/images/#{boss.art_path}")), "every art key has an asset"
-    assert_equal Boss::ART_KEYS.sort, Boss::ARTS.keys.sort
+    assert_equal :live, boss.phase
+    assert_equal 500, boss.hp
+    assert_equal 500 * 3600, boss.hp_seconds
+    assert_equal 10_000, boss.hp_per_hour_milli
+    assert_equal "Boss 1", boss.name
   end
 
-  test "every art key has an asset on disk" do
-    Boss::ART_KEYS.each { |key| assert File.exist?(Rails.root.join("app/assets/images/bosses/#{key}.webp")), key }
+  test "a boss with no picture uses the built-in one, with its size and alt text" do
+    boss = make_boss
+    assert_not_predicate boss, :art?
+    assert_equal "bosses/placeholder.webp", boss.art_path
+    assert File.exist?(Rails.root.join("app/assets/images/#{boss.art_path}")), "the built-in picture is on disk"
+    assert_equal Boss::ARTS.fetch("placeholder"), boss.art_alt_text
+    assert_equal [ 480, 376 ], boss.art_dimensions
+  end
+
+  test "a boss with a library picture serves it by id, versioned by the picture, and describes it with the picture's alt" do
+    image = make_boss_image(alt: "A purple blob", width: 64, height: 32)
+    boss = Boss.find(make_boss(boss_image: image).id)
+    assert_predicate boss, :art?
+    assert_equal "/bosses/#{boss.id}/art?v=#{image.sha256.first(12)}", boss.art_path
+    assert_equal "A purple blob", boss.art_alt_text
+    assert_equal [ 64, 32 ], boss.art_dimensions
+  end
+
+  test "the library picture is read without its bytes, however the boss is loaded" do
+    boss = Boss.find(make_boss(boss_image: make_boss_image).id)
+    assert_not boss.boss_image.has_attribute?(:content)
+    assert_raises(ActiveModel::MissingAttributeError) { boss.boss_image.content }
+
+    statements = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].match?(/"boss_images"/) }
+    Boss.includes(:boss_image).recent_first.map(&:art_path)
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+    assert_predicate statements, :any?
+    statements.each { |sql| assert_no_match(/"content"/, sql) }
   end
 
   test "model validations" do
@@ -36,147 +67,138 @@ class BossTest < ActiveSupport::TestCase
     assert_not build(name: "   ").valid?
     assert_not build(name: "x" * 61).valid?
     assert build(name: "x" * 60).valid?
-    assert_not build(art_key: "../../secret").valid?
-    assert_not build(art_key: "nope").valid?
-    assert_not build(starts_on: nil).valid?
-    assert_not build(ends_on: FRIDAY - 1).valid?
-    assert_not build(ends_on: FRIDAY).valid?, "a boss week is a whole week"
-    assert_not build(hp_seconds: 0).valid?
-    assert_not build(hp_seconds: -1).valid?
-    assert_not build(hp_seconds: 1.5).valid?
-    assert_not build(hp_seconds: Boss::MAX_HP_SECONDS + 1).valid?
-    assert build(hp_seconds: 1).valid?
-  end
-
-  test "a new boss starts on a Friday and ends the Thursday after; the end is filled in when left out" do
-    assert_not build(starts_on: FRIDAY + 1, ends_on: THURSDAY + 1).valid?
-    assert_includes build(starts_on: FRIDAY + 1, ends_on: THURSDAY + 1).tap(&:valid?).errors[:starts_on], "must be a Friday"
-    assert_includes build(ends_on: THURSDAY - 1).tap(&:valid?).errors[:ends_on], "must be the Thursday six days after the start"
-    assert_not build(ends_on: THURSDAY + 1).valid?
-
-    boss = build(ends_on: nil)
-    assert boss.valid?
-    assert_equal THURSDAY, boss.ends_on
-  end
-
-  test "an existing boss is not re-checked for its week when it is saved again" do
-    boss = make_boss
-    boss.update_columns(starts_on: FRIDAY + 1, ends_on: THURSDAY + 1)
-    assert boss.reload.update(name: "Renamed")
+    assert_not build(hp: 0).valid?
+    assert_not build(hp: -1).valid?
+    assert_not build(hp: 1.5).valid?
+    assert_not build(hp: nil).valid?
+    assert_not build(hp: 100_001).valid?
+    assert build(hp: 1).valid?
+    assert build(hp: 100_000).valid?
+    assert_not build(hp_per_hour_milli: 99).valid?
+    assert_not build(hp_per_hour_milli: 1_000_001).valid?
+    assert build(hp_per_hour_milli: 100).valid?
+    assert build(hp_per_hour_milli: 1_000_000).valid?
+    assert_not build(number: 0).valid?
+    assert_not build(number: nil).valid?
+    assert_not build(spawned_at: nil).valid?
   end
 
   test "the name is squished" do
-    assert_equal "Big Bad Boss", build(name: "  Big   Bad\nBoss ").tap(&:valid?).name
+    assert_equal "Sir Segfault the Unhandled", build(name: "  Sir   Segfault\n the  Unhandled ").tap(&:valid?).name
   end
 
-  test "hp_hours converts to seconds and back" do
-    boss = build(hp_seconds: nil)
-    boss.hp_hours = "500"
-    assert_equal 1_800_000, boss.hp_seconds
-    assert_equal 500, boss.hp_hours
-    boss.hp_hours = "1.5"
-    assert_equal 5_400, boss.hp_seconds
-    assert_equal 1.5, boss.hp_hours
-    boss.hp_hours = "lots"
-    assert_nil boss.hp_seconds
-    assert_not boss.valid?
-    [ "1e100000000", "1E9", "9" * 400, "0x10" ].each do |text|
-      boss.hp_hours = text
-      assert_nil boss.hp_seconds, text
-    end
+  test "the number must be unique" do
+    make_boss(number: 7, ended_at: SPAWNED + 1.hour)
+    duplicate = build(number: 7)
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:number], "has already been taken"
+    assert_db_rejects(ActiveRecord::RecordNotUnique, number: 7)
   end
 
-  test "starts_on must be unique and overlapping weeks are refused" do
-    make_boss
-    assert_not build.valid?
-    assert_not build(starts_on: FRIDAY + 3, ends_on: FRIDAY + 9).valid?, "overlaps the tail"
-    assert_not build(starts_on: FRIDAY - 3, ends_on: FRIDAY).valid?, "overlaps the head on one shared day"
-    assert_not build(starts_on: FRIDAY + 1, ends_on: FRIDAY + 2).valid?, "inside"
-    assert build(starts_on: THURSDAY + 1, ends_on: THURSDAY + 7).valid?, "the next week is fine"
-    assert build(starts_on: FRIDAY - 7, ends_on: FRIDAY - 1).valid?, "the week before is fine"
-  end
-
-  test "the database rejects overlapping ranges and a duplicate start even without validations" do
-    make_boss
-    assert_db_rejects(starts_on: FRIDAY + 6, ends_on: FRIDAY + 12)
-    assert_db_rejects(starts_on: FRIDAY, ends_on: FRIDAY)
-    assert_db_rejects(starts_on: FRIDAY - 2, ends_on: FRIDAY)
-    assert_nothing_raised { Boss.transaction(requires_new: true) { Boss.insert_all!([ { name: "Next", art_key: "placeholder", starts_on: FRIDAY + 7, ends_on: FRIDAY + 13, hp_seconds: 60, created_at: Time.current, updated_at: Time.current } ]) } }
-  end
-
-  test "the database rejects values the model would" do
-    assert_db_rejects(name: "")
+  test "the database holds the same limits on health and rate" do
+    assert_db_rejects(hp: 0)
+    assert_db_rejects(hp: 100_001)
+    assert_db_rejects(hp_per_hour_milli: 99)
+    assert_db_rejects(hp_per_hour_milli: 1_000_001)
+    assert_db_rejects(ActiveRecord::NotNullViolation, hp: nil)
+    assert_db_rejects(ActiveRecord::NotNullViolation, number: nil)
     assert_db_rejects(name: "   ")
     assert_db_rejects(name: "x" * 61)
-    assert_db_rejects(art_key: "Has Spaces")
-    assert_db_rejects(art_key: "../x")
-    assert_db_rejects(art_key: "")
-    assert_db_rejects(ends_on: FRIDAY - 1)
-    assert_db_rejects(hp_seconds: 0)
-    assert_db_rejects(hp_seconds: -5)
-    assert_db_rejects(hp_seconds: Boss::MAX_HP_SECONDS + 1)
-    assert_db_rejects(name: nil)
-    assert_db_rejects(starts_on: nil)
   end
 
-  test "health is editable before the boss starts and locked from its first day" do
-    boss = make_boss(starts_on: Date.new(2026, 11, 20))
-
-    travel_to Time.utc(2026, 11, 18, 12) do
-      assert_not boss.started?
-      assert boss.update(hp_hours: 100)
-      assert_equal 360_000, boss.hp_seconds
-    end
-
-    # Friday 20 Nov has begun for the earliest time zone (UTC+14) at 10:00 UTC on Thursday the 19th.
-    travel_to Time.utc(2026, 11, 19, 10) do
-      assert boss.started?
-      assert_not boss.update(hp_hours: 5)
-      assert_includes boss.errors.full_messages.join, "can't change once the boss has started"
-      assert_equal 360_000, boss.reload.hp_seconds
-      assert boss.update(name: "Renamed", hp_hours: 100), "the same health is not a change"
-    end
+  test "exactly one boss can be live: the database refuses a second" do
+    make_boss
+    assert_raises(ActiveRecord::RecordNotUnique) { Boss.transaction(requires_new: true) { make_boss } }
+    assert_db_rejects(ActiveRecord::RecordNotUnique, ended_at: nil, number: 2)
+    assert_equal 1, Boss.live.count
   end
 
-  # Hours::Credit accepts the user's tomorrow, so a UTC+14 account can hit Friday's boss while it is still Thursday there.
-  test "health locks as soon as any hours land on the boss's dates, even before its first day begins anywhere" do
-    boss = make_boss(starts_on: Date.new(2026, 11, 20))
-    user = User.create!(hca_uid: "ident!boss-#{SecureRandom.hex(6)}")
-    user.update_columns(time_zone: "Pacific/Kiritimati", signed_up_on: Date.new(2026, 11, 1))
-
-    travel_to Time.utc(2026, 11, 18, 12) do
-      result = Hours::Credit.call(user: user, seconds: 600, source: "manual", idempotency_key: "early", local_date: Date.new(2026, 11, 20), note: "test")
-      assert result.created?
-      assert boss.started?
-      assert_not boss.update(hp_hours: 5)
-      assert_includes boss.errors.full_messages.join, "can't change once the boss has started"
-    end
+  test "any number of ended bosses can sit beside the one live boss" do
+    make_boss(spawned_at: SPAWNED, defeated_at: SPAWNED + 1.hour)
+    make_boss(spawned_at: SPAWNED + 1.hour, ended_at: SPAWNED + 2.hours)
+    live = make_boss(spawned_at: SPAWNED + 2.hours)
+    assert_equal [ live ], Boss.live.to_a
+    assert_equal [ 3, 2, 1 ], Boss.recent_first.map(&:number)
   end
 
-  test "dates are not editable" do
+  test "ended_at can't be before spawned_at, in the model or the database" do
+    assert_not build(ended_at: SPAWNED - 1.second).valid?
+    assert build(ended_at: SPAWNED).valid?, "the same instant is allowed"
+    assert_db_rejects(ended_at: SPAWNED - 1.second)
+  end
+
+  test "a defeat ends the boss: defeated_at needs ended_at, in the model and the database" do
+    assert_not build(defeated_at: SPAWNED + 1.hour).valid?
+    assert build(defeated_at: SPAWNED + 1.hour, ended_at: SPAWNED + 1.hour).valid?
+    assert_db_rejects(defeated_at: SPAWNED + 1.hour, ended_at: nil, number: 2)
+  end
+
+  test "a defeat is final: it cannot be cleared or moved" do
+    boss = make_boss(defeated_at: SPAWNED + 1.hour)
+    assert_predicate boss, :defeated?
+    assert_equal :defeated, boss.phase
+    boss.defeated_at = nil
+    assert_not boss.valid?
+    assert_includes boss.errors[:defeated_at], "can't be changed once set"
+    boss.reload.defeated_at = SPAWNED + 2.hours
+    assert_not boss.valid?
+  end
+
+  test "an ended boss never comes back to life or moves its end" do
+    boss = make_boss(ended_at: SPAWNED + 1.hour)
+    assert_equal :ended, boss.phase, "ended without a defeat: a boss from before the chain"
+    boss.ended_at = nil
+    assert_not boss.valid?
+    assert_includes boss.errors[:ended_at], "can't be changed once set"
+    boss.reload.ended_at = SPAWNED + 2.hours
+    assert_not boss.valid?
+  end
+
+  test "a live boss can be ended, once" do
     boss = make_boss
-    assert_not boss.update(ends_on: boss.ends_on + 1)
-    assert_not boss.update(starts_on: boss.starts_on - 1)
+    boss.update!(defeated_at: SPAWNED + 3.hours, ended_at: SPAWNED + 3.hours)
+    assert_equal :defeated, boss.reload.phase
   end
 
-  test "defeated_at cannot be cleared or moved once set" do
+  test "scopes live and live_at are half open: the instant a boss ends belongs to its successor" do
+    first = make_boss(spawned_at: SPAWNED, defeated_at: SPAWNED + 1.day)
+    second = make_boss(spawned_at: SPAWNED + 1.day)
+    assert_equal [ second ], Boss.live.to_a
+    assert_equal [ first ], Boss.live_at(SPAWNED).to_a, "at spawned_at it is alive"
+    assert_equal [ first ], Boss.live_at(SPAWNED + 1.day - 1.second).to_a
+    assert_equal [ second ], Boss.live_at(SPAWNED + 1.day).to_a, "at ended_at it is the successor's"
+    assert_equal [ second ], Boss.live_at(SPAWNED + 30.days).to_a, "a live boss has no end"
+    assert_empty Boss.live_at(SPAWNED - 1.second).to_a
+  end
+
+  test "it holds no reference to a person" do
+    assert_empty Boss.column_names.grep(/user|email|slack|name_of/), "bosses are not about a person"
+    assert_not_includes Boss.column_names, "user_id"
+  end
+
+  test "the columns of the weekly design are still in the table but ignored by the model" do
+    legacy = %w[starts_on ends_on closed_at hp_seconds art_key art_content art_width art_height art_byte_size art_sha256 art_alt]
+    assert_empty legacy & Boss.column_names
+    assert_equal legacy.sort, (legacy & ActiveRecord::Base.connection.columns(:bosses).map(&:name)).sort
+  end
+
+  test "a boss cannot be deleted while a ship points at it" do
     boss = make_boss
-    assert boss.update(defeated_at: Time.zone.parse("2026-11-14 12:00"))
-    assert_not boss.update(defeated_at: nil)
-    assert_not boss.update(defeated_at: Time.zone.parse("2026-11-15 12:00"))
-    assert_equal Time.zone.parse("2026-11-14 12:00"), boss.reload.defeated_at
+    ship_damage(users(:onboarded), 3600, boss: boss)
+    assert_raises(ActiveRecord::InvalidForeignKey) { Boss.transaction(requires_new: true) { boss.delete } }
   end
 
-  test "covering finds the boss whose range includes the date, ends inclusive" do
+  test "a picture in use cannot be deleted from the library" do
+    image = make_boss_image
+    make_boss(boss_image: image)
+    assert_raises(ActiveRecord::InvalidForeignKey) { BossImage.transaction(requires_new: true) { image.delete } }
+  end
+
+  test "two admins saving the same boss: the second save is refused" do
     boss = make_boss
-    assert_equal [ boss ], Boss.covering(FRIDAY).to_a
-    assert_equal [ boss ], Boss.covering(THURSDAY).to_a
-    assert_empty Boss.covering(FRIDAY - 1)
-    assert_empty Boss.covering(THURSDAY + 1)
-  end
-
-  test "bosses reference no user, so nothing about a person is stored" do
-    assert_empty Boss.column_names.grep(/user/)
-    assert_empty ActiveRecord::Base.connection.foreign_keys("bosses")
+    stale = Boss.find(boss.id)
+    boss.update!(name: "First")
+    assert_raises(ActiveRecord::StaleObjectError) { stale.update!(name: "Second") }
+    assert_equal "First", boss.reload.name
   end
 end

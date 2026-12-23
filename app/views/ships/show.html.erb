@@ -1,62 +1,125 @@
-<% content_for :title, "Ship: #{@ship.project.name}" %>
-<div class="container projects projects--narrow stack stack--lg">
-  <p class="projects-back"><%= link_to "Back to your ships", ships_path %></p>
+<% content_for :title, "Ship: #{@ship.project.display_name}" %>
+<div class="container container--narrow projects stack stack--lg">
+  <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
   <header class="page-header ship__head ship__head--page">
-    <h1><%= @ship.project.name %></h1>
+    <h1><%= @ship.project.display_name %></h1>
     <%= ship_status_badge(@ship) %>
   </header>
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review. A staff member will look at it soon. You can keep coding: time you log from now goes into your next ship.</p>
+    <p class="alert projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Approved</h2>
+      <h2 id="ship-result-heading" class="card-title">Approved</h2>
       <p class="ship-result__line">
         <%= ship_hours(@ship.approved_seconds) %> approved <span aria-hidden="true">&rarr;</span><span class="visually-hidden">gives</span>
-        <%= @breakdown[:base] %> base <%= "coin".pluralize(@breakdown[:base]) %> + <%= @breakdown[:bonus] %> streak bonus <%= "coin".pluralize(@breakdown[:bonus]) %>
+        <%= @breakdown[:base] %> base <%= "coin".pluralize(@breakdown[:base]) %> + <%= @breakdown[:bonus] %> streak bonus <%= "coin".pluralize(@breakdown[:bonus]) %><% if @breakdown[:quests].positive? %> + <%= @breakdown[:quests] %> quest bonus <%= "coin".pluralize(@breakdown[:quests]) %><% end %>
         = <strong><%= @breakdown[:total] %> <%= "coin".pluralize(@breakdown[:total]) %></strong>
       </p>
+      <% if @ship.approval_message.present? %>
+        <blockquote class="alert ship-result__quote"><%= Ship::APPROVAL_MESSAGE_LEAD_IN %> &ldquo;<%= safe_join(@ship.approval_message.split("\n"), tag.br) %>&rdquo;</blockquote>
+      <% end %>
+      <% next_time = Ships::ReviewerNotes.next_time(@ship) %>
+      <% if next_time.any? %>
+        <h3 class="card-title">For next time</h3>
+        <ul class="ship-result__todos">
+          <% next_time.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
+        </ul>
+      <% end %>
+      <% confirmed_quests = @breakdown[:quests].positive? ? @ship.ship_quests.confirmed.includes(:quest).order(:id) : [] %>
+      <% if confirmed_quests.any? %>
+        <p class="ship-result__line">Quests the reviewer confirmed: <%= safe_join(confirmed_quests.map { |row| safe_join([ tag.strong(row.quest.title), quest_tier_pill(row.quest) ], " ") }, ", ") %>. Each one added its percent to the coins of your first <%= Quests::Config.current.bonus_hours_cap %> approved hours.</p>
+      <% end %>
       <% if feature?(:team) && @ship.team_payout&.coins.to_i.positive? %>
-        <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> crew bonus, paid separately, for days a crewmate coded too.</p>
+        <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> team bonus, paid separately, for days a teammate coded too.</p>
+      <% end %>
+      <% if @ship.milestone_coins.positive? && YswsImport::Milestone.live? %>
+        <p class="ship-result__line">Plus <strong><%= @ship.milestone_coins %>&nbsp;<%= "coin".pluralize(@ship.milestone_coins) %></strong> from Terra, for reaching <%= YswsImport::Milestone.config.hours %>&nbsp;approved&nbsp;<%= "hour".pluralize(YswsImport::Milestone.config.hours) %>.</p>
       <% end %>
       <% if @ship.approved_seconds < @ship.coded_seconds %>
-        <p class="projects-hint muted">You coded <%= ship_hours(@ship.coded_seconds) %>; the reviewer approved <%= ship_hours(@ship.approved_seconds) %>.</p>
+        <p class="projects-hint muted">You coded <%= ship_hours(@ship.coded_seconds) %>; the reviewer approved <%= ship_hours(@ship.approved_seconds) %><% reason = @ship.approved_hours_reason.to_s.squish %><%= ": #{reason}" if reason.present? %><%= "." unless reason.match?(/[.!?]\z/) %></p>
+      <% end %>
+      <%# Quests the player attached that the reviewer did not confirm: said once, quietly. -%>
+      <% unconfirmed_quests = feature?(:quests, @ship.user) ? @ship.ship_quests.unconfirmed.includes(:quest).order(:id).map { |row| row.quest.title } : [] %>
+      <% if unconfirmed_quests.any? %>
+        <p class="projects-hint muted">Not counted: <%= unconfirmed_quests.join(", ") %></p>
+      <% end %>
+      <% if @ship.payout_note.present? %>
+        <p class="projects-hint muted"><%= @ship.payout_note %> That bonus isn't added later.</p>
       <% end %>
       <%= render "ships/unlock_note" %>
     </section>
-  <% when "rejected" %>
-    <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Needs changes</h2>
-      <p class="alert alert--danger">A reviewer said: <%= @ship.rejection_reason %></p>
+  <% when "changes_needed" %>
+    <% notes = Ships::ReviewerNotes.for(@ship) %>
+    <section class="card ship-result ship-result--changes stack" data-variant="ring-warning" aria-labelledby="ship-result-heading">
+      <h2 id="ship-result-heading" class="card-title">Changes needed</h2>
+      <% if notes.todos.any? %>
+        <p>A reviewer asked for this before you ship again:</p>
+        <ul class="ship-result__todos">
+          <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
+        </ul>
+      <% else %>
+        <blockquote class="alert ship-result__quote" data-variant="warning">A reviewer said: <%= notes.quote %></blockquote>
+      <% end %>
+      <%# A reason from the tutorial guard: encouraging, and says what to do. Not a new message: this page already shows the reviewer's reason. -%>
+      <% if @ship.rejected_as_tutorial? %>
+        <p>Starting from a tutorial is a great way to learn, and now the fun part: make it yours. Add your own features, change the design, or use your own data, then ship again.</p>
+      <% end %>
       <p>Your hours are still yours: fix it and ship the same hours again.</p>
-      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
+      <% if @ship.boss_counted? %>
+        <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
+      <% end %>
+      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
+    </section>
+  <% when "rejected" %>
+    <section class="card ship-result ship-result--rejected stack" data-variant="ring-danger" aria-labelledby="ship-result-heading">
+      <h2 id="ship-result-heading" class="card-title">Rejected</h2>
+      <p class="alert" data-variant="destructive">A reviewer said: <%= @ship.rejection_reason %></p>
+      <% if @ship.rejected_as_tutorial? %>
+        <p>Starting from a tutorial is a great way to learn. This one stayed too close to the tutorial as it is written.</p>
+      <% end %>
+      <p>This ship was rejected, so this project can't be shipped again and the hours in it can't be shipped again either. No coins were paid for it. You can keep coding, and a new project starts a new ship of its own.</p>
+      <% if @ship.project.ships.where(status: "withdrawn").where("updated_at >= ?", @ship.reviewed_at).exists? %>
+        <p class="projects-hint muted">Your other open ship on this project was withdrawn too.</p>
+      <% end %>
     </section>
   <% when "withdrawn" %>
-    <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+    <% if @ship.project.rejected_ship %>
+      <p class="alert projects-lead">This ship was withdrawn because this project was rejected, so it can't be shipped again.</p>
+    <% else %>
+      <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+    <% end %>
   <% when "draft" %>
     <p class="alert projects-lead">This is a draft. Nobody has seen it yet.</p>
   <% end %>
 
   <section class="card ship-facts stack" aria-labelledby="ship-facts-heading">
-    <h2 id="ship-facts-heading" class="card__title">What you sent</h2>
+    <h2 id="ship-facts-heading" class="card-title"><%= @ship.status_draft? ? "What you have so far" : "What you sent" %></h2>
     <dl class="ship-dl">
       <dt>Hours coded</dt><dd><%= ship_hours(@ship.coded_seconds) %> (<%= ship_dates_text(@ship.window_start_date, @ship.window_end_date) %>)</dd>
       <% if @ship.submitted_at %><dt>Submitted</dt><dd><%= ship_submitted_on(@ship, year: true) %></dd><% end %>
       <dt>Description</dt><dd class="ship-dl__text"><%= @ship.description.presence || "Not written yet" %></dd>
-      <% if @ship.repo_url.present? %><dt>GitHub</dt><dd><%= project_external_link @ship.repo_url.delete_prefix("https://"), @ship.repo_url %></dd><% end %>
+      <% if @ship.tutorial_based? %>
+        <dt>Based on a tutorial</dt><dd>Yes<% if @ship.tutorial_url.present? %>: <%= project_external_link @ship.tutorial_url.delete_prefix("https://"), @ship.tutorial_url %><% end %></dd>
+        <% if @ship.made_it_own.present? %><dt>Made it your own</dt><dd class="ship-dl__text"><%= @ship.made_it_own %></dd><% end %>
+      <% elsif @ship.tutorial_based == false %>
+        <dt>Based on a tutorial</dt><dd>No, your own idea</dd>
+      <% end %>
+      <% if @ship.repo_url.present? %><dt><%= Projects::RepoUrl.label(@ship.repo_url) %></dt><dd><%= project_external_link @ship.repo_url.delete_prefix("https://"), @ship.repo_url %></dd><% end %>
       <% if @ship.demo_url.present? %><dt>Demo</dt><dd><%= project_external_link @ship.demo_url.delete_prefix("https://"), @ship.demo_url %></dd><% end %>
     </dl>
   </section>
 
   <%= render "ships/screenshots", ship: @ship if feature?(:ship_screenshots) %>
+  <%= render "ships/add_screenshots", ship: @ship if @ship.status_submitted? && screenshot_required? %>
 
   <div class="projects-actions">
-    <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn btn--primary" %><% end %>
-    <% if @ship.open? %>
-      <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn",
+    <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn", "data-variant": "primary" %><% end %>
+    <% if @ship.withdrawable? %>
+      <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn", "data-variant": "cream",
                     form: { data: { turbo_confirm: (@ship.status_submitted? ? "Withdraw this ship? Its hours go back into your next ship." : nil) } } %>
     <% end %>
-    <%= link_to "Your projects", projects_path, class: "btn btn--ghost" %>
+    <%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %>
   </div>
 </div>

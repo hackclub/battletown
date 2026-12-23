@@ -35,7 +35,7 @@ class Notifications::TriggersTest < ActiveSupport::TestCase
   end
 
   def approve(ship)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: Time.utc(2026, 11, 10, 12))
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 10, 12))
   end
 
   # --- link question ---
@@ -84,6 +84,16 @@ class Notifications::TriggersTest < ActiveSupport::TestCase
     assert_equal [ "ship_rejected" ], rows.pluck(:kind)
     2.times { ActiveSupport::Notifications.instrument("ship_rejected.battletown", ship_id: ship.id) }
     ActiveSupport::Notifications.instrument("ship_approved.battletown", ship_id: ship.id)
+    assert_equal 1, rows.count
+  end
+
+  test "asking for changes queues one ship_changes_needed and no ship_rejected" do
+    ship = submitted_ship
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game" ])
+
+    assert_equal [ "ship_changes_needed" ], rows.pluck(:kind)
+    2.times { ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: ship.id) }
+    ActiveSupport::Notifications.instrument("ship_rejected.battletown", ship_id: ship.id)
     assert_equal 1, rows.count
   end
 

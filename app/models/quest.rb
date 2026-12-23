@@ -1,133 +1,103 @@
-# The weekly quest: one per boss week (`starts_on` is a boss's first day, `ends_on` its last), a goal from the fixed
-# code-defined menu (Quests::Goals), the goal's number in `goal_params` (`{ "target" => 3 }` for goals that count days)
-# and a flat reward in coins, paid with the user's next approved ship (Quests::Payout). It names no user and holds no
-# free text: the words shown are config copy for the goal key (config/game.yml, `quests:`).
+# A daily quest: a small feature challenge staff write by hand ("add a feature involving ducks to your project"), with a title, a
+# description, an optional picture and the day it goes live (`starts_on`; `ends_on` is the same day). Several can share a day
+# (staff aim for one of each difficulty, config quests.difficulties). Nothing is generated.
 #
-# Set by an admin (Admin::QuestsController). It can be changed until its week has started (`started?`, the same rule
-# as a boss's health: the first day has begun in the earliest time zone on Earth); after that nothing about it may
-# change, because people are already working toward it. Dates are fixed once saved.
+# A player attaches quests to a ship at submission (ShipQuest, Quests::Attach) on the day they go live (plus `attach_window_days` more, 0 now), for longer if they selected it (held, see Quests::Board), and a
+# reviewer confirms the ones really done (Quests::Bonus pays each its difficulty percent, one per difficulty, up to 3). The old weekly quests (goal checks and flat coins) are
+# kept as `legacy` rows: no screen, scope or payout reads them any more.
+#
+# A quest can be changed or deleted until its day has begun anywhere on Earth (`started?`, the same rule as a boss week, Game::Weeks.started?);
+# after that people may already be working on it. The picture is the same safe WebP re-encode as a shop picture.
 class Quest < ApplicationRecord
-  GOAL_KEYS = Quests::Goals::KEYS
-  # The most any quest may pay, whatever config says (the database checks the same bound).
-  REWARD_CEILING = 1000
-  # A week that has already ended in the latest time zone (UTC-12) can no longer be given a quest.
+  # The latest time zone on Earth (UTC-12): a day that is already over there is over everywhere, so no quest can be scheduled on it.
   LATEST_ZONE = "Etc/GMT+12".freeze
+  CONTENT_TYPE = "image/webp".freeze
 
+  has_many :ship_quests, dependent: nil, inverse_of: :quest
   has_many :completions, class_name: "QuestCompletion", dependent: nil, inverse_of: :quest
 
-  before_validation :take_ends_on_from_boss
+  before_validation :take_ends_on_from_day
+  # A browser sends a text box's line breaks as \r\n; its maxlength counts each as one.
+  normalizes :description, with: ->(text) { text.gsub(/\r\n?/, "\n") }
 
-  validates :starts_on, :ends_on, presence: true
-  validates :starts_on, uniqueness: { message: "already has a quest" }
-  validates :goal_key, inclusion: { in: GOAL_KEYS }
-  validates :reward_coins, numericality: { only_integer: true, greater_than: 0 }
-  validate :aligned_with_a_boss_week
-  validate :goal_is_on_the_menu, on: :create
-  validate :target_fits_goal
-  validate :week_not_over, on: :create
-  validate :reward_within_config
-  validate :dates_fixed, on: :update
+  before_save :take_ends_on_from_day # also when a test saves without validating
+
+  validates :title, presence: true
+  validates :description, presence: true
+  validates :starts_on, presence: true
+  validates :difficulty, inclusion: { in: ->(_quest) { Quests::Config.current.tiers }, message: "is not one of the difficulties" }
+  validate :text_fits_config
+  validate :day_not_over, on: :create
+  validate :day_fixed_once_started, on: :update
   validate :fixed_once_started, on: :update
 
-  scope :chronological, -> { order(:starts_on) }
-  scope :newest_first, -> { order(starts_on: :desc) }
-  scope :covering, ->(date) { where(starts_on: ..date, ends_on: date..) }
+  scope :daily, -> { where(legacy: false) }
+  scope :chronological, -> { order(:starts_on, :id) }
+  scope :without_content, -> { select(column_names - [ "image_content" ]) }
+  # What a player whose local date is `date` may still attach: live today or in the window before it, never one that has not gone live for them.
+  scope :attachable_on, ->(date, window: Quests::Config.current.attach_window_days) { daily.where(starts_on: (date - window)..date) }
 
-  def self.for_date(date) = covering(date).first
+  # { Date => [quests] } for a range of days, oldest quest first within a day, for the schedule page.
+  def self.schedule(range) = daily.without_content.where(starts_on: range).chronological.group_by(&:starts_on)
 
-  # Boss weeks that can still be given a quest: not over yet and without one. What the admin form offers.
-  def self.open_weeks
-    Boss.without_art_content.where(ends_on: Time.current.in_time_zone(LATEST_ZONE).to_date..).where.not(starts_on: select(:starts_on)).chronological
-  end
+  def self.latest_zone_today(now: Time.current) = now.in_time_zone(LATEST_ZONE).to_date
 
-  # { quest id => { completed:, paid:, coins: } } for the admin list: counts and a coin total over everyone, never who.
-  def self.stats(quests)
-    sums = QuestCompletion.where(quest_id: quests.map(&:id)).left_joins(:coin_transaction).group(:quest_id)
-                          .pluck(:quest_id, Arel.sql("COUNT(*)"), Arel.sql("COUNT(quest_completions.coin_transaction_id)"), Arel.sql("COALESCE(SUM(coin_transactions.amount), 0)"))
-    stats = Hash.new { { completed: 0, paid: 0, coins: 0 } }
-    sums.each { |id, completed, paid, coins| stats[id] = { completed: completed, paid: paid, coins: coins.to_i } }
-    stats
-  end
-
-  def range = starts_on..ends_on
-
-  def target = goal_params["target"]&.to_i || 1
-
-  def goal = Quests::Config.current.goals[goal_key]
-
-  def title = goal&.title_for(target, Quests::Config.current.quick_minutes)
-
-  def description = goal&.description_for(target, Quests::Config.current.quick_minutes)
-
-  # The week's first day has begun somewhere on Earth, so people may already be working toward it.
   def started?(now: Time.current)
     return false if starts_on.nil?
 
-    now.in_time_zone(Boss::EARLIEST_ZONE).to_date >= starts_on
+    Game::Weeks.started?(self, now: now)
   end
 
-  # The admin form sends the goal's number as `target`; it lives in `goal_params`.
-  def target=(value)
-    self.goal_params = value.blank? ? {} : { "target" => Integer(value.to_s, 10) }
-  rescue ArgumentError
-    self.goal_params = { "target" => value.to_s }
+  # What this quest adds when a reviewer confirms it, in percent, and the words a player and a reviewer see ("Hard · +15%").
+  def bonus_percent = Quests::Config.current.percent(difficulty)
+
+  def difficulty_label = Quests::Config.current.label(difficulty)
+
+  # Easiest first, then oldest first: how a day's quests are listed.
+  def self.tier_order(quests, config: Quests::Config.current)
+    quests.sort_by { |quest| [ config.tiers.index(quest.difficulty) || config.tiers.size, quest.id ] }
   end
+
+  def image? = image_sha256.present?
+
+  def image_path = (Rails.application.routes.url_helpers.quest_image_path(id, v: image_sha256.first(12)) if persisted? && image?)
+
+  # Keeps the re-encoded picture (a ShipImages::Processed) in place of any older one.
+  def attach_image(processed)
+    assign_attributes(image_content: processed.content, image_width: processed.width, image_height: processed.height, image_sha256: processed.sha256)
+  end
+
+  def remove_image = assign_attributes(image_content: nil, image_width: nil, image_height: nil, image_sha256: nil)
 
   def self.human_attribute_name(attribute, options = {})
-    { "starts_on" => "Week", "goal_key" => "Goal", "reward_coins" => "Reward", "target" => "Number" }.fetch(attribute.to_s) { super }
+    { "starts_on" => "Day it goes live" }.fetch(attribute.to_s) { super }
   end
 
   private
 
-  # Quests belong to a boss week: the date must be the first day of a boss, and the quest takes that boss's last day.
-  def aligned_with_a_boss_week
-    return if starts_on.nil?
+  def take_ends_on_from_day = (self.ends_on = starts_on if starts_on)
 
-    errors.delete(:ends_on)
-    errors.add(:starts_on, "must be the first day of a boss week (pick a week from the list)") unless boss_week
+  def text_fits_config
+    config = Quests::Config.current
+    errors.add(:title, "can be at most #{config.title_max_chars} characters") if title.to_s.strip.length > config.title_max_chars
+    errors.add(:description, "can be at most #{config.description_max_chars} characters") if description.to_s.strip.length > config.description_max_chars
   end
 
-  def boss_week = Boss.without_art_content.find_by(starts_on: starts_on)
-
-  def take_ends_on_from_boss
-    self.ends_on = boss_week&.ends_on if starts_on
+  def day_not_over
+    errors.add(:starts_on, "is a day that is already over") if starts_on && starts_on < self.class.latest_zone_today
   end
 
-  def goal_is_on_the_menu
-    errors.add(:goal_key, "is not on the menu") if GOAL_KEYS.include?(goal_key) && !Quests::Config.current.allowed_goals.include?(goal_key)
-  end
+  # A quest that has gone live keeps its day; one that has not may move to another day that is not over.
+  def day_fixed_once_started
+    return unless starts_on_changed? && starts_on_was
 
-  def target_fits_goal
-    return unless goal
-
-    range = goal.target_range
-    given = goal_params.is_a?(Hash) ? goal_params : {}
-    extra = given.keys - (range ? [ "target" ] : [])
-    return errors.add(:target, "is not used by this goal") if extra.any?
-    return unless range
-
-    value = given["target"]
-    errors.add(:target, "must be a whole number from #{range.min} to #{range.max}") unless value.is_a?(Integer) && range.cover?(value)
-  end
-
-  def week_not_over
-    return if ends_on.nil?
-
-    errors.add(:starts_on, "is a week that is already over") if ends_on < Time.current.in_time_zone(LATEST_ZONE).to_date
-  end
-
-  def reward_within_config
-    max = Quests::Config.current.max_reward_coins
-    errors.add(:reward_coins, "can be at most #{max} coins") if reward_coins.is_a?(Integer) && reward_coins > max
-  end
-
-  def dates_fixed
-    errors.add(:base, "A quest's week can't be changed") if starts_on_changed? || ends_on_changed?
+    errors.add(:base, "A quest that has gone live can't be moved") if Game::Weeks.started?(Struct.new(:starts_on).new(starts_on_was))
+    errors.add(:starts_on, "is a day that is already over") if starts_on && starts_on < self.class.latest_zone_today
   end
 
   def fixed_once_started
-    return unless changed.any? { |name| %w[goal_key goal_params reward_coins].include?(name) }
+    return unless changed.any? { |name| %w[title description image_sha256 difficulty].include?(name) }
 
-    errors.add(:base, "This quest can't be changed once its week has started") if started?
+    errors.add(:base, "This quest has already gone live, so it can't be changed") if started?
   end
 end

@@ -1,6 +1,5 @@
 require "test_helper"
 require_relative "../support/orders_helper"
-require_relative "../support/hca_address_helper"
 require_relative "../support/privacy_helper"
 require_relative "../support/notifications_helper"
 require_relative "../support/email_helper"
@@ -134,7 +133,7 @@ class OrderPrivacyEndToEndTest < ActionDispatch::IntegrationTest
     outputs[:audit] = AdminAuditEvent.all.map { |event| event.attributes.to_json }.join("\n")
     outputs[:order_events] = OrderEvent.where.not(action: "note_added").map { |event| event.attributes.to_json }.join("\n")
 
-    assert_includes csv, "T-shirt", "the export has the order"
+    assert_includes csv, Prize.find("tshirt").name, "the export has the order"
     assert_includes csv, BUYER, "contact columns were asked for, so the buyer's display name is there on purpose"
     outputs[:csv] = csv.gsub(BUYER, "").gsub(/U0ORDERBUY/, "") # the only personal columns the staff opted into
 
@@ -149,9 +148,9 @@ class OrderPrivacyEndToEndTest < ActionDispatch::IntegrationTest
     assert_includes whole_database_text, BUYER, "control: the scan does see plain text (the buyer's name is in users until they are deleted)"
     assert_not_includes whole_database_text, STREET_2, "the address columns are ciphertext at rest"
 
-    # After the retention period the purge deletes the address; the buyer is then deleted through the data-deletion service.
+    # The address is kept (no retention period deletes it); it goes when the buyer is deleted through the data-deletion service.
     travel_to Time.current + 32.days
-    assert_equal 1, Orders::PurgeAddresses.all
+    assert OrderAddress.exists?(user_id: @buyer.id), "a month on, the address is still on the order"
     claims = privacy_claims(subject: privacy_subject(emails: [ EMAIL ], slack_id: "U0ORDERBUY", identity_id: @buyer.hca_uid))
     privacy_call("delete", privacy_token(claims))
     assert_response :ok
@@ -161,5 +160,6 @@ class OrderPrivacyEndToEndTest < ActionDispatch::IntegrationTest
     NEEDLES.each { |needle| assert_not_includes database, needle, "#{needle.inspect} is still in the database after the person was deleted" }
     assert_not_includes database, EMAIL
     assert_equal 0, Order.where(user_id: @buyer.id).count
+    assert_equal 0, OrderAddress.where(user_id: @buyer.id).count
   end
 end

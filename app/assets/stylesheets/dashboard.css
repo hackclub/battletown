@@ -1,193 +1,540 @@
-/* The signed-in home page (app/views/dashboard/**), drawn from the whiteboard sketch and nothing else: the boss's health bar across
-   the top, your prize at the left and the daily goal at the right (the same distance from each edge), the boss in the middle with
-   the people who coded today around it, the to-do list, then one progress bar and the ship button. It is the landing's "Fight
-   together" map (a blue band, the river behind), edge to edge under the navbar, so `.on-map` swaps text, link and focus colours to
-   cream. Everything meaningful is also said in words (the headline, the bar's text, hidden labels); the circles, dashes, ticks and
-   the health plates are decoration (aria-hidden). Tokens only. Motion is off for reduced motion. */
-.dashboard {
-  /* The map runs edge to edge under the navbar: it is the page, not a card on it. The page's own padding is taken back. */
-  margin-block: calc(var(--space-8) * -1);
-}
-@media (min-width: 48rem) { .dashboard { margin-block: calc(var(--space-12) * -1); } }
+/* The signed-in home page (app/views/dashboard/**), laid out from Armand's sketch (2026-12-01) and the idle game he likes: no site chrome. The coin
+   tag and the prize standing like a propped-up card at the left, the boss's health banner at the top center (a slanted trapezoid), the boss on a
+   floating island with you in front of its feet and everybody else in two clusters beside it, a settings gear at the top right (the account menu), and a
+   band along the bottom with the day's progress and the one next step. Phones stack it: coin, prize and gear in a row, the banner, the boss, the
+   band. Everything meaningful is also said in words (the headline, the bar's text, hidden labels, each fighter's label); the island and the banner's
+   plates are decoration (aria-hidden), the fighter circles are real (links and focusable, with a card). `.on-map` swaps text, link and focus colors
+   to cream. Tokens only. Motion is off for reduced motion. */
+/* The dashboard fills the window and does not scroll: the body is exactly the window (dvh follows a phone's moving address bar), a flash bar above takes
+   its own height off the page, the page's padding is gone (the stage is the page), and the stage fills the rest. */
+body:has(.dashboard) { min-height: 100dvh; }
+body:has(.dashboard) .page { min-height: 0; padding: 0; }
+.dashboard { min-height: 100dvh; display: grid; }
 
 .stage {
-  /* Content stays in the page's column; the blue runs to both edges. */
-  --edge: max(var(--space-4), calc((100vw - var(--container-width)) / 2 + var(--space-4)));
-  --bar-h: clamp(3rem, 1.75rem + 3.4vw, 5rem); /* the boss's health bar: big, across the whole top */
-  --below-bar: calc(var(--space-6) + var(--bar-h) + 3.5rem); /* where the prize and the daily goal start: under the bar and its plates */
-  --side: var(--space-12); /* how far the prize and the daily goal stand in from their screen edge: the same on both sides */
+  --edge: var(--space-4); /* how far the content stands in from the screen's edge */
+  --stage-gap: var(--space-4);
+  --bar-h: clamp(2.75rem, 2rem + 2.2vw, 4rem); /* the boss's health banner */
+  /* The landing page's colors (its sky, teal ground and stone), drawn here in CSS: no pictures. */
+  --world-sky-top: #9dc4fd;
+  --world-sky-bottom: #cfe3ee;
+  --world-teal-top: #67e9d7;
+  --world-teal: #11bcb3;
+  --world-stone: #9591ad;
+  --world-stone-deep: #6d6593;
+  --world-floor: #483e87;
+  --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
+  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a); /* where the next-step band ends; the notice row under it carries on in this color */
+  --face-top: 26%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
+  --prize-w: 7rem; /* the prize's fixed box: every picture is scaled to fit it, so the scene never depends on the picture */
+  --prize-h: 6rem;
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  min-height: calc(100svh - 6rem);
-  padding: var(--space-6) var(--edge) var(--space-8);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "hud gear" "top top" "arena arena" "next next";
+  /* The stage is at least the window: the band is at least a share of the window and grows to hold its card whole (a long project list scrolls inside its own
+     box in the card, never the band), the sky and ground take the rest, down to the boss's smallest size. A window too short for all of that scrolls the page. */
+  --arena-min: 18rem; /* the boss shrinks to fit the row (plus the room under it for you), never below this: a window too short scrolls */
+  --slot-h: clamp(12rem, 25dvh, 20rem); /* the band: a share of the window, never of what is in it; what is in it is centered in it */
+  grid-template-rows: auto auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto);
+  gap: var(--stage-gap);
+  min-height: max(100dvh, 30rem);
+  padding: var(--space-4) var(--edge) 0;
   align-content: start;
   overflow: hidden;
-  background-color: var(--color-map);
+  background: linear-gradient(var(--world-sky-top), var(--world-sky-bottom));
   color: var(--color-bg);
 }
-.stage::before {
+.stage > * { min-width: 0; margin: 0; }
+@media (min-width: 48rem) { .stage { --edge: var(--space-8); --stage-gap: var(--space-6); padding-top: var(--space-6); gap: var(--space-6); } }
+
+
+/* The health banner: a slanted trapezoid (wider at the foot), the boss's name and what is left written on it. Its blocks hug their content (align-self/align-content start):
+   the top row of .stage is as tall as the gear column beside it (gear + sticker plate), and left to stretch, the row's height went into the bar's wrap, so the slab
+   (drawn at the wrap's bottom) floated below the bar whenever the "has appeared" note was empty. */
+.stage__top { grid-area: top; position: relative; z-index: 5; display: grid; gap: var(--space-2); justify-self: center; align-self: start; align-content: start; inline-size: min(100%, 42rem); }
+.stage .stage__bar {
+  height: calc(var(--bar-h) + var(--bar-edge)); /* the row is --bar-h; the lowest depth (the lost part) reaches --bar-edge past it, to the floor the lips stand on */
+  align-self: start;
+  --progress-rim: 0px;
+  --progress-slant: none;
+  --progress-track: color-mix(in srgb, var(--color-hp-empty) 55%, var(--color-ink-blue));
+  /* The slanted ends above the bar's foot; below it the ends drop straight (as the lips always did). */
+  clip-path: polygon(5% 0, 95% 0, 100% var(--bar-h), 100% 100%, 0 100%, 0 var(--bar-h));
+  /* The three depths (see the slab note below), cut as a mask so the slant above is the same line at every depth: the health left stands full height, the pending
+     damage is pressed in by --bar-step, the lost part by the whole --bar-edge. Each lower part starts 1px under the one before it, so no hairline shows between them. */
+  -webkit-mask-image:
+    linear-gradient(to right, #000 calc(1% * var(--depth-a)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), #000 0 calc(1% * var(--depth-b)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-b) - 1px), #000 0);
+  -webkit-mask-position: 0 0, 0 var(--bar-step), 0 var(--bar-edge);
+  -webkit-mask-size: 100% var(--bar-h);
+  -webkit-mask-repeat: no-repeat;
+  mask-image:
+    linear-gradient(to right, #000 calc(1% * var(--depth-a)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), #000 0 calc(1% * var(--depth-b)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-b) - 1px), #000 0);
+  mask-position: 0 0, 0 var(--bar-step), 0 var(--bar-edge);
+  mask-size: 100% var(--bar-h);
+  mask-repeat: no-repeat;
+}
+.stage__health { align-self: start; position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
+/* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
+.stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
+.stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1; text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
+/* Only the boss's name may be cut (it can be long, and gives way); what is left ("500/500", "312/500") keeps its whole width. */
+/* The padding (undone by the matching negative margin, so nothing moves) is room inside the clip for the text's dark outline and its shadow, which paint outside the letters of the glyphs: without it the cut for the ellipsis slices them flat. */
+.stage__plate-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.25em; margin: -0.25em; }
+.stage__plate--name { flex: 0 1 auto; font-size: var(--text-lg); }
+@media (min-width: 48rem) { .stage__plate--name { font-size: var(--text-xl); } .stage__plate:not(.stage__plate--name) { font-size: var(--text-lg); } } /* the name is the banner's title */
+.stage__plate:not(.stage__plate--name) { flex: none; }
+.stage__plate:not(.stage__plate--name) .stage__plate-text { overflow: visible; text-overflow: clip; }
+@media (max-width: 47.99rem) {
+  .stage__plates { gap: var(--space-3); padding-inline: var(--space-6); }
+  /* On a phone the name goes onto a second line before it is cut: the player must be able to read which boss it is. */
+  .stage__plate--name { font-size: var(--text-md); }
+  .stage__plate--name .stage__plate-text { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+}
+/* The bar, the lighter segment and the plates share one cell of this box, so the plates sit over the bar and only the bar: the "has appeared" note is a sibling of
+   the whole health block, below it. On a phone the box has a row above the bar, where the boss's name goes (see the narrow rules just below). */
+.stage__bar-wrap { align-self: start; --bar-edge: calc(var(--bar-h) * 0.1); --bar-step: calc(var(--bar-edge) / 2); --depth-a: 100; --depth-b: 100; --depth-pending: color-mix(in oklab, var(--color-hp-fill) 60%, var(--color-primary-contrast)); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; grid-template-rows: var(--bar-h); min-width: 0; }
+.stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
+.stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
+/* The banner is a STEPPED SLAB, raised the way .slab-btn is (components.css), with three depths for the boss's three stages of health (boss_fighters_controller.js
+   sets --depth-a, the share still standing as plain health, and --depth-b, the share not yet lost; both in percent of the bar):
+     - the health left is the tallest: the pink face with the full lip under it, the face's own color darker (the same 87% mix toward black), --bar-edge deep;
+     - the pending damage (the striped part) is pressed in by --bar-step: its top edge is lower by that, and its lip is half as deep, in a darker shade of the stripes' pink;
+     - the lost health is sunk by the whole --bar-edge, to the floor all three stand on: no lip, like a channel cut into the slab.
+   All hard edges, no blur. The faces are the bar itself (its mask above cuts the tops, and the bar reaches down to the floor); this one box behind the bar draws the lips,
+   one layer each, from the bar's flat bottom edge down. Each lower layer starts 1px under the higher one beside it and the box tucks 1px under the bar, so no seam can show. */
+.stage__bar-wrap::before {
   content: "";
-  position: absolute;
-  inset: 0;
+  position: absolute; /* placed in the whole wrap, whose last row is exactly the bar (a fixed track), the same in every engine */
+  inset: calc(100% - 1px) 0 calc(var(--bar-edge) * -1);
   z-index: -1;
-  background: url("design/map-river.svg") 50% 0 / auto 140% no-repeat;
-  mix-blend-mode: soft-light;
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--color-hp-fill) 87%, black) calc(1% * var(--depth-a)), transparent 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), color-mix(in oklab, var(--depth-pending) 87%, black) 0 calc(1% * var(--depth-b)), transparent 0) 0 var(--bar-step) / 100% 100% no-repeat;
   pointer-events: none;
 }
-.stage > * { min-width: 0; margin: 0; }
-@media (min-width: 48rem) { .stage { padding-block: var(--space-6) var(--space-12); gap: var(--space-8); } }
-
-/* The health bar runs almost the whole width of the screen, leaving the page's column but keeping its slanted ends in view so it
-   still reads as a health bar; the boss's name and what is left hang under it on two plates. */
-.stage__top { display: grid; gap: var(--space-4); margin-inline: calc(var(--edge) * -1 + var(--space-6)); }
-.stage .stage__bar { height: var(--bar-h); }
-.stage__health { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* the bar may not make its column wider than the screen */
-.stage__none { margin: 0 var(--space-6); font-size: var(--text-lg); }
-.stage__plates { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: calc(var(--space-2) * -1); padding-inline: var(--space-6); pointer-events: none; }
-@media (min-width: 48rem) { .stage__plate { padding-inline: var(--space-8); } .stage__plates { padding-inline: var(--space-12); } }
-.stage__plate {
-  position: relative;
-  isolation: isolate;
-  min-width: 0;
-  max-width: 48%;
-  padding: var(--space-1) var(--space-4);
-  color: var(--color-primary-contrast);
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  line-height: 1.3;
-}
-/* The plate itself must not clip (its slanted outline sticks out of its box): only the words inside are cut short. */
-.stage__plate-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage__plate::before {
-  content: "";
+/* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
+   it a stacking context that paints ABOVE any plain in-flow sibling, so the plates (static, no z-index) were painted under the pink and the banner read as empty.
+   The bar is the floor, the lighter segment lies on it, and each plate (a positioned box of its own, so this holds when .stage__plates is display: contents on a
+   phone) sits on top of both. test/integration/boss_preview_markup_test.rb pins this. */
+.stage__bar-wrap .stage__plate { position: relative; z-index: 2; }
+/* The lighter segment: what everybody's unshipped hours would deal if they were all shipped now (Bosses::Preview). It lies over the right end of the pink health
+   left, inside the same slanted shape as the bar (the lane clips it like the bar), as a see-through cream wash with soft static stripes, so the pink
+   shows through: LIGHTER than the health it is made of, and far from the dark empty track beside it. Two data attributes carry the numbers (the CSP has no style
+   attributes); boss_fighters_controller.js turns them into --left (the health left, in percent) and --preview (the segment's share, never more than --left).
+   Not by colour alone: the stripes and the dashed edge say it too, with or without motion. Hidden until there is a value. */
+.stage__preview-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: calc(var(--bar-h) + var(--bar-edge)); clip-path: polygon(5% 0, 95% 0, 100% var(--bar-h), 100% 100%, 0 100%, 0 var(--bar-h)); pointer-events: none; } /* the bar's shape, depths included */
+.stage__preview {
+  --left: 0;
+  --preview: 0;
+  --preview-a: color-mix(in srgb, var(--color-primary-contrast) 52%, transparent);
+  --preview-b: color-mix(in srgb, var(--color-primary-contrast) 30%, transparent);
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 3px solid var(--color-hp-outline);
+  inset-block: var(--bar-step) calc(var(--bar-edge) - var(--bar-step)); /* pressed in: the top is lower by --bar-step and the foot runs --bar-step past the bar's, where its lip starts */
+  inset-inline-start: calc(100% * (var(--left) - var(--preview)) / 100);
+  inline-size: calc(100% * var(--preview) / 100);
+  box-sizing: border-box;
+  background-image: linear-gradient(45deg, var(--preview-a) 25%, var(--preview-b) 25% 50%, var(--preview-a) 50% 75%, var(--preview-b) 75%);
+  background-size: 1.5rem 1.5rem;
+  /* No dashed edge (Armand, 2026-12-04: "get rid of this little line"): the stripes and the step down say where the segment starts. */
+}
+.stage__preview[hidden] { display: none; }
+/* The striped segment's card (hover, keyboard focus, or a tap on a phone, which focuses the button). The lane is the whole bar's width and unclipped so the card has room;
+   only the button over the segment takes the pointer. The card is the pink with white words and a HARD shadow (no blur), one short line that hugs its words, and
+   centered under the segment, kept inside the bar's two ends. It reuses the fighters' .stage__tip card, recolored. */
+.stage__preview-tip-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: var(--bar-h); pointer-events: none; --tip-w: 12rem; --mid: calc(var(--left, 0) - var(--preview, 0) / 2); }
+.stage__preview-tip-lane[hidden] { display: none; }
+.stage__preview-hit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% * (var(--left) - var(--preview)) / 100);
+  inline-size: calc(100% * var(--preview) / 100);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: help;
+  pointer-events: auto;
+}
+.stage__preview-hit:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.stage__preview-tip-lane .stage__preview-tip {
+  inset-block: calc(100% + var(--bar-edge) + var(--space-2)) auto;
+  inset-inline-start: clamp(0%, calc(var(--mid) * 1% - var(--tip-w) / 2), calc(100% - var(--tip-w)));
+  inset-inline-end: auto;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  text-align: center;
+  display: block;
+  visibility: hidden;
+  translate: none;
+  border-color: var(--color-hp-outline);
   background: var(--color-hp-fill);
-  transform: skewX(-15deg);
+  color: var(--color-primary-contrast);
+  box-shadow: 0 0.25rem 0 var(--color-hp-outline);
 }
+.stage__preview-tip-lane .stage__preview-tip { font-size: var(--text-base); font-weight: 700; }
+.stage__preview-tip-lane:hover .stage__preview-tip, .stage__preview-tip-lane:has(.stage__preview-hit:focus-visible, .stage__preview-hit:focus) .stage__preview-tip { visibility: visible; }
+.stage__preview-tip-lane[data-tip-dismissed] .stage__preview-tip { visibility: hidden; }
+/* The deep outline is what the cream words read against wherever they land: on the pink, on the dark track and on the lighter segment. */
+.stage__plate { paint-order: stroke fill; -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); }
+/* A phone: the name leaves the bar and takes its own lines above it, on a deep pill (a long one wraps, and breaks inside a word if it must, so nothing is ever
+   wider than the screen or taller than the bar); only the short "HP left" stays on the bar, at its right end. */
+@media (max-width: 47.99rem) {
+  .stage__bar-wrap { grid-template-areas: "name" "bar"; grid-template-rows: auto var(--bar-h); row-gap: var(--space-2); }
+  .stage__bar-wrap > .stage__plates { display: contents; }
+  .stage__bar-wrap .stage__plate { grid-area: bar; align-self: center; justify-self: end; margin-inline-end: var(--space-6); }
+  .stage__bar-wrap .stage__plate--name {
+    grid-area: name;
+    align-self: start;
+    justify-self: center;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: var(--space-1) var(--space-4);
+    box-sizing: border-box;
+    border-radius: var(--radius-md);
+    background: var(--color-hp-outline);
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+    text-align: center;
+  }
+}
+/* "Gloom Wyrm was defeated. Crimson Colossus has appeared." (stage__announce): under the banner, never on it. Empty (and so gone) otherwise. */
+.stage__announce { position: relative; z-index: 2; margin: 0; text-align: center; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.3; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
+.stage__announce:empty { display: none; }
+@media (max-width: 47.99rem) { .stage__announce { font-size: var(--text-sm); } }
 
-/* Prize and daily goal. Narrow screens: one column, the prize above the boss and the goal under it. From tablet up the boss keeps
-   the middle column with the prize at the left and the goal at the right. On a very wide screen both leave the grid and stand
-   in the corners, the same distance from their edge, level with each other, under the health bar. */
+/* The gear: the account menu's button, top right. The corner's three pieces (the streak chip, this gear, and the free-sticker bar under them) are one family: the same
+   height for the chip and the gear, one corner radius, and one hard lift (a solid darker shade of each piece's own fill, no blur). The chip is the reference (yellow,
+   dashboard_v2.css); the gear and the sticker bar share the stage blue. */
+.stage__gear { --chip-h: 3.25rem; --chip-radius: 1rem; --chip-lift: 0.25rem; --chip-pad: 0.625rem; grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; display: grid; justify-items: end; gap: var(--space-3); }
+@media (max-width: 47.99rem) { .stage__gear { --chip-h: 2.875rem; --chip-radius: 0.875rem; --chip-pad: 0.5rem; } }
+.stage__gear .account-menu__button--gear { inline-size: var(--chip-h); block-size: var(--chip-h); border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge); color: var(--color-primary-contrast); }
+.stage__gear .account-menu__button--gear:hover, .stage__gear .account-menu--gear[open] > .account-menu__button--gear { background: var(--color-blue); filter: brightness(1.08); }
+.stage__gear .account-menu__gear { inline-size: 1.875rem; block-size: 1.875rem; }
+
+/* The free sticker, under the gear: a plate in the gear's blue, the same corner radius and hard lift, with the "Free sticker" label, the shared .meter__bar and
+   "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate, in pink. It is as wide as the row above it (the chip, the gap and the gear):
+   in the gear's own column on a phone, and from 64rem hung under the gear with both edges on that row's. The track's radius is the plate's minus its padding. */
+.sticker-gate { inline-size: 100%; color: var(--color-primary-contrast); }
+.sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
+.sticker-gate__locked {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--chip-pad);
+  box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
+}
+.sticker-gate .meter__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
+.sticker-gate .meter__label, .sticker-gate .meter__text { color: inherit; font-weight: 700; white-space: nowrap; }
+@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .meter__head { column-gap: var(--space-1); } } /* a phone's row is narrow: the plate must not be wider than it */
+/* Unlocked: the one pink call to action of the corner is a link button, data-variant="plate" (theme/button.css). */
+/* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone, as wide as the row above; from 64rem it hangs under the gear
+   without taking any room from the row (the right-hand column below the banner is open sky). */
+.stage__gear-flow { display: grid; justify-items: end; justify-self: stretch; gap: var(--space-2); }
 @media (min-width: 64rem) {
-  .stage {
-    grid-template-columns: 19rem minmax(0, 1fr) 19rem;
-    grid-template-areas: "top top top" "prize arena goal" "plan plan plan" "next next next";
-  }
-  .stage__top { grid-area: top; }
-  .stage > .stage__prize-area { grid-area: prize; }
-  .stage__arena { grid-area: arena; }
-  .stage__goal { grid-area: goal; align-self: start; }
-  .stage__plan { grid-area: plan; }
-  .stage__next { grid-area: next; }
-}
-@media (min-width: 102rem) {
-  .stage > .stage__prize-area, .stage > .stage__goal {
-    grid-area: auto;
-    position: absolute;
-    inset-block-start: var(--below-bar);
-    z-index: 3;
-  }
-  .stage > .stage__prize-area { inset-inline-start: var(--side); }
-  .stage > .stage__goal { inset-inline-end: var(--side); inline-size: 19rem; }
+  .stage__gear { display: block; }
+  .stage__gear-flow { position: absolute; inset-block-start: calc(100% + var(--space-3)); inset-inline: 0; }
+  .sticker-gate .meter__head { font-size: var(--text-sm); }
 }
 
-.stage__prize-area { display: grid; gap: var(--space-3); align-content: start; justify-items: start; justify-self: start; align-self: start; max-width: 15rem; }
-.stage__prize { display: grid; justify-items: center; gap: var(--space-1); justify-self: start; color: var(--color-bg); text-decoration: none; }
-.stage__prize-label { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
-.stage__prize-box {
-  display: grid;
-  place-items: center;
-  inline-size: 5.5rem;
-  block-size: 5.5rem;
-  overflow: hidden;
-  border: 4px solid var(--color-surface-raised);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+/* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
+.stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; align-self: start; justify-self: start; position: relative; z-index: 3; }
+/* The coin balance: the painted battlecoin (a small stack, wider than tall, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
+/* The coin balance is the Armoury's own tag (shop/_item_tag, styled in shop.css) with a number in place of an item: here only its size and where it hangs. */
+.stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; } /* information, not a control: no link, no hover, press or focus state */
+.stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
+.stage__coins .item-tag__price { font-size: var(--text-2xl); }
+/* The streak multiplier ("1.09×"): a small yellow chip (the shared .badge) pinned to the tag's top right corner, outside the flow, so it moves nothing. */
+.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; } /* placement; the look is the badge variant "streak" (theme/badge.css) */
+
+/* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
+   card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
+   the hill never moves when the prize changes and every prize sits the same fixed depth in the ground: its foot is cut by the wavy line (the mask) with the
+   teal ground showing under it. The whole picture is the button that opens its pop-up. */
+.stage__prize {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  /* --prize-hill: how far down the hill's own shape its surface is under the middle of the box (measured per width band: the hill is stretched with the page); the
+     box's foot is then --prize-tuck below that line, so the 1rem wavy lip (a wave 0.2 to 0.8rem deep) hides about half a rem of the picture's foot */
+  inset-block-start: calc(var(--face-top) + (100% - var(--face-top)) * var(--prize-hill, 0.21) + var(--prize-tuck, 1.5rem) - var(--prize-h));
+  display: block;
+  inline-size: var(--prize-w);
+  block-size: var(--prize-h);
+  color: var(--color-bg);
+  text-decoration: none;
+  translate: 0 var(--prize-lift);
+  /* The wavy lip sits on the ground line, so it must not rise with the picture: the mask is shifted down by the same --prize-lift (a negative length) that the box
+     is shifted up by, and the two cancel. --prize-lift is a registered length so it can animate and the picture and the mask move in step. */
+  /* The solid part runs 2px into the lip so the two layers overlap: where they only met, the half-covered pixel row of each (the box is a fractional number of
+     pixels tall, and --prize-lift moves them) left a thin see-through line across the picture, just above where the grips end. */
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift) + 2px) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift) + 2px) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
 }
-.stage__prize:hover .stage__prize-box { border-color: var(--color-yellow); }
-.stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-md); }
-.stage__prize-image { inline-size: 100%; block-size: 100%; object-fit: contain; }
+@property --prize-lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* The box's one cell is a fixed-size track (minmax(0, 1fr) both ways), so a percentage max size on the picture has something definite to resolve against:
+   with the default auto row a tall picture made its own row and overflowed the box, and the lip cut away everything below the box. */
+.stage__prize-box { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: hidden; }
+.stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
+.stage__prize:hover, .stage__prize:focus-visible:not([data-pointer-focus]) { --prize-lift: -0.3rem; } /* the lift goes through --prize-lift: no hover rule moves a whole button itself */
+.stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
+/* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
+.stage__prize-flow { display: grid; justify-items: center; }
+.stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
+/* A phone: the boss's picture takes the middle (14rem), so the prize is only as wide as the strip left beside it and never stands over the boss's arm. */
+@media (max-width: 47.99rem) { .stage { --prize-w: 4rem; --prize-h: 4rem; } }
+@media (min-width: 48rem) { .stage { --prize-w: 12rem; --prize-h: 10rem; --prize-hill: 0.28; } }
+/* From 64rem the prize is as wide as the coin tag above it (about a fifth of the page) and tall: its top is just under the tag and its foot low on the hill's left slope. */
+@media (min-width: 64rem) { .stage { --prize-w: clamp(14rem, 20vw, 22rem); --prize-h: calc(var(--prize-w) * 1.3); --prize-hill: 0.62; } }
 
-/* Whether the prize is on pace, beside the prize box: a word badge, the time to go with the bonus, the plan. */
-.stage__pace { display: grid; gap: var(--space-1); align-content: start; }
-.stage__pace p { margin: 0; }
-.stage__pace-badge {
-  justify-self: start;
-  padding: 0.1rem var(--space-3);
-  border: 3px solid transparent;
-  border-radius: var(--radius-full);
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  line-height: 1.3;
-  background: rgb(255 254 245 / 0.2);
+
+/* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
+   everything is measured from: a circle's place is a point on it (--x, --y: percent of its width and height) pushed away by --nx and --ny times
+   --ring, and the lunge stops short of its edge. You stand in front of the feet, bigger; everybody else is in two clusters, one at each side,
+   overlapping a little (two staggered columns of three). --ring is one step; the sizes are bands (s1 to s5, how much they coded). */
+.stage__arena > * { pointer-events: auto; }
+.stage__arena {
+  pointer-events: none; /* the arena's box lies over the prize at the left: only what is in it takes the pointer */
+  /* --u is one circle's biggest diameter AND the step the crowd is laid out in: it follows the arena's height (a short window gets smaller circles, so the
+     people always have room), up to --u-max. Every size and every place below is a multiple of it, so no two circles can ever overlap whatever the window. */
+  --u-max: 3.1rem;
+  --u-old: clamp(1.9rem, 15cqh, var(--u-max)); /* the circle's unit on a phone, and what "you" was sized from before the crowd was made bigger */
+  --u: var(--u-old);
+  --spread: 1; /* how many times wider the crowd's columns are laid out than its circles are big (the width of the stage is spent here, not on smaller faces) */
+  --size-max: var(--u);
+  --ring: var(--u);
+  --ring-x: calc(var(--u) * var(--spread));
+  container-type: size;
+  position: relative;
+  grid-area: arena;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: var(--space-2) 0 calc(var(--space-6) + 1.5rem); /* the room under the boss for you, standing in front of its feet */
 }
-.stage__pace--on-track .stage__pace-badge, .stage__pace--reached .stage__pace-badge { background: var(--color-success); border-color: var(--color-success); color: var(--color-bg); }
-.stage__pace--behind .stage__pace-badge { background: var(--color-highlight); border-color: var(--color-sign-yellow-edge); color: var(--color-text); }
-.stage__pace-line { font-weight: 700; }
-.stage__pace-plan { font-size: var(--text-sm); }
-
-/* The arena: the boss in the middle on its ground shadow, the fighters (small circles) around it, a few dashes of damage
-   falling toward the health bar. */
-.stage__arena { position: relative; display: grid; justify-items: center; align-items: end; padding-block: var(--space-2) 4.25rem; }
-.stage__arena::before {
+@media (min-width: 48rem) {
+  /* A wide stage: the faces must read at a glance, so the circle follows the window's height (about 62px at 720 high, 70px at 900, 83px at 1546) and the
+     crowd is spread along the ground instead of being made smaller. */
+  .stage__arena { --u-max: 4.4rem; --u: clamp(2.6rem, 2.75rem + 2.5dvh, 5.6rem); --spread: 1.3; padding-bottom: calc(var(--space-8) + 2.5rem); }
+}
+/* The ground is one slab that runs edge to edge: this is its top face (a teal hill-shaped surface the boss and the players stand on), the bottom band below is its
+   front face. Same edges, no gap between them; the sky is only above it. */
+.stage__arena::before { content: ""; position: absolute; z-index: -1; inset: var(--face-top, 30%) calc(var(--edge) * -1) 0; background: linear-gradient(var(--world-teal-top), var(--world-teal) 90%);
+  -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
+/* The boss's picture box. Staff upload their own pictures, so the shape is not known: the box is never wider than 14rem (26rem from 48rem up) nor
+   shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
+.stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
+@media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
+/* Where the quest rows stand on the stage (quests.css), between 90rem and 105rem (20 people need room on each side of the boss, and the rows take the right) the boss and its fighters stand a little left of the middle so the rows stay clear of them. */
+@media (min-width: 90rem) and (max-width: 104.99rem) { .stage:has(.stage__quest-rows) .stage__arena { padding-inline-end: 13rem; } }
+/* The picture's own box (as big as the picture), so the shadow is placed against the picture and not against the wider ring: centered under both feet, half of it
+   behind them, so the boss stands on it. The built-in boss's feet sit left of its middle (about 37% across), so its shadow is centered there. */
+.stage__art-box { position: relative; isolation: isolate; display: block; max-inline-size: 100%; --feet-l: 14%; --feet-r: 14%; }
+.stage__ring--cutout .stage__art-box { --feet-l: 10%; --feet-r: 35%; }
+.stage__art-box::before {
   content: "";
   position: absolute;
-  inset-inline: 18%;
-  bottom: 4rem;
-  z-index: 0;
-  height: 20%;
+  inset-inline: var(--feet-l) var(--feet-r);
+  bottom: -6%;
+  z-index: -1;
+  height: 12%;
   background: url("design/boss-shadow.svg") center / 100% 100% no-repeat;
-  mix-blend-mode: soft-light;
+  mix-blend-mode: multiply;
+  opacity: 0.75;
 }
-/* Staff upload their own pictures, so the shape is not known: cap both sides (never stretched, never scaled up past its own size). */
-.stage__art { position: relative; z-index: 1; display: block; width: auto; max-width: min(100%, 19rem); max-height: min(30rem, 80vh); height: auto; object-fit: contain; }
-@media (min-width: 48rem) { .stage__art { max-width: min(100%, 29rem); } }
-.stage__art--cutout { margin-top: -2.5rem; }
-@media (min-width: 48rem) { .stage__art--cutout { margin-top: -4.5rem; } }
-.stage--escaped .stage__art { opacity: 0.75; }
-.stage--defeated .stage__art { filter: grayscale(0.7); }
+.stage__art { position: relative; z-index: 1; display: block; width: auto; max-width: 100%; max-height: min(30rem, 80vh); height: auto; object-fit: contain; }
+@keyframes stage-boss-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.985); } }
 
-.stage__crowd { position: absolute; inset: auto 0 0; block-size: 3.75rem; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+
+/* The fighters: everybody who coded in the last 24 hours (at most twelve), each a generated avatar (their initial on a color taken from their opaque
+   profile address, or their Slack picture), everybody a link to their profile. The size classes (s1 to s5) say how much they coded against the daily
+   goal; the tier classes how they shoot at the boss: hit-ship (they shipped: a big arrow, slowly), hit-code (they met the
+   daily goal: a small arrow, quickly and often). Without motion there is no tier on screen. Nothing here is measured in pixels of the picture:
+   whatever the boss looks like, an arrow flies toward it and ends short of the box's edge. */
+.stage__crowd { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+/* Until boss_fighters_controller.js has set every circle's place (keepInView, which runs as the controller connects, not when the boss's picture has loaded) nobody is drawn: no circle
+   stands in its raw place for a frame, half off the window. A page without script shows the crowd as it is. */
+@media (scripting: enabled) { .stage__crowd:not([data-placed]) { opacity: 0; } }
 .stage__fan {
   --size: 2rem;
   --x: 50%;
   --y: 50%;
+  --nx: 0; --ny: 0; --nd: 1; /* set per place below */
+  --tx: 1; --ty: 0; --qx: 0; --qy: 1;
+  /* Each person's own rhythm, so nobody moves in sync: the CSP has no style="" attributes, so the server (and the live controller) put one
+     class per step on the circle (stage__fan--da3, see Bosses::FighterMotion) and the sums are here. Start offset: da, db. Length of a
+     cycle, 2.4 s to 4.2 s: dc, de. Height of the idle bob: ba. How far the arrow flies: la. (lb is not used by the arrows.) */
+  --da: 0; --db: 0; --dc: 0; --de: 0; --ba: 1; --la: 4; --lb: 3;
+  --delay: calc(-1s * (var(--da) * 0.52 + var(--db) * 0.045)); /* negative: starts part-way through its cycle */
+  --dur: calc(2.4s + var(--dc) * 0.3s + var(--de) * 0.03s);
+  --bob: calc(0.22rem + var(--ba) * 0.12rem);
+  /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
+     it stops at the boss's edge and not past the picture (0.7 to 0.945). */
+  --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
+  --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
+  --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
-  inset-inline-start: var(--x);
-  inset-block-start: var(--y);
-  inline-size: var(--size);
-  block-size: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  border-radius: var(--radius-full);
-  background: var(--fan, var(--color-highlight));
-  box-shadow: 0 0.35rem 0.6rem color-mix(in srgb, var(--color-ink-blue) 55%, transparent);
+  inset-inline-start: calc(var(--x) + var(--nx) * var(--ring-x) + var(--sx, 0px)); /* --sx: the page's script nudges a circle back into view (boss_fighters_controller keepInView) */
+  inset-block-start: calc(var(--y) + var(--ny) * var(--ring) + var(--sy, 0px));
+  --fsize: min(calc(var(--size) * var(--boost, 1)), var(--size-max)); /* the band's size, larger when few people fight (--boost on the crowd) but never past the biggest circle the ring has room for */
+  inline-size: var(--fsize);
+  block-size: var(--fsize);
+  margin: calc(var(--fsize) / -2) 0 0 calc(var(--fsize) / -2);
+  font-size: calc(var(--fsize) * 0.45);
+  pointer-events: auto;
 }
-@media (min-width: 48rem) { .stage__fan { --size: 2.75rem; } }
-/* Twelve places in two staggered rows along the ground, filled from the middle outward, in front of the boss, so none stands over the picture. Colours are decoration only. */
-.stage__fan:nth-child(1)  { --x: 50%;  --y: 30%; --fan: var(--color-highlight); }
-.stage__fan:nth-child(2)  { --x: 42%; --y: 72%; --fan: var(--color-cta); }
-.stage__fan:nth-child(3)  { --x: 58%; --y: 72%; --fan: var(--color-sky); }
-.stage__fan:nth-child(4)  { --x: 34%; --y: 30%; --fan: var(--color-success-bg); }
-.stage__fan:nth-child(5)  { --x: 66%; --y: 30%; --fan: var(--color-cta); }
-.stage__fan:nth-child(6)  { --x: 26%; --y: 72%; --fan: var(--color-highlight); }
-.stage__fan:nth-child(7)  { --x: 74%; --y: 72%; --fan: var(--color-sky); }
-.stage__fan:nth-child(8)  { --x: 18%; --y: 30%; --fan: var(--color-highlight); }
-.stage__fan:nth-child(9)  { --x: 82%; --y: 30%; --fan: var(--color-cta); }
-.stage__fan:nth-child(10) { --x: 10%; --y: 72%; --fan: var(--color-success-bg); }
-.stage__fan:nth-child(11) { --x: 90%; --y: 72%; --fan: var(--color-highlight); }
-.stage__fan:nth-child(12) { --x: 4%; --y: 30%; --fan: var(--color-sky); }
+/* With few people the circles are larger, shrinking to the plain size as the crowd grows (a pure-CSS count by the nth fan present, so the
+   live redraw needs nothing): one person 2.2x, two 1.9x, three 1.6x, four 1.35x, five 1.15x, six or more 1x, never past the biggest circle (--size-max). Their places do not move. */
+.stage__crowd { --boost: 2.2; }
+.stage__crowd:has(.stage__fan:nth-child(2)) { --boost: 1.9; }
+.stage__crowd:has(.stage__fan:nth-child(3)) { --boost: 1.6; }
+.stage__crowd:has(.stage__fan:nth-child(4)) { --boost: 1.35; }
+.stage__crowd:has(.stage__fan:nth-child(5)) { --boost: 1.15; }
+.stage__crowd:has(.stage__fan:nth-child(6)) { --boost: 1; }
+.stage__fan--s1 { --size: calc(var(--u) * 0.84); }
+.stage__fan--s2 { --size: calc(var(--u) * 0.88); }
+.stage__fan--s3 { --size: calc(var(--u) * 0.92); }
+.stage__fan--s4 { --size: calc(var(--u) * 0.96); }
+.stage__fan--s5 { --size: var(--u); }
+
+/* The places: a crowd standing on the grass in front of the boss's feet, half on each side of you (odd places left, even right), spread along the ground.
+   Every place is a point on the ring's bottom edge (--x, --y) moved by whole steps of --u (--nx right, --ny down; negative is left and up), the steps being
+   larger than a circle can be, so nothing overlaps and a small gap is always left. A phone has two columns of three rows each side; from 48rem three columns of two
+   rows, the rows staggered half a step. --nd is how far an arrow flies in steps (the page's script measures the real distance to the boss and replaces it, and
+   the direction --tx, --ty, so this is only the fallback). Place 0 is you. */
+.stage__fan--p0  { --x: 50%; --y: 98%; --nx: 0; --ny: 0; --nd: 2.2; --tx: 0; --ty: -1; --boost: 1; --size: max(calc(var(--u-old) * 1.45), calc(var(--u) * 1.2)); --size-max: max(calc(var(--u-old) * 1.5), calc(var(--u) * 1.25)); z-index: 4; } /* you: as before, and never smaller than the crowd */
+.stage__fan--p1 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -0.1; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p3 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -1.4; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p5 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -2.7; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p7 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -0.75; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p9 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -2.05; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p11 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -3.35; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p2 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -0.1; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p4 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -1.4; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p6 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -2.7; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p8 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -0.75; --nd: 2.19; --tx: -1; --ty: -0.25; }
+.stage__fan--p10 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -2.05; --nd: 2.19; --tx: -1; --ty: -0.25; }
+.stage__fan--p12 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -3.35; --nd: 2.19; --tx: -1; --ty: -0.25; }
+@media (min-width: 48rem) {
+  .stage__fan--p1 { --x: 10%; --y: 100%; --nx: 0; --ny: -0.1; --nd: 1.2; --tx: 1; --ty: -0.25; }
+  .stage__fan--p3 { --x: 10%; --y: 100%; --nx: -0.58; --ny: -1.2; --nd: 1.72; --tx: 1; --ty: -0.25; }
+  .stage__fan--p5 { --x: 10%; --y: 100%; --nx: -1.15; --ny: -0.1; --nd: 2.23; --tx: 1; --ty: -0.25; }
+  .stage__fan--p7 { --x: 10%; --y: 100%; --nx: -1.73; --ny: -1.2; --nd: 2.76; --tx: 1; --ty: -0.25; }
+  .stage__fan--p9 { --x: 10%; --y: 100%; --nx: -2.3; --ny: -0.1; --nd: 3.27; --tx: 1; --ty: -0.25; }
+  .stage__fan--p11 { --x: 10%; --y: 100%; --nx: -2.88; --ny: -1.2; --nd: 3.79; --tx: 1; --ty: -0.25; }
+  .stage__fan--p2 { --x: 90%; --y: 100%; --nx: 0; --ny: -0.1; --nd: 1.2; --tx: -1; --ty: -0.25; }
+  .stage__fan--p4 { --x: 90%; --y: 100%; --nx: 0.58; --ny: -1.2; --nd: 1.72; --tx: -1; --ty: -0.25; }
+  .stage__fan--p6 { --x: 90%; --y: 100%; --nx: 1.15; --ny: -0.1; --nd: 2.23; --tx: -1; --ty: -0.25; }
+  .stage__fan--p8 { --x: 90%; --y: 100%; --nx: 1.73; --ny: -1.2; --nd: 2.76; --tx: -1; --ty: -0.25; }
+  .stage__fan--p10 { --x: 90%; --y: 100%; --nx: 2.3; --ny: -0.1; --nd: 3.27; --tx: -1; --ty: -0.25; }
+  .stage__fan--p12 { --x: 90%; --y: 100%; --nx: 2.88; --ny: -1.2; --nd: 3.79; --tx: -1; --ty: -0.25; }
+}
+
+/* The steps of each person's rhythm (Bosses::FighterMotion::STEPS: how many of each). */
+.stage__fan--da0 { --da: 0; } .stage__fan--da1 { --da: 1; } .stage__fan--da2 { --da: 2; } .stage__fan--da3 { --da: 3; } .stage__fan--da4 { --da: 4; } .stage__fan--da5 { --da: 5; } .stage__fan--da6 { --da: 6; } .stage__fan--da7 { --da: 7; }
+.stage__fan--db0 { --db: 0; } .stage__fan--db1 { --db: 1; } .stage__fan--db2 { --db: 2; } .stage__fan--db3 { --db: 3; } .stage__fan--db4 { --db: 4; } .stage__fan--db5 { --db: 5; } .stage__fan--db6 { --db: 6; } .stage__fan--db7 { --db: 7; } .stage__fan--db8 { --db: 8; } .stage__fan--db9 { --db: 9; } .stage__fan--db10 { --db: 10; } .stage__fan--db11 { --db: 11; }
+.stage__fan--dc0 { --dc: 0; } .stage__fan--dc1 { --dc: 1; } .stage__fan--dc2 { --dc: 2; } .stage__fan--dc3 { --dc: 3; } .stage__fan--dc4 { --dc: 4; } .stage__fan--dc5 { --dc: 5; }
+.stage__fan--de0 { --de: 0; } .stage__fan--de1 { --de: 1; } .stage__fan--de2 { --de: 2; } .stage__fan--de3 { --de: 3; } .stage__fan--de4 { --de: 4; } .stage__fan--de5 { --de: 5; } .stage__fan--de6 { --de: 6; } .stage__fan--de7 { --de: 7; } .stage__fan--de8 { --de: 8; } .stage__fan--de9 { --de: 9; }
+.stage__fan--ba0 { --ba: 0; } .stage__fan--ba1 { --ba: 1; } .stage__fan--ba2 { --ba: 2; } .stage__fan--ba3 { --ba: 3; }
+.stage__fan--la0 { --la: 0; } .stage__fan--la1 { --la: 1; } .stage__fan--la2 { --la: 2; } .stage__fan--la3 { --la: 3; } .stage__fan--la4 { --la: 4; } .stage__fan--la5 { --la: 5; } .stage__fan--la6 { --la: 6; } .stage__fan--la7 { --la: 7; }
+.stage__fan--lb0 { --lb: 0; } .stage__fan--lb1 { --lb: 1; } .stage__fan--lb2 { --lb: 2; } .stage__fan--lb3 { --lb: 3; } .stage__fan--lb4 { --lb: 4; } .stage__fan--lb5 { --lb: 5; } .stage__fan--lb6 { --lb: 6; }
+
+/* Your team stands beside you (flag `team`, dashboard/_stage): places c1 to c4 on your line (98% of the ring's height), alternately left and right, the first two
+   touching your own circle with one gap (0.3 of a step) between, the next two one circle and a gap further out. A teammate's circle is one step (--u) big whatever the
+   crowd's size, so the row never overlaps itself. An empty place ("+", white outline and plus on a faint wash of the ground, no shadow) takes the next place after the
+   crew and opens the invite pop-up. */
+.stage__slots { --you: max(calc(var(--u-old) * 1.45), calc(var(--u) * 1.2)); position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.stage__fan--c1, .stage__fan--c2, .stage__fan--c3, .stage__fan--c4 { --you: max(calc(var(--u-old) * 1.45), calc(var(--u) * 1.2)); --y: 98%; --nx: 0; --ny: 0; --nd: 1.2; --ty: -0.25; --boost: 1; --size: var(--u); --size-max: var(--u); }
+.stage__fan--c1 { --x: calc(50% - var(--you) / 2 - var(--u) * 0.8); --tx: 1; }
+.stage__fan--c2 { --x: calc(50% + var(--you) / 2 + var(--u) * 0.8); --tx: -1; }
+.stage__fan--c3 { --x: calc(50% - var(--you) / 2 - var(--u) * 2.1); --tx: 1; }
+.stage__fan--c4 { --x: calc(50% + var(--you) / 2 + var(--u) * 2.1); --tx: -1; }
+.stage__slot-item { position: absolute; inset-inline-start: var(--x); inset-block-start: var(--y); inline-size: var(--u); block-size: var(--u); margin: calc(var(--u) / -2) 0 0 calc(var(--u) / -2); }
+/* With your team (and the "+" places) on your line, everybody else stands clear of that row. On a phone, with no room to the sides, the two clusters stand 1.3 steps higher
+   (the row of the team stays free); from 48rem, with room, they stand 2.3 steps further out. */
+.stage__ring--crew :is(.stage__fan--p1, .stage__fan--p2, .stage__fan--p3, .stage__fan--p4, .stage__fan--p5, .stage__fan--p6, .stage__fan--p7, .stage__fan--p8, .stage__fan--p9, .stage__fan--p10, .stage__fan--p11, .stage__fan--p12) { --y: calc(100% - var(--u) * 1.3); }
+@media (min-width: 48rem) {
+  .stage__ring--crew :is(.stage__fan--p1, .stage__fan--p3, .stage__fan--p5, .stage__fan--p7, .stage__fan--p9, .stage__fan--p11) { --y: 100%; --x: calc(10% - var(--u) * 2.3); }
+  .stage__ring--crew :is(.stage__fan--p2, .stage__fan--p4, .stage__fan--p6, .stage__fan--p8, .stage__fan--p10, .stage__fan--p12) { --y: 100%; --x: calc(90% + var(--u) * 2.3); }
+}
+/* Somebody in your team who has not coded in the last day: dimmed and still (no bob, no arrow), always on the ground. */
+.stage__fan--rest { opacity: 0.5; filter: grayscale(0.7); }
+.stage__slot { display: grid; place-items: center; inline-size: 100%; block-size: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.16); color: #fff; pointer-events: auto; text-decoration: none; }
+.stage__slot:hover { background: rgb(255 255 255 / 0.3); color: #fff; }
+.stage__slot:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.stage__slot-plus { inline-size: 52%; block-size: 52%; display: block; }
+
+/* Two classes: profiles.css (loaded after this file) styles .avatar with a border and sizes of its own. */
+.stage__fan .stage__fighter {
+  position: relative;
+  overflow: hidden; /* whatever the photo's shape, the circle clips it */
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  box-sizing: border-box;
+  border: 0; /* no ring: the avatar is just the round photo */
+  border-radius: var(--radius-full);
+  color: var(--color-text); /* black on the pastel, not the map's cream link colour (also on hover) */
+  text-decoration: none;
+  line-height: 1;
+}
+.stage__fan .stage__fighter:hover { color: var(--color-text); }
+/* The picture fills the circle from its corners (never by its own size, which a wide or tall photo would make a rectangle), cropped to cover. */
+.stage__fan .stage__fighter .avatar__img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; }
+/* Anonymous: a plain colour, no letter. */
+.stage__fan .stage__fighter--anonymous { background: var(--color-sky); }
+.stage__fan .stage__fighter:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* How they shoot at the boss: see the arrows in the motion block (the avatars carry no ring). */
+/* You stand in front of the boss's feet, bigger than the others (slot 0): no ring and no label, the place says it. */
+
+/* The card on hover or keyboard focus (CSS only; the circle's aria-label says the same words, so the card is hidden from assistive tech). It opens toward the middle of the
+   arena from the side the circle is on, and above the circle for the bottom places, so it stays inside the stage. */
+.stage__tip {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: none;
+  inline-size: max-content;
+  max-inline-size: min(12rem, 60vw);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-ink-blue);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: start;
+  box-shadow: var(--shadow-md);
+}
+.stage__tip > span { display: block; }
+.stage__tip > [hidden] { display: none; }
+.stage__tip-title { display: block; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; overflow-wrap: anywhere; }
+/* The card opens upward (the band is below), toward the middle of the stage from the side the circle is on: the right cluster's cards open to the
+   left, the left cluster's to the right, yours straight up. */
+.stage__tip { inset-block-start: auto; inset-block-end: 100%; }
+.stage__fan--p2 .stage__tip, .stage__fan--p4 .stage__tip, .stage__fan--p6 .stage__tip, .stage__fan--p8 .stage__tip,
+.stage__fan--p10 .stage__tip, .stage__fan--p12 .stage__tip { inset-inline-start: auto; inset-inline-end: 0; }
+.stage__fan--p0 .stage__tip { inset-inline-start: 50%; translate: -50% 0; }
+
+.stage__fan:hover, .stage__fan:has(.stage__fighter:focus-visible) { z-index: 1; }
+.stage__fan:hover .stage__tip, .stage__fan:has(.stage__fighter:focus-visible) .stage__tip { display: block; }
+/* Escape puts the card away until the pointer or focus goes to another circle (boss_fighters_controller.js; WCAG 1.4.13). */
+.stage__crowd[data-tips-hidden] .stage__fan .stage__tip { display: none; }
 
 /* The daily goal, straight on the map: no card, cream text. */
 .goal-card { color: var(--color-bg); }
-.stage .goal-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
-.goal-card__track { position: relative; padding-block: var(--space-1) var(--space-16); }
+.goal-card__track { --label-room: 1.25rem; position: relative; padding-block: var(--space-1) var(--label-room); }
 .stage .goal-card__bar { height: 2rem; border: 2px solid color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); } /* a darker shade of its own cream, not the brown ink outline */
 .goal-card__text { margin: 0; color: var(--color-bg); font-size: var(--text-sm); }
 .goal-card__meter--done .goal-card__bar::-webkit-progress-value { background: var(--color-success); }
@@ -196,7 +543,7 @@
 .goal-tick.is-marked {
   display: block;
   position: absolute;
-  inset-block: 0 var(--space-16);
+  inset-block: 0 var(--label-room);
   inset-inline-start: calc(var(--mark) * 1%);
   inline-size: 0.25rem;
   margin-inline-start: -0.125rem;
@@ -217,113 +564,412 @@
   text-align: center;
   white-space: nowrap;
 }
-.goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
-/* The quick and commit labels would collide on a narrow bar: the commit one drops a line. */
-.goal-tick--commit .goal-tick__label { margin-top: var(--space-8); }
-
-/* Under 64rem the goal card is as wide as the to-do panel, so the two line up in one column. */
-@media (max-width: 63.99rem) { .stage__goal { justify-self: center; width: min(100%, 40rem); } }
-
-/* The one thing to work on this commit, on a frosted panel: a round tick to finish it and a line to write on. */
-.plan {
-  justify-self: center;
-  display: grid;
-  gap: var(--space-4);
-  width: min(100%, 40rem);
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.stage .plan__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
-.plan__review { margin: 0; padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--color-highlight); }
-.plan__form { display: grid; gap: var(--space-3); }
-.plan__lines { display: grid; gap: var(--space-3); }
-.plan__item { display: flex; gap: var(--space-4); align-items: center; }
-.plan__check {
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-bg) 28%, transparent);
-  cursor: pointer;
-}
-.plan__check:checked { background: var(--color-success); }
-.plan__check:checked::after {
-  content: "";
+/* The goal tick at the bar's far end stands inside the bar (not half out of it), so the bar, the tick and its label end at the same right margin as the left. */
+.goal-tick--goal.is-marked { margin-inline-start: -0.25rem; }
+.goal-tick--goal .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
+.goal-ticks { list-style: none; margin: 0; padding: 0; }
+/* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
+.goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
+.goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
+/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the goal label
+   under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
+:root { --flame: #f4ae3d; --flame-off: #a9adb8; }
+.goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
+.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the goal tick starts where it did, just above the bar */
+.goal-streak-mark { display: none; }
+.goal-streak-mark.is-marked {
+  display: block;
   position: absolute;
-  inset-inline-start: 0.7rem;
-  inset-block-start: 0.28rem;
-  inline-size: 0.5rem;
-  block-size: 1rem;
-  border: solid var(--color-bg);
-  border-width: 0 3px 3px 0;
-  transform: rotate(40deg);
+  inset-block: var(--streak-room) var(--label-room);
+  inset-inline-start: calc(var(--mark) * 1%);
+  inline-size: 0.25rem;
+  margin-inline-start: -0.125rem;
+  background: var(--color-bg);
+  border-radius: var(--radius-full);
+  pointer-events: none;
 }
-.plan__check:focus-visible, .plan__input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.plan__input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-bottom: 3px dashed color-mix(in srgb, var(--color-bg) 65%, transparent);
-  border-radius: 0;
-  background: transparent;
+.goal-streak-mark__label {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  margin-bottom: var(--space-1);
   color: var(--color-bg);
-  font: inherit;
-  font-size: var(--text-lg);
-  box-shadow: none;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.plan__input::placeholder { color: color-mix(in srgb, var(--color-bg) 75%, transparent); opacity: 1; }
-.plan__input:not(:placeholder-shown) { border-bottom-style: solid; }
-.plan__check:checked + .plan__input { text-decoration: line-through; opacity: 0.8; }
-.plan__bottom .btn[hidden] { display: none; }
-.plan__bottom { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; }
-.plan__status { margin: 0; font-size: var(--text-sm); }
-.plan__empty { margin: 0; }
+.goal-streak-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1px var(--color-yellow-edge); }
+.goal-streak-mark.is-done .goal-streak-mark__label { color: var(--color-yellow); }
+.goal-streak-mark.is-done .goal-streak-mark__label::before { content: "\2713\00a0"; }
+/* The flame in front of the label (shared/_flame, Fluent "Fire"): grey outline before the day counts, filled orange once it has. */
+.goal-streak-mark--flame .goal-streak-mark__label::before { content: none; } /* the flame replaces the tick */
+.goal-streak-mark--flame .goal-streak-mark__label { display: flex; align-items: center; gap: 0.125rem; inset-inline-start: 50%; margin-inline-start: -0.5625rem; } /* the flame, not the whole label, is centered on the line; the text sits beside it */
+.goal-streak-mark__flame { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.goal-streak-mark__flame--off { color: var(--flame-off); }
+.goal-streak-mark__flame--on { color: var(--flame); }
+/* Today's minutes and the small Change goal link, on one line under the bar (they wrap onto two on a narrow phone). */
+.goal-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
+.goal-card__foot .goal-card__text { margin: 0; }
+.goal-card__foot .goal-card__streak { flex-basis: 100%; margin-top: var(--space-1); text-align: center; }
+.goal-card__change { color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; }
+.goal-card__change:hover { text-decoration-thickness: 2px; }
+.goal-card__change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* The "Change goal" pop-up (dashboard/_pace_dialog): the Settings sheet's head and body (settings.css) in a small sheet that hangs from the top on a phone
+   and is centred from 40rem, like Orpheus's survey (nps.css). It holds onboarding's pace question (onboardings/_pace_frame). */
+.goal-frame { display: block; }
+.goal-form { --stack-gap: var(--space-4); }
+.goal-form p { margin: 0; }
+/* The plain pace choices (dashboard/_pace_choices): one row a pace, its finish date under it, then Save. */
+.pace-choices__set { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.pace-choices__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
+.pace-choices__row:has(:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.pace-choices__row:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.pace-choices__text { display: grid; gap: 0.125rem; }
+.pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
+.pace-choices__actions { display: flex; justify-content: center; }
+/* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
+@media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0; } }
+
 
 /* What to do next: the headline, the one bar, the ship button */
 .stage__next { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
-.stage__actions { margin-top: var(--space-2); }
 .stage__cta { min-width: 14rem; }
-.stage__cta[disabled] {
-  --btn-bg: color-mix(in srgb, var(--color-bg) 22%, var(--color-map));
-  --btn-fg: color-mix(in srgb, var(--color-bg) 70%, var(--color-map));
-  --btn-border: color-mix(in srgb, var(--color-bg) 35%, var(--color-map));
-  --btn-edge: transparent;
-  border-style: dashed;
-  box-shadow: none;
-  opacity: 1;
-  cursor: not-allowed;
-}
-.stage__reason { max-width: 30rem; margin: 0; font-size: var(--text-sm); }
-.stage__dev { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: center; margin-top: var(--space-4); padding: var(--space-2) var(--space-3); border: 2px dashed color-mix(in srgb, var(--color-bg) 50%, transparent); border-radius: var(--radius-md); }
-.stage__dev-label { font-size: var(--text-sm); font-weight: 700; }
+/* Development only: the dev strip under the page. The page stops above it, and the simulator (event_simulator.css) and this pill sit in it, so neither covers anything. */
+body:has(.stage__dev) { --dev-strip: 3rem; }
+body:has(.stage__dev)::after { content: ""; position: fixed; z-index: -1; inset: auto 0 0; block-size: var(--dev-strip); background: color-mix(in srgb, #6d6593 78%, #1f1d7a); } /* the band's end color (--world-stone-deep and the band tint, set on .stage) */
+body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
+.stage__dev { position: fixed; right: var(--space-4); bottom: calc((var(--dev-strip, 3rem) - var(--tap-size)) / 2); z-index: 51; box-sizing: border-box; color: var(--color-bg); }
+.stage__dev-label { display: flex; align-items: center; min-height: var(--tap-size); padding: 0 var(--space-3); border: 2px dashed color-mix(in srgb, var(--color-bg) 50%, transparent); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.stage__dev-form { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--color-ink-brown); border-radius: var(--radius-md); box-shadow: var(--shadow-card-edge); }
+
 
 @media (prefers-reduced-motion: no-preference) {
-  .stage__fan { animation: stage-bob 2.6s ease-in-out infinite; }
-  .stage__fan:nth-child(even) { animation-delay: -1.3s; }
-  /* Dashes of damage falling toward the boss's bar, only while the boss is still in the fight. */
-  .stage--in-progress .stage__arena::after {
+  /* The "Change goal" pop-up slides up as it opens (dashboard/_pace_dialog). */
+  .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
+  /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
+  .stage__prize { transition: --prize-lift 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .stage--in-progress .stage__art { transform-origin: 50% 100%; animation: stage-boss-breathe 3.6s ease-in-out infinite; }
+  /* The lighter segment's stripes stand still (Armand, 2026-12-04: "the striped piece shouldn't animate"); a new value glides there like the bar does. */
+  .stage__preview {
+    transition: inset-inline-start 400ms ease-out, inline-size 400ms ease-out;
+  }
+  /* A circle changing size, or taking another place, glides there; one arriving pops in, one leaving shrinks away. */
+  .stage__fan {
+    transition: inline-size 0.6s ease, block-size 0.6s ease, margin 0.6s ease, font-size 0.6s ease, inset-inline-start 0.6s ease, inset-block-start 0.6s ease;
+    animation: stage-bob var(--dur) ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+  .stage .stage__fan--rest { animation: none; }
+  /* Only while the boss is still fighting. Everybody shoots arrows at it (the circle's ::after is the arrow, drawn in design/dashboard-arrow.png and turned
+     to fly along this place's way). A shipper's is bigger and slow; someone who met the daily goal shoots a small
+     one, quickly and often. */
+  .stage--in-progress .stage__fan--hit-ship, .stage--in-progress .stage__fan--hit-code { --asize: calc(var(--fsize) * 0.9); --shot: calc(var(--dur) * 1.25); }
+  .stage--in-progress .stage__fan--hit-ship { --asize: calc(var(--fsize) * 1.1); }
+  .stage--in-progress .stage__fan--hit-code { --asize: calc(var(--fsize) * 0.8); --shot: calc(var(--dur) * 0.6); }
+  .stage--in-progress .stage__fan--hit-ship::after, .stage--in-progress .stage__fan--hit-code::after {
     content: "";
     position: absolute;
-    inset: 0 30%;
-    z-index: 0;
-    background: repeating-linear-gradient(100deg, transparent 0 1.4rem, color-mix(in srgb, var(--color-bg) 70%, transparent) 1.4rem 1.6rem);
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 25%, transparent 80%);
-    mask: linear-gradient(to bottom, transparent, #000 25%, transparent 80%);
-    opacity: 0.5;
-    animation: stage-hits 1.8s linear infinite;
+    inset-block-start: calc(50% + var(--ty) * var(--fsize) / 2);
+    inset-inline-start: calc(50% + var(--tx) * var(--fsize) / 2);
+    inline-size: var(--asize);
+    block-size: var(--asize);
+    background: url("design/dashboard-arrow.png") center / contain no-repeat;
+    image-rendering: pixelated;
+    rotate: calc(atan2(var(--ty), var(--tx)) - 155deg); /* the picture has its feathers up and to the right and its head down and to the left (155 degrees clockwise from flat right) */
+    translate: -50% -50%;
+    opacity: 0;
     pointer-events: none;
+    animation: stage-arrow var(--shot) ease-in infinite;
+    animation-delay: var(--delay);
   }
+  /* Held still under a pointer or keyboard focus, so the link and its card never run away from a tap or a click (WCAG 2.2.2). */
+  .stage .stage__fan:hover, .stage .stage__fan:has(.stage__fighter:focus-visible) { animation-play-state: paused; }
+  /* Only the circle holds still: its arrow (::after) keeps flying. */
+  /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over the bob). */
+  .stage .stage__fan--entering { animation: stage-pop 0.5s ease-out both; }
+  .stage .stage__fan--leaving { animation: stage-leave 0.4s ease-in both; pointer-events: none; }
 }
-@keyframes stage-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.35rem); } }
+@keyframes stage-pop { from { transform: scale(0.2); opacity: 0; } 70% { transform: scale(1.15); } to { transform: scale(1); opacity: 1; } }
+@keyframes stage-leave { to { transform: scale(0.1); opacity: 0; } }
+/* An arrow leaves the circle's edge toward the boss and ends short of the box's edge. --tx, --ty is this place's direction, --gap how far the circle's own
+   edge is from the box at rest, --reach (under 1) how much of that gap the arrow covers. It pulls back a hair, flies, and is gone where it lands. */
+@keyframes stage-arrow {
+  0%, 52% { opacity: 0; scale: 0.6; translate: -50% -50%; }
+  56% { opacity: 1; scale: 0.8; translate: calc(-50% - var(--tx) * var(--fsize) * 0.12) calc(-50% - var(--ty) * var(--fsize) * 0.12); }
+  80% { opacity: 1; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
+  86% { opacity: 0; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
+  100% { opacity: 0; scale: 0.6; translate: -50% -50%; }
+}
+@keyframes stage-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--bob) * -1)); } }
 @keyframes stage-hits { from { background-position: 0 0; } to { background-position: 3rem 0; } }
+
+/* The boss took damage (boss_fighters_controller.js adds the class for a moment; the rule that plays it is in the reduced-motion block above): a
+   quick flash and shake of the health bar. Motion only. */
+@keyframes stage-bar-hit {
+  0%   { filter: brightness(2.2); transform: translateX(0); }
+  20%  { transform: translateX(-0.25rem); }
+  40%  { transform: translateX(0.25rem); }
+  60%  { filter: brightness(1.4); transform: translateX(-0.125rem); }
+  100% { filter: none; transform: translateX(0); }
+}
+
+
+/* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone); the buttons are the "choice" size (theme/button.css). */
+.guide__title { font-family: var(--font-display); }
+.guide__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.guide__form { display: grid; margin: 0; }
+@media (max-width: 40rem) {
+  .guide__choices { grid-template-columns: minmax(0, 1fr); }
+}
+.stage__start { margin: 0; gap: var(--space-3); }
+.stage__start .btn { inline-size: 100%; justify-content: center; } /* the Connect button sits in a form, so it needs the stretch the link button gets from stage__cta */
+.stage__link { gap: var(--space-3); }
+.stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
+.stage__link .btn { justify-self: start; }
+
+/* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
+   to it, down to the bottom of the page (the Armoury pop-up's stage and card work the same way). ---- */
+.stage__next {
+  position: relative;
+  grid-area: next;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center; /* the one next step sits in the middle of the band, with the same room above and below (a tall card grows the band instead, see --slot-h) */
+  justify-items: stretch;
+  --next-gap: var(--space-4);
+  gap: var(--next-gap);
+  margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; /* touches the top face: no gap between them; runs to the window's sides */
+  padding: var(--space-6) max(var(--space-6), calc(50% - 17rem)) var(--space-6);
+  background: linear-gradient(var(--world-stone-deep), var(--band-end));
+  box-shadow: 0 100svh 0 var(--band-end); /* carries on down when the page is short */
+  text-align: start;
+}
+.stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
+.stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
+/* A short window: the band is a little tighter, so the boss keeps more of the picture. */
+@media (max-height: 50rem) { .stage__next { padding-block: var(--space-4); --next-gap: var(--space-3); } }
+/* The hint line ("Start coding with Hackatime running...") is the band's own text, centered over the bar. */
+.stage__start { text-align: center; }
+.stage__goal { display: grid; gap: var(--space-2); align-self: start; }
+.stage .goal-card__bar { height: 1.75rem; }
+.goal-card__text { margin-top: var(--space-2); text-align: center; }
+
+/* From 64rem the coin tag and the prize stand in the left column (the prize big, under the tag), the banner is at the top center, the gear at the
+   top right, and the boss has the middle. */
+@media (min-width: 64rem) {
+  .stage { --face-top: 40%; }
+  .stage {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) minmax(0, 16rem);
+    grid-template-areas: "hud top gear" "arena arena arena" "next next next";
+  }
+  .stage__coins { --coin: 4.5rem; }
+  .stage__coins .item-tag { min-inline-size: 17rem; }
+  .stage__coins .item-tag__price { font-size: var(--text-3xl); }
+}
+@media (min-width: 64rem) {
+  .stage { grid-template-rows: auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto); } /* the banner and tag share the first row from here */
+}
+/* The boss fills the arena row whatever its height (never the other way round: the row does not follow the picture). */
+.stage__arena { min-height: 0; height: 100%; } /* its size comes from the row, never from the picture: the row takes what the window leaves over */
+.stage__ring { block-size: 100%; min-block-size: 0; grid-template-rows: minmax(0, 1fr); }
+/* The picture is as tall as the ring and keeps its proportions (the box follows its width), so the whole boss, feet included, always stands on the ground. */
+.stage__art-box { block-size: 100%; min-block-size: 0; }
+.stage__art { block-size: 100%; max-height: 100%; min-height: 0; width: auto; }
+
+
+/* ==== The next-step slot (dashboard/_next, _next_step) ====
+   One slim pink row in the progress bar's place: a short label and an arrow, with at most one helper line under it. The same
+   shape for every step (connect, set up, pick a project, ship), so the dashboard always reads as one "next thing".
+   Own block: the dashboard rework edits the rest of this file. */
+.next-step { display: grid; gap: var(--space-2); margin: 0; }
+.next-step__form { display: grid; margin: 0; }
+.stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; justify-content: space-between; text-align: start; } /* placement only: the look is the button variants "row" and "pill" (theme/button.css) */
+.next-step__label { min-inline-size: 0; overflow-wrap: anywhere; }
+.next-step__arrow { flex: none; inline-size: 1.25em; block-size: 1.25em; }
+.next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.next-step__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
+.next-step--open { gap: var(--space-3); }
+.next-step--open .btn { justify-self: start; }
+
+/* The band's top line: the active project's name, one line, with the next-step arrow; quiet white text, an ellipsis for a long name. */
+.stage__edit { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-base); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap)); text-decoration: none; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.stage__edit:hover .stage__edit-name, .stage__edit:focus-visible .stage__edit-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
+
+/* The boost card under the coin tag (dashboard/_boost_card, Dashboard::Boosts): one flat cream card with a hard shadow holding the compact streak and free-merch
+   tracks (and the team row), each row one button that opens its pop-up. Concentric corners: the card's radius is the row's radius plus the card's padding. */
+.stage__prize-area--boosts { flex-direction: column; gap: var(--space-2); }
+.boost-card {
+  --card-w: 14rem;
+  --pad: 0.25rem;
+  --inner: var(--radius-md);
+  display: grid;
+  gap: var(--space-1);
+  inline-size: var(--card-w);
+  padding: var(--pad);
+  border-radius: calc(var(--inner) + var(--pad));
+  background: var(--color-bg);
+  color: var(--color-navy);
+  box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+}
+.boost-row { position: relative; display: grid; gap: 0.125rem; padding: 0.125rem var(--space-2); border: 0; border-radius: var(--inner); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.boost-row:hover { background: color-mix(in srgb, var(--color-navy) 8%, transparent); }
+.boost-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.boost-row__head { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+.boost-row__icon { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.boost-row__flame--off { color: var(--flame-off); }
+.boost-row__flame--on { color: var(--flame); }
+.boost-row__title { font-size: var(--text-sm); font-weight: 700; line-height: 1.25; }
+.boost-row__head .track__clock { margin-inline-start: auto; }
+.boost-row.has-news::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 0.625rem; block-size: 0.625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.boost-row--crew { padding-block: 0.125rem; }
+
+/* The boost pop-ups (streak, crew, free merch): one boost each on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
+.boosts { gap: var(--space-8); }
+.boosts > * { margin: 0; }
+.boosts__group { display: grid; gap: var(--space-2); }
+.boosts__group > * { margin: 0; }
+.boosts__big { font-weight: 700; font-size: var(--text-lg); }
+.boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
+.boosts__actions { display: flex; }
+.boosts__nudge { font-weight: 700; }
+.boosts__members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
+.boosts__member-state { color: var(--color-text-muted); }
+.boosts__member.is-coded .boosts__member-state { color: var(--color-success); font-weight: 700; }
+.boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
+.shop-free-merch { margin: 0; color: var(--color-text-muted); }
+
+/* The boost tracks (dashboard/_boost_track: streak, free merch), after the game's "Weekly" and "Daily" tracks: a dark pill with the time left, a big badge on the
+   left with the count, a thick gold bar with a hard bottom edge, and reward markers on the bar, each with a dark rounded label under it. Flat, no blur. */
+.track { --track-bar: 1.25rem; --track-badge: 3.75rem; --track-icon: 2rem; display: grid; gap: var(--space-3); }
+.track__clock { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; margin: 0; padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-navy); color: var(--color-bg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.track__clock-icon { flex: none; inline-size: 1.25rem; block-size: 1.25rem; }
+.track__row { display: grid; grid-template-columns: var(--track-badge) minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.track__badge { position: relative; display: grid; place-items: center; inline-size: var(--track-badge); block-size: var(--track-badge); color: var(--color-navy); }
+.track__badge-count { position: relative; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.track__badge--flame .track__badge-flame { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: var(--flame); }
+.track__badge--flame .track__badge-count { margin-block-start: 0.5rem; }
+.track__badge--days { border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: 0 0.2rem 0 var(--color-yellow-edge); }
+.track__title-flame { inline-size: 1.5rem; block-size: 1.5rem; margin-inline-end: var(--space-2); color: var(--flame); flex: none; }
+.track__lane { display: block; position: relative; margin-inline-end: 1.75rem; padding-block: calc((var(--track-badge) - var(--track-bar)) / 2) 3.25rem; }
+.track__bar { display: block; position: relative; block-size: var(--track-bar); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-navy) 60%, var(--color-page)); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); overflow: hidden; }
+.track__fill { display: none; block-size: 100%; border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: inset 0 -0.25rem 0 var(--color-yellow-edge); }
+.track__fill.is-marked { display: block; inline-size: calc(var(--mark) * 1%); }
+.track__marker { display: none; }
+.track__marker.is-marked { position: absolute; inset-block-start: calc((var(--track-badge) - var(--track-icon)) / 2); inset-inline-start: calc(var(--mark) * 1%); transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
+/* Each reward sits on a dark round plate, so a gold or orange icon reads on the gold bar. */
+.track__icon { display: grid; place-items: center; inline-size: var(--track-icon); block-size: var(--track-icon); padding: 0.25rem; border-radius: var(--radius-full); background: var(--color-navy); box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track__flame { inline-size: 100%; block-size: 100%; }
+.track__flame--off { color: var(--flame-off); }
+.track__flame--on { color: var(--flame); }
+.track__coin { inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-bg) 30%, var(--color-navy)); }
+.track__marker.is-reached .track__coin { background: var(--color-yellow); box-shadow: inset 0 -0.15rem 0 var(--color-yellow-edge); }
+.track__icon .merch-item__picture { inline-size: 100%; block-size: 100%; border-radius: var(--radius-full); object-fit: cover; }
+.track__gift { inline-size: 100%; block-size: 100%; color: var(--color-bg); }
+.track__gift-ribbon { fill: var(--color-yellow); }
+.track__label { display: grid; justify-items: center; min-inline-size: 2.5rem; padding: 0.125rem var(--space-1); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.merch-item--plain { display: block; }
+
+/* The compact track on the boost card: a smaller badge, bar and icons, the same even spacing and one day-number pill under each marker. */
+.track__clock--small { gap: 0.25rem; padding: 0.0625rem var(--space-2); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; }
+.track__clock--muted { opacity: 0.7; }
+.track--compact { --track-bar: 0.625rem; --track-badge: 1.75rem; --track-icon: 1.25rem; gap: 0; }
+.track--compact .track__row { gap: var(--space-2); }
+.track--compact .track__badge-count { font-size: var(--text-sm); }
+.track--compact .track__badge--flame .track__badge-count { margin-block-start: 0.25rem; }
+.track--compact .track__lane { margin-inline-end: 0.5rem; padding-block-end: 1.5rem; }
+.track--compact .track__bar { box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); }
+.track--compact .track__icon { padding: 0.125rem; box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track--compact .track__coin { inline-size: 0.5rem; block-size: 0.5rem; }
+.track--compact .track__label { min-inline-size: 1.25rem; padding: 0 0.25rem; border-radius: var(--radius-sm); font-size: 0.6875rem; line-height: 1.3; }
+
+/* Wide screens: the card is as wide as the coin tag (its 17rem plate) and everything in it steps up with it: body-size titles and pills, bigger markers and flames. */
+@media (min-width: 64rem) {
+  .boost-card { --card-w: 17rem; --pad: 0.375rem; gap: var(--space-2); }
+  .boost-row { padding: 0.25rem var(--space-3); gap: 0.25rem; }
+  .boost-row__icon { inline-size: 1.5rem; block-size: 1.5rem; }
+  .boost-row__title { font-size: var(--text-base, 1rem); }
+  .track__clock--small { font-size: 0.875rem; padding: 0.125rem var(--space-3); }
+  .track--compact { --track-bar: 0.875rem; --track-badge: 2.75rem; --track-icon: 1.875rem; }
+  .track--compact .track__badge-count { font-size: var(--text-lg); }
+  .track--compact .track__lane { margin-inline-end: 0.75rem; padding-block-end: 2.25rem; }
+  .track--compact .track__icon { padding: 0.1875rem; }
+  .track--compact .track__coin { inline-size: 0.75rem; block-size: 0.75rem; }
+  .track--compact .track__label { min-inline-size: 1.5rem; font-size: 0.8125rem; }
+}
+
+/* No box (Armand, 2026-12-04: "I just don't want a container"): the rows sit straight on the sky under the coin tag, in the coin tag's column, with the stage plates' own
+   white text and dark outline. The rail gets a hard dark edge so it does not melt into the blue; the pills and markers stay navy. */
+.boost-card { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--color-primary-contrast); }
+.boost-card .boost-row { padding-inline: 0; border-radius: var(--radius-md); }
+.boost-card .boost-row:hover { background: color-mix(in srgb, var(--color-bg) 14%, transparent); }
+.boost-card .boost-row__title { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tracking-heading); paint-order: stroke fill; -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
+.boost-card .track--compact .track__bar { box-shadow: 0 0 0 0.125rem var(--color-hp-outline), 0 0.25rem 0 0.125rem var(--color-hp-outline); }
+.boost-card .track--compact .track__badge-count { text-shadow: none; }
+.boost-card .boost-row__flame--off { color: var(--color-bg); }
+.boost-card .boost-row__title { font-size: var(--text-md); }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-lg); } }
+.boost-card .boost-row__title { line-height: 1; }
+
+/* The streak track teaches the multiplier: each marker's pill carries the bonus that day unlocks ("+8%"), with its day in small text under the pill. A reached marker is lit (the
+   flame's orange, navy text), an unreached one dim, so more days visibly means a bigger bonus. */
+.track__marker .track__label { opacity: 0.72; }
+.track__marker.is-reached .track__label { opacity: 1; background: var(--flame); color: var(--color-navy); box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--flame) 55%, var(--color-navy)); }
+.track__marker.is-next .track__label { opacity: 1; background: var(--color-pink); color: var(--color-primary-contrast); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.track__caption { color: var(--color-navy); font-size: 0.75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.boost-card .track__caption { color: var(--color-primary-contrast); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); paint-order: stroke fill; font-size: 0.625rem; }
+.track--compact .track__label { padding-inline: 0.1875rem; font-size: 0.625rem; }
+.track--compact .track__lane:has(.track__caption) { padding-block-end: 2.25rem; }
+@media (min-width: 64rem) {
+  .boost-card .track__caption { font-size: 0.75rem; }
+  .track--compact .track__label { padding-inline: 0.25rem; font-size: 0.75rem; letter-spacing: -0.01em; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 3.25rem; }
+}
+
+/* Phone: the streak line stays on one line and the card stacks tighter, so the page still does not scroll. */
+.boost-card .boost-row__title { white-space: nowrap; }
+@media (max-width: 63.99rem) {
+  .boost-card { gap: 0; }
+  .boost-card .boost-row { padding-block: 0; gap: 0; }
+  .boost-card .boost-row__title { font-size: var(--text-base); }
+  .track--compact { --track-badge: 1.5rem; --track-icon: 1.125rem; }
+  .track--compact .track__marker.is-marked { gap: 0; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 1.875rem; }
+  .track--compact .track__lane { padding-block-end: 1.375rem; }
+}
+
+/* What the pill says: urgent in the last 3 hours of a day not yet counted (the stage's pink, white text), calm and muted once today has counted. */
+.track__clock.is-urgent { background: var(--color-pink); color: var(--color-primary-contrast); box-shadow: 0 0.15rem 0 var(--color-pink-edge); }
+.track__clock--done { background: color-mix(in srgb, var(--color-navy) 72%, transparent); }
+.track__clock--small .track__clock-icon { inline-size: 0.875rem; block-size: 0.875rem; }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-md); } .boost-row__head .track__clock--small { font-size: 0.8125rem; } }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-base); } .boost-row__head .track__clock--small { padding-inline: var(--space-2); } }
+
+/* The commit pop-up (dashboard/_commit_dialog): its progress row, its one main button and its repository form. The numbered circle is the team invite's chip (.crew-invite__chip). */
+.commit-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.commit-steps__step { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.commit-steps .commit-steps__chip { inline-size: 1.5rem; block-size: 1.5rem; background: var(--color-bg); font-size: var(--text-sm); font-weight: 800; }
+.commit-steps__step--current { color: var(--color-ink-blue); }
+.commit-steps__step--current .commit-steps__chip { background: var(--color-primary); color: var(--color-primary-contrast); }
+.commit-steps__step--done { color: var(--color-ink-blue); }
+.commit-steps__step--done .commit-steps__chip { background: var(--color-success); color: var(--color-bg); }
+.boosts__actions { justify-content: flex-start; }
+.boosts__actions > form { margin: 0; }
+.boosts__form { display: grid; gap: var(--space-2); }
+.boosts__form > * { margin: 0; }
+/* "Repo not in the list? Paste its link" under the repository step: a native <details>, the form opens beneath its summary. */
+.boosts__paste > summary { cursor: pointer; font-size: var(--text-sm); text-decoration: underline; }
+.boosts__paste[open] > summary { margin-block-end: var(--space-2); }
+/* "Changes from your reviewer": the to-dos above the next step, plain tick boxes (the same look as the ship form's reviewer notes). */
+.changes-todos { inline-size: 100%; margin-block-start: var(--space-3); }
+.changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); text-align: start; min-inline-size: 0; }
+.changes-todos__title { margin: 0 0 var(--space-1); font-family: inherit; font-size: var(--text-sm); font-weight: 700; }
+.changes-todos__quote { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-3); border-inline-start: 4px solid var(--color-border); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.changes-todos__row { display: flex; align-items: flex-start; gap: var(--space-3); min-block-size: 2.25rem; padding-block: var(--space-1); font-size: var(--text-sm); font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
+.changes-todos__row > .input { margin-block-start: 0.05rem; }
+.changes-todos__row > span { padding-block-start: 0.05rem; }
+.changes-todos a { color: var(--color-link-on-light, var(--color-ink-blue)); text-decoration: underline; text-underline-offset: 0.2em; }

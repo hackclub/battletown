@@ -2,7 +2,7 @@
 # Only their own numbers. The routes exist only while the flag is on; the before_action says the same for any other
 # entry point. Settling the finished days first is the same lazy call the dashboard makes.
 class MerchController < ApplicationController
-  Row = Data.define(:week, :status)
+  Row = Data.define(:entry, :status)
 
   before_action :require_login, :require_onboarded
   before_action { require_feature!(:merch_track) }
@@ -11,10 +11,11 @@ class MerchController < ApplicationController
     settle_finished_days
     config = MerchTrack::Config.current
     today = Hours::Days.today(current_user)
-    claims = current_user.merch_claims.index_by(&:boss_id)
-    @rows = MerchTrack::Track.weeks(config: config).map do |week|
-      started = week.boss && week.boss.starts_on <= today
-      Row.new(week: week, status: (MerchTrack::Status.for(current_user, week.boss, config: config, claim: claims[week.boss.id]) if started))
+    claims = current_user.merch_claims.index_by(&:week_starts_on)
+    @rows = MerchTrack::Track.weeks(config: config, today: today).map do |entry|
+      started = entry.week.starts_on <= today
+      claim = claims[entry.week.starts_on]
+      Row.new(entry: entry, status: (MerchTrack::Status.for(current_user, entry.week, config: config, claim: claim) if started))
     end
     @required = config.days_required
     @requires_ship = config.claim_requires_ship

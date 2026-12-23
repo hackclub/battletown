@@ -51,6 +51,26 @@ class AddressPrivacyTest < ActionDispatch::IntegrationTest
     assert_equal 1, AddressOffer.where(user_id: @other.id).count
   end
 
+  test "addresses kept on shipped, cancelled and refunded orders, and an expired sign-in token, still go with the account; the dry run counts them the same" do
+    staff_do("Ship", @order)
+    staff_do("Cancel", @second, reason_code: "other")
+    refunded = order_for(prize: "keychain", address: true).tap { |order| staff_do("Ship", order).then { staff_do("Refund", Order.find(order.id), reason_code: "other") } }
+    HcaCredential.capture!(@buyer, { token: Hca::DevFake::TOKEN, expires_in: 60 }) # the fake token is never sent to Hack Club Auth
+    travel 40.days
+
+    assert_equal 3, OrderAddress.where(user_id: @buyer.id).count, "nothing deleted them in the meantime"
+    assert_equal 1, HcaCredential.where(user_id: @buyer.id).count, "the expired token is kept, unusable"
+    dry = call_yeet("delete", dry_run: true)
+    assert_equal [ 3, 1 ], dry["deleted"].values_at("order_addresses", "hca_credentials")
+    real = call_yeet("delete")
+    assert_equal dry["deleted"], real["deleted"]
+    assert_equal 0, OrderAddress.where(order_id: [ @order.id, @second.id, refunded.id ]).count
+    assert_equal 0, HcaCredential.where(user_id: @buyer.id).count
+    assert OrderAddress.exists?(@bystander_address.id)
+  ensure
+    travel_back
+  end
+
   test "the response holds counts only: no address text, no phone, no ids of addresses" do
     page = nil
     logs = capture_logs do

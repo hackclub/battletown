@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../../support/ships_test_support"
+require_relative "../../support/bosses_helper"
 
 class Ships::SubmitTest < ActiveSupport::TestCase
   include ShipsTestSupport
+  include BossesHelper
 
   D = ->(day) { Date.new(2026, 11, day) }
 
@@ -57,18 +59,15 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
-  test "under the minimum hours cannot be submitted but can be saved as a draft" do
-    code(@user, D[9], 3000)
-    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
-    draft = submit_ship(@project, submit: false)
-    assert draft.persisted?
-    assert_equal "draft", draft.status
-    assert_nil draft.submitted_at
+  test "there is no minimum: a ten minute window can be submitted" do
+    code(@user, D[9], 600)
+    ship = submit_ship(@project)
+    assert ship.persisted?
+    assert_equal "submitted", ship.status
   end
 
-  test "exactly the minimum is enough" do
-    code(@user, D[9], Ships::Config.current.min_seconds)
-    assert submit_ship(@project).persisted?
+  test "no coded time cannot be submitted but can be saved as a draft details-only" do
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
   test "the form must be valid: a missing description or repo saves nothing" do
@@ -80,12 +79,40 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal 0, Ship.count
   end
 
-  test "only one open ship per project" do
+  test "waiting ships never stop the next one: a third takes only the hours after the second" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
-    error = assert_raises(Ships::Submit::AlreadyOpen) { submit_ship(@project) }
-    assert_equal first, error.ship
-    assert_equal 1, Ship.count
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) } # nothing new to ship yet
+    code(@user, D[10], HOUR)
+    second = submit_ship(@project)
+    assert second.persisted?, second.errors.full_messages.to_sentence
+    assert_operator second.window_start_date, :>, first.window_end_date, "the second window holds only hours the first does not"
+    code(@user, D[11], HOUR)
+    third = submit_ship(@project)
+    assert third.persisted?, third.errors.full_messages.to_sentence
+    assert_operator third.window_start_date, :>, second.window_end_date, "the third window holds only hours the second does not"
+    assert_equal HOUR, third.coded_seconds
+    assert_equal 3, Ship.where(project: @project).count(&:status_submitted?)
+    assert_empty first.window_dates & third.window_dates
+    assert_empty second.window_dates & third.window_dates
+  end
+
+  test "withdrawing the middle of three waiting ships gives its hours back, and nothing sits on two ships" do
+    code(@user, D[9], HOUR)
+    first = submit_ship(@project)
+    code(@user, D[10], HOUR)
+    second = submit_ship(@project)
+    code(@user, D[11], HOUR)
+    third = submit_ship(@project)
+    assert Ships::Withdraw.call(ship: second)
+    window = Ships::Window.call(@project)
+    assert_equal HOUR, window.seconds, "only the withdrawn ship's day is free again"
+    assert_equal [ D[10] ], window.seconds_by_date.keys
+    code(@user, D[12], HOUR)
+    fourth = submit_ship(@project)
+    taken = [ first, third, fourth ].map(&:window_dates)
+    assert_equal taken.flatten.size, taken.flatten.uniq.size, "no day is on two ships"
+    assert_includes fourth.window_dates, D[10]
   end
 
   test "withdrawing reopens the window" do
@@ -106,11 +133,11 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal "approved", ship.reload.status
   end
 
-  test "a rejected ship can be fixed and resubmitted as a new ship for the same window" do
+  test "a ship that needs changes can be fixed and resubmitted as a new ship for the same window" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
-    Ships::Reject.call(ship: first, reviewer: users(:new_user), reason: "The demo link does not open")
-    assert_equal "rejected", first.reload.status
+    Ships::RequestChanges.call(ship: first, reviewer: users(:new_user), todos: [ "The demo link does not open" ])
+    assert_equal "changes_needed", first.reload.status
 
     second = submit_ship(@project, description: "Fixed the demo")
     assert second.persisted?
@@ -140,5 +167,202 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     ship = submit_ship(@project)
     @project.hackatime_links.destroy_all
     assert_equal HOUR, ship.reload.coded_seconds
+  end
+
+  # --- the project's details ride along (Projects::SaveDetails inside the same transaction) ---
+
+  def submit_with_details(project_attributes, submit: true, ship: nil, **extra)
+    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it", demo_url: "https://example.com/play", tutorial_based: false }, submit: submit, project_attributes: project_attributes, **extra)
+  end
+
+  test "the project's details are saved with the ship and the ship's links are stamped from the project" do
+    code(@user, D[9], HOUR)
+    ship = submit_with_details({ name: "Moon Farm", repo_url: REPO, demo_url: "https://moon.example" })
+    assert ship.persisted?
+    assert_equal [ "Moon Farm", REPO, "https://moon.example" ], @project.reload.values_at(:name, :repo_url, :demo_url)
+    assert_equal [ REPO, "https://moon.example" ], ship.values_at(:repo_url, :demo_url)
+  end
+
+  test "a link added in the same call counts toward the ship's window" do
+    @project.hackatime_links.destroy_all
+    code(@user, D[9], HOUR, hackatime: "new-name")
+    ship = submit_with_details({ repo_url: REPO }, hackatime_names: [ "new-name" ])
+    assert_equal [ HOUR, [ "new-name" ] ], [ ship.coded_seconds, ship.hackatime_projects ]
+  end
+
+  test "bad details write nothing, not the ship and not the links" do
+    code(@user, D[9], HOUR)
+    ship = nil
+    assert_no_difference -> { Ship.count } do
+      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a" }, hackatime_names: [])
+    end
+    assert_not ship.persisted?
+    assert @project.errors[:name].any? && @project.errors[:repo_url].any?
+    assert_equal "Built it", ship.description
+    assert_equal [ "Space Farm", [ "space-farm" ] ], [ @project.reload.name, @project.hackatime_project_names ]
+  end
+
+  test "bad details still show the ship form's own problems alongside" do
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "x" * 61 })
+    assert_not ship.persisted?
+    assert ship.errors[:description].any?
+    assert @project.errors[:name].any?
+  end
+
+  test "good details are kept when the ship is refused, and the refusal is still raised" do
+    assert_raises(Ships::Submit::NoHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
+    assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
+    assert_equal 0, Ship.count
+
+    HourEntry.delete_all
+    assert_raises(Ships::Submit::NoHours) { submit_with_details({ name: "Kept again" }) }
+    assert_equal "Kept again", @project.reload.name
+
+    @project.hackatime_links.destroy_all
+    assert_raises(Ships::Submit::NoHackatimeLink) { submit_with_details({ name: "Kept thrice" }) }
+    assert_equal "Kept thrice", @project.reload.name
+  end
+
+  test "good details are kept when the ship form is not complete, and nothing of the ship is written" do
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "Kept", repo_url: REPO })
+    assert_not ship.persisted?
+    assert ship.errors[:description].any?
+    assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
+    assert_equal 0, Ship.count
+  end
+
+  test "details are kept when a ship is already open too, and the open one is reported" do
+    code(@user, D[9], HOUR)
+    open = submit_ship(@project, submit: false)
+    error = assert_raises(Ships::Submit::AlreadyOpen) { submit_with_details({ name: "Kept" }) }
+    assert_equal open, error.ship
+    assert_equal "Kept", @project.reload.name
+  end
+
+  test "a draft saved through the form keeps the ship and the project in step" do
+    code(@user, D[9], HOUR)
+    draft = submit_with_details({ repo_url: REPO }, submit: false)
+    assert_equal "draft", draft.status
+    updated = submit_with_details({ repo_url: "https://github.com/octo/other", demo_url: "https://example.com/play" }, ship: draft)
+    assert_equal draft.id, updated.id
+    assert_equal "https://github.com/octo/other", @project.reload.repo_url
+    assert_equal @project.repo_url, updated.reload.repo_url
+  end
+
+  test "without project details the ship keeps its own links, as before" do
+    code(@user, D[9], HOUR)
+    @project.update!(repo_url: "https://github.com/octo/project-own")
+    ship = submit_ship(@project)
+    assert_equal REPO, ship.repo_url
+    assert_equal "https://github.com/octo/project-own", @project.reload.repo_url
+  end
+
+  # ---- the boss chain ----
+
+  test "a submitted ship is stamped with the live boss and the multiplier it gets; a draft has neither" do
+    boss = make_boss(hp: 500, hp_per_hour_milli: 10_000)
+    code(@user, D[9], 2 * HOUR)
+    draft = submit_ship(@project, submit: false)
+    assert_nil draft.boss_id
+    assert_equal 1000, draft.damage_multiplier_milli
+
+    ship = Ships::Submit.call(project: @project, ship: draft, attributes: ship_attrs, submit: true)
+    assert_equal draft.id, ship.id
+    assert_equal [ boss.id, 10_000 ], [ ship.reload.boss_id, ship.damage_multiplier_milli ]
+    assert_equal 2 * 10 * HOUR, Bosses::Damage.for(boss), "two hours at 10 HP an hour"
+  end
+
+  test "the multiplier is the boss's base times last week's bonus, fixed on the ship" do
+    boss = make_boss(hp: 500, hp_per_hour_milli: 10_000)
+    ship_damage(users(:new_user), 100 * HOUR, on: Time.utc(2026, 11, 17, 12), boss: nil) # last week: 100 h shipped, +20%
+    code(@user, D[23], HOUR)
+    at = Time.utc(2026, 11, 24, 12)
+    ship = travel_to(at) { Ships::Submit.call(project: @project, attributes: ship_attrs, submit: true, now: at) }
+
+    assert_equal 12_000, ship.damage_multiplier_milli
+    assert_equal boss.id, ship.boss_id
+    Ship.where(id: ship.id).update_all(approved_seconds: nil) # nothing a later change does moves the stamp
+    assert_equal 12_000, ship.reload.damage_multiplier_milli
+  end
+
+  test "submitting on an empty chain starts it, in the same transaction, so a ship is never without a boss" do
+    assert_equal 0, Boss.count
+    code(@user, D[9], HOUR)
+    ship = nil
+    assert_difference "Boss.count", 1 do
+      ship = submit_ship(@project)
+    end
+    assert_equal Boss.live.first.id, ship.boss_id
+  end
+
+  test "a ship the form refuses is not stamped, and its errors do not mention the boss" do
+    make_boss
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: ship_attrs(description: ""), submit: true)
+    assert_not ship.persisted?
+    assert_empty ship.errors[:boss]
+    assert_includes ship.errors.attribute_names, :description
+  end
+
+  test "a refused project (no coded time) takes no chain lock and writes no boss" do
+    make_boss
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
+    assert_equal 0, Ship.count
+  end
+
+  test "the ship that brings the boss down is credited with the defeat and the successor, and the stage is told" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1000)
+    code(@user, D[9], HOUR)
+    pushed = []
+    stub_method(Bosses::Live, :ship_submitted, ->(ship, defeated: false) { pushed << [ ship.id, defeated ] }) do
+      @ship = submit_ship(@project)
+    end
+
+    assert_equal [ [ @ship.id, true ] ], pushed
+    assert_predicate boss.reload, :defeated?
+    successor = Boss.live.first
+    assert_tracked :boss_defeated, boss_id: boss.id
+    assert_tracked :boss_spawned, boss_id: successor.id
+  end
+
+  test "a ship that does not kill reports no defeat" do
+    make_boss(hp: 500)
+    code(@user, D[9], HOUR)
+    pushed = []
+    stub_method(Bosses::Live, :ship_submitted, ->(ship, defeated: false) { pushed << defeated }) { submit_ship(@project) }
+    assert_equal [ false ], pushed
+    assert_not_tracked :boss_defeated
+    assert_not_tracked :boss_spawned
+  end
+
+  test "a defeat that fails to record never fails the ship: it stays submitted and attached to the boss" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1000)
+    code(@user, D[9], HOUR)
+    ship = stub_method(Bosses::Spawn, :after, ->(*, **) { raise "boom" }) { submit_ship(@project) }.then { Ship.find_by!(project_id: @project.id) }
+
+    assert_equal [ "submitted", boss.id ], [ ship.status, ship.boss_id ]
+    assert_nil boss.reload.defeated_at
+    assert_equal 1, Boss.count
+  end
+
+  test "approving takes no chain lock; rejecting and withdrawing a submitted ship take it once, last (user, project, ship, chain), so there is no lock cycle" do
+    make_boss
+    ships = %w[one two three].map do |name|
+      project = make_project(@user, name: "Lock #{name}", hackatime: "lock-#{name}")
+      code(@user, D[9], HOUR, hackatime: "lock-#{name}")
+      submit_ship(project)
+    end
+    locked = []
+    # Each takes it once, inside the transaction that holds the ship row.
+    stub_method(Bosses::Chain, :lock!, -> { locked << true }) do
+      Ships::Approve.call(ship: ships[0], reviewer: users(:new_user), approved_seconds: HOUR)
+      assert_empty locked, "approval never takes the chain lock"
+      Ships::RequestChanges.call(ship: ships[1], reviewer: users(:new_user), todos: [ "No" ])
+      assert_equal 1, locked.size
+      Ships::Withdraw.call(ship: ships[2])
+      assert_equal 2, locked.size
+    end
   end
 end

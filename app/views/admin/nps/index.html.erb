@@ -2,46 +2,86 @@
 <% percent = ->(value) { value.nil? ? "No answers" : "#{value.positive? ? '+' : ''}#{value}" } %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page admin-nps") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>NPS survey</h1>
       <p class="admin-dashboard__note">
-        "How likely are you to recommend Battletown?", 0 to 10. Net Promoter Score is the share of promoters (9 or 10) minus
-        the share of detractors (0 to 6), as a whole-number percentage of all answers (passives, 7 or 8, only count in the total).
-        It runs from -100 to +100. Comments are staff-only, shown without names, and emptied after <%= @retention_days %> days.
+        "How likely would you be to recommend Battletown to a friend?", 1 to 10. Net Promoter Score is the share of promoters (9 or 10) minus
+        the share of detractors (1 to 6), as a whole-number percentage of all answers (passives, 7 or 8, only count in the total).
+        It runs from -100 to +100. Free-text answers are staff-only, shown without names, and emptied after <%= @retention_days %> days.
       </p>
     </header>
 
+    <%# Where the numbers come from: the Unified YSWS DB (read a few minutes ago), or Battletown's own copy when it could not be read. -%>
+    <% if @unified %>
+      <p class="admin-dashboard__note" id="nps-source">
+        Scores and the table below are read from the Unified YSWS Projects DB (the NPS table, Battletown's rows), as of <%= tag.time(@unified_read_at.utc.strftime("%-d %b %H:%M UTC"), datetime: @unified_read_at.utc.iso8601) %>; they refresh every few minutes.
+        <% if @unified.unscored.positive? %>
+          <%= pluralize(@unified.unscored, "row") %> there <%= @unified.unscored == 1 ? "has" : "have" %> no score and <%= @unified.unscored == 1 ? "is" : "are" %> left out here. Unified's own NPS formula reads a blank score as 0 and counts such a row as a detractor, so its figure runs lower than this one until they are deleted in Airtable.
+        <% end %>
+        <% if @unified.more %>
+          Only the first rows Battletown reads are counted: the table is longer than the page limit.
+        <% end %>
+      </p>
+    <% else %>
+      <p class="alert" data-variant="warning" role="status" id="nps-source">
+        The Unified YSWS DB could not be read just now (<%= @unified_error %>), so these are Battletown's own figures, which can differ from Unified's.
+      </p>
+    <% end %>
+
     <section aria-labelledby="nps-overall">
-      <h2 id="nps-overall">All time</h2>
+      <h2 id="nps-overall"><%= { "latest" => "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", "10d" => "Last #{Nps::Stats::RECENT_DAYS} days" }.fetch(@view, "All time") %></h2>
+      <div class="admin-nps__views admin-filters">
+        <% options = [ [ "all", "All answers", admin_nps_path ],
+                       [ "10d", "Last #{Nps::Stats::RECENT_DAYS} days", admin_nps_path(view: "10d") ],
+                       [ "latest", "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", admin_nps_path(view: "latest") ] ] %>
+        <% options.each do |key, label, path| %>
+          <% if key == @view %>
+            <span class="btn" data-variant="primary" data-size="sm" aria-current="true"><%= label %></span>
+          <% else %>
+            <%= link_to label, path, class: "btn", "data-variant": "cream", "data-size": "sm" %>
+          <% end %>
+        <% end %>
+        <% if @view == "latest" %>
+          <span class="admin-dashboard__note">Everyone counts once, so people who are asked often do not outweigh the rest.</span>
+        <% end %>
+      </div>
       <dl class="admin-stat grid">
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>NPS</dt>
           <dd class="admin-nps__score"><%= percent.call(@overall.nps) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Answers</dt>
           <dd><%= number_with_delimiter(@overall.responses) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Promoters (9-10)</dt>
           <dd><%= number_with_delimiter(@overall.promoters) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Passives (7-8)</dt>
           <dd><%= number_with_delimiter(@overall.passives) %></dd>
         </div>
-        <div class="card card--tight admin-stat__item">
+        <div class="card" data-variant="admin-stat" data-size="sm">
           <dt>Detractors (0-6)</dt>
           <dd><%= number_with_delimiter(@overall.detractors) %></dd>
         </div>
       </dl>
     </section>
 
+    <%# Once staged timing has produced an answer, the scores before and after it were asked at different moments. -%>
+    <% if @staged_since %>
+      <p class="alert" data-variant="warning" role="status" id="nps-timing-change">
+        Staged timing began on <%= tag.time(@staged_since.utc.strftime("%-d %b %Y"), datetime: @staged_since.utc.iso8601) %> (UTC), the day of the first answer to a stage ask.
+        Players used to be asked 24 hours after onboarding and then every 3 days; now they are asked when they reach a stage. Scores from before and after that
+        date are not comparable, so do not read the change between them as a change in how players feel.
+      </p>
+    <% end %>
+
     <section aria-labelledby="nps-trend">
       <h2 id="nps-trend">Last <%= Nps::Stats::TREND_DAYS %> days</h2>
       <%= table_region("NPS by day (last #{Nps::Stats::TREND_DAYS} days)") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>NPS by day, UTC dates, newest first</caption>
           <thead>
             <tr>
@@ -69,25 +109,39 @@
       <% end %>
     </section>
 
+    <%= render "cadence", summary: @cadence %>
+
+    <%= render "stages", stages: @stages %>
+
+    <%= render "origins", tally: @origin_tally, view: @view %>
+
     <section aria-labelledby="nps-comments">
-      <h2 id="nps-comments">Recent comments</h2>
-      <p class="admin-dashboard__note">Free text can identify a teen: names are hidden. "Show who wrote this" shows the display name for that one comment and records that you looked.</p>
-      <% if @comments.empty? %>
-        <p class="empty">No comments yet.</p>
+      <h2 id="nps-comments">Recent free-text answers</h2>
+      <p class="admin-dashboard__note">
+        Free text can identify a teen: names are hidden. "Show who wrote this" shows the display name for that one answer and records that you looked.
+        Each entry is one person's day: what they wrote later the same day (on Orpheus or the feedback page) is added to the box after " / ", and
+        an entry from the feedback page can have no score.
+      </p>
+      <% if @answers.empty? %>
+        <p class="empty">No free-text answers yet.</p>
       <% else %>
         <ul class="admin-nps__comments">
-          <% @comments.each do |entry| %>
-            <li class="admin-nps__comment">
-              <p class="admin-nps__text"><%= entry.comment %></p>
-              <p class="admin-nps__meta">
-                <%= admin_badge("Score #{entry.score}", entry.score >= 9 ? "badge--success" : (entry.score >= 7 ? "badge--muted" : "badge--danger")) %>
+          <% @answers.each do |entry| %>
+            <li class="card admin-nps__comment" data-variant="box cream wide ink">
+              <%= render "answer", answer: entry %>
+              <div class="admin-nps__meta">
+                <%= entry.score.nil? ? admin_badge("No score", "muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "success" : (entry.score >= 7 ? "muted" : "destructive")) %>
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
-                <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, comment from #{entry.answered_at.utc.strftime('%-d %b')}" %>
-              </p>
+                <%= render "added_later", answer: entry %>
+                <%= render "origin", found: @origins.fetch(entry.id) %>
+              </div>
+              <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn", "data-variant": "cream", "data-size": "sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
             </li>
           <% end %>
         </ul>
       <% end %>
     </section>
+
+    <%= render "airtable", summary: @sync %>
   <% end %>
 </div>

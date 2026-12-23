@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../support/orders_helper"
+require_relative "../support/ciphertext_helper"
 
 # OrderAddress: encrypted at rest, validated, one per order, and deleted with the order or the person. Example data only.
 class OrderAddressTest < ActiveSupport::TestCase
   include OrdersTestHelper
+  include CiphertextHelper
 
   setup do
     setup_orders_world
@@ -18,8 +20,7 @@ class OrderAddressTest < ActiveSupport::TestCase
     give_address!(@order)
     OrderAddress::ENCRYPTED.each do |field|
       plain = ShopTestHelper::FAKE_ADDRESS.fetch(field)
-      assert_not_equal plain, raw[field.to_s], "#{field} is stored as ciphertext"
-      assert_not_includes raw[field.to_s], plain, "#{field} does not contain the plain text"
+      assert_ciphertext plain, raw[field.to_s], field
       assert_equal plain, @order.reload.address.public_send(field)
     end
     assert_equal "US", raw["country"], "the country is the only plain-text part"

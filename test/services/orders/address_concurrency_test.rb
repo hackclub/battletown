@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 
 # Real threads on real connections: two clicks on "Place order" for the same checkout, and the buyer changing the address while
 # staff cancel. Each test deletes its own users (and their rows, by cascade) at the end.
 class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
 
   self.use_transactional_tests = false
@@ -53,6 +55,7 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "two threads claiming the sticker make one order with one address" do
+    unlock_sticker!(@buyer)
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
     claim = -> { Shop::ClaimSticker.call(user: User.find(@buyer.id), address_id: "addr_stick", address_required: true) }
     outcomes = race(claim, claim)
@@ -63,7 +66,7 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, OrderAddress.where(user_id: @buyer.id).count
   end
 
-  test "the buyer changing the address while staff cancel ends consistently: cancelled means no address, otherwise the new one" do
+  test "the buyer changing the address while staff cancel ends consistently: cancelled, with one address (the old one or the new one)" do
     order = buy(@buyer, "tshirt", address: true)
     offer_addresses!(@buyer, "order-#{order.id}", [ hca_address("addr_new") ])
     change = -> { Orders::AttachAddress.replace!(order: Order.find(order.id), by: User.find(@buyer.id), address_id: "addr_new") }
@@ -72,6 +75,8 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
 
     fresh = Order.find(order.id)
     assert_predicate fresh, :cancelled?
-    assert_nil OrderAddress.find_by(order_id: order.id), "a cancelled order keeps no address, whichever came first"
+    addresses = OrderAddress.where(order_id: order.id).to_a
+    assert_equal 1, addresses.size, "cancelling deletes nothing: the order keeps exactly one address"
+    assert_includes %w[addr_test addr_new], addresses.first.hca_address_id
   end
 end

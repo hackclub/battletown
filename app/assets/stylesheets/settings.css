@@ -1,0 +1,60 @@
+/* The Settings page (/settings): one page, two sections (#notifications, #profile). The sections reuse the notification
+   classes; this is the page frame. Tokens only. */
+.settings { max-width: 48rem; }
+.settings__section { scroll-margin-top: var(--space-6); }
+.settings__section > * { margin-block: 0; }
+.settings__profile-form { display: grid; gap: var(--space-6); }
+.settings__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.settings__profile-form .field { margin: 0; }
+.settings__pace { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-3); }
+.settings__pace-title { padding: 0; font-size: var(--text-lg); font-weight: 700; }
+
+/* ---- The switches and the "Saved" line are Basecoat parts now: input.input[role="switch"] (theme/fields.css) and .badge[data-size="lg"] (theme/badge.css). */
+
+/* ---- The Settings pop-up (settings/_dialog), and the "Your orders" pop-up (orders/_dialog), which is the same sheet with a different frame: the Armoury's item sheet family. A blue panel with the same paper-cut facet as the shelf tiles carries the title and the round
+   close button; the sheet under it is the dashboard's sky with the same white cards, pink buttons and display-font headings. Full screen on a phone, a centred sheet
+   from 48rem. Only the body scrolls, so the title and the close button never leave. */
+.settings-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
+.settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate; }
+.settings-sheet__title { display: flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
+.settings-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4) var(--space-8); scroll-padding-block: var(--space-4); }
+.settings-frame { display: grid; gap: var(--space-8); }
+turbo-frame[id^="settings_"] { display: block; }
+.settings-frame > turbo-frame + turbo-frame { padding-top: var(--space-8); border-top: 0.25rem dashed var(--color-sky-soft); }
+.settings-frame .settings__section { scroll-margin-top: var(--space-2); }
+.settings-frame .settings__section > h2 { font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+.settings-frame .settings__section > .lead { font-size: var(--text-base); }
+.settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 1 1 100%; }
+@media (min-width: 48rem) {
+  .settings-sheet__head { padding-inline-start: var(--space-8); }
+  .settings-sheet__body { padding: var(--space-8); }
+  .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
+}
+/* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
+.notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
+
+/* ---- The content of the "Your orders" pop-up (orders/index, a Turbo Frame): the result of a cancel, the coins line, then the Armoury's own order cards (shop.css). */
+.orders-frame { display: grid; gap: var(--space-6); }
+.orders-frame > * { margin: 0; }
+.orders-frame__coins { font-size: var(--text-base); }
+.orders-frame .alert { margin: 0; }
+.orders-frame__result:focus-visible, .orders-dialog__note:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* A message the redirect brought with it (orders/_dialog), above the list. */
+.orders-dialog__note { margin: 0 0 var(--space-6); }
+
+/* Settings' GitHub card (settings/_github): avatar, @login, and a Disconnect button on the right that turns into "Disconnect? Yes Cancel" in place. */
+.gh-card { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.gh-card > * { margin: 0; }
+.gh-card .avatar--stack > * { grid-area: 1 / 1; }
+.gh-card .avatar--stack .avatar__img { position: relative; }
+.gh-card__name { flex: 1 1 8rem; min-inline-size: 0; overflow-wrap: anywhere; font-weight: 700; color: var(--color-ink-blue); }
+.gh-card__mark { display: inline-flex; align-items: center; justify-content: center; inline-size: 2.5rem; block-size: 2.5rem; color: var(--color-ink-blue); }
+.gh-card__ask { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+.gh-card__ask > summary { list-style: none; order: 2; }
+.gh-card__ask > summary::-webkit-details-marker { display: none; }
+.gh-card__confirm { order: 1; display: flex; align-items: center; gap: var(--space-2); font-weight: 700; }
+.gh-card__confirm form { margin: 0; display: inline-flex; }
+.gh-card .gh-card__when-open, .gh-card details[open] .gh-card__when-closed { display: none; }
+.gh-card details[open] .gh-card__when-open { display: inline; }
+.gh-card details:not([open]) > .gh-card__confirm { display: none; }
+.gh-card .avatar__img[hidden] { display: none; }

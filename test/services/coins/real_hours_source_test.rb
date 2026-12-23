@@ -27,7 +27,7 @@ class Coins::RealHoursSourceTest < ActiveSupport::TestCase
     rows = DailyResult.where(user_id: @user.id).chronological
     assert_equal [ 899, 900, 3600 ], rows.first(3).map(&:raw_seconds)
     assert_equal [ false, true, true ], rows.first(3).map(&:quick_met)
-    assert_equal [ 0, 500, 700 ], rows.first(3).map(&:bonus_bps)
+    assert_equal [ 0, 400, 500 ], rows.first(3).map(&:bonus_bps)
   end
 
   test "an adjustment that lowers a day is netted, and a late entry after settlement does not change the row" do
@@ -45,9 +45,9 @@ class Coins::RealHoursSourceTest < ActiveSupport::TestCase
     log(D[2], 2 * 3600)
     args = { user: @user, ship_reference: [ "Ship", 1 ], approved_seconds: 4 * 3600, window_dates: D[1]..D[2], now: Time.utc(2026, 11, 10, 12) }
     result = Coins::ApproveShip.call(**args)
-    # 40 base; bonus 5% of 20 + 7% of 20 = 2.4 -> total 42
-    assert_equal [ 40, 2, 42 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    # 40 base; bonus 4% of 20 + 5% of 20 = 1.8, rounded down -> total 41
+    assert_equal [ 40, 1, 41 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
     assert Coins::ApproveShip.call(**args).already_approved
-    assert_equal 42, Coins::Balance.total(@user)
+    assert_equal 41, Coins::Balance.total(@user)
   end
 end

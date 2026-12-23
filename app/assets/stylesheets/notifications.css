@@ -1,30 +1,32 @@
-/* Notification settings (/settings/notifications). Each choice is one tappable row: the whole row toggles its checkbox
+/* Notification settings (the Notifications section of /settings). Each choice is one tappable row: the whole row toggles its checkbox
    (the label's ::after covers the row), and a ticked row is also tinted. Tokens only. */
-.notification-settings { max-width: 48rem; }
 .notification-settings__form { display: grid; gap: var(--space-6); }
 .notification-settings__fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .notification-settings__legend { margin-bottom: var(--space-3); padding: 0; font-family: var(--font-display); font-size: var(--text-lg); }
 .notification-settings__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.notification-settings__item {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-height: var(--tap-size);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-}
-.notification-settings__item:has(:checked) { border-color: var(--color-primary); background: var(--color-surface); }
-.notification-settings__item:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.notification-settings__item:has(:focus-visible) :focus-visible { outline: none; }
-.notification-settings__box { position: relative; z-index: 1; margin-top: 0.1rem; }
+/* The row itself (.option-setting) is the option part in theme/option-rows.css; the classes below only place what is inside it. */
+/* A row puts its switch (the .input[role=switch] part) after the text, though it is first in the markup (its label is next to it for assistive tech), above the row's tap overlay. */
+.notification-settings__box { order: 2; z-index: 1; margin-inline-start: auto; }
 .notification-settings__label { display: grid; gap: var(--space-1); flex: 1; min-width: 0; font-weight: 500; cursor: pointer; }
 .notification-settings__label::after { content: ""; position: absolute; inset: 0; }
 .notification-settings__title { font-weight: 700; overflow-wrap: anywhere; }
+/* A switch whose hint holds paragraphs and a list: the label is just the title (stretched over the row so the whole row taps), the hint sits
+   beside it and is read once, as the description. */
+.notification-settings__text { display: grid; gap: var(--space-1); flex: 1; min-width: 0; font-weight: 500; }
+.notification-settings__tap { cursor: pointer; }
+.notification-settings__tap::after { content: ""; position: absolute; inset: 0; }
+.notification-settings__hint p, .notification-settings__hint ul { margin: 0; }
+.notification-settings__hint p + p, .notification-settings__hint ul + p, .notification-settings__hint p + ul { margin-top: var(--space-2); }
+.notification-settings__hint ul { padding-left: var(--space-5, 1.25rem); }
 .notification-settings__hint { color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .notification-settings__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* The daily reminder's time (settings/_reminder_time), right under the daily reminder's row and tied to it by a rule on the left: a short
+   native time field, its hint a few short lines. */
+.notification-settings__time-row { margin-inline-start: var(--space-4); padding: var(--space-1) 0 var(--space-2) var(--space-4); border-inline-start: 0.25rem solid var(--color-border); }
+.notification-settings__time { margin: 0; }
+.notification-settings__time-input { width: min(100%, 12rem); }
+.notification-settings__time .field__hint { display: grid; gap: var(--space-1); }
+.notification-settings__time .field__hint p { margin: 0; }
 
 /* The email unsubscribe page (/email/unsubscribe/:token): a single card with one button. */
 .email-unsubscribe__note { color: var(--color-text-muted); font-size: var(--text-sm); }

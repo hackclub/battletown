@@ -14,7 +14,7 @@ module Projects
   #    is never linked without an explicit accept.
   #
   # Skipped: Hackatime projects already linked to any of the user's projects, suggestions already asked (pending,
-  # accepted or declined: a "no" is remembered for good, and unlinking also counts as a "no"), archived projects, and
+  # accepted or declined: a "no" is remembered for good, and unlinking also counts as a "no"), and
   # invalid names. Safe to call again with the same candidates.
   class AutoLinker
     MIN_NAME_CHARS = 4
@@ -25,7 +25,7 @@ module Projects
 
     def initialize(user, projects: nil)
       @user = user
-      @projects = (projects || user.projects.live).select { |project| project.user_id == user.id && project.status_active? }
+      @projects = (projects || user.projects).select { |project| project.user_id == user.id }
     end
 
     def call(candidates)

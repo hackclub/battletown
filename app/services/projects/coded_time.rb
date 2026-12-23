@@ -4,8 +4,6 @@ module Projects
   # project time cutoff `ships.project_time_from`),
   # floored at zero. This is the live total, not what a ship has already covered. Read-only.
   module CodedTime
-    WEEK_START = :friday # weeks run Friday to Thursday, like the weekly boss
-
     module_function
 
     # SQL for a derived table `project_id, coded_seconds` over every project that has a link and counted time, so a queue can
@@ -33,9 +31,9 @@ module Projects
                .group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
     end
 
-    # [[week_start_date, seconds], ...] newest week first, from seconds_by_date.
+    # [[week_start_date, seconds], ...] newest week first (event weeks, Game::Weeks), from seconds_by_date.
     def by_week(seconds_by_date)
-      seconds_by_date.group_by { |date, _| date.beginning_of_week(WEEK_START) }
+      seconds_by_date.group_by { |date, _| Game::Weeks.for(date).starts_on }
                      .map { |week, rows| [ week, rows.sum { |_, seconds| seconds } ] }.sort_by { |week, _| -week.jd }
     end
   end

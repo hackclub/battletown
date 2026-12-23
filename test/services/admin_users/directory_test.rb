@@ -136,6 +136,27 @@ class AdminUsers::DirectoryTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, nil, false ], AdminUsers::Directory.call(q: "bob the").rows.sole.then { |other| [ other.coins, other.seconds, other.last_coded, other.hackatime ] }
   end
 
+  test "a person's totals are the same whether the page is picked first (newest, oldest, name) or everyone's totals are summed for the sort" do
+    give_coins(@ada, 75)
+    Coins::Ledger.debit(user: @ada, amount: 5, kind: "adjustment", idempotency_key: "d")
+    code(@ada, Date.new(2026, 11, 11), 1800)
+    code(@ada, Date.new(2026, 9, 1), 7200) # before sign-up: not counted
+    code(@cy, Date.new(2026, 11, 3), 600)
+    HourEntry.create!(user: @cy, local_date: Date.new(2026, 11, 3), seconds: -2000, source: "adjustment", note: "over-correct", idempotency_key: "neg")
+    55.times do |i|
+      user = User.create!(hca_uid: "ident!sorted-#{i}", display_name: "Sorted #{i}", time_zone: "UTC")
+      give_coins(user, i + 1) if i.odd?
+      code(user, Date.new(2026, 11, 1 + (i % 10)), 60 * (i + 1)) if (i % 3).positive?
+    end
+
+    everyone = ->(sort) { (1..2).flat_map { |page| AdminUsers::Directory.call(sort: sort, page: page).rows }.to_h { |row| [ row.id, row ] } }
+    expected = everyone.call("hours")
+    assert_equal User.count, expected.size
+    assert_equal [ 70, 1800, Date.new(2026, 11, 11) ], expected.fetch(@ada.id).then { |row| [ row.coins, row.seconds, row.last_coded ] }
+    assert_equal [ 0, 0, nil ], expected.fetch(@cy.id).then { |row| [ row.coins, row.seconds, row.last_coded ] }
+    %w[newest oldest name coins last_coded].each { |sort| assert_equal expected, everyone.call(sort), sort }
+  end
+
   test "header totals follow the filters, not the page" do
     totals = AdminUsers::Directory.call(onboarded: "yes").totals
     assert_equal [ 3, 3 ], [ totals.users, totals.onboarded ]
@@ -188,5 +209,10 @@ class AdminUsers::DirectoryTest < ActiveSupport::TestCase
     assert_equal small, queries.call, "the list is a fixed number of queries"
     assert_operator queries.call(sort: "coins", q: "many"), :<=, 4
     assert_operator small, :<=, 4
+
+    sql = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { sql << payload[:sql] }, "sql.active_record") { AdminUsers::Directory.call({}) }
+    assert sql.any? { |query| query.include?("LEFT JOIN LATERAL") && query.match?(/"users"\."id" IN \(SELECT "users"\."id" FROM "users".*LIMIT/) },
+           "sorted by a user column, the totals are summed for the page's rows only, not for every user"
   end
 end

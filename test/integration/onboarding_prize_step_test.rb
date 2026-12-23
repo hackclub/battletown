@@ -15,8 +15,8 @@ class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
       assert_select "summary", text: "See all prizes"
       assert_select ".choice", Prize.paid.size - 6
     end
-    assert_select "fieldset > .choice-grid--cards > .choice", 6
-    assert_equal FEATURED, css_select("fieldset > .choice-grid--cards > .choice input[type=radio]").map { |i| i["value"] }
+    assert_select "fieldset > .choice-wrap > .choice-grid--cards > .choice", 6
+    assert_equal FEATURED, css_select("fieldset > .choice-wrap > .choice-grid--cards > .choice input[type=radio]").map { |i| i["value"] }
   end
 
   test "a missing or outdated list falls back to six spread across the hours range" do
@@ -47,9 +47,19 @@ class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio][value=tshirt][checked]"
   end
 
+  test "a card says about how many hours of coding, with or without an end date" do
+    get onboarding_step_path("prize")
+    assert_select ".option-card__note", /\Aabout \d+ hours? of coding\z/
+    ENV["ONBOARDING_PROGRAM_ENDS_ON"] = (Time.zone.today + 29).iso8601
+    get onboarding_step_path("prize")
+    assert_select ".option-card__note", /\Aabout \d+ hours? of coding\z/
+  ensure
+    ENV.delete("ONBOARDING_PROGRAM_ENDS_ON")
+  end
   private
 
   def with_featured_config(list)
+    Game::Config.current # read the real coin settings first: the stub below answers every config_for, so a reset cache would read it
     app = Rails.application
     original = app.method(:config_for)
     app.define_singleton_method(:config_for) { |*_args| { onboarding: { featured_prizes: list } } }

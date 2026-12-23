@@ -1,13 +1,26 @@
 module OnboardingsHelper
   STEP_COPY = {
     "age" => { label: "Age", title: "How old are you?", encouragement: "Battletown is only for teens aged 13–18, and is run by Hack Club, a nonprofit for teens, by teens.", progress: "onboarding progress (this will be quick, we promise)" },
-    "prize" => { label: "Prize", title: "Pick your prize", encouragement: "Every hour you code gets you closer. Choose what you're working toward.", progress: "onboarding progress (the fun part: picking a prize)" },
-    "project" => { label: "Project", title: "What are you making?", encouragement: "Nothing here is binding. You can change your mind later.", progress: "onboarding progress (nearly halfway there)" },
-    "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress (past halfway now)" },
-    "signup" => { label: "Sign up", title: "Sign your pledge", encouragement: nil, progress: "onboarding progress (one quick sign in to go)" },
-    "account" => { label: "Account", title: "Connect Hackatime", encouragement: "One last thing: Hackatime counts your coding time, so your hours show up on their own.", progress: "onboarding progress (almost done)" },
+    "prize" => { label: "Prize", title: "Pick your prize", encouragement: "Every hour you code earns coins toward it.", progress: "onboarding progress (the fun part: picking a prize)" },
+    "project" => { label: "Project", title: "What do you want to make?", encouragement: "You can change it later.", progress: "onboarding progress" },
+    "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
+    "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
+    "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
+    "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },
+    "crew" => { label: "Team", title: "Code with a friend?", encouragement: "Get more coins on days you and a teammate both code.", progress: "onboarding progress (optional step)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
+
+  # Quick answers to "How did you find Battletown?". The label is what is stored in users.heard_about; "Other" stores what they type.
+  HEARD_ABOUT_OTHER = "Other"
+  HEARD_ABOUT_CHIPS = [ "Hack Club Slack", "Hack Club email", "A friend", "School or club", "YouTube", "Instagram", "Web search", "AI chatbot", HEARD_ABOUT_OTHER ].freeze
+
+  # The answer to show as picked when the page comes back (an error, Back): a chip, or "Other" for anything they typed themselves.
+  def heard_about_choice(answer)
+    return nil if answer.blank?
+
+    HEARD_ABOUT_CHIPS.find { |chip| chip.casecmp?(answer) } || HEARD_ABOUT_OTHER
+  end
 
   PROJECT_KINDS = {
     "game" => { name: "Game", emoji: "🎮" },
@@ -18,7 +31,6 @@ module OnboardingsHelper
     "undecided" => { name: "Not sure yet", emoji: "🤔" }
   }.freeze
 
-  HACKATIME_SETUP_URL = "https://hackatime.hackclub.com/setup".freeze
   HACKATIME_EDITOR_GUIDES_URL = "https://hackatime.hackclub.com/docs#editor-guides".freeze
   # The editors Hackatime's own docs give steps for (https://hackatime.hackclub.com/docs/editors/<slug>, read 2026-11-27). Every one
   # starts with the setup page; `steps` are what the docs say to do in the editor after it, `code` is text to copy exactly as the
@@ -53,37 +65,62 @@ module OnboardingsHelper
   # Names people see for the attributes that can fail (attribute names are column names such as prize_key).
   ERROR_LABELS = {
     prize_key: "Prize", project_kind: "Project type", project_idea: "Project idea", coding_time: "Time",
-    coding_times: "Times for some days", coding_days: "Days", time_zone: "Time zone", pace_minutes: "Daily pace", referral_source: "How you found us"
+    coding_times: "Times for some days", coding_days: "Days", time_zone: "Time zone", pace_minutes: "Daily pace", referral_source: "How you found us", heard_about: "How you found Battletown"
   }.freeze
 
   # The id of the control an error should jump to (the first radio or day pill for the grouped fields).
   ERROR_ANCHORS = {
     project_kind: "user_project_kind_game", project_idea: "user_project_idea", coding_time: "user_coding_time",
-    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source"
+    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source", heard_about: "user_heard_about_hack_club_slack"
   }.freeze
 
   # What to tell people for each kind of failure, as a short instruction (never "can't be blank"). Keyed by attribute and
   # error type; a model's own message is only the fallback. :custom is an error the model added as plain text.
   ERROR_MESSAGES = {
-    prize_key: { blank: "Pick a prize to continue", inclusion: "Pick a prize from the list", custom: "Pick another prize. That one isn't in the shop any more." },
+    prize_key: { blank: "Pick a prize to continue", inclusion: "Pick a prize from the list", custom: "Pick another prize. That one isn't in the armoury any more." },
     project_kind: { blank: "Pick a kind of project", inclusion: "Pick a kind of project from the list", custom: "Pick another kind of project. That one isn't offered any more." },
     project_idea: { too_long: "Shorten your idea to %{count} characters or fewer" },
     coding_days: { blank: "Pick at least one day" },
     coding_time: { blank: "Choose a time to code", invalid: "Use a time like 5:30 pm" },
     time_zone: { blank: "Choose your time zone", inclusion: "Choose your time zone from the list" },
     pace_minutes: { inclusion: "Pick a pace from the list" },
-    referral_source: { inclusion: "Pick one of the options in the list", invalid: "Pick one of the options in the list" }
+    referral_source: { inclusion: "Pick one of the options in the list", invalid: "Pick one of the options in the list" },
+    heard_about: { blank: "Tell us how you found Battletown", too_long: "Keep it under 500 characters" }
   }.freeze
 
-  def onboarding_copy(step) = STEP_COPY.fetch(step)
+  GENERIC_COPY = { label: "Question", progress: "onboarding progress" }.freeze
 
-  # Inline SVG icons for the onboarding, drawn on a 24-unit box with the shape centered in it, so a grid or flex box centers them exactly.
-  def onboarding_arrow
-    tag.svg(tag.path(d: "M5 12h14M13 6l6 6-6 6"), class: "btn__arrow", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true, focusable: false)
-  end
+  def onboarding_copy(step) = STEP_COPY.fetch(step, GENERIC_COPY)
+
+  # The arrow after a button label: the one shared arrow icon (see ApplicationHelper#arrow_icon).
+  def onboarding_arrow = arrow_icon("btn__arrow")
 
   # A button label with the arrow after it.
   def onboarding_label(text) = safe_join([ text, onboarding_arrow ])
+
+  # The plan on the sign-up screen, from the person's own answers (the parts they gave are marked):
+  # "I'll code 1 hour a day, and get my 8BitDo Ultimate 2C by December 2." The date is the same one the pace slider showed (Onboarding::Story.date_at).
+  def onboarding_pledge_sentence(subject)
+    prize = subject.goal
+    minutes = subject.pace.to_i
+    mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
+    usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
+    clauses = []
+    clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
+    if prize
+      date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
+      clauses << safe_join([ "get my ", mark.(prize.name), *([ " by ", mark.(Onboarding::Story.date_text(date)) ] if date) ])
+    end
+    return "I'll show up and code." if clauses.empty?
+
+    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30).
+    lines = clauses.each_with_index.map do |clause, i|
+      lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
+      tail = i == clauses.size - 1 ? "." : ","
+      tag.span(safe_join([ lead, clause, tail ]), class: "pledge__line")
+    end
+    safe_join(lines, " ")
+  end
 
   # The pick badge of a chosen card: a yellow circle with a navy check, shown only on the checked card (see onboarding_world.css).
   def onboarding_check
@@ -97,19 +134,6 @@ module OnboardingsHelper
 
   # The project kinds a person can pick now.
   def offered_project_kinds = PROJECT_KINDS.select { |kind, _| User::OFFERED_PROJECT_KINDS.include?(kind) }
-
-  # This week's boss for someone who may not have an account yet, as the same presenter the dashboard uses, built from the
-  # community totals only (no user is read). Nil-safe: with no boss standing it has state :none.
-  def onboarding_boss
-    @onboarding_boss ||= begin
-      today = Hours::Days.today("UTC")
-      boss = Boss.without_art_content.covering(today).first
-      boss ||= Boss.without_art_content.where(ends_on: (today - Bosses::Config.current.afterglow_days)...today).order(ends_on: :desc).first
-      facts = Bosses::Presenter::Facts.new(today: today, boss: boss, damage: (boss ? Bosses::Damage.for(boss) : 0), user_seconds: 0, active_today: 0,
-                                           upcoming_on: (boss ? nil : Boss.where(starts_on: (today + 1)..).minimum(:starts_on)), previous_escaped_name: nil)
-      Bosses::Presenter.new(facts: facts)
-    end
-  end
 
   # The "N others picked this too" transition after the prize and project steps: { headline:, body:, prize:, emoji: }. Only totals
   # are shown (OnboardingProof); a small number is never quoted, it becomes "be one of the first" instead.
@@ -169,7 +193,7 @@ module OnboardingsHelper
   end
 
   def onboarding_error_anchor(attribute)
-    return "user_prize_key_#{Prize.paid.first&.key}" if attribute == :prize_key
+    return "user_prize_key_#{onboarding_pickable_prizes.first&.key}" if attribute == :prize_key
 
     ERROR_ANCHORS[attribute]
   end
@@ -189,15 +213,16 @@ module OnboardingsHelper
     { invalid: (true if invalid), describedby: described.presence }.compact
   end
 
-  # The saved prize, so a rejected form submission can't change what the header shows.
-  def onboarding_saved_prize = Prize.find(subject.prize_key_in_database)
+  # The saved prize, so a rejected form submission can't change what the header shows: the goal (Goal), with the choices it aims at, so an
+  # onboarded player changing their pace sees the dates for the price of the choice they picked, and the dock its picture.
+  def onboarding_saved_prize = subject.goal_in_database
 
   # The six prizes the pick step shows first: config/game.yml `onboarding.featured_prizes` (shop item keys, in order). When the list is
   # missing, short, or names a prize that is gone or archived, six are spread across the hours range instead (cheapest, dearest, four between).
   FEATURED_PRIZE_COUNT = 6
 
   def onboarding_featured_prizes
-    paid = Prize.paid
+    paid = onboarding_pickable_prizes
     keys = Array(Rails.application.config_for(:game).dig(:onboarding, :featured_prizes)).map(&:to_s)
     listed = keys.filter_map { |key| paid.find { |prize| prize.key == key } }.uniq
     return listed.first(FEATURED_PRIZE_COUNT) if listed.size >= FEATURED_PRIZE_COUNT && listed.size == keys.size
@@ -208,16 +233,13 @@ module OnboardingsHelper
     Array.new(FEATURED_PRIZE_COUNT) { |i| sorted[(i * (sorted.size - 1) / (FEATURED_PRIZE_COUNT - 1.0)).round] }.uniq
   end
 
-  # The placeholder pictures of these shop items have wide transparent margins, so the pick step crops them to their content (the boxes are
-  # in onboarding_world.css, `.choice__crop--<key>`) and every product reads equally large. Delete the keys with the placeholder art: real art
-  # on the same key would be cropped to the wrong box. Any other picture is shown whole.
-  PRIZE_CROPPED = %w[headphones sticker_pack poster].freeze
-
-  def onboarding_prize_crop(prize) = (prize.key if PRIZE_CROPPED.include?(prize.key))
+  # The prizes the onboarding picker offers: the paid ones the biggest daily goal can earn by the end of the program (Onboarding::DailyTime.pickable?).
+  # The shop still has all of them.
+  def onboarding_pickable_prizes = Prize.paid.select { |prize| Onboarding::DailyTime.pickable?(prize.hours) }
 
   def onboarding_prize_selection
     picked = subject.prize_key || session[:prize_key]
-    picked if Prize.paid.any? { |prize| prize.key == picked } # an archived item can't be re-picked
+    picked if onboarding_pickable_prizes.any? { |prize| prize.key == picked } # an archived item can't be re-picked, nor one too big to earn by the end of the program
   end
 
   def referral_name(key) = ReferralSource.find(key)&.name
@@ -236,7 +258,7 @@ module OnboardingsHelper
     selected = current_user.referral_source
     safe_join([
       options_for_select(pairs.call(ReferralSource.generic), selected),
-      content_tag(:optgroup, options_for_select(pairs.call(ReferralSource.programs), selected), label: "Hack Club programs"),
+      content_tag(:optgroup, options_for_select(pairs.call(ReferralSource.programs.select { |source| YswsImport::GATES.exclude?(source.key) || YswsImport.live?(source.key) || source.key == selected }), selected), label: "Hack Club programs"),
       options_for_select(pairs.call([ ReferralSource.other ]), selected)
     ])
   end
@@ -244,7 +266,26 @@ module OnboardingsHelper
   def day_label(day) = day.capitalize
 
   # The pace question's choices, in minutes a coding day (all are in User::PACES).
-  ONBOARDING_PACES = [ 30, 60, 120, 180 ].freeze
+  ONBOARDING_PACES = Onboarding::DailyTime::PACES
+  # The paces the pace question offers. The first-run step: the six stops that finish this prize at its full price (Onboarding::DailyTime.offered_paces).
+  # A player who is onboarded (Change goal, Settings) is judged on what they still have to earn, on the whole grid (`plan`, from
+  # onboarding_pace_plan; User::PACES with no prize to judge).
+  def onboarding_offered_paces(prize, plan: nil)
+    return plan.paces if plan
+    return User::PACES if current_user&.onboarded? && prize.nil?
+
+    Onboarding::DailyTime.offered_paces(prize&.hours)
+  end
+
+  # The player's prize plan (Dashboard::PrizePlan) once they are onboarded: Change goal and Settings judge a pace on the coins still missing, not the
+  # full price. Nil for the first-run steps (a fresh prize is judged at full price) and when there is no prize to judge.
+  def onboarding_pace_plan
+    return unless current_user&.onboarded?
+
+    @onboarding_pace_plan = Dashboard::Presenter.new(user: current_user).prize_plan unless defined?(@onboarding_pace_plan)
+    @onboarding_pace_plan
+  end
+
   # What the days and time are before the person has chosen any: every day at 6 pm. The pace step does not ask for them
   # but the schedule still needs them (see OnboardingsController REQUIRED), so they are sent with the answer.
   DEFAULT_CODING_TIME = "18:00".freeze
@@ -258,29 +299,16 @@ module OnboardingsHelper
     [ (seconds / (minutes * 60)).ceil, 1 ].max
   end
 
-  # The pledge sentence, built only from what the person answered: the pace in human units, the prize by name, and the days the same arithmetic as the
-  # pace step gives. Parts nobody answered are left out (no invented pace, no invented prize).
-  def onboarding_pledge_sentence(subject)
-    prize = subject.prize
-    minutes = subject.pace.to_i
-    pace = "#{pace_text(minutes)} a day" if minutes.positive?
-    days = onboarding_days_to_prize(prize, minutes) if minutes.positive?
-    mark = ->(text) { tag.span(text, class: "pledge__mark") }
-    parts = [ "I'll code " ]
-    return "I'll show up and code." unless pace
+  # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize
+  # by the end of the program it says nothing (such a pace is never offered); nil when there is no paid prize to count toward.
+  # With a `plan` (an onboarded player's, onboarding_pace_plan) the date is from the time still to earn, the one the dashboard shows.
+  def onboarding_days_text(prize, minutes, plan: nil)
+    return unless prize && prize.hours.to_f.positive? && minutes.is_a?(Numeric) && minutes.positive?
+    return "You'll get your #{prize.name} by #{Onboarding::Story.date_text(plan.eta(minutes))}" if plan && !plan.reached? && plan.reaches?(minutes)
+    return if plan
+    return unless Onboarding::DailyTime.reachable?(prize.hours, minutes)
 
-    parts << mark.(pace)
-    if prize
-      parts += [ " and earn my ", tag.span(prize.name, class: "pledge__mark nowrap") ]
-      parts += [ " in about ", mark.(pluralize(days, "day")) ] if days
-    end
-    safe_join(parts << ".")
-  end
-
-  # "About 14 days to your 8BitDo Pro 2" for a prize at a pace; nil when there is no paid prize to count toward.
-  def onboarding_days_text(prize, minutes)
-    days = onboarding_days_to_prize(prize, minutes)
-    safe_join([ "About #{pluralize(days, 'day')} to your ", tag.span(prize.name, class: "nowrap") ]) if days
+    "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"
   end
 
   # "1 hour 30 minutes" for a daily pace given in minutes (the select's option text).

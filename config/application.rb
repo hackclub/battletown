@@ -40,15 +40,22 @@ module Battletown
     whoami_stub = ENV["HCA_WHOAMI_STUB_URL"].presence unless Rails.env.production?
     config.x.hca.whoami_url = whoami_stub || "#{ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")}/api/external/whoami"
     config.x.hca.whoami_enabled = whoami_stub.present? || (Rails.env.production? && ENV["HCA_WHOAMI"] == "1")
-    # The Hack Club Auth app's credentials (also used by the address lookup, which revokes its one-time token).
+    # The Hack Club Auth app's credentials (also used to revoke the stored sign-in token, Hca::TokenRevoker).
     config.x.hca.client_id = ENV["HCA_CLIENT_ID"].presence
     config.x.hca.client_secret = ENV["HCA_CLIENT_SECRET"].presence
-    # Shipping-address lookup at checkout (projects/battletown/specs/contract.md, "Shipping addresses"): a second sign-in provider with only the
-    # `openid address` scopes, its own callback (register this exact URI on the Hack Club Auth app), and the page where a
-    # person adds or edits the addresses saved in Hack Club Auth.
-    config.x.hca.address_redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/hack_club_address/callback"
-    config.x.hca.address_scopes = %i[openid address]
+    # Shipping addresses at checkout (projects/battletown/plans/address-flow.md): read with the sign-in access token (HcaCredential), so
+    # there is no second sign-in. This is the page where a person adds or edits the addresses saved in Hack Club Auth.
     config.x.hca.address_portal_url = ENV.fetch("HCA_ADDRESS_PORTAL_URL", "#{ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")}/portal/address")
+
+    # GitHub account linking, for the dashboard's commit marks (Github::Commits). Scope `read:user` only (private repositories would need `repo`, far more
+    # access than a commit mark deserves). The OAuth app's credentials come from the environment; with none, commit marks stay off in production and
+    # development uses a fake GitHub (Github::DevFake).
+    config.x.github.client_id = ENV["GITHUB_CLIENT_ID"].presence
+    config.x.github.client_secret = ENV["GITHUB_CLIENT_SECRET"].presence
+    config.x.github.redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/github/callback"
+    config.x.github.scopes = "read:user"
+    # Development with no GitHub app (a test environment sets its own fixed credentials, so this is false there).
+    config.x.github.dev_fake = Rails.env.development? && !(config.x.github.client_id.present? && config.x.github.client_secret.present?)
 
     # Hackatime account linking (config/initializers/omniauth.rb, projects/battletown/specs/hackatime.md). The redirect URI must match
     # the one registered on the Hackatime OAuth app exactly. HACKATIME_URL exists so a local fake provider can stand in.
@@ -63,6 +70,11 @@ module Battletown
     # through with no screen. On when the OAuth app is set up; HACKATIME_CHAIN=0 turns it off (for example when the app's
     # credentials are not working yet, so sign-in does not send everyone into a failing step). Off in tests unless one sets it.
     config.x.hackatime.sign_in_chain = config.x.hackatime.client_id.present? && config.x.hackatime.client_secret.present? && ENV["HACKATIME_CHAIN"] != "0"
+    # Whether a working Hackatime link is required to finish onboarding (OnboardingsController#hackatime_ready?). On by default.
+    # This is the launch-day escape hatch: if Hackatime or its OAuth app breaks, set HACKATIME_REQUIRED=0 (or false) and restart
+    # so nobody is stuck at the account step; the step then shows Connect as recommended with a "Skip for now" button, and the
+    # dashboard keeps asking people to connect later. This is the only place the variable is read.
+    config.x.hackatime.required = !%w[0 false].include?(ENV["HACKATIME_REQUIRED"].to_s.strip.downcase)
 
     # Active Record encryption for the Hackatime tokens (HackatimeConnection). Keys come from the environment in every
     # environment except test (config/environments/test.rb); production refuses to boot without them (production.rb).
@@ -70,6 +82,12 @@ module Battletown
     config.active_record.encryption.primary_key = ENV["ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY"].presence
     config.active_record.encryption.deterministic_key = ENV["ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"].presence
     config.active_record.encryption.key_derivation_salt = ENV["ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT"].presence
+
+    # Where people can reach the team (app/services/support.rb, shown in the "who to ask" lines). Both are
+    # optional and come from the environment, never from the repository: an address is never made up. Unset, the wording falls
+    # back to "the Battletown channel in the Hack Club Slack" and no email line is shown.
+    config.x.support.email = ENV["SUPPORT_EMAIL"].presence
+    config.x.support.slack_channel = ENV["SUPPORT_SLACK_CHANNEL"].presence
 
     # Configuration for the application, engines, and railties goes here.
     #

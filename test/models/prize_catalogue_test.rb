@@ -10,7 +10,7 @@ class PrizeCatalogueTest < ActiveSupport::TestCase
 
   test "the same public API as before: all, paid, free_signup, keys, find, hours" do
     %i[all paid free_signup keys find active reload!].each { |name| assert_respond_to Prize, name }
-    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping], Prize.members
+    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to was_coins blocked_countries kind], Prize.members
     prize = Prize.find("tshirt")
     assert_equal [ "8BitDo Pro 2", 50, "shop", false, true ], [ prize.name, prize.coins, prize.tier, prize.free_signup?, prize.active? ]
     assert_equal 5, prize.hours
@@ -74,7 +74,7 @@ class PrizeCatalogueTest < ActiveSupport::TestCase
     user = users(:new_user)
     user.prize_key = "keychain"
     assert_not user.valid?
-    assert_includes user.errors[:prize_key].join, "no longer in the shop"
+    assert_includes user.errors[:prize_key].join, "no longer in the armoury"
     user.prize_key = "poster"
     assert_predicate user, :valid?
     user.prize_key = "nope"

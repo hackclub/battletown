@@ -1,11 +1,13 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/shop_helper"
+require_relative "../support/bosses_helper"
 
 # Table-driven checks that read the router, so a route added later is covered without anyone remembering to list it.
 class RouteSecurityTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
   include ShopTestHelper
+  include BossesHelper
 
   STATE_CHANGING = %w[POST PATCH PUT DELETE].freeze
 
@@ -59,10 +61,24 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
   # app_routes only lists controller routes; a mounted Rack app brings its own routes, so each must be listed here.
   test "every mounted Rack app is known, and the Flipper console sits behind the admin-only constraint" do
     mounted = Rails.application.routes.routes.reject { |route| route.defaults[:controller] }
-    assert_equal [ "/admin/flipper", "/cable" ], mounted.map { |route| route.path.spec.to_s }.sort, "a new mounted app needs its own security test"
+    assert_equal [ "/admin/flipper", "/cable", "/privacy", "/terms" ], mounted.map { |route| route.path.spec.to_s }.sort, "a new mounted app needs its own security test"
 
     flipper = mounted.find { |route| route.path.spec.to_s == "/admin/flipper" }
     assert_equal [ Features::AdminConstraint ], flipper.app.constraints.map(&:class)
+  end
+
+  # The two old addresses are redirect Rack apps with a fixed target: GET only, no session, parameter or header is read.
+  test "the /privacy and /terms redirects answer GET with a fixed permanent redirect and nothing else" do
+    mounted = Rails.application.routes.routes.reject { |route| route.defaults[:controller] }
+    %w[/privacy /terms].each do |path|
+      route = mounted.find { |candidate| candidate.path.spec.to_s == path }
+      assert_equal "GET", route.verb, path
+      get path, params: { next: "https://evil.example" }, headers: { "Host" => "attacker.example", "X-Forwarded-Host" => "attacker.example" }
+      assert_response :moved_permanently
+      assert_equal Legal::URL, response.location, path
+      post path
+      assert_response :not_found
+    end
   end
 
   # --- (b) every /admin route is a 404 for the signed-out and for non-admins ---
@@ -73,7 +89,9 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     Flipper.enable(:quests)
     Flipper.enable(:team) # routes behind a flag only exist while it is on: test them as they will be in use
     Flipper.enable(:email)
-    boss = Bosses::Seed.call && Boss.chronological.last
+    Bosses::Seed.call
+    boss = Boss.live.first
+    image = make_boss_image
     teen = users(:new_user)
     teen.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4, created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
     project = make_project(teen)
@@ -82,7 +100,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     verified!(teen)
     give_coins(teen, 100)
     order = buy(teen, "keychain")
-    ids = { "admin/bosses" => boss.id, "admin/ships" => ship.id, "admin/orders" => order.id, "admin/nps" => 1, "admin/projects" => project.id }
+    ids = { "admin/bosses" => boss.id, "admin/boss_images" => image.id, "admin/ships" => ship.id, "admin/orders" => order.id, "admin/nps" => 1, "admin/projects" => project.id }
 
     routes = app_routes.select { |_verb, path, _controller, _route| path == "/admin" || path.start_with?("/admin/") }
     assert_operator routes.size, :>=, 10, "expected the admin routes to be found in the router"
@@ -100,14 +118,18 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
 
     assert_equal "submitted", ship.reload.status
     assert_equal "requested", order.reload.status
+    assert BossImage.exists?(image.id), "the library picture is untouched"
+    assert_equal [ 500, "A test boss" ], [ Boss.find(boss.id).hp, image.reload.alt ]
 
     # Positive control: the same GET routes are reachable for a real admin, so the 404s above come from the admin check.
     delete logout_path
     ENV["ADMIN_HCA_UIDS"] = users(:onboarded).hca_uid
     sign_in_as users(:onboarded)
-    routes.select { |verb, path, *| verb == "GET" && !path.include?(":") }.each do |_verb, path, *|
+    # The admin MCP server takes a bearer token, never the session, so an admin's browser gets its 404 too.
+    routes.select { |verb, path, *| verb == "GET" && !path.include?(":") && path != "/admin/mcp" }.each do |_verb, path, *|
       get path
-      assert_response :success, "GET #{path} should open for an admin"
+      # The old metrics and funnel pages now send an admin to their place on the dashboard.
+      assert_response(%w[/admin/metrics /admin/funnel].include?(path) ? :moved_permanently : :success, "GET #{path} should open for an admin")
     end
   end
 
@@ -145,12 +167,12 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     assert_equal "pending", suggestion.reload.state
   end
 
-  # The crew pages have no ids: a person only ever reaches their own crew. Signed out, nothing opens and nothing changes; the
+  # The team pages have no ids: a person only ever reaches their own crew. Signed out, nothing opens and nothing changes; the
   # invite link works only for a signed-in, onboarded person, and a token that is not a valid one never reaches a controller.
-  test "every crew route needs a signed-in person and the token routes only accept well-formed tokens" do
+  test "every team route needs a signed-in person and the token routes only accept well-formed tokens" do
     Flipper.enable(:team)
     routes = app_routes.select { |_verb, _path, controller, _route| %w[teams team_joins].include?(controller) }
-    assert_operator routes.size, :>=, 8, "expected the crew routes to be found in the router"
+    assert_operator routes.size, :>=, 4, "expected the team routes to be found in the router"
 
     token = Team.new_token
     routes.each do |verb, path, *|
@@ -217,12 +239,14 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The only exemptions: both are authenticated by what they carry (a signed bearer token, a signed unsubscribe token),
-  # never by a cookie, so there is nothing for a forged cross-site request to ride on.
-  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/].freeze
+  # The only exemptions: each is authenticated by what it carries (a signed bearer token, a staff admin MCP bearer token, a signed unsubscribe token),
+  # never by a cookie, so there is nothing for a forged cross-site request to ride on. The admin MCP server's own test proves the session does nothing
+  # there (test/integration/admin_mcp_test.rb). /slack/interactions is authenticated by Slack's HMAC request signature over the raw body (test/integration/slack_interactions_test.rb).
+  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/ /admin/mcp /slack/interactions].freeze
 
-  test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy and the unsubscribe POST" do
+  test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy, /slack/interactions and the unsubscribe POST" do
     Flipper.enable(:nps)
+    Flipper.enable(:nps_prompt)
     Flipper.enable(:quests)
     Flipper.enable(:team)
     Flipper.enable(:email)
@@ -236,34 +260,33 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
       routes = app_routes.select { |verb, _path, _controller, _route| STATE_CHANGING.include?(verb) }
       exempt, protected_routes = routes.partition { |_verb, path, _controller, _route| path.start_with?(*CSRF_EXEMPT_PREFIXES) }
       assert_operator protected_routes.size, :>=, 30, "expected the state-changing routes to be found in the router"
-      assert_equal [ "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token" ], exempt.map { |_verb, path, *| path }.uniq.sort,
+      assert_equal [ "/admin/mcp", "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token", "/slack/interactions" ], exempt.map { |_verb, path, *| path }.uniq.sort,
                    "a new CSRF exemption needs its own explicit security test"
 
       protected_routes.each do |verb, path, _controller, _route|
-        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24)
+        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24, starts_on: "2026-11-13", field: "name") # field: a project field row's route accepts only its five names
         process(verb.downcase.to_sym, url)
         assert_response :unprocessable_content, "#{verb} #{url} must reject a missing CSRF token"
       end
     end
   end
 
-  # --- (e) the one public page that acts on a person's row ---
+  # --- (e) there is no public survey page ---
 
-  # PUBLIC BY DESIGN, so it is exempt from "signed in" checks: /feedback/:token (the NPS survey link in a Slack DM) must work
-  # without logging in. Its credential is the signed, purpose-scoped, expiring token in the path, it can only record one
-  # survey answer, and it shows nothing personal (test/integration/nps_feedback_test.rb). Any other route that is not
-  # behind login and touches a person's data must be added here on purpose, with a comment saying why.
-  test "the NPS survey routes are the only token-credentialed public routes, and exist only while the flag is on" do
-    public_by_design = [ %w[GET /feedback/:token], %w[POST /feedback/:token] ]
-    found = app_routes.select { |_verb, path, *| path.start_with?("/feedback") }.map { |verb, path, *| [ verb, path ] }
-    assert_equal public_by_design.sort, found.sort
-
+  # The NPS survey is in-app only (Orpheus, and the signed-in /feedback page). The Slack survey link page /feedback/:token that used to be
+  # the one public page acting on a person's row is gone, so an old link is a plain 404, with the flag on or off.
+  test "the old public survey link is gone: no route, a plain 404 either way" do
+    assert_equal [ %w[GET /feedback feedback], %w[POST /feedback feedback] ],
+                 app_routes.select { |_verb, path, *| path.start_with?("/feedback") }.map { |verb, path, controller, _| [ verb, path, controller ] }.sort,
+                 "only the signed-in feedback page itself, never a path with a token in it"
     get "/feedback/#{'a' * 40}"
-    assert_response :not_found, "flag off: the route does not exist"
+    assert_response :not_found
     Flipper.enable(:nps)
     get "/feedback/#{'a' * 40}"
-    assert_response :not_found, "flag on, but a made-up token is refused"
-    assert_includes response.body, "This link isn't working"
+    assert_response :not_found
+    post "/feedback/#{'a' * 40}", params: { nps: { score: "9" } }
+    assert_response :not_found
+    assert_equal 0, NpsResponse.count
   end
 
   test "the unsubscribe POST is the exemption: token-authenticated, nothing else rides on it" do

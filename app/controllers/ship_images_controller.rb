@@ -2,19 +2,59 @@
 # Only the ship's owner and staff can see it: everyone else, signed out included, gets the plain 404 an unknown path
 # gets (nothing says that a picture exists). Staff see the same ships the review queue lists, so a draft stays private to
 # its owner. The image is never cached, never sniffed into another type and never allowed to run anything.
+#
+# `?size=thumb` serves the small rendition (ShipImage#thumb_bytes) through this same action, so the same checks apply to it.
+#
+# The bytes are the row's own copy: the private R2 bucket when the row has an object key, else the bytea column (ServesStoredImages). They are read
+# only AFTER the access check, so a stranger's request never touches R2; if R2 cannot answer, the owner or reviewer gets a bare 503 with Retry-After
+# (never a 404, never another picture). There is no ETag (there never was: the picture is `no-store`), so every view is a read.
 class ShipImagesController < ApplicationController
+  include ServesStoredImages
+
   before_action { require_feature!(:ship_screenshots) }
   before_action :set_ship
 
   def show
-    image = ShipImage.find_by!(ship_id: @ship.id, position: params[:position])
+    image = ShipImage.without_content.find_by!(ship_id: @ship.id, position: params[:position])
+    not_found if image.staff_added && @ship.user_id == current_user.id # staff additions are internal
+    bytes = params[:size] == "thumb" ? (image.thumb_bytes || not_found) : stored_image_bytes(ImageStore::Slots::SHIP, image)
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = "sandbox"
-    send_data image.content, type: ShipImage::CONTENT_TYPE, disposition: "inline"
+    send_data bytes, type: ShipImage::CONTENT_TYPE, disposition: "inline"
+  end
+
+  # The owner adds screenshots to their ship while it waits for review, into empty slots only (ShipImages::Plan `additions_only`). Only while
+  # a screenshot is required (flag `ship_screenshots`, which this controller already needs). Anyone else or another state: the plain 404.
+  def create
+    not_found unless @ship.user_id == current_user.id && @ship.status_submitted?
+
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, additions_only: true)
+    return back_to_ship(alert: plan.errors.first) if plan.errors?
+    return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
+
+    plan.stage!(actor: current_user)
+    return back_to_ship(alert: plan.errors.first) if plan.errors?
+
+    added = Ship.transaction do
+      # Lock order: the user, then the ship (Ships::Approve). A ship decided meanwhile gets nothing.
+      User.lock.find(@ship.user_id)
+      @ship.lock!
+      next false unless @ship.status_submitted?
+
+      plan.commit!(@ship)
+      true
+    end
+    return back_to_ship(alert: "This ship has been reviewed already, so it can't get new screenshots.") unless added
+
+    back_to_ship(notice: "Screenshot added.")
+  ensure
+    plan&.finish!
   end
 
   private
+
+  def back_to_ship(**flash) = redirect_to(ship_path(@ship), status: :see_other, **flash)
 
   def not_found = raise(ActionController::RoutingError, "Not Found")
 

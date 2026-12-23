@@ -97,7 +97,7 @@ class OrderAbuseLimitsTest < ActionDispatch::IntegrationTest
     throttled do
       with_orders_config(orders_per_hour: 1) do
         sign_in_as @buyer
-        5.times { get orders_path }
+        5.times { get_orders_list }
         assert_response :success
       end
     end
@@ -108,7 +108,7 @@ class OrderAbuseLimitsTest < ActionDispatch::IntegrationTest
     Orders::Config.current.max_open_requested.times { |i| place("cap-#{i}-aaaaaaaaaaaaaa") }
     place("cap-extra-aaaaaaaaaaaaa")
     follow_redirect!
-    assert_select ".flash--alert", /orders waiting for the team/
+    assert_select ".toast[data-category='error']", /orders waiting for the team/
     # once the team sends one, there is room again
     shipping = Order.where(user: @buyer).first
     Orders::Ship.call(order: shipping, by: @staff, as: :staff)

@@ -1,42 +1,35 @@
 <% content_for :title, "Projects" %>
-<div class="container projects stack stack--lg">
-  <header class="page-header projects-header">
-    <div class="projects-header__text">
-      <h1>Your projects</h1>
-      <p class="lead">Keep a few going. One is active at a time, and that's where your coding time counts.</p>
-    </div>
-    <% if current_user.projects.count < Project::MAX_PER_USER %>
-      <%= link_to "Add a project", new_project_path, class: "btn btn--primary btn--lg" %>
-    <% else %>
-      <p class="alert projects-limit">You've reached <%= Project::MAX_PER_USER %> projects. Delete one to add another.</p>
+<%# The projects page: one list, choose the active one like a radio button. Every live project is an equal row; the checked radio is the active project and
+    changing it saves at once (PATCH /projects/active, ActiveProjectsController). With one live project there is nothing to choose, so no radio. -%>
+<% rows = @overview.rows_by_age %>
+<% choose = rows.size > 1 %>
+<% empty = @overview.rows.empty? %>
+<div class="container container--narrow projects projects--narrow stack stack--lg">
+  <%= render "projects/overviews/header", empty: empty %>
+  <%= render "projects/overviews/notes" %>
+
+  <% if empty %>
+    <%= render "projects/overviews/empty" %>
+  <% end %>
+
+  <% if choose %>
+    <%= form_with url: active_projects_path, method: :patch, id: "active-project-form", class: "ov-choose", data: { controller: "change-submit", action: "change->change-submit#submit" } do %>
+      <fieldset class="ov-group">
+        <legend class="ov-legend">Active project</legend>
+        <p class="ov-hint" hidden data-change-submit-target="hint">Choosing one saves right away.</p>
+        <div class="<%= overview_list_class(rows) %>" data-size="list">
+          <ul class="ov-rows">
+            <%= render partial: "projects/overviews/row", collection: rows, as: :row, locals: { choose: true } %>
+          </ul>
+        </div>
+        <noscript><div class="ov-save"><button type="submit" class="btn" data-variant="cream">Save</button></div></noscript>
+      </fieldset>
     <% end %>
-  </header>
-
-  <%= render "projects/suggestions", suggestions: @suggestions %>
-
-  <% if @live.empty? && @archived.empty? %>
-    <div class="empty projects-empty-card">
-      <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art" %>
-      <h2 class="empty__title">No projects yet</h2>
-      <p class="empty__text">A project is the thing you're building: a game, a site, a bot, anything. Add it here, link the Hackatime project you code it in, and your hours turn into something you can ship for coins.</p>
-      <div class="empty__actions">
-        <%= link_to "Add a project", new_project_path, class: "btn btn--primary btn--lg" %>
-      </div>
+  <% elsif rows.any? %>
+    <div class="<%= overview_list_class(rows) %>" data-size="list">
+      <ul class="ov-rows"><%= render partial: "projects/overviews/row", collection: rows, as: :row, locals: { choose: false } %></ul>
     </div>
-  <% end %>
-
-  <% if @live.any? %>
-    <ul class="project-list">
-      <%= render partial: "projects/project", collection: @live, as: :project %>
-    </ul>
-  <% end %>
-
-  <% if @archived.any? %>
-    <section aria-labelledby="archived-heading" class="stack">
-      <h2 class="projects-subhead" id="archived-heading">Archived</h2>
-      <ul class="project-list project-list--archived">
-        <%= render partial: "projects/project", collection: @archived, as: :project %>
-      </ul>
-    </section>
   <% end %>
 </div>
+<%= render "projects/modal" unless turbo_frame_request? %>
+<%= render "projects/auto_switch_toast", return_to: "projects" %>

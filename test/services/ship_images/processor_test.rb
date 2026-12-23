@@ -19,6 +19,37 @@ class ShipImages::ProcessorTest < ActiveSupport::TestCase
     error
   end
 
+  # --- the small rendition (only when asked for) ---
+
+  test "a screenshot is also given a 4:3 cover-crop WebP rendition of 384x288 when asked for, with no metadata" do
+    [ [ 1000, 500 ], [ 400, 1200 ], [ 1600, 1600 ] ].each do |width, height|
+      result = ShipImages::Processor.call(upload_file(png_bytes(width, height)), thumbnail: true)
+      thumb = Vips::Image.webpload_buffer(result.thumb)
+      assert_equal [ 384, 288 ], [ thumb.width, thumb.height ], "#{width}x#{height}"
+      assert_equal "WEBP", result.thumb.byteslice(8, 4)
+      assert_equal [ width, height ], [ result.width, result.height ], "the main picture is untouched"
+    end
+  end
+
+  test "the rendition crops from the top and the middle, like the tile (a tall picture keeps its top, a wide one its middle)" do
+    top_red = Vips::Image.black(400, 1200).new_from_image([ 0, 0, 255 ]).copy(interpretation: :srgb).insert(Vips::Image.black(400, 100).new_from_image([ 255, 0, 0 ]).copy(interpretation: :srgb), 0, 0)
+    tall = ShipImages::Processor.call(upload_file(top_red.pngsave_buffer), thumbnail: true)
+    pixel = Vips::Image.webpload_buffer(tall.thumb).getpoint(192, 4)
+    assert_operator pixel[0], :>, 150, "the top rows (red) are in the crop"
+    assert_operator pixel[2], :<, 100
+
+    wide = Vips::Image.black(1600, 400).new_from_image([ 0, 0, 255 ]).copy(interpretation: :srgb).insert(Vips::Image.black(200, 400).new_from_image([ 255, 0, 0 ]).copy(interpretation: :srgb), 0, 0)
+    cropped = Vips::Image.webpload_buffer(ShipImages::Processor.call(upload_file(wide.pngsave_buffer), thumbnail: true).thumb).getpoint(4, 144)
+    assert_operator cropped[2], :>, 150, "the left edge (red in the source) is cropped away"
+  end
+
+  test "a small picture is never scaled up for its rendition, and no rendition is made unless asked for" do
+    small = ShipImages::Processor.call(upload_file(png_bytes(60, 30)), thumbnail: true)
+    thumb = Vips::Image.webpload_buffer(small.thumb)
+    assert_equal [ 40, 30 ], [ thumb.width, thumb.height ], "the largest 4:3 that fits, not enlarged"
+    assert_nil process(png_bytes(60, 30)).thumb
+  end
+
   # --- what is accepted, and what comes out ---
 
   test "a PNG becomes a WebP with its own size, size in bytes and SHA-256" do

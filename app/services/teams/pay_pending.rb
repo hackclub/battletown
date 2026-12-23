@@ -1,6 +1,6 @@
 module Teams
   # The retry scan behind `rake team:pay_pending`: finds ships approved within the last `pay_pending_days` days whose
-  # owner is in a crew now and that have no `team_payouts` marker yet (the event handler failed, or the flag was off at
+  # owner is in a team now and that have no `team_payouts` marker yet (the event handler failed, or the flag was off at
   # approval time), and runs Teams::PayShip for each. Safe to repeat and to run from two places at once (PayShip is
   # idempotent). One bad ship never stops the rest. Does nothing, and reads nothing, while the `team` flag is off.
   module PayPending

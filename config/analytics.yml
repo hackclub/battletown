@@ -1,0 +1,208 @@
+# First-party analytics (projects/battletown/plans/analytics.md). The ONE allowlist: an event or a property that is not written
+# here cannot be stored (Analytics::Events raises in test and development and drops the event in production).
+#
+# A property is one of (never a free string, so nothing a person types can reach the table):
+#   bool
+#   { int: { min: 0, max: 7 } }          a whole number in the range
+#   { enum: [a, b, c] }                  one of these exact values (numbers stay numbers)
+#   { key: true } / { key: referral }    a catalogue key matching /\A[a-z0-9_]{1,60}\z/ (a prize or shop item key, a notification kind);
+#                                        `referral` also has to be a slug in config/referrals.yml
+# Every property is optional; an event keeps at most 8 and the row at most 400 bytes (a database check).
+#
+# Event names are internal and are never renamed to follow copy (the shop may be called the armoury; its events stay shop_*).
+# Nothing in this file or the tables it feeds is ever deleted on a schedule: there is no retention setting here, by design.
+shared:
+  buckets:
+    hours_bucket: &hours_bucket [ lt1, 1-2, 2-5, 5-10, 10plus ]
+    days_bucket: &days_bucket [ "1", 2-3, 4-6, 7-13, 14plus ]
+    nth: &nth [ "1", "2", 3plus ]
+    waited: &waited [ same_day, 1d, 2d, 3plus_d ]
+    pace_minutes: &pace_minutes [ 15, 30, 45, 60, 90, 120, 180, 240, 300 ]
+    project_kind: &project_kind [ game, website, app, tool, hardware, undecided ]
+    hackatime_from: &hackatime_from [ onboarding, settings, other ]
+    channel: &channel [ slack_dm, email ]
+    onboarding_step: &onboarding_step [ age, prize, project, coding_when, schedule, signup, account, found, crew, celebrate ]
+
+  # Values of utm_source / utm_medium / utm_campaign that may be stored (lowercased); anything else is stored as the literal `other`.
+  # utm_content and utm_term are never stored. The path slugs in config/referrals.yml (/haven, /stardance, /terra) are the main
+  # channel attribution; add campaign names here before a campaign starts.
+  utm_sources: [ google, bing, duckduckgo, reddit, twitter, x, instagram, tiktok, youtube, discord, slack, github, hackclub, email, newsletter, haven, stardance, terra, crescent, poster, qr ]
+  utm_mediums: [ cpc, social, email, referral, organic, newsletter, banner, video, qr, flyer, post, dm, slack ]
+  utm_campaigns: [ launch, prelaunch, boss_week, reminder, armand_channel, amber_channel, ysws_channel, announcements, crescent_continuation, terra_continuation ]
+
+  # Referring host -> kind. The host is looked up and discarded: neither it nor the URL is ever stored, only the kind.
+  # A host matches itself and its subdomains; the first kind that matches wins, so the Hack Club Slack comes before slack.com.
+  referrer_hosts:
+    hack_club: [ hackclub.com, hack.club, hackclub.slack.com ]
+    search: [ google.com, google.co.uk, google.ca, google.de, google.fr, google.es, google.co.in, google.com.au, google.com.br, bing.com, duckduckgo.com, ecosia.org, search.brave.com, yahoo.com, startpage.com, yandex.com, baidu.com ]
+    social: [ reddit.com, twitter.com, x.com, t.co, facebook.com, instagram.com, youtube.com, youtu.be, tiktok.com, discord.com, discord.gg, linkedin.com, slack.com, news.ycombinator.com, github.com ]
+
+  events:
+    # Visitor and account
+    landing_viewed: {}
+    landing_cta_clicked:
+      cta: { enum: [ hero, hero_sign_in, dock ] }
+    landing_scrolled_to:
+      section: { enum: [ hero, how, fight, prizes, faq, final ] }
+    referral_link_hit:
+      slug: { key: referral }
+    onboarding_step_viewed:
+      step: { enum: *onboarding_step }
+    onboarding_step_completed:
+      step: { enum: *onboarding_step }
+      prize_key: { key: true }
+      project_kind: { enum: *project_kind }
+      has_idea: bool
+      days_count: { int: { min: 0, max: 7 } }
+      pace_minutes: { enum: *pace_minutes }
+    onboarding_ineligible: {}
+    signup_started: {}
+    auth_failed:
+      strategy: { enum: [ hack_club, hackatime ] }
+      reason: { enum: [ access_denied, other ] }
+    signed_up:
+      had_draft: bool
+    signed_in: {}
+    signed_out: {}
+    onboarding_completed: {}
+    ysws_import_picked: {}   # someone from another YSWS (Crescent, Terra) picked a project to continue
+    ysws_import_existing: {} # a player who had already finished onboarding imported their ships from the dashboard card
+
+    # Hackatime and projects
+    hackatime_connect_started:
+      from: { enum: *hackatime_from }
+    hackatime_linked:
+      first: bool
+      from: { enum: *hackatime_from }
+    hackatime_link_failed:
+      reason: { enum: [ access_denied, scope, other ] }
+    github_link_failed:
+      reason: { enum: [ access_denied, other ] }
+    hackatime_needs_reconnect:
+      code: { key: true }
+    project_created:
+      source: { enum: [ onboarding, projects_page, dashboard_modal, hackatime_link, hackatime_auto_link, new_project ] }
+      project_kind: { enum: *project_kind }
+      nth: { enum: *nth }
+    project_linked:
+      method: { enum: [ manual, auto_repo, confirmed ] }
+    project_activated: {}
+    first_hours_credited: {}
+    quick_day_reached: {}
+    daily_goal_reached:
+      pace_minutes: { enum: *pace_minutes }
+    streak_extended:
+      days_bucket: { enum: *days_bucket }
+    streak_broken:
+      days_bucket: { enum: *days_bucket }
+    freeze_used:
+      days_bucket: { enum: *days_bucket }
+    pace_set:
+      pace_minutes: { enum: *pace_minutes }
+      source: { enum: [ onboarding, later ] }
+
+    # Shipping, boss, shop
+    ship_form_viewed: {}
+    ship_submitted:
+      hours_bucket: { enum: *hours_bucket }
+      nth: { enum: *nth }
+      after_rejection: bool
+    ship_edited: {}
+    # The tutorial guard: what the player answered when sending a ship for review. A count only (yes / no), never the explanation or the link.
+    tutorial_declared:
+      answer: { enum: [ "yes", "no" ] }
+    boss_hit:
+      boss_id: { int: { min: 1, max: 1000000 } }
+      hours_bucket: { enum: *hours_bucket }
+    # boss_number is the boss's place in the chain (1 for the first); boss_id is never reused or renumbered, so it stays valid for old events.
+    boss_defeated:
+      boss_id: { int: { min: 1, max: 1000000 } }
+      boss_number: { int: { min: 1, max: 100000 } }
+    boss_spawned:
+      boss_id: { int: { min: 1, max: 1000000 } }
+      boss_number: { int: { min: 1, max: 100000 } }
+    ship_approved:
+      hours_bucket: { enum: *hours_bucket }
+      nth: { enum: *nth }
+      waited: { enum: *waited }
+    ship_rejected:
+      nth: { enum: *nth }
+      waited: { enum: *waited }
+    ship_changes_needed:
+      nth: { enum: *nth }
+      waited: { enum: *waited }
+    ship_withdrawn:
+      nth: { enum: *nth }
+    shop_viewed: {}
+    shop_item_viewed:
+      item_key: { key: true }
+    order_placed:
+      item_key: { key: true }
+      coins: { int: { min: 0, max: 100000 } }
+      kind: { enum: [ purchase, signup_sticker, event_sticker ] }
+    purchase_refused:
+      reason: { enum: [ insufficient_coins, eligibility, address_missing, out_of_stock, limit, options, other ] }
+      item_key: { key: true }
+    order_shipped:
+      actor_kind: { enum: &actor_kind [ staff, buyer, system ] }
+    order_fulfilled:
+      actor_kind: { enum: *actor_kind }
+    order_cancelled:
+      actor_kind: { enum: *actor_kind }
+    order_refunded:
+      actor_kind: { enum: *actor_kind }
+    # The choices (colour, size) on an unsent order were changed by the buyer or by staff. `direction` is whether the total went up, down or stayed.
+    order_options_changed:
+      actor_kind: { enum: *actor_kind }
+      direction: { enum: [ up, down, same ] }
+    merch_claimed:
+      item_key: { key: true }
+    # One read of the player's saved addresses from Hack Club Auth for the checkout (Orders::AddressOffers; a reused live list makes no
+    # call and no event). The outcome only: never an address, a count of them or a token.
+    address_loaded:
+      outcome: { enum: [ ok, empty, unavailable, reauth, not_available ] }
+
+    # Engagement, messages, other
+    notification_sent:
+      kind: { key: true }
+      channel: { enum: *channel }
+    notification_failed:
+      kind: { key: true }
+      channel: { enum: *channel }
+      code: { key: true }
+    notification_clicked:
+      kind: { key: true }
+      channel: { enum: *channel }
+    email_unsubscribed: {}
+    # A score was given (feedback without a score is no event). `has_comment` is true when the person's entry for the day has either free-text
+    # answer (always true from 2026-12-14, when a score stopped being accepted without text); `source` is the channel that took the score (link: the /feedback page). Never the text.
+    nps_answered:
+      score: { int: { min: 1, max: 10 } }
+      band: { enum: [ detractor, passive, promoter ] }
+      has_comment: bool
+      source: { enum: [ orpheus, strip, link, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
+      stage: &nps_stage { enum: [ played, stuck, closing ] } # the staged-timing ask this answered (absent: no ask was open)
+    # A survey prompt reached the person: Orpheus rendered for a window. `nth` is how many earlier prompts in a row they sent away, plus one.
+    nps_prompt_shown:
+      channel: { enum: [ orpheus ] }
+      nth: { enum: *nth }
+      stage: *nps_stage
+    # Orpheus was sent away (the dismissal changed the person's state). `streak` counts dismissals in a row.
+    nps_prompt_dismissed:
+      via: { enum: [ shoo, not_now ] }
+      streak: { enum: [ "1", "2", 3plus ] }
+      stage: *nps_stage
+    # The Airtable push stopped on its own (at most once an hour; fired by the push job).
+    nps_airtable_halt:
+      reason: { enum: [ unauthorized, schema_drift, not_found, no_token ] }
+    profile_viewed:
+      own: bool
+    slack_profile_fetched:
+      picture: bool
+    slack_profile_failed:
+      reason: { enum: [ missing_scope, invalid_auth, no_token, ratelimited, not_found, error, image_rejected ] }
+    settings_saved:
+      section: { enum: [ notifications, profile, schedule, hackatime ] }
+    quest_confirmed: {}   # a reviewer confirmed a quest on a ship
+    team_joined: {}
+    plinko_dropped: {}

@@ -52,13 +52,12 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "every admin table sits in a named, keyboard-focusable scroll region, and the page has one h1" do
+  test "the dashboard has one h1, the admin nav and no inline style" do
     make_admin(users(:onboarded))
     sign_in_as users(:onboarded)
     get "/admin"
-    assert_select ".table-wrap[tabindex='0'][role=region][aria-label] > table.admin-table", 6
     assert_select "h1", 1
-    assert_select "nav[aria-label='Admin sections'] a", minimum: 6
+    assert_select "nav.admin-nav[aria-label='Admin pages'] a", minimum: 6
     assert_select "[style]", 0
   end
 
@@ -68,11 +67,11 @@ class AdminTest < ActionDispatch::IntegrationTest
     get "/admin"
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select "title", text: "Admin - BattleTown", count: 1
-    assert_select "h1", "Admin dashboard"
-    assert_select ".admin-only table.admin-table", 6
-    assert_select "table caption", /Signups per day/
-    assert_select "table caption", /Onboarding funnel/
+    assert_select "title", text: "Admin - Battletown", count: 1
+    assert_select "h1", "Admin"
+    assert_select "ul.admin-tiles a.admin-tile", minimum: 4
+    assert_select "turbo-frame[id='admin-people'][src=?][loading=lazy]", "/admin/overview/people"
+    assert_select "nav.admin-nav a[aria-current=page]", "Dashboard"
   end
 
   test "removing the uid from the env takes effect on the next request" do
@@ -107,13 +106,21 @@ class AdminTest < ActionDispatch::IntegrationTest
 
   test "the Admin nav link shows only for admins" do
     sign_in_as users(:onboarded)
-    get "/dashboard"
+    get "/settings"
     assert_select "a[href='/admin']", 0
     assert_select ".admin-only", 0
+    get "/shop"
+    assert_select "a[href='/admin']", 0
+    get "/dashboard"
+    assert_select "a[href='/admin']", 0
 
     make_admin(users(:onboarded))
-    get "/dashboard"
-    assert_select ".site-header .admin-only a[href='/admin']", text: "Admin", count: 1
+    get "/settings"
+    assert_select "footer .admin-only a[href='/admin']", text: "Admin", count: 1
+    get "/dashboard" # no footer there: Admin is in the gear menu
+    assert_select ".stage__gear .account-menu a[href='/admin']", text: "Admin", count: 1
+    get "/shop" # nor on the Armoury, which has the same gear in its own top row
+    assert_select ".shop-hud .account-menu a[href='/admin']", text: "Admin", count: 1
   end
 
   test "the Admin nav link is absent for signed-out visitors" do

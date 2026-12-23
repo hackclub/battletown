@@ -4,6 +4,7 @@ require_relative "../../support/shop_helper"
 require_relative "../../support/bosses_helper"
 require_relative "../../support/ships_test_support"
 require_relative "../../support/hackatime_helper"
+require_relative "../../support/shop_options_helper"
 
 class Dashboard::PresenterTest < ActiveSupport::TestCase
   include CoinsHelper
@@ -11,6 +12,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
   include BossesHelper
   include ShipsTestSupport
   include HackatimeHelper
+  include ShopOptionsHelper
 
   # A Saturday, midday UTC: the 14th is "today" for a UTC user, the 13th (a Friday) is the day before.
   NOW = Time.utc(2026, 11, 14, 12)
@@ -51,12 +53,12 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
 
   test "a brand-new user gets the first-run state, no streaks and a day one bonus" do
     d = present
-    assert d.today.first_run
+    assert d.first_run?
     assert_equal 0, d.today.minutes
     refute d.today.quick_met
     assert_equal "0 of 60 minutes", d.today.progress_text
     assert_equal "15 minutes to go for the 15-minute mark", d.today.quick_text
-    assert_equal "Hit 15 minutes to start a streak: today's bonus is 5% once the day closes.", d.today.bonus_message
+    assert_equal "Hit 15 minutes to start a streak: today's bonus is 4% once the day closes.", d.today.bonus_message
     assert_equal :empty, d.quick_streak.state
     assert_equal :empty, d.goal_streak.state
     assert_equal "Code for 15 minutes to start your streak.", d.quick_streak.message
@@ -66,7 +68,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
 
   test "first run ends once any hours exist" do
     add_hours(@user, TODAY, 60)
-    refute present.today.first_run
+    refute present.first_run?
   end
 
   # --- today ---
@@ -81,7 +83,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert d.today.quick_met
     refute d.today.goal_met
     assert_equal "15-minute mark reached", d.today.quick_text
-    assert_match(/on track for 5%, confirmed once the day closes/, d.today.bonus_message)
+    assert_match(/on track for 4%, confirmed once the day closes/, d.today.bonus_message)
   end
 
   test "the progress value is capped at the goal and the goal is reported when met" do
@@ -92,11 +94,11 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
   end
 
   test "the today panel at 0, 14, 15, 59, 60 and 420 minutes: capped numbers, right checkmarks, a cheer past the goal" do
-    { 0 => [ "0 of 60 minutes", "0 of 60 minutes (your daily goal)", false, false, false ],
-      14 => [ "14 of 60 minutes", "14 of 60 minutes (your daily goal)", false, false, false ],
-      15 => [ "15 of 60 minutes", "15 of 60 minutes (your daily goal)", true, false, false ],
-      59 => [ "59 of 60 minutes", "59 of 60 minutes (your daily goal)", true, false, false ],
-      60 => [ "60 of 60 minutes", "60 of 60 minutes (your daily goal)", true, true, false ],
+    { 0 => [ "0 of 60 minutes", "0 of 60 minutes", false, false, false ],
+      14 => [ "14 of 60 minutes", "14 of 60 minutes", false, false, false ],
+      15 => [ "15 of 60 minutes", "15 of 60 minutes", true, false, false ],
+      59 => [ "59 of 60 minutes", "59 of 60 minutes", true, false, false ],
+      60 => [ "60 of 60 minutes", "60 of 60 minutes", true, true, false ],
       420 => [ "60 of 60 minutes", "Goal smashed! 420 minutes today.", true, true, true ] }.each do |minutes, (progress, meter, quick, goal, smashed)|
       user = build_user(created_on: TODAY - 30)
       add_hours(user, TODAY, minutes * 60) if minutes.positive?
@@ -117,7 +119,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     today = present.today
     assert today.goal_met
     refute today.goal_smashed
-    assert_equal "60 of 60 minutes (your daily goal)", today.meter_text
+    assert_equal "60 of 60 minutes", today.meter_text
   end
 
   test "899 seconds is not the 15 minute mark and 900 is" do
@@ -135,7 +137,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
   # --- streaks: the bonus ramp ---
 
   test "the projected bonus follows the ramp from the streak as it stood when today began" do
-    { 0 => [ 5, 7 ], 1 => [ 7, 8.1 ], 13 => [ 20, 20 ], 14 => [ 20, 20 ], 20 => [ 20, 20 ] }.each do |carried, (today_percent, next_percent)|
+    { 0 => [ 4, 5 ], 1 => [ 5, 5.8 ], 13 => [ 15, 15 ], 14 => [ 15, 15 ], 20 => [ 15, 15 ] }.each do |carried, (today_percent, next_percent)|
       user = build_user(created_on: TODAY - 30)
       (1..carried).each { |back| add_hours(user, TODAY - back, QUICK) }
       d = present(user)
@@ -158,8 +160,8 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     add_hours(@user, TODAY, QUICK)
     d = present
     assert_equal 3, d.quick_streak.days
-    assert_match(/\AToday counts\. Come back tomorrow for day 4, worth 9\.2%\.\z/, d.quick_streak.message)
-    assert_equal "Today's bonus: 8.1% once the day closes", d.quick_streak.today_bonus_text
+    assert_match(/\AToday counts\. Come back tomorrow for day 4, worth 6\.7%\.\z/, d.quick_streak.message)
+    assert_equal "Today's bonus: 5.8% once the day closes", d.quick_streak.today_bonus_text
   end
 
   test "the daily goal streak is a counter of days at the goal" do
@@ -205,14 +207,14 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal 0, d.today.minutes
     refute d.today.quick_met
     assert_equal "Code 15 minutes today to reach day 4.", d.quick_streak.message
-    assert_equal "Hit 15 minutes to keep your streak: today's bonus is 9.2% once the day closes.", d.today.bonus_message
+    assert_equal "Hit 15 minutes to keep your streak: today's bonus is 6.7% once the day closes.", d.today.bonus_message
 
     # Time on the next unsettled date (where the new hours land) is the live day.
     add_hours(@user, Date.new(2026, 11, 4), QUICK)
     d = Dashboard::Presenter.new(user: @user, now: moment)
     assert_equal 4, d.quick_streak.days
     assert_equal 15, d.today.minutes
-    assert_match(/on track for 9\.2%/, d.today.bonus_message)
+    assert_match(/on track for 6\.7%/, d.today.bonus_message)
   end
 
   test "a move east past a settled day still counts today as the live day" do
@@ -250,7 +252,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "A fresh start. Your best was 3 days. Code 15 minutes today to begin a new streak.", d.quick_streak.message
     assert_equal "Best: 3 days", d.quick_streak.best_text
     assert_equal "Freeze used on #{(TODAY - 6).strftime('%-d %b')}", d.quick_streak.freeze_text
-    assert_equal "Today's bonus: 5% once the day closes", d.quick_streak.today_bonus_text
+    assert_equal "Today's bonus: 4% once the day closes", d.quick_streak.today_bonus_text
     refute_match(/fail|lost|miss|shame/i, d.quick_streak.message)
   end
 
@@ -320,6 +322,42 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert present(User.find(@user.id)).coins.has_orders
   end
 
+  test "the coin balance is Coins::Balance after a ship approval and after a purchase, read with one SUM" do
+    @user.update_columns(verification_status: "verified")
+    assert_equal 0, present.coin_total
+    assert_equal "0 coins", present.coin_total_text
+
+    source = StubHoursSource.new({ Date.new(2026, 11, 1) => 3600 })
+    ship = Struct.new(:id) { def self.name = "Ship" }.new(11)
+    Coins::ApproveShip.call(user: @user, ship_reference: ship, approved_seconds: 3600, window_dates: [ Date.new(2026, 11, 1) ], source: source, now: NOW)
+    assert_operator Coins::Balance.total(@user), :>, 0
+    give_coins(@user, 2000) # enough for a purchase
+    earned = Coins::Balance.total(@user)
+    assert_equal earned, present(User.find(@user.id)).coin_total
+
+    order = Shop::Purchase.call(user: @user, prize_key: "sticker_pack", idempotency_key: "coin-plate")
+    left = Coins::Balance.total(@user)
+    assert_equal earned - order.coins, left
+    d = present(User.find(@user.id))
+    assert_equal left, d.coin_total
+    assert_equal "#{ActiveSupport::NumberHelper.number_to_delimited(left)} #{left == 1 ? 'coin' : 'coins'}", d.coin_total_text
+
+    sums = 0
+    counter = ->(*, payload) { sums += 1 if payload[:sql].match?(/SUM\(.*amount/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { 3.times { d.coin_total; d.coins; d.coin_total_text } }
+    assert_equal 0, sums, "already read: asking again runs no more SQL"
+    fresh = present(User.find(@user.id))
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { fresh.coin_total_text; fresh.coins.total; fresh.coin_total }
+    assert_equal 1, sums, "one SUM however many parts of the page ask"
+  end
+
+  test "singular and delimited coin text" do
+    give_coins(@user, 1)
+    assert_equal "1 coin", present.coin_total_text
+    give_coins(@user, 1239)
+    assert_equal "1,240 coins", present(User.find(@user.id)).coin_total_text
+  end
+
   # --- the active project and ships ---
 
   test "no active project" do
@@ -345,15 +383,14 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_match(/\ANo coded time on this project since your last ship yet/, panel.reason)
   end
 
-  test "a project with less than the minimum hours says how far there is to go" do
+  test "a project with only a short window can ship: there is no minimum" do
     make_project(@user)
-    code(@user, TODAY - 1, 1500)
+    code(@user, TODAY - 1, 600)
     panel = present.project
-    assert_equal :too_few, panel.readiness
-    refute panel.can_ship
-    assert_equal "25 minutes", panel.window_text
-    assert_equal "1 hour", panel.min_text
-    assert_equal "You need at least 1 hour on this project to ship. You have 25 minutes so far, 35 minutes to go.", panel.reason
+    assert_equal :ready, panel.readiness
+    assert panel.can_ship
+    assert_equal "10 minutes", panel.window_text
+    assert_nil panel.reason
   end
 
   test "time on another Hackatime project is not counted toward this one" do
@@ -406,10 +443,10 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     project = make_project(@user)
     code(@user, TODAY - 1, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:onboarded), reason: "The demo link does not open")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:onboarded), todos: [ "The demo link does not open" ])
     panel = present.project
-    assert_equal "rejected", panel.ship.status
-    assert_equal "Needs changes", panel.ship.label
+    assert_equal "changes_needed", panel.ship.status
+    assert_equal "Changes needed", panel.ship.label
     assert_equal "The demo link does not open", panel.ship.reason
     assert_equal :ready, panel.readiness
   end
@@ -440,6 +477,17 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "Needs reconnecting", d.hackatime.title
   end
 
+  test "the Connect Hackatime step: connect with no connection, reconnect when it needs it, none when connected, project or not" do
+    make_project(@user)
+    assert_equal :connect, present.hackatime_connect_step
+
+    connection = connect_hackatime(@user)
+    assert_nil present(User.find(@user.id)).hackatime_connect_step
+
+    connection.mark_needs_reconnect!("token_revoked")
+    assert_equal :reconnect, present(User.find(@user.id)).hackatime_connect_step
+  end
+
   # --- prize ---
 
   test "no chosen prize, no prize panel" do
@@ -450,7 +498,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     @user.update_columns(prize_key: "tshirt")
     give_coins(@user, 20)
     prize = present.prize
-    assert_equal "Battletown T-shirt", prize.name
+    assert_equal Prize.find("tshirt").name, prize.name
     assert_equal 50, prize.price_coins
     assert_equal "5 hours", prize.hours_text
     assert_equal 20, prize.progress_value
@@ -468,32 +516,48 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "You have enough coins for this prize.", prize.message
   end
 
+  test "a goal with a choice is measured against the price of that choice, and named with it, and the pace choices follow the coins still missing" do
+    make_options_shop!
+    @user.update_columns(prize_key: "tshirt", prize_options: { "size" => "l" })
+    give_coins(@user, 20)
+    with_feature(:shop_options) do
+      prize = present.prize
+      assert_equal [ "8BitDo Pro 2 (L)", 60, "6 hours", "20 of 60 coins" ], [ prize.name, prize.price_coins, prize.hours_text, prize.progress_text ]
+      assert_equal "40 coins to go, about 4 hours of approved coding.", prize.message
+      assert_equal User::PACES, present.pace_choices, "40 coins still to earn: every pace on the grid gets there by the end of the program"
+      assert_equal present.prize_plan.paces, present.pace_choices
+    end
+    assert_equal 50, present.prize.price_coins, "with the flag off the goal is the item as it is"
+  end
+
   test "the free signup sticker has no progress to show" do
     @user.update_columns(prize_key: Prize.free_signup.key)
     prize = present.prize
     assert prize.free
     assert_nil prize.progress_text
+    assert_equal "This one is free: claim it in the armoury.", prize.message
   end
 
   # --- the boss, through the existing presenter ---
 
-  test "the boss card presenter is built for the UTC day (a boss week is the same instant for everybody)" do
+  test "the boss is the one live boss for everybody, not picked by anybody's date" do
     assert_equal :none, present.boss.state
 
-    boss = make_boss(starts_on: Date.new(2026, 11, 13), hp_seconds: 100 * HOUR)
+    boss = make_boss(hp: 100, hp_per_hour_milli: 1_000)
     assert_equal :in_progress, present.boss.state
+    assert_equal boss.id, present.boss.boss_id
 
-    boss.update_columns(defeated_at: Time.utc(2026, 11, 14, 1))
-    assert_equal :defeated, present.boss.state
+    boss.update_columns(ended_at: Time.utc(2026, 11, 14, 1), defeated_at: Time.utc(2026, 11, 14, 1))
+    assert_equal :none, present.boss.state, "a boss that ended is not on the stage (its successor is created with the defeat)"
   end
 
   test "the boss counts only a headcount of other people, never names" do
-    make_boss(starts_on: Date.new(2026, 11, 13))
+    make_boss
     other = build_user
     other.update_columns(display_name: "Somebody Else", email: "somebody.else@example.com")
     add_hours(other, TODAY, 1200)
     d = present
-    assert_equal "1 person coded today.", d.boss.community_text
+    assert_equal "1 person coded in the last day.", d.boss.community_text
     refute_includes [ d.today.to_h, d.quick_streak.to_h, d.coins.to_h, d.boss.summary, d.boss.community_text ].to_s, "Somebody"
   end
 end

@@ -1,6 +1,6 @@
-# A crew of friends who code on the same days (the "team bonus", flag `team`). Created and changed only through Teams::Crew.
+# A team of friends who code on the same days (the "team bonus", flag `team`). Created and changed only through Teams::Crew.
 # The invite token is the only way in: random, unique, short-lived, replaced to revoke. Members can see each other's display
-# names and nothing else. A crew with no members is deleted (Team.sweep_empty!).
+# names and nothing else. A team with no members is deleted (Team.sweep_empty!).
 class Team < ApplicationRecord
   NAME_MAX = 40
   TOKEN_FORMAT = /\A[A-Za-z0-9_-]{16,32}\z/
@@ -22,7 +22,7 @@ class Team < ApplicationRecord
 
   def self.new_token = SecureRandom.urlsafe_base64(TOKEN_BYTES)
 
-  # Crews with nobody in them (the last member left or their account was deleted). Returns how many were removed.
+  # Teams with nobody in them (the last member left or their account was deleted). Returns how many were removed.
   def self.sweep_empty!
     where.not(id: TeamMembership.select(:team_id)).delete_all
   end

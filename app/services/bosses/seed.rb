@@ -1,24 +1,30 @@
 module Bosses
-  # The launch run: four weekly bosses, Friday to Thursday, starting Friday 2026-11-13. Placeholder names and health
-  # (500 hours each) that an admin edits at /admin/bosses until each boss starts. Idempotent and never overwrites:
-  # a boss that already exists for a week (edited or not) is left exactly as it is.
+  # First boot and the cutover: makes sure the chain has what it needs. Idempotent and never overwrites staff's work.
+  #
+  #   Seed.prepare   the settings row (health and base rate from config/game.yml) and, ONCE, the default silly names. `names_seeded_at` on
+  #                  the settings row records it, so a name staff deleted never comes back; the claim is one conditional UPDATE, so two
+  #                  processes cannot both add them
+  #   Seed.call      prepare, and when there is no boss at all the first one through the same spawn path as every other (Spawn.ensure_live)
+  #
+  # The pictures are not seeded: with none in the library bosses use the built-in art, and staff upload their own at /admin/bosses/images.
   module Seed
-    FIRST_STARTS_ON = Date.new(2026, 11, 13)
-    WEEKS = 4
-    HP_SECONDS = 500 * 3600
+    Result = Data.define(:names_added, :boss)
 
     module_function
 
-    # Returns the number of bosses created.
-    def call
-      Array.new(WEEKS) { |index| FIRST_STARTS_ON + (index * 7) }.count do |starts_on|
-        Boss.find_or_create_by!(starts_on: starts_on) do |boss|
-          boss.name = "Boss #{((starts_on - FIRST_STARTS_ON) / 7).to_i + 1}"
-          boss.art_key = "placeholder"
-          boss.ends_on = starts_on + 6
-          boss.hp_seconds = HP_SECONDS
-        end.previously_new_record?
+    def prepare
+      BossSetting.current
+      Boss.transaction(requires_new: true) do
+        claimed = BossSetting.where(id: BossSetting::ID, names_seeded_at: nil).update_all(names_seeded_at: Time.current)
+        claimed == 1 ? DefaultNames.all.count { |name| BossName.create(name: name).persisted? } : 0
       end
+    end
+
+    # Returns a Result: how many names were added and the boss that was spawned (nil when the chain already had one).
+    def call(now: Time.current)
+      added = prepare
+      boss = Spawn.ensure_live(now: now) if Boss.none?
+      Result.new(names_added: added, boss: boss)
     end
   end
 end

@@ -4,35 +4,42 @@
     a short full-screen moment over the step (the welcome splash, or "others like you" after the prize and project
     steps) that fades away by itself. %>
 <% copy = onboarding_copy(step) %>
-<% index = OnboardingsController::STEPS.index(step) %>
-<% total = OnboardingsController::STEPS.size %>
+<% position, total = Onboarding::Flow.progress(step, answers, signed_in: signed_in?) %>
+<% index = position - 1 %>
 <% editing = current_user&.onboarded? %>
 <% content_for :title, title || copy[:title] %>
-<%# The progress strip (bar, logo, sign in) is the top of the page: no site header and no footer. %>
-<% content_for :hide_site_header, true %>
+<%# The progress strip (bar, logo, sign in) is the top of the page, and there is no footer. %>
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
+<%# The component library (Basecoat, themed in app/assets/tailwind/theme/) is on every page now: the application layout links its build first.
+    Nothing else is linked here: the onboarding look is named variants in the theme partials plus onboarding*.css. %>
+<%# Turbo keeps no copy of an onboarding page, so Back re-asks the server, which sends anyone who has finished to the dashboard. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <section class="container onboarding-page" data-controller="onboarding-step<%= " onboarding-transition" if @transition %>"
          <% if @transition %>data-action="keydown@window->onboarding-transition#skip turbo:before-cache@document->onboarding-transition#skip"<% end %>>
   <%= render "onboardings/transition", kind: @transition if @transition %>
 
+  <%# The painted world behind the steps (a pale sky and the waves at the foot of the window). Kept by Turbo between steps. %>
+  <%= render "onboardings/scene" %>
+
   <%# The picked prize, docked at the top left on every step after the pick. Kept by Turbo like the strip; when the pick changes, the prize-dock controller swaps the picture and flies it in from the card. The name is the picture's alt text and tooltip. %>
-  <% if index.positive? && index < total - 1 && show_prize && (prize = onboarding_saved_prize) && prize.image.present? %>
-    <div class="onboarding-dock" id="onboarding-prize-dock" data-turbo-permanent data-controller="prize-dock" data-prize-key="<%= prize.key %>"
+  <% if index.positive? && index < total - 1 && (prize = onboarding_saved_prize) && prize.image.present? %>
+    <%# On the steps that show the prize picture themselves the dock stays in place and fades out (and back in on the next step), so it is never removed and re-made. %>
+    <div class="onboarding-dock<%= " onboarding-dock--away" unless show_prize %>" id="onboarding-prize-dock" data-turbo-permanent data-controller="prize-dock" data-prize-key="<%= prize.key %>"
          data-action="turbo:before-render@document->prize-dock#prepare turbo:render@document->prize-dock#update" title="<%= prize.name %>, <%= onboarding_hours_text(prize) %>">
       <%= image_tag prize.image, alt: prize.name, class: "onboarding-dock__image", data: { prize_dock_target: "image" } %>
     </div>
   <% end %>
 
-  <div class="onboarding-page__content stack <%= "transition-enter" if @transition %>">
+  <div class="onboarding-page__content stack">
     <%# Kept in place by Turbo between steps (data-turbo-permanent): the onboarding-top controller moves its bar to the new step's value, so the fill slides instead of being redrawn. The count and the step's name are for screen readers only. %>
     <div class="onboarding-top" id="onboarding-top" data-turbo-permanent data-controller="onboarding-top"
          data-action="turbo:before-render@document->onboarding-top#prepare turbo:render@document->onboarding-top#update">
-      <progress class="onboarding-top__bar" max="<%= total %>" value="<%= index + 1 %>" aria-labelledby="onboarding-progress-label" aria-describedby="onboarding-progress-step">Step <%= index + 1 %> of <%= total %>: <%= copy[:label] %></progress>
+      <progress class="progress onboarding-top__bar" data-variant="strip" max="<%= total %>" value="<%= position %>" aria-labelledby="onboarding-progress-label" aria-describedby="onboarding-progress-step">Step <%= position %> of <%= total %>: <%= copy[:label] %></progress>
       <div class="visually-hidden">
         <span class="onboarding-top__label" id="onboarding-progress-label"><%= editing ? "editing your plan" : copy[:progress] %></span>
-        <span class="onboarding-top__step" id="onboarding-progress-step">Step <%= index + 1 %> of <%= total %></span>
+        <span class="onboarding-top__step" id="onboarding-progress-step">Step <%= position %> of <%= total %></span>
       </div>
       <div class="onboarding-top__row">
         <span aria-hidden="true"></span>
@@ -40,13 +47,13 @@
         <div class="onboarding-top__side">
           <% unless signed_in? %>
             <%# Turbo is off: the OmniAuth redirect goes cross-origin. %>
-            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "onboarding-top__signin", form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
+            <%= button_to "Sign in", "/auth/hack_club", method: :post, class: "btn onboarding-top__signin", data: { variant: "strip" }, form: { class: "onboarding-top__signin-form", data: { turbo: false } } %>
           <% end %>
         </div>
       </div>
     </div>
 
-    <div class="onboarding stack">
+    <div class="onboarding stack <%= "transition-enter" if @transition %>">
       <div class="onboarding__panel">
         <%# The transition's message, for screen readers and for people who have motion turned down (CSS shows it only then). %>
         <% if @transition == "welcome" %>
@@ -58,15 +65,20 @@
         <%# What happened on the way here (for example after Hackatime): inside the step, announced and focused, because the
             layout's own flash sits before the main content and would be skipped when focus moves to the heading. %>
         <% flash.each do |type, message| %>
-          <p class="alert alert--<%= type == "alert" ? "danger" : "success" %> onboarding__flash" role="<%= type == "alert" ? "alert" : "status" %>" tabindex="-1" data-onboarding-step-target="errors"><%= message %></p>
+          <p class="alert onboarding__flash" data-variant="<%= type == "alert" ? "destructive" : "success" %>" role="<%= type == "alert" ? "alert" : "status" %>" tabindex="-1" data-onboarding-step-target="errors"><%= message %></p>
         <% end %>
 
+        <%# A step with no title and no lead (the sign-up screen) has no heading. %>
+        <% if (title || copy[:title]).present? || (encouragement || copy[:encouragement]).present? %>
         <header class="onboarding__header">
           <h1 tabindex="-1" data-onboarding-step-target="heading"><span class="onboarding__title"><%= title || copy[:title] %></span></h1>
           <% if (lead = encouragement || copy[:encouragement]).present? %><p class="lead onboarding__encouragement" id="onboarding-lead"><%= lead %></p><% end %>
         </header>
+        <% end %>
 
         <%= yield %>
+        <%# After a /crescent or /terra sign-in that found no ship in that program (OnboardingsController#step sets it once). %>
+        <% if @import_help %><p class="ysws-help">Shipped to <%= @import_help.ysws_name %> with another email? Ask in #battletown.</p><% end %>
       </div>
     </div>
   </div>

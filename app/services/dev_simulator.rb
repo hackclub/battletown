@@ -1,15 +1,15 @@
 # The development-only event simulator behind the panel on the dashboard (app/views/dashboard/_simulator.html.erb,
-# Dev::SimulatorController). The weekly boss is only hurt by SHIPPED hours, so to watch it take damage in a local
+# Dev::SimulatorController). The boss is only hurt by SHIPPED hours, so to watch it take damage in a local
 # database you need other people shipping: this makes them.
 #
 # A simulated player is a real users row whose hca_uid starts with "sim!" (real ids look like "ident!..."). That prefix is
 # the only thing that marks them, and every service here only ever reads or deletes users that carry it. Nothing here
 # holds personal data: no email, no Slack id, names like "Sim Otter 12".
 #
-#   DevSimulator::Players.call(count: 20, today: date)      # make sure players 1..20 exist and have coded today
+#   DevSimulator::Players.call(count: 20, today: date)      # make sure players 1..20 exist, with public profiles, and have coded today
 #   DevSimulator::Ship.call(mode: "percent", percent: 30, today: date)
 #   DevSimulator::Status.call(user: current_user)           # aggregates for the panel
-#   DevSimulator::Reset.call                                # delete the simulated players and everything about them
+#   DevSimulator::Reset.call(clear_defeat: true)            # delete the simulated players and everything about them (and undo the latest boss defeat)
 #
 # Every service refuses unless the database looks like it is on this machine (see `local_database?`), so a stray DATABASE_URL
 # pointing at a shared or production database is not filled with made-up players. It reads the connection settings, so an SSH
@@ -60,6 +60,7 @@ module DevSimulator
   end
 
   def check_local_database!
+    raise Refused, "The event simulator never runs in production." if Rails.env.production?
     return if local_database?
 
     raise Refused, "The event simulator only writes to a database on this machine, and this one is not (host #{effective_host.to_s.first(60)})."

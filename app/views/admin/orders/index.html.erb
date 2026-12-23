@@ -3,39 +3,61 @@
 <% filters = @filters %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Shop orders</h1>
-      <p class="admin-dashboard__note">Requested orders come first, then on hold, then shipped. Open an order to hold it, ship it with tracking, mark it fulfilled, cancel it or refund it. Names and Slack ids are personal data: use them only to deliver the order.</p>
+      <p class="admin-dashboard__note">Requested orders come first, then on hold, then shipped. Open an order to hold it, ship it with tracking, mark it fulfilled, cancel it or refund it. Names, emails and Slack ids are personal data: use them only to deliver the order.</p>
     </header>
 
-    <p class="admin-count"><strong id="requested-count"><%= @waiting_count %></strong> <%= @waiting_count == 1 ? "order is" : "orders are" %> waiting<% if @on_hold_count.positive? %> and <strong id="on-hold-count"><%= @on_hold_count %></strong> on hold<% end %>.</p>
+    <p class="admin-count"><strong id="requested-count"><%= @waiting_count %></strong> <%= @waiting_count == 1 ? "order is" : "orders are" %> waiting<% if @on_hold_count.positive? %> and <strong id="on-hold-count"><%= @on_hold_count %></strong> on hold<% end %>. <%= link_to "Pick list: how many of each choice to pack", pick_list_admin_orders_path %></p>
+
+    <section class="card admin-panel" data-size="sm" aria-labelledby="theseus-title">
+      <h2 id="theseus-title" class="card-title">Letter mail: send to Theseus</h2>
+      <% ready = @letter_mail.fetch(:ready) %>
+      <% without_address = @letter_mail.fetch(:without_address) %>
+      <% failure_lines = Array(flash[Orders::TheseusBatch::FLASH]) %>
+      <p class="small"><strong id="theseus-ready-count"><%= ready %></strong> letter-mail <%= ready == 1 ? "order is" : "orders are" %> ready (free stickers that are requested and have an address). Sending puts each one in Theseus's "<%= Theseus::Client.queue %>" queue as its own letter and marks it fulfilled. Theseus needs a state and a postal code on the address: an order without them, or one Theseus refuses, stays requested and is listed here, so you can hold or cancel it or ask the buyer to change the address. It is safe to press again.<% if without_address.positive? %> <strong><%= without_address %></strong> more <%= without_address == 1 ? "has" : "have" %> no address yet and <%= without_address == 1 ? "is" : "are" %> skipped.<% end %></p>
+      <% if failure_lines.any? %>
+        <div class="alert" role="alert" id="theseus-failures">
+          <p><strong>These orders were not sent:</strong></p>
+          <ul>
+            <% failure_lines.each do |line| %><li><%= line %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if @theseus_problem.nil? %>
+        <%= button_to "Send #{ready} to Theseus", send_to_theseus_admin_orders_path, method: :post, class: "btn", "data-variant": "primary", disabled: ready.zero?,
+                      params: filters.compact,
+                      form: { data: { turbo_confirm: "Send #{pluralize(ready, 'letter-mail order')} to Theseus and mark #{ready == 1 ? 'it' : 'them'} fulfilled? Each becomes a letter in the queue, and the buyer is told it was handed over." } } %>
+      <% else %>
+        <p class="alert" id="theseus-problem">Theseus isn't set up on this server: <%= @theseus_problem %>.</p>
+      <% end %>
+    </section>
 
     <nav class="admin-filters" aria-label="Filter by status">
       <%= link_to "All (#{@counts.values.sum})", admin_orders_path(kind: filters[:kind], q: filters[:q]),
-                  class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:status].nil?), "aria-current": (filters[:status].nil? ? "page" : nil) %>
+                  class: "btn", "data-variant": ((filters[:status].nil?) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status].nil? ? "page" : nil) %>
       <% Admin::OrdersController::TABS.each do |status| %>
         <% label = OrderStatusHelper::STAFF_STATUS_TEXT.fetch(status) %>
         <%= link_to "#{label} (#{@counts.fetch(status, 0)})", admin_orders_path(status: status, kind: filters[:kind], q: filters[:q]),
-                    class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": filters[:status] == status), "aria-current": (filters[:status] == status ? "page" : nil) %>
+                    class: "btn", "data-variant": ((filters[:status] == status) ? "primary" : "cream"), "data-size": "sm", "aria-current": (filters[:status] == status ? "page" : nil) %>
       <% end %>
     </nav>
 
-    <%= form_with url: admin_orders_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
+    <%= form_with url: admin_orders_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
       <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
       <div class="field">
-        <%= label_tag :q, "Search item name or order number" %>
+        <%= label_tag :q, "Item, order number or choices (for example Black / XL)", class: "label" %>
         <%= search_field_tag :q, filters[:q], class: "input", maxlength: Admin::OrdersController::SEARCH_MAX, autocomplete: "off" %>
       </div>
       <div class="field">
-        <%= label_tag :kind, "Kind" %>
-        <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ] ], filters[:kind]), class: "select" %>
+        <%= label_tag :kind, "Kind", class: "label" %>
+        <%= select_tag :kind, options_for_select([ [ "Any kind", "" ], [ "Purchase", "purchase" ], [ "Signup sticker", "signup_sticker" ], [ "Event sticker", "event_sticker" ] ], filters[:kind]), class: "select" %>
       </div>
-      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
     <% if @orders.empty? %>
-      <p class="alert">No orders match.</p>
+      <p class="empty" data-variant="line">No orders match.</p>
     <% else %>
       <% caption = "Orders (requested first, then on hold, shipped and the rest, newest first, up to #{Admin::OrdersController::LIMIT})" %>
       <%= table_region("Orders") do %>
@@ -56,10 +78,11 @@
             <% @orders.each do |order| %>
               <% person = order.user.display_name.presence || "this person" %>
               <tr id="order-<%= order.id %>">
-                <th scope="row"><%= order.display_name %><br><small>#<%= order.id %> &middot; <%= order.kind.tr("_", " ") %><% if order.address %> &middot; ships to <%= order.address.country %><% end %></small>
-                  <% if order.address_needed? %><br><span class="badge badge--warning" title="This order is posted but has no shipping address yet">Address needed</span><% end %></th>
+                <th scope="row"><%= order.display_name %><% if order.options_text %><br><small class="admin-order-choices">Choices: <%= order.options_text %></small><% end %><br><small>#<%= order.id %> &middot; <%= order.kind.tr("_", " ") %><% if order.address %> &middot; ships to <%= order.address.country %><% end %></small>
+                  <% if order.address_needed? %><br><span class="badge" data-variant="warning" title="This order is posted but has no shipping address yet">Address needed</span><% end %></th>
                 <td>
                   <%= order.user.display_name.presence || "No name" %><br>
+                  <small>Email: <%= order.user.email.presence || "not set" %></small><br>
                   <small>Slack: <%= order.user.slack_id.presence || "not set" %></small><br>
                   <small>Identity: <%= staff_identity_text(order.user) %></small>
                 </td>
@@ -73,10 +96,10 @@
                 </td>
                 <td>
                   <%= order_age_text(order) %>
-                  <% if order.overdue? %><br><span class="badge badge--danger shop-status shop-status--overdue" title="Waiting <%= config.overdue_days %> days or more">Overdue</span><% end %>
+                  <% if order.overdue? %><br><span class="badge shop-status shop-status--overdue" data-variant="destructive" title="Waiting <%= config.overdue_days %> days or more">Overdue</span><% end %>
                 </td>
                 <td><%= order.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>
-                <td><%= link_to "Open", admin_order_path(order), class: "btn btn--sm", "aria-label": "Open order #{order.id}: #{order.display_name} for #{person}" %></td>
+                <td><%= link_to "Open", admin_order_path(order), class: "btn", "data-variant": "cream", "data-size": "sm", "aria-label": "Open order #{order.id}: #{order.display_name} for #{person}" %></td>
               </tr>
             <% end %>
           </tbody>
@@ -84,18 +107,18 @@
       <% end %>
     <% end %>
 
-    <section class="card card--tight admin-panel" aria-labelledby="export-title">
-      <h2 id="export-title" class="card__title">Export to CSV</h2>
-      <p class="small">Exports the orders in the current filter (at most <%= config.export_max_rows %> rows): order id, date, status, item, coins, kind, tracking carrier and age. Every export is written to the audit trail with how many rows left.</p>
+    <section class="card admin-panel" data-size="sm" aria-labelledby="export-title">
+      <h2 id="export-title" class="card-title">Export to CSV</h2>
+      <p class="small">Exports the orders in the current filter (at most <%= config.export_max_rows %> rows): order id, date, status, item, coins, kind, tracking carrier and age, and last the choices on the order (for example Colour: Black; Size: M). Every export is written to the audit trail with how many rows left.</p>
       <%= form_with url: export_admin_orders_path, method: :post, class: "admin-form", data: { turbo: false } do %>
         <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
         <%= hidden_field_tag :kind, filters[:kind], id: nil if filters[:kind] %>
         <%= hidden_field_tag :q, filters[:q], id: nil if filters[:q] %>
         <div class="field">
-          <label class="option"><%= check_box_tag :include_contact, "1", false, "aria-describedby": "include-contact-hint" %> Include contact columns (display name, Slack id and ship-to country)</label>
+          <label class="label option"><%= check_box_tag :include_contact, "1", false, class: "input", "aria-describedby": "include-contact-hint" %> Include contact columns (display name, Slack id and ship-to country)</label>
           <span id="include-contact-hint" class="field__hint admin-form__hint">Personal data. Only tick this if you need it to deliver orders; the export is logged either way.</span>
         </div>
-        <%= button_tag "Download CSV", type: "submit", name: nil, class: "btn" %>
+        <%= button_tag "Download CSV", type: "submit", name: nil, class: "btn", "data-variant": "cream" %>
       <% end %>
     </section>
   <% end %>

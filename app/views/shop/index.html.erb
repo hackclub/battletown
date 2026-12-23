@@ -1,76 +1,67 @@
-<% content_for :title, "Shop" %>
-<section class="container shop stack">
-  <header class="page-header">
-    <p class="eyebrow">Battletown shop</p>
-    <h1>The shop</h1>
-    <p class="lead">Trade the coins you earn for real gear. Everyone pays the same price.</p>
-    <p><%= link_to "Your orders", orders_path, class: "btn btn--ghost" %></p>
-  </header>
-
-  <section class="shop-balance on-map <%= "shop-balance--locked" if @locked %>" aria-labelledby="balance-heading">
-    <%= image_tag "design/map-house.svg", alt: "", class: "shop-balance__art", width: 150, height: 72 %>
-    <h2 id="balance-heading" class="shop-balance__title">Your coins</h2>
-    <dl class="shop-balance__figures">
-      <div class="shop-balance__main">
-        <dt>You can spend now</dt>
-        <dd id="coin-spendable"><%= coins_text(@spendable) %></dd>
-      </div>
-      <div>
-        <dt>Total</dt>
-        <dd id="coin-total"><%= coins_text(@total) %></dd>
-      </div>
-    </dl>
-    <% if @locked %>
-      <%= render "shop/verify_note", state: @spend_state %>
-    <% else %>
-      <p class="shop-note"><span class="badge badge--success">Verified</span> You're verified, so all of your coins are ready to spend.</p>
-    <% end %>
-    <%= dev_tool(:div, class: "shop-dev") do %>
-      <%= button_to "Give me 100 test coins", dev_coins_path, class: "btn" %>
-    <% end %>
-  </section>
-
-  <% if @sticker && !@sticker_order %>
-    <section class="shop-sticker" aria-labelledby="sticker-heading">
-      <span class="shop-sticker__art" aria-hidden="true"><%= @sticker.emoji %></span>
-      <div class="shop-sticker__body">
-        <h2 id="sticker-heading">Claim your free sticker</h2>
-        <p><%= @sticker.description %> No coins needed<%= ", and you don't have to be verified yet" if @spend_state == :unverified %>. <%= @sticker.requires_shipping? ? "You'll choose where to send it next." : "The team will message you on Slack to arrange delivery." %></p>
-      </div>
-      <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "btn btn--primary" %>
-    </section>
-  <% end %>
-
-  <section aria-labelledby="things-heading">
-    <div class="section-head">
-      <h2 id="things-heading">Things to get</h2>
+<% content_for :title, "Armoury" %>
+<%# The Armoury has the dashboard's own top row, so the page stays the same place when you come from the
+    dashboard to swap your prize. The coin tag is where it is on the dashboard (here it goes back to the dashboard), the gear is the same menu (with a
+    way back, and "Your orders", the orders pop-up, once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
+<%# The gear below has the account links, and the page has no footer, as on the dashboard (layouts/_footer_account). -%>
+<% content_for :account_menu_in_page, true %>
+<% content_for :hide_footer, true %>
+<%# The sale (ShopItems::Sale): a ribbon floating at the top of the page while it runs and something here is on sale. Large text, so cream on
+    pink (3.14:1) passes for its size. The ribbon's tails are decoration (CSS only). -%>
+<% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
+  <div class="shop-sale-banner-wrap">
+    <p class="shop-sale-banner" data-testid="shop-sale-note"><span class="shop-sale-banner__body"><span class="shop-sale-banner__word">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</span></p>
+  </div>
+<% end %>
+<div class="shop-hud">
+  <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
+      centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
+  <div class="shop-hud__left">
+    <%= render "shared/back_button", path: dashboard_path, label: "Back to dashboard" %>
+    <div class="stage__coins shop-hud__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">.</span>
     </div>
-    <ul class="shop-grid grid" role="list">
-      <% @prizes.each do |prize| %>
-        <li class="card card--chunky shop-item">
-          <div class="shop-item__art">
-            <% if prize.image.present? %>
-              <%= image_tag prize.image, alt: "", class: "shop-item__image" %>
-            <% else %>
-              <span class="shop-item__emoji" aria-hidden="true"><%= prize.emoji %></span>
-            <% end %>
-          </div>
-          <h3 class="card__title shop-item__name"><%= prize.name %></h3>
-          <p class="shop-item__description"><%= prize.description %></p>
-          <p class="shop-item__meta">
-            <span class="shop-item__price"><%= coins_text(prize.coins) %></span>
-            <%# The ordinary "shop" tier needs no label; only the special tiers (daily, weekly) get a pill. %>
-            <% unless prize.tier == "shop" %><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span><% end %>
-          </p>
-          <% if @locked %>
-            <button type="button" class="btn btn--block" disabled aria-describedby="shop-verify-note" aria-label="<%= shop_locked_label(@spend_state) %>: <%= prize.name %>"><%= shop_locked_label(@spend_state) %></button>
-          <% elsif @spendable < prize.coins %>
-            <button type="button" class="btn btn--block" disabled aria-label="Need <%= coins_text(prize.coins - @spendable) %> more: <%= prize.name %>">Need <%= coins_text(prize.coins - @spendable) %> more</button>
-          <% else %>
-            <%= link_to "Get this", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Get this: #{prize.name}" %>
-          <% end %>
-        </li>
+  </div>
+  <h1 class="shop-hud__title">Change goal</h1>
+  <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
+</div>
+<section class="container shop stack" data-controller="shop-item">
+  <%# "Ship to" (Shop::ShipTo): the player's addresses load into the frame after the page (one Hack Club Auth lookup, reused for a few minutes);
+      picking one shows only what can be sent to that country. Without scripts the button sends the choice. -%>
+  <div class="ship-to" data-controller="ship-to">
+    <%= form_with url: shop_ship_to_path, method: :patch, id: "ship-to-form", class: "ship-to__form", data: { ship_to_target: "form" } do %>
+      <%= turbo_frame_tag "ship-to-card", src: shop_addresses_path(purpose: "browse"), class: "ship-to__card" do %>
+        <p class="small">Loading your addresses…</p>
       <% end %>
-    </ul>
-  </section>
+      <button type="submit" class="btn" data-variant="cream" data-size="sm" data-ship-to-target="button">Show items</button>
+    <% end %>
+  </div>
+  <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
+      (coin, name, price) over the bottom-left. The whole tile is one link to the item page; with JavaScript it opens the item's pop-up instead
+      (the details, the goal and the order button live there). -%>
+  <ul class="shelf" role="list">
+    <% @prizes.each do |prize| %>
+      <li class="shelf-item">
+        <%= link_to shop_item_path(prize.key), class: "shelf-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } do %>
+          <span class="shelf-item__stage">
+            <span class="shelf-item__panel" aria-hidden="true"></span>
+            <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji", image_options: { loading: "lazy" } %>
+          </span>
+          <span class="shelf-item__shelf">
+            <%= render "shop/item_tag", prize: prize, from: prize.price_varies? %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <%# Free merch (flag `merch_track`): the weekly reward track is not for sale, so it is a small line here rather than a tile. Links to its page. -%>
+  <% if Features.enabled?(:merch_track) %>
+    <p class="shop-free-merch" data-testid="shop-free-merch"><strong>Free merch.</strong> Code <%= Game::Config.current.goal_minutes %> minutes on <%= MerchTrack::Config.current.days_required %> days of a week to earn that week's item. <%= link_to "See the weekly rewards", merch_path %></p>
+  <% end %>
+  <%# The availability promise (Shop::Options::Disclaimer), once, as one paragraph under the shelf; the order page repeats it at the button. -%>
+  <p class="shop-notice shop-notice--intro"><%= Shop::Options::Disclaimer::TEXT %></p>
+  <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
+  <% goal = current_user.goal %>
+  <% @prizes.each do |prize| %>
+    <%= render "shop/item_dialog", prize: prize, total: @total, goal: goal %>
+  <% end %>
 </section>

@@ -7,12 +7,14 @@ import { Controller } from "@hotwired/stimulus"
 const HOLD = { fill: 1300, rewind: 350, tap: 260, demo: 0.25, taps: 2 }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const HINTS = {
-  rest: "Press and hold to sign.", holding: "Keep holding.", early: "Hold a little longer.",
+  rest: "", holding: "Keep holding.", early: "Hold a little longer.",
   tapped: "Hold it down until it fills.", auto: "Signing for you.", signing: "Signing in with Hack Club."
 }
 
 export default class extends Controller {
   static targets = ["button", "form", "hint"]
+  // The hint once the hold completes, when the pledge does not sign in (the Crescent pledge only agrees).
+  static values = { signingText: String }
 
   connect() {
     this.p = 0
@@ -111,5 +113,8 @@ export default class extends Controller {
     this.buttonTarget.style.setProperty("--hold", this.p.toFixed(3))
     this.dispatch("progress", { detail: { p: this.p } }) // the signature line listens (whoami_signature_controller.js)
   }
-  say(key) { if (this.hasHintTarget) this.hintTarget.textContent = HINTS[key] }
+  say(key) {
+    if (!this.hasHintTarget) return
+    this.hintTarget.textContent = key === "signing" && this.hasSigningTextValue ? this.signingTextValue : HINTS[key]
+  }
 }

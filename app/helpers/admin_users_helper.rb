@@ -1,7 +1,7 @@
 # Words and chips for the staff user pages (app/views/admin/users, admin/user_*): the same wording everywhere.
 module AdminUsersHelper
-  VERIFICATION_BADGES = { "verified" => "badge--success", "pending" => "badge--info", "needs_submission" => "badge--muted",
-                          "ineligible" => "badge--danger" }.freeze
+  VERIFICATION_BADGES = { "verified" => "success", "pending" => "info", "needs_submission" => "muted",
+                          "ineligible" => "destructive" }.freeze
   VERIFICATION_TEXT = { "verified" => "Verified", "pending" => "Pending", "needs_submission" => "Not submitted", "ineligible" => "Ineligible" }.freeze
 
   # "45 min", "1 h 05 min", "-30 min", "0 min": coded time for staff tables.
@@ -14,12 +14,12 @@ module AdminUsersHelper
   def admin_person_name(display_name, id) = display_name.presence || "No name (##{id})"
 
   def admin_verification_badge(status)
-    admin_badge(VERIFICATION_TEXT.fetch(status, status.to_s.humanize), VERIFICATION_BADGES.fetch(status, "badge--muted"))
+    admin_badge(VERIFICATION_TEXT.fetch(status, status.to_s.humanize), VERIFICATION_BADGES.fetch(status, "muted"))
   end
 
-  def admin_eligible_badge(eligible) = eligible ? admin_badge("YSWS eligible", "badge--success") : admin_badge("Not eligible", "badge--muted")
+  def admin_eligible_badge(eligible) = eligible ? admin_badge("YSWS eligible", "success") : admin_badge("Not eligible", "muted")
 
-  def admin_yes_no_badge(value, yes: "Yes", no: "No") = value ? admin_badge(yes, "badge--success") : admin_badge(no, "badge--muted")
+  def admin_yes_no_badge(value, yes: "Yes", no: "No") = value ? admin_badge(yes, "success") : admin_badge(no, "muted")
 
   def admin_utc(time, format = "%-d %b %Y %H:%M") = time ? "#{time.utc.strftime(format)} UTC" : "never"
 

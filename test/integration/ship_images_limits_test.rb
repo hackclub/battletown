@@ -28,7 +28,7 @@ class ShipImagesLimitsTest < ActiveSupport::TestCase
   end
 
   test "the whole request may carry every slot full plus a little text" do
-    assert_equal 3 * 5_000_000 + 1.megabyte, @limits.max_request_bytes
+    assert_equal 5 * 5_000_000 + 1.megabyte, @limits.max_request_bytes
   end
 
   test "an upload over the request limit is a 413 and never reaches the app" do
@@ -54,7 +54,7 @@ class ShipImagesLimitsTest < ActiveSupport::TestCase
   test "the 413 explains the limits in words" do
     env = Rack::MockRequest.env_for("/projects/5/ships", method: "POST", "CONTENT_TYPE" => MULTIPART, "CONTENT_LENGTH" => (@limits.max_request_bytes + 1).to_s, input: "")
     _status, _headers, body = @app.call(env)
-    assert_match(/Each screenshot can be up to 5\.0 MB and a ship can have 3/, body.each.to_a.join)
+    assert_match(/Each screenshot can be up to 5\.0 MB and a ship can have 5/, body.each.to_a.join)
   end
 
   test "a request at the limit, a small one, a different path or a non-multipart body is not blocked" do

@@ -1,0 +1,4 @@
+<%# locals: (result:) -%>
+<%# The dashboard's "Commit and push" step (flag `preship_warnings`): the band's one spot while the player is coding and the commits are too few. It is the next-step pill (dashboard/_next_step), the same part
+    as every other step, with the words under it; the button opens the docs' how-to in a new tab. Never blocks anything. -%>
+<%= render "dashboard/next_step", pill: true, label: "Commit and push", url: docs_section_path("github", anchor: "commit"), blank: true, note: preship_commit_copy(result) %>

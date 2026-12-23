@@ -1,0 +1,7 @@
+<%# locals: (seconds:) -%>
+<%# Staff only: on the dashboard while simulated time is on your own account (StaffSimulation), so a screenshot of it is never mistaken for real
+    data. Opens the "Staff: add time" pop-up (admin/simulated_times/_dialog) to change or remove it. -%>
+<%= admin_tool(:p, class: "simtime-chip", role: "status") do %>
+  Simulated time on your account: <strong><%= seconds / 60 %> min</strong>
+  <%= link_to "Change or remove", admin_simulated_time_path, class: "simtime-chip__link", data: { turbo_frame: "simulated_time" } %>
+<% end %>

@@ -29,6 +29,34 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     Rails.logger, ActiveRecord::Base.logger, ActionController::Base.logger = original
   end
 
+  # --- stuck filter (the dashboard's "N stuck" links) ---
+  test "stuck_at lists exactly the people the dashboard counts as stuck at that step, for every step" do
+    travel_to Time.utc(2026, 11, 20, 15) # the people from the setup signed up days ago, so they are settled
+    as_admin(@staff)
+    stuck = AdminOverview.stuck(AdminClock.today)
+    assert_equal AdminOverview.stuck_conditions.map(&:first), stuck.map(&:key)
+    stuck.each do |group|
+      get admin_users_path(stuck_at: group.key)
+      assert_response :success
+      assert_select "#total-users", group.total.to_s, group.key.to_s
+      assert_select "#stuck-at-chip", /#{Regexp.escape(group.label)}/
+    end
+  end
+
+  test "an unknown stuck_at is ignored: the whole list, no chip, no error" do
+    as_admin(@staff)
+    get admin_users_path(stuck_at: "nonsense'); DROP TABLE users;--")
+    assert_response :success
+    assert_select "#stuck-at-chip", 0
+    assert_select "#total-users", User.count.to_s
+  end
+
+  test "the stuck chip's remove link keeps the other filters and drops stuck_at" do
+    as_admin(@staff)
+    get admin_users_path(stuck_at: "onboarding", verified: "yes")
+    assert_select "#stuck-at-chip a[href=?]", admin_users_path(verified: "yes")
+  end
+
   # --- the list ---
   # The generic tables in route_security_test.rb read the router, so these routes are already covered there; this pins the list
   # so that dropping or adding one is a visible decision.
@@ -39,7 +67,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ %w[GET /admin/audit], %w[GET /admin/users], %w[GET /admin/users/:id], %w[GET /admin/users/:user_id/coins/new],
                    %w[GET /admin/users/:user_id/hours/new], %w[POST /admin/users/:user_id/coins], %w[POST /admin/users/:user_id/coins/confirm],
-                   %w[POST /admin/users/:user_id/hours], %w[POST /admin/users/:user_id/hours/confirm], %w[POST /admin/users/:user_id/notes] ].sort, found.sort
+                   %w[POST /admin/users/:user_id/hours], %w[POST /admin/users/:user_id/hours/confirm], %w[POST /admin/users/:user_id/notes],
+                   %w[GET /admin/users/simulated-time], %w[POST /admin/users/simulated-time], %w[DELETE /admin/users/simulated-time],
+                   %w[POST /admin/users/simulated-time/fill] ].sort, found.sort
     ENV["ADMIN_HCA_UIDS"] = "someone-else"
     [ nil, @staff ].each do |visitor|
       sign_in_as(visitor) if visitor
@@ -65,6 +95,18 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     assert_equal 0, AdminAuditEvent.count, "a refused request leaves no trace"
   end
 
+  test "a person's page shows the profile address (always visible to signed-in players) and the name shown, not an opt-in state" do
+    @teen.update!(profile_name: "Zedd")
+    as_admin(@staff)
+    get admin_user_path(@teen)
+    assert_response :success
+    assert_select "dt", text: "Profile address"
+    assert_select "dt", text: "Public profile", count: 0
+    assert_select "dd code", player_path(@teen.public_slug)
+    assert_select "dd", /always visible to signed-in players, shown as Zedd/
+    assert_no_match(/Hidden \(the default\)|opted-in/, response.body)
+  end
+
   test "the list shows names and statuses but never an email, a Slack id or a Hack Club Auth id" do
     give_coins(@teen, 40)
     code(@teen, Date.new(2026, 11, 10), 5400)
@@ -73,7 +115,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select ".admin-only"
-    assert_select "title", "Admin users - BattleTown"
+    assert_select "title", "Admin users - Battletown"
     assert_select "h1", 1
     assert_select "tbody tr", 2
     assert_select "#user-#{@teen.id}" do
@@ -88,7 +130,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, secret
     end
     assert_select "#total-users", "2"
-    assert_select ".table-wrap[tabindex='0'][role=region][aria-label]"
+    assert_select ".table-container[tabindex='0'][role=region][aria-label]"
   end
 
   test "search by name, Slack id, Hack Club Auth id and email finds the person and still lists no personal ids" do
@@ -166,6 +208,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       code(user, Date.new(2026, 11, 10), 600)
     end
     assert_equal few, count.call
+    assert_operator few, :<=, 5
   end
 
   # --- one person ---
@@ -283,14 +326,14 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "flag-guarded facts appear only while their flag is on, and flagged tables are not read while off" do
-    Team.create!(name: "Crew X", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).then { |crew| TeamMembership.create!(team: crew, user: @teen, joined_at: Time.current) }
+    Team.create!(name: "Team X", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).then { |crew| TeamMembership.create!(team: crew, user: @teen, joined_at: Time.current) }
     NpsResponse.create!(user: @teen, score: 9, comment: "private words", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
     PlinkoDrop.create!(user: @teen, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "p-#{@teen.id}")
     as_admin(@staff)
 
     sql = []
     ActiveSupport::Notifications.subscribed(->(*, payload) { sql << payload[:sql] }, "sql.active_record") { get admin_user_path(@teen) }
-    assert_select "dt", text: "Crew member", count: 0
+    assert_select "dt", text: "Team member", count: 0
     assert_select "dt", text: "Survey answers", count: 0
     assert_select "dt", text: "Plinko balls dropped", count: 0
     flagged = %w[team_memberships teams nps_responses plinko_drops plinko_players]
@@ -298,12 +341,12 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
     %i[team nps plinko].each { |name| Flipper.enable(name) }
     get admin_user_path(@teen)
-    assert_select "dt", "Crew member"
+    assert_select "dt", "Team member"
     assert_select "dd", "yes"
     assert_select "dt", "Survey answers"
     assert_select "dt", "Plinko balls dropped"
     assert_not_includes response.body, "private words"
-    assert_not_includes response.body, "Crew X"
+    assert_not_includes response.body, "Team X"
   end
 
   test "a person's page costs the same handful of queries however much they have done" do
@@ -376,9 +419,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       assert_no_difference [ -> { UserNote.count }, -> { AdminAuditEvent.count } ] do
         post admin_user_notes_path(@teen), params: { note: body }
       end
-      assert_redirected_to admin_user_path(@teen, anchor: "notes")
-      follow_redirect!
-      assert_select ".flash--alert", /The note/
+      assert_response :unprocessable_content
+      assert_select ".toast[data-category='error']", /The note/
+      assert_select "textarea[name=note]", text: /\A\s*#{Regexp.escape(body)}\s*\z/ unless body.strip.empty?
     end
     post admin_user_notes_path(@teen), params: { note: "x" * 500 }
     assert_equal 1, UserNote.count
@@ -394,7 +437,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
   test "notes are for staff only: no teen-facing page shows them" do
     AdminUsers::AddNote.call(staff: @staff, user: @teen, body: "STAFF-ONLY-NOTE-TEXT")
     sign_in_as @teen
-    [ dashboard_path, projects_path, ships_path, shop_path, settings_notifications_path, privacy_path ].each do |path|
+    [ dashboard_path, projects_path, shop_path, settings_path, settings_notifications_path ].each do |path|
       get path
       assert_not_includes response.body, "STAFF-ONLY-NOTE-TEXT", path
     end
@@ -420,9 +463,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     # wrong: too many minutes and a too-short reason
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(minutes: "5000", reason: "no")
     assert_response :unprocessable_content
-    assert_select ".alert--danger", /Nothing was changed/
-    assert_select ".alert--danger li", /Minutes must be a whole number from 1 to 1,440/
-    assert_select ".alert--danger li", /Reason must be 5 to 200 characters/
+    assert_select ".alert[data-variant=destructive]", /Nothing was changed/
+    assert_select ".alert[data-variant=destructive] li", /Minutes must be a whole number from 1 to 1,440/
+    assert_select ".alert[data-variant=destructive] li", /Reason must be 5 to 200 characters/
     assert_select "textarea[name=reason]", "no"
     assert_equal 0, HourEntry.where(source: "adjustment").count
 
@@ -441,7 +484,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     post admin_user_hours_adjustment_path(@teen), params: form.merge(confirmed: "1")
     assert_redirected_to admin_user_path(@teen)
     follow_redirect!
-    assert_select ".flash--notice", /Hours adjusted/
+    assert_select ".toast[data-category='notice']", /Hours adjusted/
     entry = HourEntry.find_by!(user_id: @teen.id, source: "adjustment")
     assert_equal [ 1800, Date.new(2026, 11, 10), "admin:#{@staff.id}" ], [ entry.seconds, entry.local_date, entry.created_by ]
     assert_select "tr", text: /Tue 10 Nov\s*30 min\s*30 min/
@@ -468,7 +511,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     form = hours_form.merge(confirmed: "1")
     2.times { post admin_user_hours_adjustment_path(@teen), params: form }
     follow_redirect!
-    assert_select ".flash--notice", /already been applied/
+    assert_select ".toast[data-category='notice']", /already been applied/
     assert_equal 1, HourEntry.where(source: "adjustment").count
     assert_equal 1, AdminAuditEvent.where(action: "hours_adjusted").count
   end
@@ -486,15 +529,15 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     code(@teen, Date.new(2026, 11, 10), 43_200)
     as_admin(@staff)
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(minutes: "60")
-    assert_select ".alert--warning", /That day has already settled/
-    assert_select ".alert--warning", /Past the daily limit/
+    assert_select ".alert[data-variant=warning]", /That day has already settled/
+    assert_select ".alert[data-variant=warning]", /Past the daily limit/
   end
 
   test "hours: taking time off a day that does not have it is refused" do
     as_admin(@staff)
     post confirm_admin_user_hours_adjustment_path(@teen), params: hours_form(direction: "subtract")
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /more than the 0 minutes recorded/
+    assert_select ".alert[data-variant=destructive] li", /more than the 0 minutes recorded/
   end
 
   test "hours: staff cannot adjust their own, in the form, the confirm step or the write" do
@@ -504,7 +547,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     assert_select "form[action*=confirm]", 0
     post confirm_admin_user_hours_adjustment_path(@staff), params: hours_form
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /can't change your own hours or coins/
+    assert_select ".alert[data-variant=destructive] li", /can't change your own hours or coins/
     post admin_user_hours_adjustment_path(@staff), params: hours_form.merge(confirmed: "1")
     assert_response :unprocessable_content
     assert_equal 0, HourEntry.where(user_id: @staff.id, source: "adjustment").count
@@ -537,9 +580,10 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
     post confirm_admin_user_coin_adjustment_path(@teen), params: coins_form(direction: "subtract", coins: "11")
     assert_response :unprocessable_content
-    assert_select ".alert--danger li", /below zero \(it is 10 now\)/
+    assert_select ".alert[data-variant=destructive] li", /below zero \(it is 10 now\)/
     post confirm_admin_user_coin_adjustment_path(@teen), params: coins_form(coins: "501")
-    assert_select ".alert--danger li", /from 1 to 500/
+    assert_response :success, "no per-adjustment limit: 501 coins is fine"
+    assert_select "dd", /Add 501 coins/
 
     form = coins_form(direction: "subtract", coins: "4")
     post confirm_admin_user_coin_adjustment_path(@teen), params: form

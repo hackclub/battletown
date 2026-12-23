@@ -55,7 +55,6 @@ class Ships::WindowTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
     assert_equal D[9], first.window_end_date
-    code(@user, D[9], 600) # same day, after submitting: belongs to no ship (whole dates are the unit)
     code(@user, D[10], 2 * HOUR)
     assert_equal({ D[10] => 2 * HOUR }, window.seconds_by_date)
     first.update_columns(status: "approved", approved_seconds: HOUR, reviewed_at: Time.current)
@@ -68,7 +67,7 @@ class Ships::WindowTest < ActiveSupport::TestCase
     assert window.empty?
     ship.update_columns(status: "withdrawn")
     assert_equal HOUR, window.seconds
-    ship.update_columns(status: "rejected", rejection_reason: "no", reviewed_at: Time.current)
+    ship.update_columns(status: "changes_needed", rejection_reason: "no", reviewed_at: Time.current)
     assert_equal HOUR, window.seconds
   end
 
@@ -117,7 +116,7 @@ class Ships::WindowTest < ActiveSupport::TestCase
     move_link(@project, other)
     ship.update_columns(status: "withdrawn")
     assert_equal 2 * HOUR, Ships::Window.call(other).seconds
-    ship.update_columns(status: "rejected", rejection_reason: "no", reviewed_at: Time.current)
+    ship.update_columns(status: "changes_needed", rejection_reason: "no", reviewed_at: Time.current)
     assert_equal 2 * HOUR, Ships::Window.call(other).seconds
   end
 
@@ -187,5 +186,144 @@ class Ships::WindowTest < ActiveSupport::TestCase
     raw = Rails.application.config_for(:game).fetch(:ships)
     assert_raises(ArgumentError) { Ships::Config.from_hash(raw.merge(project_time_from: "23/11/2026")) }
     assert_nil Ships::Config.from_hash(raw.merge(project_time_from: "")).project_time_from
+  end
+
+  # --- seconds_after: coding since a commit, with a sync that lands after the commit for coding before it ---
+
+  def credited(seconds, recorded_at)
+    HourEntry.create!(user: @user, local_date: D[10], seconds: seconds, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: recorded_at)
+  end
+
+  test "seconds_after is the whole window with no time, and counts only entries recorded after the time" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(1800, commit - 1.hour)
+    credited(600, commit + 2.hours)
+    assert_equal 2400, Ships::Window.seconds_after(@project, nil)
+    assert_equal 600, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "a sync a minute after the commit cannot credit more than a minute of coding since it, however much it carries" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(3 * HOUR, commit + 1.minute) # the player coded three hours, committed, and the sync only caught up a minute later
+    assert_equal 60, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "a sync long after the commit counts everything it credits when the elapsed time covers it, and a later sync is never cut" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(40 * 60, commit + 3.hours)
+    credited(20 * 60, commit + 4.hours)
+    assert_equal 60 * 60, Ships::Window.seconds_after(@project, commit)
+    credited(20 * 60, commit + 5.minutes) # an early one: capped at its five minutes
+    assert_equal 60 * 60 + 300, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "an entry recorded at or before the commit is never counted, and adjustments still net out" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(600, commit)
+    credited(900, commit + 1.hour)
+    HourEntry.create!(user: @user, local_date: D[10], seconds: -300, source: "adjustment", note: "fix", hackatime_project: "space-farm", idempotency_key: "adj-after", recorded_at: commit + 2.hours)
+    assert_equal 600, Ships::Window.seconds_after(@project, commit)
+  end
+
+  # --- positions: where commits fall in the window, for the bar's commit marks ---
+
+  test "positions is the window's coded seconds before each time, the complement of seconds_after, for every time at once" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(1800, commit - 2.hours)
+    credited(1200, commit - 1.hour)
+    credited(600, commit + 2.hours)
+    times = [ commit - 3.hours, commit - 90.minutes, commit, commit + 5.hours ]
+    positions = Ships::Window.positions(@project, times)
+    assert_equal [ 0, 1800, 3000, 3600 ], positions
+    times.each_with_index { |time, index| assert_equal 3600 - Ships::Window.seconds_after(@project, time), positions[index] }
+  end
+
+  test "positions cuts a late sync the same way seconds_after does: a sync a minute after the time carries at most a minute past it" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(3 * HOUR, commit + 1.minute)
+    assert_equal [ 3 * HOUR - 60 ], Ships::Window.positions(@project, [ commit ])
+  end
+
+  test "positions is empty for no times, zeros with nothing linked or no coding, and in the order of the times" do
+    assert_equal [], Ships::Window.positions(@project, [])
+    assert_equal [ 0, 0 ], Ships::Window.positions(@project, [ Time.utc(2026, 11, 10), Time.utc(2026, 11, 11) ])
+    bare = make_project(@user, name: "Bare", hackatime: nil)
+    assert_equal [ 0 ], Ships::Window.positions(bare, [ Time.utc(2026, 11, 10) ])
+    early = Time.utc(2026, 11, 10, 8)
+    credited(900, early)
+    assert_equal [ 900, 0 ], Ships::Window.positions(@project, [ early + 1.day, early - 1.day ])
+  end
+
+  test "positions reads the ledger once however many times it is given: the ships that matter and the rows, two queries with the names at hand" do
+    credited(900, Time.utc(2026, 11, 10, 8))
+    times = Array.new(20) { |index| Time.utc(2026, 11, 10, 9) + index.hours }
+    queries = []
+    counter = ->(*, payload) { queries << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { Ships::Window.positions(@project, times, names: [ "space-farm" ]) }
+    assert_equal 2, queries.size, queries.inspect
+  end
+
+  # Time coded on the previous ship's last date AFTER it was sent belongs to the next window (the ledger is append-only, so the ship's frozen day
+  # holds only what was recorded before it was submitted).
+  def record(date, seconds, at, hackatime: "space-farm")
+    code(@user, date, seconds, hackatime: hackatime).tap { |entry| HourEntry.connection.execute("UPDATE hour_entries SET recorded_at = #{HourEntry.connection.quote(at)} WHERE id = #{entry.id}") }
+  end
+
+  test "time coded on the last shipped date after the ship was sent goes to the next window, and no second is on two ships" do
+    record(D[8], 2000, Time.utc(2026, 11, 8, 20))
+    record(D[9], 2519, Time.utc(2026, 11, 9, 19))
+    first = travel_to(Time.utc(2026, 11, 9, 20)) { submit_ship(@project) }
+    assert_equal({ D[8] => 2000, D[9] => 2519 }, first.daily_seconds_by_date)
+    assert window.empty?
+
+    record(D[9], 984, Time.utc(2026, 11, 9, 21))
+    result = window
+    assert_equal({ D[9] => 984 }, result.seconds_by_date)
+    assert_equal [ D[9], D[9] ], [ result.start_date, result.end_date ]
+    assert_equal 984, Ships::Window.seconds_after(@project, nil)
+
+    second = travel_to(Time.utc(2026, 11, 9, 22)) { submit_ship(@project) }
+    assert_equal({ D[9] => 984 }, second.daily_seconds_by_date)
+    assert_equal first.coded_seconds + second.coded_seconds, HourEntry.sum(:seconds), "every second is on exactly one ship"
+    assert window.empty?
+    assert_not second.first_on_project?
+    assert first.first_on_project?
+
+    record(D[9], 60, Time.utc(2026, 11, 9, 23)) # a third piece the same day
+    code(@user, D[10], 100)
+    assert_equal({ D[9] => 60, D[10] => 100 }, window.seconds_by_date)
+  end
+
+  test "only the last shipped date is reopened: a late sync on an older date stays covered" do
+    record(D[9], HOUR, Time.utc(2026, 11, 9, 10))
+    travel_to(Time.utc(2026, 11, 9, 11)) { submit_ship(@project) }
+    record(D[8], 500, Time.utc(2026, 11, 9, 12))
+    assert window.empty?
+  end
+
+  test "a Hackatime name the ship did not cover counts from the start; a covered one only after the ship" do
+    record(D[9], HOUR, Time.utc(2026, 11, 9, 10))
+    travel_to(Time.utc(2026, 11, 9, 11)) { submit_ship(@project) }
+    @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "extra", link_method: "manual")
+    record(D[9], 200, Time.utc(2026, 11, 9, 9), hackatime: "extra")
+    record(D[9], 300, Time.utc(2026, 11, 9, 12))
+    assert_equal({ D[9] => 500 }, window.seconds_by_date)
+  end
+
+  test "a withdrawn ship gives everything back" do
+    record(D[9], HOUR, Time.utc(2026, 11, 9, 10))
+    ship = travel_to(Time.utc(2026, 11, 9, 11)) { submit_ship(@project) }
+    record(D[9], 300, Time.utc(2026, 11, 9, 12))
+    assert_equal({ D[9] => 300 }, window.seconds_by_date)
+    ship.update_columns(status: "withdrawn")
+    assert_equal({ D[9] => HOUR + 300 }, window.seconds_by_date)
+  end
+
+  test "seconds_after counts late time from the commit moment, capped by the clock" do
+    record(D[9], HOUR, Time.utc(2026, 11, 9, 10))
+    travel_to(Time.utc(2026, 11, 9, 11)) { submit_ship(@project) }
+    record(D[9], 984, Time.utc(2026, 11, 9, 11, 30))
+    assert_equal 984, Ships::Window.seconds_after(@project, Time.utc(2026, 11, 9, 11))
+    assert_equal 600, Ships::Window.seconds_after(@project, Time.utc(2026, 11, 9, 11, 20)) # only 10 minutes passed since
   end
 end

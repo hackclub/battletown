@@ -31,7 +31,6 @@ module Orders
         result = already? ? Result.new(order: @order, event: nil, outcome: :unchanged) : perform
       end
       announce(result)
-      PurgeAddresses.sweep_quietly if result.changed?
       result
     end
 
@@ -64,7 +63,7 @@ module Orders
     def perform
       from = @order.status
       raise NotAllowed, refusal unless StateMachine.allowed?(action, from, @actor)
-      raise NotAllowed, refusal if @actor == "buyer" && @order.signup_sticker?
+      raise NotAllowed, refusal if @actor == "buyer" && @order.free_claim?
 
       guard!
       reason = checked_reason
@@ -73,7 +72,6 @@ module Orders
       event = OrderEvent.create!(order: @order, actor: (@by if staff?), actor_kind: @actor, action: StateMachine.event_action(action), from_status: from,
                                  to_status: @order.status, reason_code: reason, note: note)
       refund_coins if StateMachine.refunds?(action)
-      PurgeAddresses.after_transition(@order, by: (@by if staff?))
       audit(event)
       Result.new(order: @order, event: event, outcome: :done)
     end

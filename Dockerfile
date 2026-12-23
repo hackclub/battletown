@@ -18,7 +18,7 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client && \
+    apt-get install --no-install-recommends -y curl ffmpeg libjemalloc2 libvips postgresql-client && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
@@ -48,6 +48,12 @@ RUN bundle install && \
 
 # Copy application code
 COPY . .
+
+# Which build this is (Ops::Revision reads REVISION): the git sha when the build is given one (--build-arg GIT_SHA=...), else a hash of the source files, so the same
+# code always says the same thing. The ops watchdog compares it between the web process and each scheduled job's image.
+ARG GIT_SHA=""
+RUN if [ -n "$GIT_SHA" ]; then echo "$GIT_SHA" | cut -c1-12 > REVISION; \
+    else find app config lib db Gemfile.lock -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12 > REVISION; fi
 
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495

@@ -1,6 +1,6 @@
 module AdminUsers
   # Limits from config/game.yml under `admin_users:`. Read through `AdminUsers::Config.current`.
-  Config = Data.define(:max_adjust_coins, :max_adjust_minutes, :view_audit_minutes) do
+  Config = Data.define(:max_adjust_minutes, :view_audit_minutes) do
     def self.current
       @current ||= begin
         raw = Rails.application.config_for(:game).fetch(:admin_users)

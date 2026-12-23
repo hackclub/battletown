@@ -4,14 +4,20 @@ module Coins
   # 1. The approved seconds are allocated to the local dates of the ship window in proportion to the seconds coded on
   #    each date, by largest remainder (ties go to the earlier date), so the allocations always sum to exactly the
   #    approved seconds.
-  # 2. Deflation (coins only, never boss damage): counting chronologically, approved seconds beyond the configured
-  #    threshold since the previous ship convert at the deflation multiplier. The count starts at
-  #    `hours_since_previous_ship_before_window` (hours already counted toward the threshold before this window).
+  # 2. Deflation (coins only, never boss damage): a gradient. Counting chronologically, each date's seconds are the next span of
+  #    seconds since the previous ship, and earn the exact integral of the rate over that span (Coins::Conversion.units_between:
+  #    full rate, a straight fall over the taper, then the floor rate). The count starts at
+  #    `hours_since_previous_ship_before_window` (hours already counted before this window). `first_ship` moves the start of the fall
+  #    later (a project's first ship). A ship already paid is never recomputed; a pending ship pays under the rule in force when approved.
+  #    `deflating_dates` (nil = all) are the dates whose hours can deflate: a date coded before the cutoff (Game::Config#deflation_from) is
+  #    in no set, always pays the full rate, yet still counts toward the thresholds (its seconds are part of the ship's position).
   # 3. Each date's base coins get that date's bonus_bps (a date missing from bonus_bps_by_date earns no bonus).
   #
-  # Everything stays in exact units (see Conversion) and is floored once at the end: base_coins is the floor of the
-  # whole base, total_coins the floor of base plus bonus, and bonus_coins is the difference (never negative).
-  # per_date values are floored to milli-coins for display and are informational only.
+  # Everything stays in exact units (see Conversion) and is rounded ONCE at the end: base_coins is the exact base rounded to the
+  # nearest whole coin, a half rounding up (Conversion.round_units_to_coins); bonus_coins is the exact streak bonus rounded DOWN
+  # (a bonus never pays past its exact amount, so all of a ship's bonuses stay within coins.max_total_bonus_percent: see Conversion),
+  # and total_coins is their sum. The bonus is never negative (a negative bps is refused). per_date holds the seconds (and where the date
+  # starts in the ship's count) and the bps behind the payout, never a coin amount: only the totals are coins.
   module ShipPayout
     class NothingToAllocate < ArgumentError; end
 
@@ -21,7 +27,7 @@ module Coins
 
     # hours_since_previous_ship_before_window: whole or fractional hours as an Integer or Rational (Rational(seconds,
     # 3600) for an exact value). Floats are refused so no float ever enters the arithmetic.
-    def call(approved_seconds:, coded_seconds_by_date:, bonus_bps_by_date: {}, hours_since_previous_ship_before_window: 0, config: Game::Config.current)
+    def call(approved_seconds:, coded_seconds_by_date:, bonus_bps_by_date: {}, hours_since_previous_ship_before_window: 0, first_ship: false, deflating_dates: nil, config: Game::Config.current)
       approved = Integer(approved_seconds)
       raise ArgumentError, "approved_seconds must not be negative" if approved.negative?
 
@@ -32,23 +38,21 @@ module Coins
       per_date = {}
 
       allocation.sort_by { |date, _| date }.each do |date, seconds|
-        full = (config.deflation_after_seconds - counted).clamp(0, seconds)
-        deflated = seconds - full
+        before = counted
         counted += seconds
         bps = Integer(bonus_bps_by_date.fetch(date, 0))
-        units = Conversion.units(full_seconds: full, deflated_seconds: deflated, config: config)
+        raise ArgumentError, "bonus_bps must not be negative, got #{bps} for #{date}" if bps.negative?
+
+        deflate = deflating_dates.nil? || deflating_dates.include?(date)
+        units = Conversion.units_for_span(before, seconds, first_ship: first_ship, deflate: deflate, config: config)
         base_units_total += units
         weighted_total += units * bps
-        per_date[date] = {
-          allocated_seconds: seconds, full_rate_seconds: full, deflated_seconds: deflated, bonus_bps: bps,
-          base_milli_coins: Conversion.milli_coins_from_units(units),
-          bonus_milli_coins: Conversion.milli_coins_from_units(units * bps / 10_000)
-        }
+        per_date[date] = { allocated_seconds: seconds, counted_before_seconds: before, deflates: deflate, bonus_bps: bps }
       end
 
-      base = Conversion.coins_from_units(base_units_total)
-      total = (base_units_total * 10_000 + weighted_total).div(Conversion::UNITS_PER_COIN * 10_000)
-      Result.new(base_coins: base, bonus_coins: total - base, total_coins: total, per_date: per_date.freeze)
+      base = Conversion.round_units_to_coins(base_units_total)
+      bonus = Conversion.floor_units_to_coins(weighted_total, scale: 10_000)
+      Result.new(base_coins: base, bonus_coins: bonus, total_coins: base + bonus, per_date: per_date.freeze)
     end
 
     # { date => seconds } summing exactly to `approved`, proportional to the coded seconds.

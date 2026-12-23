@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "../support/privacy_helper"
 require_relative "../support/every_table_rows"
+require_relative "../support/token_revocation_double"
 
 # The Hack Club deletion service (yeet) with every feature switched on and a person who has rows in every table: the dry run
 # and the real run agree, the counts name every table that held something, and nothing about the person is left anywhere.
 class PrivacyAllFlagsTest < ActionDispatch::IntegrationTest
+  include TokenRevocationDouble
   include PrivacyHelper
   include EveryTableRows
 
@@ -50,7 +52,7 @@ class PrivacyAllFlagsTest < ActionDispatch::IntegrationTest
     assert_equal dry["retained"], real["retained"]
     assert_not User.exists?(@user.id)
     tables_with_user_column.each { |table| assert_equal 0, rows_about(@user, table), "#{table} still holds the deleted person" }
-    assert_not Team.exists?(crew.id), "a crew whose last member was deleted goes too"
+    assert_not Team.exists?(crew.id), "a team whose last member was deleted goes too"
     assert_equal before_other, rows_about(@bystander, "notifications"), "someone else's rows are untouched"
   end
 

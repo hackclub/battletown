@@ -3,7 +3,7 @@
 # as the app (its own connection pool and migration path), or a separate one via CACHE_DATABASE_URL.
 default: &default
   store_options:
-    # Throttle counters and the landing page count are small and short lived; cap age and size anyway.
+    # Entries are small and short lived (the landing page numbers, locks, a few derived pictures); cap age and size anyway.
     max_age: <%= 2.weeks.to_i %>
     max_size: <%= 256.megabytes %>
     namespace: <%= Rails.env %>

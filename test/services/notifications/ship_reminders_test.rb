@@ -22,8 +22,15 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
 
   def rows = Notification.where(user_id: @user.id, kind: %w[ship_reminder ship_mvp]).order(:id)
 
-  test "the thresholds come from game.yml: five and ten hours" do
+  test "game.yml still says five and ten hours, but the first threshold is the dashboard's ship mark (4h 30m)" do
     assert_equal [ 5 * HOUR, 10 * HOUR ], Ships::Config.current.reminder_seconds
+    assert_equal [ Dashboard::NextStep::LONG_WINDOW.to_i, 10 * HOUR ], Notifications::ShipReminders.thresholds
+  end
+
+  test "the reminder is queued at 4h 30m, the same mark as the dashboard's ship button" do
+    code(@user, D[7], (4.5 * HOUR).to_i)
+    assert_equal 1, scan.queued
+    assert_equal [ "ship_reminder" ], rows.map(&:kind)
   end
 
   test "the scan loads owners per batch, not once per project" do
@@ -45,7 +52,7 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
   end
 
   test "below the first threshold nothing is queued" do
-    code(@user, D[7], 5 * HOUR - 1)
+    code(@user, D[7], (4.5 * HOUR).to_i - 1)
     result = scan
     assert_equal 1, result.scanned
     assert_equal 0, result.queued
@@ -124,7 +131,7 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     code(@user, D[7], 5 * HOUR)
     scan
     ship = submit_ship(@project)
-    Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "Please add a demo link.")
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Please add a demo link." ])
     scan
     assert_equal 1, rows.count, "same window, same key: no second message"
   end
@@ -141,9 +148,9 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     assert_equal [ other.id ], rows.pluck(:subject_id)
   end
 
-  test "archived projects and projects without a linked Hackatime project are skipped" do
+  test "projects without a linked Hackatime project are skipped" do
     code(@user, D[7], 6 * HOUR)
-    @project.update!(status: "archived", active: false)
+    @project.hackatime_links.destroy_all
     make_project(@user, name: "No link", hackatime: nil)
     result = scan
     assert_equal 0, result.scanned
@@ -182,11 +189,11 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     code(@user, D[7], 6 * HOUR)
     calls = 0
     original = Ships::Window.method(:call)
-    Ships::Window.define_singleton_method(:call) do |project|
+    Ships::Window.define_singleton_method(:call) do |project, **options|
       calls += 1
       raise "boom" if calls == 1
 
-      original.call(project)
+      original.call(project, **options)
     end
     logs = capture_logs { scan }
     assert_includes logs, "notifications.ship_reminders error=RuntimeError"

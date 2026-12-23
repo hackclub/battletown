@@ -49,16 +49,24 @@ class AdminUsers::CoinAdjustmentTest < ActiveSupport::TestCase
     assert_not adjustment(direction: "subtract", coins: "1", token: AdminUsers::Adjustment.new_token).valid?, "nothing left to take"
   end
 
-  test "bounds: zero, negative, text, the maximum and one over" do
-    max = AdminUsers::Config.current.max_adjust_coins
+  test "bounds: zero, negative and text are refused; there is no limit of our own, only the ledger column's size" do
+    max = AdminUsers::CoinAdjustment::MAX_COINS
     [ "0", "-1", "abc", "", "2.5", (max + 1).to_s, "99999999999", " 5" ].each do |coins|
       form = adjustment(coins: coins)
       assert_not form.valid?, coins.inspect
       assert_includes form.errors.attribute_names, :coins
     end
     assert adjustment(coins: "1").valid?
+    assert adjustment(coins: "501").valid?, "the old 500 ceiling is gone"
+    assert adjustment(coins: "1000000").valid?
     assert adjustment(coins: max.to_s).valid?
-    assert_equal 500, max, "the default ceiling"
+    assert_operator max, :<, 2**31, "fits the ledger's integer column"
+  end
+
+  test "a very large credit is written to the ledger and the balance adds up" do
+    adjustment(coins: "1500000000").apply!
+    assert_equal 1_500_000_000, Coins::Balance.total(@user)
+    assert_equal 1_500_000_000, CoinTransaction.where(user: @user, kind: "adjustment").sum(:amount)
   end
 
   test "the same token twice changes the ledger once" do

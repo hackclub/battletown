@@ -4,25 +4,13 @@
 .admin-metrics__section > * { margin: 0; }
 .admin-metrics__definition { max-width: 48rem; font-size: var(--text-sm); }
 .admin-metrics__table tbody th { white-space: nowrap; }
-.admin-metrics__bar-cell { width: 30%; }
-.admin-metrics__bar {
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
-  width: 100%;
-  min-width: var(--space-16);
-  height: var(--space-3);
-  border: 2px solid var(--color-admin-ink);
-  border-radius: var(--radius-full);
-  background: var(--color-admin-bg);
-  overflow: hidden;
-}
-.admin-metrics__bar::-webkit-progress-bar { background: var(--color-admin-bg); }
-.admin-metrics__bar::-webkit-progress-value { background: var(--color-admin); border-radius: var(--radius-full); }
-.admin-metrics__bar::-moz-progress-bar { background: var(--color-admin); border-radius: var(--radius-full); }
+.admin-metrics .table-container { max-width: 56rem; }
 
-/* On a phone the bars give way so the numbers fit without scrolling sideways. */
+/* Onboarding drop-off: a divider row (the table row variant "divider", theme/table.css) names the unit of the rows under it; the bar under a percentage is decoration (aria-hidden, the number is the value). */
+.admin-metrics__divider-text { display: block; white-space: normal; position: sticky; inset-inline-start: var(--space-3); max-inline-size: min(60rem, calc(100vw - 7rem)); }
+.admin-metrics__inline-bar { display: block; inline-size: 100%; min-inline-size: var(--space-16); margin-block-start: var(--space-1); }
 @media (max-width: 40rem) {
-  .admin-metrics__bar-cell { display: none; }
+  .admin-metrics__inline-bar { display: none; }
 }
-.admin-metrics .table-wrap { max-width: 56rem; }
+#onboarding .table-container { max-width: none; }
+#onboarding td:last-child { min-inline-size: 22rem; font-size: var(--text-sm); }

@@ -15,31 +15,53 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   # Every route that exists only while its flag is on, as the router draws them: [verb, path]. The two flags without routes
   # (`returning`, `eligibility_gate`) change behaviour of existing pages only. A new flagged route must be listed here.
   FLAG_ROUTES = {
-    team: [ %w[GET /team], %w[POST /team], %w[PATCH /team], %w[PUT /team], %w[POST /team/invite], %w[DELETE /team/leave],
-            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id] ],
-    quests: [ %w[GET /admin/quests], %w[POST /admin/quests], %w[GET /admin/quests/new], %w[GET /admin/quests/:id/edit],
-              %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id] ],
+    team: [ %w[GET /team], %w[DELETE /team/leave],
+            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id],
+            %w[GET /team/requests/:token], %w[PATCH /team/requests/:token],
+            %w[GET /team/invites/new], %w[POST /team/invites/link] ],
+    quests: [], # admin quest authoring is intentionally NOT flagged (staff write quests before launch); the player-facing paths check the flag in their controllers
     returning: [],
+    earning_boosts: [],
+    dashboard_tour: [], # the tour markup and its gear-menu item only; its seen-endpoint is not flagged (it only sets a timestamp)
+    dashboard_v2: [], # the redesigned dashboard: DashboardController picks the v2 view (dashboard/v2/show); no routes of its own
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
-    ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position] ],
-    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:boss_id/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
-                   %w[PATCH /admin/merch/:id/cancel] ],
+    ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /admin/ships/:ship_id/images], %w[PATCH /admin/ships/:ship_id/images/order], %w[POST /ships/:ship_id/images] ],
+    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
+                   %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
-    nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal] ],
-    eligibility_gate: []
+    nps: [ %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
+           %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve], %w[GET /feedback], %w[POST /feedback] ],
+    nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
+    nps_stages: [], # staged survey timing: no routes of its own, the cadence reads the flag (asks open in the background either way)
+    nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
+    unified_airtable: [], # the push of approved ships to the Unified YSWS DB: the job and the approval subscriber read the flag; /admin/unified shows its state either way
+    loops_sync: [], # the player sync to Loops through Airtable: only the rake task reads the flag; there is no page
+    eligibility_gate: [],
+    terra_path: [], # the Terra path: its routes stay defined (turning it on needs no deploy); the controllers answer 404 or redirect while it is off
+    terra_bonus: [],
+    analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
+    live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
+    shop_options: [], # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
+    fraud_check: [], # Fraudy on the review page: the fraud endpoints answer { enabled: false } with the flag off; no routes are flagged
+    ship_event: [], # the ship event: its claim routes sit outside a flag constraint (that one asks about nobody, so it would hide them from staff who see the flag through the admins group); the controller answers 404 and the services return nothing while it is off; /admin/ship_event works either way
+    r2_storage: [], # where new images are stored (ImageStore.write_mode): no routes of its own, the upload paths read the flag; off means Postgres as always
+    double_claim_floor: [], # another program's earlier claim moves a name's counts-from date (Ships::DoubleClaimFloor): no routes of its own; staff's undo route works with the flag off
+    preship_warnings: [], # the pre-ship warnings (Ships::Warnings::Live): no routes of their own
+    preship_ai_warning: [], # only the dashboard AI badge: no routes
+    trim_shipped_elsewhere: [] # time shipped elsewhere is left out before it is shown (Ships::ShippedElsewhere): no routes of its own
   }.freeze
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
   FLAGGED_CONTROLLERS = {
-    "teams" => :team, "team_joins" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
+    "teams" => :team, "team_joins" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
-    "admin/email_notifications" => :email, "feedback" => :nps, "admin/nps" => :nps
+    "admin/email_notifications" => :email, "admin/nps" => :nps, "feedback" => :nps, "nps_responses" => :nps_prompt
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
-  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions teams team_memberships team_payouts team_cooldowns
-                      welcome_back_windows ship_images nps_responses].freeze
+  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests active_quests teams team_memberships team_payouts team_cooldowns
+                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes ship_events ship_event_grants].freeze
 
   setup do
     OmniAuth.config.test_mode = true
@@ -134,7 +156,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     @teen = users(:onboarded)
     @today = Hours::Days.today(@teen)
     @teen.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30, slack_id: "U0TEEN0001")
-    make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 100 * HOUR)
+    make_boss(hp: 100, hp_per_hour_milli: 1000)
     @project = make_project(@teen)
     (1..4).each { |back| code(@teen, @today - back, 3600) }
     @ship = submit_ship(@project)
@@ -151,8 +173,8 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = admin.hca_uid
 
     sign_in_as @teen
-    teen_pages = [ dashboard_path, projects_path, ships_path, ship_path(@ship), shop_path, settings_notifications_path, hackatime_path, new_project_ship_path(@second) ]
-    forbidden = /Plinko|Weekly quest|Your crew|crew|Welcome back|merch track|Merch|screenshot|Screenshot|survey|NPS|YSWS eligible/
+    teen_pages = [ dashboard_path, projects_path, ship_path(@ship), shop_path, settings_path, new_project_ship_path(@second) ]
+    forbidden = /Plinko|Weekly quest|Your team|Invite your team|Welcome back|merch track|Merch|screenshot|Screenshot|survey|NPS|YSWS eligible/
     teen_pages.each do |path|
       statements = sql_of { get path }
       assert_response :success, path
@@ -163,30 +185,29 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     delete logout_path
     sign_in_as admin
-    [ admin_root_path, admin_ships_path, admin_ship_path(@ship), admin_orders_path, admin_bosses_path, admin_metrics_path ].each do |path|
+    [ admin_root_path, admin_ships_path, admin_ship_path(@ship), admin_orders_path, admin_bosses_path, admin_overview_path(:people), admin_overview_path(:pipeline), admin_overview_path(:program) ].each do |path|
       statements = sql_of { get path }
       assert_response :success, path
       assert_empty statements.select { |sql| touches_flagged_table?(sql) }, "#{path} queried a flagged table with every flag off"
-      assert_no_match(/Plinko|Crews|NPS|Weekly quests|Merch claims|Email rows/, response.body, "#{path} links to a flagged page")
+      assert_no_match(/Plinko|Teams|NPS|Weekly quests|Merch claims|Email rows/, response.body, "#{path} links to a flagged page")
     end
   end
 
-  test "with every flag off the header navigation and settings menu hold only the original links" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Projects, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
-    get dashboard_path
-    labels = css_select("nav.site-header__nav a").map { |link| link.text.strip }
-    assert_equal %w[Dashboard Projects Ships Shop Hackatime Notifications], labels
+    get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
+    assert_equal %w[Dashboard Projects Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 
   test "with every flag off the notification settings page lists only the unflagged Slack switches (orders included) and no email section" do
     fill_world
     sign_in_as @teen
-    get settings_notifications_path
+    get settings_path
     assert_response :success
     kinds = css_select("input[type=checkbox][name^='preferences[']").map { |box| box["name"][/\[(.+)\]/, 1] }
-    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected order_shipped order_fulfilled order_cancelled order_refunded], kinds
+    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected ship_changes_needed order_shipped order_fulfilled order_cancelled order_refunded], kinds
     assert_select "#email-settings", 0
     assert_select "input[name=email_enabled]", 0
 
@@ -200,7 +221,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 30, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND, the bound before the flagged features
+    assert_operator count, :<=, 35, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---
@@ -213,12 +234,10 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs do
       assert_emails 0 do
-        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds)
+        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds, reduction_reason: "Fewer hours")
         assert result.approved?
         Game::Settle.call(@teen)
         assert_equal 0, Teams::PayPending.scan.scanned
-        assert_equal({ users: 0, completions: 0, errors: 0 }, Quests::Evaluate.all)
-        assert_equal 0, Notifications::NpsPrompts.call.to_h.values.sum { |value| value.is_a?(Integer) ? value : 0 } if Notifications::NpsPrompts.respond_to?(:call)
       end
     end
 

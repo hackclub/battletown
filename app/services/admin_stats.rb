@@ -1,64 +1,78 @@
 # Aggregate, PII-free numbers for the admin dashboard: only counts, never an email, name, Slack ID or uid.
-# One grouped COUNT per breakdown (no per-user loads). Exact counts are shown: admins are staff, so small
+# TWO queries in all: one GROUPING SETS count over the users (the total, how many onboarded, and each split: verification, referral source,
+# prize pick, project kind), and one grouped count of the sign-ups of the last SIGNUP_DAYS days. Staff, simulated players and the testers in
+# ANALYTICS_EXCLUDE_HCA_UIDS are not counted (User.analytics_included). Exact counts are shown: admins are staff, so small
 # buckets are not masked (revisit with a "<5" rule if the dashboard is ever shared more widely).
 class AdminStats
   SIGNUP_DAYS = 14
 
   Row = Data.define(:label, :count)
-  Stats = Data.define(:total_users, :signups_per_day, :onboarding_funnel, :onboarded, :verification, :referral_sources,
+  Stats = Data.define(:total_users, :signups_per_day, :onboarded, :verification, :referral_sources,
                       :prizes, :project_kinds)
 
-  def self.call(today: Time.current.utc.to_date) = new(today: today).call
+  # The splits, in the order GROUPING() numbers them: a bit is 1 for a column the row is NOT grouped by (the first column is the highest bit).
+  SPLITS = { 0b0111 => :verification, 0b1011 => :referral, 0b1101 => :prize, 0b1110 => :kind, 0b1111 => :total }.freeze
+  GROUPING_SETS = "GROUPING SETS ((users.verification_status), (users.referral_source), (users.prize_key), (users.project_kind), ())".freeze
+
+  def self.call(today: AdminClock.today) = new(today: today).call
 
   def initialize(today:)
     @today = today
   end
 
   def call
+    counts, total, onboarded = grouped
     Stats.new(
-      total_users: User.count,
+      total_users: total,
       signups_per_day: signups_per_day,
-      onboarding_funnel: onboarding_funnel,
-      onboarded: User.where.not(onboarded_at: nil).count,
-      verification: verification,
-      referral_sources: referral_sources,
-      prizes: prizes,
-      project_kinds: project_kinds
+      onboarded: onboarded,
+      verification: verification(counts[:verification]),
+      referral_sources: referral_sources(counts[:referral]),
+      prizes: prizes(counts[:prize]),
+      project_kinds: project_kinds(counts[:kind])
     )
   end
 
   private
 
-  # Last SIGNUP_DAYS UTC days, oldest first, zero-filled.
+  def users = User.analytics_included
+
+  # [{ split => { value => count } }, total users, onboarded users], from one query.
+  def grouped
+    rows = users.group(Arel.sql(GROUPING_SETS)).pluck(
+      Arel.sql("GROUPING(users.verification_status, users.referral_source, users.prize_key, users.project_kind)"),
+      Arel.sql("users.verification_status"), Arel.sql("users.referral_source"), Arel.sql("users.prize_key"), Arel.sql("users.project_kind"),
+      Arel.sql("COUNT(*)"), Arel.sql("COUNT(users.onboarded_at)")
+    )
+    counts = Hash.new { |hash, split| hash[split] = {} }
+    total = onboarded = 0
+    rows.each do |mask, verification, referral, prize, kind, count, onboarded_count|
+      case SPLITS[mask]
+      when :total then total, onboarded = count, onboarded_count
+      when :verification then counts[:verification][verification] = count
+      when :referral then counts[:referral][referral] = count
+      when :prize then counts[:prize][prize] = count
+      when :kind then counts[:kind][kind] = count
+      end
+    end
+    [ counts, total, onboarded ]
+  end
+
+  # Last SIGNUP_DAYS days in Eastern Time (AdminClock: the sign-up instant's Eastern date, midnight to midnight), oldest first, zero-filled.
   def signups_per_day
     first_day = @today - (SIGNUP_DAYS - 1)
-    counts = User.where(created_at: first_day.beginning_of_day..@today.end_of_day)
-                 .group(Arel.sql("(users.created_at AT TIME ZONE 'UTC')::date")).count
+    counts = users.where(created_at: AdminClock.midnight(first_day)...AdminClock.midnight(@today + 1))
+                 .group(Arel.sql(AdminClock.sql_date("users.created_at"))).count
                  .transform_keys { |day| day.to_date }
     (first_day..@today).map { |day| Row.new(label: day.iso8601, count: counts.fetch(day, 0)) }
   end
 
-  # Milestones in onboarding, as the `onboarding_step` that means it (the furthest step unlocked: an index into
-  # OnboardingsController::STEPS = age prize project schedule signup account celebrate). Only people who signed up have a
-  # row (visitors still answering the first steps live in a cookie), so the funnel starts at "Signed up". Reaching step N
-  # means the step before it was saved, and signed-in users skip the age and sign-up steps, so a saved schedule is step 5.
-  FUNNEL = [ [ "Signed up", 0 ], [ "Saved a prize", 2 ], [ "Saved a project", 3 ], [ "Saved a schedule", 5 ], [ "Confirmed their plan", 6 ] ].freeze
-
-  # Everyone who reached each milestone (so each row includes the ones below it), then everyone who finished.
-  def onboarding_funnel
-    by_step = User.group(:onboarding_step).count
-    rows = FUNNEL.map { |label, step| Row.new(label: label, count: by_step.sum { |reached, count| reached >= step ? count : 0 }) }
-    rows << Row.new(label: "Finished onboarding", count: User.where.not(onboarded_at: nil).count)
-  end
-
-  def verification
-    counts = User.group(:verification_status).count
+  def verification(counts)
     User.verification_statuses.keys.map { |status| Row.new(label: status.humanize, count: counts.fetch(status, 0)) }
   end
 
   # Known keys use their display name; stored keys we do not recognise are folded into "other"; no answer is its own row.
-  def referral_sources
-    counts = User.group(:referral_source).count
+  def referral_sources(counts)
     other = ReferralSource.other
     known = ReferralSource.all.map(&:key)
     rows = ReferralSource.all.map { |source| Row.new(label: source.name, count: counts.fetch(source.key, 0)) }
@@ -68,8 +82,7 @@ class AdminStats
     rows.reject { |row| row.count.zero? }
   end
 
-  def prizes
-    counts = User.group(:prize_key).count
+  def prizes(counts)
     rows = Prize.paid.map { |prize| Row.new(label: prize.name, count: counts.fetch(prize.key, 0)) }
     # An archived item stays in the stats for as long as anyone still has it picked.
     archived = Prize.all.reject(&:active?).filter_map do |prize|
@@ -82,8 +95,7 @@ class AdminStats
     rows
   end
 
-  def project_kinds
-    counts = User.group(:project_kind).count
+  def project_kinds(counts)
     rows = User::PROJECT_KINDS.map { |kind| Row.new(label: kind.humanize, count: counts.fetch(kind, 0)) }
     rows << Row.new(label: "Not chosen", count: counts.fetch(nil, 0))
   end

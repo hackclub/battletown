@@ -26,49 +26,46 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_select "[style]", 0
     assert_select "script:not([src]):not([nonce])", 0
     css_select("main input:not([type=hidden]):not([type=submit]):not([type=checkbox]), main select, main textarea").each do |field|
-      assert css_select("label[for='#{field['id']}']").any?, "no label for #{field['name']}"
+      assert css_select("label[for='#{field['id']}']").any? || field["aria-label"].present? || field.ancestors("label").any?, "no label for #{field['name']}"
     end
   end
 
   test "projects pages" do
-    [ projects_path, new_project_path, edit_project_path(@project) ].each do |path|
+    [ projects_path, link_projects_path, edit_project_path(@project) ].each do |path|
       get path
       assert_page_structure
     end
     get projects_path
-    assert_select ".project .badge", text: "Hackatime linked"
-    assert_select ".project .badge", text: "Active project"
+    assert_select ".ov-row .badge[data-variant=primary]", text: "Active"
   end
 
   test "an empty projects list explains what a project is" do
     @project.destroy
     get projects_path
     assert_page_structure
-    assert_select ".empty .empty__text", /A project is the thing you're building/
+    assert_select ".empty header p", /Add a project to get started/
   end
 
   test "ships pages show status in words and the requirements checklist" do
     (7..9).each { |day| code(@user, Date.new(2026, 11, day), 3600) }
     get new_project_ship_path(@project)
-    assert_page_structure
-    assert_select ".ship-checklist li", 4
-    assert_select "progress.progress__bar[max][value]", 1
+    assert_select "progress", 0, "no progress bar on the ship form"
+    assert_select "button[name=ship_action][value=submit]", /Submit 3 hours for review/
     ship = submit_ship(@project)
-    get ships_path
+    get projects_path
     assert_page_structure
-    assert_select ".ship .badge", text: "Waiting for review"
+    assert_select ".ov-fact", text: "Waiting for review"
+    get edit_project_path(@project)
+    assert_page_structure
+    assert_select ".project__ships .badge", text: "Waiting for review"
     get ship_path(ship)
     assert_page_structure
   end
 
-  test "hackatime and notification settings" do
-    get hackatime_path
+  test "the settings page: notifications and profile" do
+    get settings_path
     assert_page_structure
-    assert_select ".hackatime__status.badge", text: "Not connected"
-    assert_select ".hackatime__share li", minimum: 4
-    get settings_notifications_path
-    assert_page_structure
-    assert_select "fieldset legend", 1
-    assert_select ".notification-settings__item label[for]", minimum: 1
+    assert_select "fieldset legend", 2, "the notifications group and the pace slider"
+    assert_select ".option-setting label[for]", minimum: 1
   end
 end

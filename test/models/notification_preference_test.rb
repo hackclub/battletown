@@ -7,10 +7,11 @@ class NotificationPreferenceTest < ActiveSupport::TestCase
   setup { @user = create_user }
 
   test "every kind is on by default and an unknown kind never is" do
-    Notification::KINDS.each { |kind| assert Notifications::Preferences.enabled?(@user, kind), kind }
+    Notification::ACTIVE_KINDS.each { |kind| assert Notifications::Preferences.enabled?(@user, kind), kind }
+    Notification::RETIRED_KINDS.each { |kind| assert_not Notifications::Preferences.enabled?(@user, kind), "#{kind} is retired: it is never on, so it is never queued" }
     assert_not Notifications::Preferences.enabled?(@user, "marketing")
     assert_not Notifications::Preferences.enabled?(nil, "ship_approved")
-    assert_equal Notification::KINDS, Notifications::Preferences.settings(@user).keys
+    assert_equal Notification::ACTIVE_KINDS, Notifications::Preferences.settings(@user).keys
     assert Notifications::Preferences.settings(@user).values.all?
   end
 

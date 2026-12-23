@@ -10,7 +10,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
 
   NOT_ELIGIBLE = "Prizes are only available to people who qualify for Hack Club YSWS programs. Your account does not qualify yet.".freeze
-  HELP = "Questions? Ask in Slack.".freeze
+  HELP = "Questions? Ask in #{Support.where_to_ask}.".freeze
   RECHECK = "Sign in again to refresh your verification.".freeze
   D = ->(day) { Date.new(2026, 11, day) }
   HOURS_NOW = Time.utc(2026, 11, 10, 12)
@@ -66,17 +66,18 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     give_coins(@user, 120)
     with_feature(:eligibility_gate) do
       in_state :not_eligible
-      get shop_path
+      get shop_path # the Armoury itself no longer shows a balance or a note: those are on the confirm page
       assert_response :success
-      assert_select "#coin-total", text: "120 coins"
-      assert_select "#coin-spendable", text: "0 coins"
+      assert_select ".shop-balance, #coin-total, #coin-spendable, #shop-verify-note", 0
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
+      assert_response :success
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
+      assert_select "button[type=submit][disabled]", text: /Place order/
       assert_select "#shop-verify-note", text: /#{Regexp.escape(NOT_ELIGIBLE)} #{Regexp.escape(HELP)}/
       assert_select "#shop-verify-note .badge", text: /Locked for now/
       assert_select "#shop-verify-note a", count: 0
       assert_select "#shop-verify-note form", count: 0
-      assert_select ".shop-item a", text: "Get this", count: 0
-      assert_select ".shop-item button[disabled]", text: "Not available yet", count: Prize.paid.size
-      assert_select ".shop-balance .badge--success", count: 0
       assert_no_match(/Locked until you verify/, response.body)
     end
   end
@@ -86,9 +87,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :unverified
       get shop_path
-      assert_select "#shop-verify-note", /unlock when you verify your identity with Hack Club/
-      assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", text: "Verify with Hack Club"
-      assert_select ".shop-item button[disabled]", text: "Locked until you verify", count: Prize.paid.size
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
+      assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
+      assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
       assert_select "#shop-verify-note", text: /qualify/, count: 0
     end
   end
@@ -98,10 +100,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :ready
       get shop_path
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1 # ready to spend: the hold button
+      get shop_item_path("tshirt")
       assert_select "#shop-verify-note", 0
-      assert_select "#coin-spendable", text: "120 coins"
-      assert_select ".shop-balance .badge--success", text: "Verified"
-      assert_select ".shop-item a", text: "Get this"
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
     end
   end
 
@@ -110,12 +112,12 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :stale
       get shop_path
-      assert_select "#coin-total", text: "120 coins"
-      assert_select "#coin-spendable", text: "0 coins"
+      assert_select "dialog a.btn[data-variant=primary]", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
+      assert_select "button[type=submit][disabled]", text: /Place order/
       assert_select "#shop-verify-note", text: /#{Regexp.escape(RECHECK)}/
       assert_select "#shop-verify-note form[action='/auth/hack_club'][method=post] button", text: "Sign in again"
-      assert_select ".shop-item button[disabled]", text: "Sign in to refresh", count: Prize.paid.size
-      assert_select ".shop-item a", text: "Get this", count: 0
     end
   end
 
@@ -125,10 +127,11 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       sign_in_as @user, eligible: false, checked_at: 400.days.ago
       get shop_path
       assert_select "#shop-verify-note", 0
-      assert_select "#coin-spendable", text: "120 coins"
-      assert_select ".shop-item a", text: "Get this"
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
+      assert_select "#shop-verify-note", 0
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
       assert_difference "Order.count", 1 do
         place_order
       end
@@ -138,14 +141,15 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
 
   # --- confirm page and buying ---
 
-  test "the confirm page and the order are refused in every locked state, with the matching words, and nothing is written" do
+  test "the order is refused in every locked state (the confirm page still opens), with the matching words, and nothing is written" do
     give_coins(@user, 120)
     with_feature(:eligibility_gate) do
       { not_eligible: "#{NOT_ELIGIBLE} #{HELP}", stale: RECHECK, unverified: "Coins unlock when you verify your identity with Hack Club." }.each do |state, words|
         in_state state
         get shop_item_path("tshirt")
-        assert_redirected_to shop_path
-        assert_equal words, flash[:alert], state.to_s
+        assert_response :success, "the confirm page opens in #{state}"
+        assert_select "#shop-verify-note"
+        assert_select "button[type=submit][disabled]", text: /Place order/
 
         assert_no_difference [ "Order.count", "CoinTransaction.count" ] do
           place_order
@@ -186,9 +190,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
   test "the free sticker stays open to everyone whatever their eligibility (a decision for the owner)" do
     with_feature(:eligibility_gate) do
       in_state :not_eligible
-      get shop_path
-      assert_select ".shop-sticker", text: /No coins needed\./
-      assert_select ".shop-sticker", text: /don't have to be verified/, count: 0
+      unlock_sticker!(@user)
+      get dashboard_path # the offer is a pop-up on the dashboard
+      assert_select "dialog#sticker-offer-dialog .redeem button.redeem__button", text: "Claim"
+      assert_select "dialog#sticker-offer-dialog", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
       end
@@ -197,26 +202,25 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
 
   # --- the ships and the form ---
 
-  test "ship detail and the ships list carry the same note in each state" do
+  test "ship detail carries the unlock note in each state" do
     ship = approved_ship
     with_feature(:eligibility_gate) do
-      [ ship_path(ship), ships_path ].each do |path|
-        in_state :not_eligible
-        get path
-        assert_select ".ship-note", text: /#{Regexp.escape(NOT_ELIGIBLE)} #{Regexp.escape(HELP)}/
+      path = ship_path(ship)
+      in_state :not_eligible
+      get path
+      assert_select ".ship-note", text: /#{Regexp.escape(NOT_ELIGIBLE)} #{Regexp.escape(HELP)}/
 
-        in_state :stale
-        get path
-        assert_select ".ship-note", text: /#{Regexp.escape(RECHECK)}/
+      in_state :stale
+      get path
+      assert_select ".ship-note", text: /#{Regexp.escape(RECHECK)}/
 
-        in_state :unverified
-        get path
-        assert_select ".ship-note", text: /Your coins unlock when you verify your identity with Hack Club/
+      in_state :unverified
+      get path
+      assert_select ".verify-line", text: /Coins locked until you verify your identity/
 
-        in_state :ready
-        get path
-        assert_select ".ship-note", 0
-      end
+      in_state :ready
+      get path
+      assert_select ".ship-note", 0
     end
   end
 
@@ -227,12 +231,12 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       get new_project_ship_path(project)
       assert_response :success
-      assert_select ".ship-note", text: /You can ship any time\./
-      assert_select ".ship-note", text: /#{Regexp.escape(NOT_ELIGIBLE)}/
+      assert_select ".ship-lock", text: /You can still ship now\./
+      assert_select ".ship-lock", text: /#{Regexp.escape(NOT_ELIGIBLE)}/
       assert_select "button[name=ship_action][value=submit]"
 
       assert_difference "Ship.count", 1 do
-        post project_ships_path(project), params: { ship: ship_attrs, ship_action: "submit" }
+        post project_ships_path(project), params: { project: { repo_url: REPO, based_on_tutorial: "false" }, ship: { description: "Built it" }, ship_action: "submit" }
       end
     end
   end
@@ -286,7 +290,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#order-#{order.id}", text: /Identity: verified\z|Identity: verified(?!, )/
       assert_select "#order-#{order.id}", text: /YSWS/, count: 0
       get admin_ship_path(ship)
-      assert_select ".admin-dl", text: /YSWS/, count: 0
+      assert_select ".snapshot-warn", count: 0
     end
 
     with_feature(:eligibility_gate) do
@@ -294,20 +298,20 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get admin_orders_path
       assert_select "#order-#{order.id}", text: /Identity: verified, YSWS eligible: no/
       get admin_ship_path(ship)
-      assert_select ".admin-dl", text: /Verified\s+YSWS eligible: no \(coins stay locked\)/
+      assert_select ".snapshot-warn[title*=?]", "not YSWS eligible (coins stay locked)"
 
       buyer.update_columns(ysws_eligible: true)
       get admin_orders_path
       assert_select "#order-#{order.id}", text: /Identity: verified, YSWS eligible: yes/
       assert_select "#order-#{order.id}", text: /needs re-check/, count: 0
       get admin_ship_path(ship)
-      assert_select ".admin-dl", text: /YSWS eligible: yes/
+      assert_select ".snapshot-warn", count: 0
 
       buyer.update_columns(verification_checked_at: 45.days.ago)
       get admin_orders_path
       assert_select "#order-#{order.id}", text: /needs re-check/
       get admin_ship_path(ship)
-      assert_select ".admin-dl", text: /verification needs a re-check/
+      assert_select ".snapshot-warn[title*=?]", "needs a re-check"
     end
   end
 
@@ -318,17 +322,17 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     ship = approved_ship
     with_feature(:eligibility_gate) do
       in_state :not_eligible
-      bodies = [ shop_path, dashboard_path, ship_path(ship), ships_path ].map do |path|
+      bodies = [ shop_path, dashboard_path, ship_path(ship) ].map do |path|
         get path
-        response.body
+        # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
+        # The free sticker's pop-up carries its address step (a "Ship to" lazy frame): plumbing for the claim, not a reason given for eligibility.
+        # So is the Armoury's own "Ship to" (Shop::ShipTo): where items are shown for, the same for everyone.
+        response.body.sub(%r{<head>.*?</head>}m, "").sub(%r{<dialog id="sticker-offer-dialog".*?</dialog>}m, "").sub(%r{<div class="ship-to".*?</form>}m, "")
       end
-      get shop_item_path("tshirt")
-      confirm_alert = flash[:alert]
       place_order
       order_alert = flash[:alert]
-      assert_equal "#{NOT_ELIGIBLE} #{HELP}", confirm_alert
-      assert_equal confirm_alert, order_alert
-      bodies.push(confirm_alert, order_alert, Notifications::Message.unlock_note(@user))
+      assert_equal "#{NOT_ELIGIBLE} #{HELP}", order_alert
+      bodies.push(order_alert, Notifications::Message.unlock_note(@user))
       bodies.each do |body|
         assert_no_match(/ysws_eligible|because|your age|birth|address|country|school/i, body.to_s.sub("YSWS programs", ""))
       end

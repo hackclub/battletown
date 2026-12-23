@@ -9,6 +9,10 @@ module Orders
   class CsvExport
     BASE_COLUMNS = %w[order_id created_at status item_name coins kind tracking_carrier age_days].freeze
     CONTACT_COLUMNS = %w[display_name slack_id ship_country].freeze
+    # What the order is expected to cost Hack Club (Orders::CostSnapshot, staff only): US dollars, its region, whether the blended cost was used,
+    # and what Hack Club actually paid (Orders::RecordPaid), empty until staff enter it.
+    COST_COLUMNS = %w[cost_usd cost_region cost_estimated paid_usd].freeze
+    OPTION_COLUMNS = %w[options].freeze
     SLICE = 500
     FORMULA_START = /\A[[:space:]]*[=+\-@\t\r]/
 
@@ -28,7 +32,7 @@ module Orders
       @now = now
     end
 
-    def columns = include_contact ? BASE_COLUMNS + CONTACT_COLUMNS : BASE_COLUMNS
+    def columns = (include_contact ? BASE_COLUMNS + CONTACT_COLUMNS : BASE_COLUMNS) + COST_COLUMNS + OPTION_COLUMNS
 
     # The ids to export, in queue order, cut at the cap. Computed once.
     def ids
@@ -49,7 +53,7 @@ module Orders
       Enumerator.new do |lines|
         lines << line(columns)
         ids.first(@max).each_slice(SLICE) do |slice|
-          orders = Order.includes(:user, :address).where(id: slice).index_by(&:id)
+          orders = Order.includes(:user, :address, :current_option_selections).where(id: slice).index_by(&:id)
           slice.each { |id| lines << line(values(orders.fetch(id))) if orders.key?(id) }
         end
       end
@@ -62,7 +66,10 @@ module Orders
     def values(order)
       row = [ order.id, order.created_at.utc.iso8601, order.status, order.prize_name, order.coins, order.kind, order.tracking_carrier,
               order.age_days(@now) ]
-      include_contact ? row + [ order.user.display_name, order.user.slack_id, order.address&.country ] : row
+      row += [ order.user.display_name, order.user.slack_id, order.address&.country ] if include_contact
+      row += [ order.cost_cents && format("%.2f", order.cost_cents / 100.0), order.cost_region, (order.cost_estimated if order.cost_cents),
+              order.paid_cents && format("%.2f", order.paid_cents / 100.0) ]
+      row + [ order.options_labeled ]
     end
 
     # A search term goes in the audit row only when it looks like an item name or order number (never an email or a long string).

@@ -4,70 +4,77 @@
 <% totals = result.totals %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>People</h1>
       <p class="admin-dashboard__note">Find someone, then open them to see their projects, hours and coins. The list shows display names only: an email, Slack id or Hack Club Auth id can be searched (exact match) but is never listed. These are teenagers' accounts, so open a person only when you need to; each time you open one it is written to the <%= link_to "audit trail", admin_audit_path %>.</p>
     </header>
 
-    <%= form_with url: admin_users_path, method: :get, class: "card card--tight admin-form admin-form--inline", role: "search" do %>
+    <%= form_with url: admin_users_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" }, role: "search" do %>
       <div class="field">
-        <%= label_tag :by, "Search by" %>
+        <%= label_tag :by, "Search by", class: "label" %>
         <%= select_tag :by, options_for_select(AdminUsers::Directory::SEARCH_LABELS.map { |key, label| [ label, key ] }, query.by), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :q, "Search for" %>
+        <%= label_tag :q, "Search for", class: "label" %>
         <%= search_field_tag :q, query.q, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false %>
       </div>
-      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
     <% end %>
 
-    <%= form_with url: admin_users_path, method: :get, class: "card card--tight admin-form admin-form--inline", "aria-label": "Filters" do %>
+    <%= form_with url: admin_users_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" }, "aria-label": "Filters" do %>
       <%# The search stays with the filters. %>
       <%= hidden_field_tag :by, query.by, id: nil %>
       <%= hidden_field_tag :q, query.q, id: nil %>
+      <%= hidden_field_tag :stuck_at, query.stuck_at, id: nil if query.stuck_at %>
       <div class="field">
-        <%= label_tag :onboarded, "Onboarded" %>
+        <%= label_tag :onboarded, "Onboarded", class: "label" %>
         <%= select_tag :onboarded, options_for_select(admin_tristate_options, query.onboarded), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :verified, "Verified" %>
+        <%= label_tag :verified, "Verified", class: "label" %>
         <%= select_tag :verified, options_for_select(admin_tristate_options, query.verified), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :eligible, "YSWS eligible" %>
+        <%= label_tag :eligible, "YSWS eligible", class: "label" %>
         <%= select_tag :eligible, options_for_select(admin_tristate_options, query.eligible), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :hackatime, "Hackatime connected" %>
+        <%= label_tag :hackatime, "Hackatime connected", class: "label" %>
         <%= select_tag :hackatime, options_for_select(admin_tristate_options, query.hackatime), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :referral, "How they heard" %>
+        <%= label_tag :referral, "How they heard", class: "label" %>
         <%= select_tag :referral, options_for_select([ [ "Any", "" ], [ "No source", "none" ] ] + @referrals.map { |referral| [ referral.name, referral.slug ] }, query.referral), class: "select" %>
       </div>
       <div class="field">
-        <%= label_tag :from, "Signed up from" %>
+        <%= label_tag :from, "Signed up from", class: "label" %>
         <%= date_field_tag :from, query.from, class: "input" %>
       </div>
       <div class="field">
-        <%= label_tag :to, "Signed up to" %>
+        <%= label_tag :to, "Signed up to", class: "label" %>
         <%= date_field_tag :to, query.to, class: "input" %>
       </div>
       <div class="field">
-        <%= label_tag :sort, "Sort" %>
+        <%= label_tag :sort, "Sort", class: "label" %>
         <%= select_tag :sort, options_for_select(admin_sort_options, query.sort), class: "select" %>
       </div>
-      <%= button_tag "Apply", type: "submit", name: nil, class: "btn btn--primary" %>
-      <%= link_to "Clear all", admin_users_path, class: "btn btn--sm" %>
+      <%= button_tag "Apply", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
+      <%= link_to "Clear all", admin_users_path, class: "btn", "data-variant": "cream", "data-size": "sm" %>
+    <% end %>
+
+    <% if query.stuck_at %>
+      <p class="admin-flagged-chip" id="stuck-at-chip">
+        <span class="badge" data-variant="info">Stuck: <%= AdminOverview.stuck_conditions.find { |key, _, _| key.to_s == query.stuck_at }.second %></span>
+        <%= link_to "Remove filter", admin_users_path(request.query_parameters.except("stuck_at", "page")), "aria-label": "Remove the stuck filter" %>
+      </p>
     <% end %>
 
     <dl class="admin-stat grid" aria-label="Totals for this list">
-      <div class="card card--tight admin-stat__item"><dt>People in this list</dt><dd id="total-users"><%= number_with_delimiter(totals.users) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Onboarded</dt><dd><%= number_with_delimiter(totals.onboarded) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Verified</dt><dd><%= number_with_delimiter(totals.verified) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>YSWS eligible</dt><dd><%= number_with_delimiter(totals.eligible) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Hackatime connected</dt><dd><%= number_with_delimiter(totals.hackatime) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>People in this list</dt><dd id="total-users"><%= number_with_delimiter(totals.users) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Onboarded</dt><dd><%= number_with_delimiter(totals.onboarded) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Verified</dt><dd><%= number_with_delimiter(totals.verified) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>YSWS eligible</dt><dd><%= number_with_delimiter(totals.eligible) %></dd></div>
+      <div class="card" data-variant="admin-stat" data-size="sm"><dt>Hackatime connected</dt><dd><%= number_with_delimiter(totals.hackatime) %></dd></div>
     </dl>
 
     <p class="admin-count">Showing <%= result.pager.range_text %>.</p>
@@ -76,7 +83,7 @@
       <p class="alert">No one matches<%= " that search" if query.searching? %>.</p>
     <% else %>
       <%= table_region("People") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table admin-table" data-variant="zebra">
           <caption>People (<%= AdminUsers::Directory::SORT_LABELS.fetch(query.sort).downcase %>, <%= AdminPager::PER_PAGE %> a page)</caption>
           <thead>
             <tr>

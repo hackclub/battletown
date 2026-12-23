@@ -1,0 +1,26 @@
+<%# The git guide, with GitHub Desktop and no terminal (Armand, 2026-12-16). Button and menu names are GitHub Desktop's own words. -%>
+<h2 id="install">Install GitHub Desktop</h2>
+<p>GitHub is a website that keeps your code safe and lets anyone read it. GitHub Desktop is its free app for Mac and Windows, and it does everything on this page with buttons.</p>
+<p>You do not have to use GitHub Desktop. If you already commit another way, keep doing that. GitHub Desktop is the simplest way to start if you are new.</p>
+<p>Make an account at <%= link_to "github.com", "https://github.com/signup", rel: "noopener noreferrer" %>, download the app from <%= link_to "desktop.github.com", "https://desktop.github.com", rel: "noopener noreferrer" %>, and sign in.</p>
+
+<h2 id="repository">Add your project</h2>
+<p>A repository is your project's folder, with its whole history. In the menu, choose File, then Add Local Repository. Pick your project's folder and press "Add Repository".</p>
+<p>GitHub Desktop says the folder is not a Git repository yet. Click "create a repository", then press "Create Repository".</p>
+<%= docs_shot "github-desktop-add" %>
+
+<h2 id="commit">Commit about once an hour</h2>
+<p>A commit saves a snapshot of your code. The files you changed show up in the Changes list. Type a few words that say what you did, and press the blue Commit button.</p>
+<%= docs_shot "github-desktop-changes" %>
+<p>Reviewers read your commits to see the project grow, so commit as you work. Small, messy commits are fine.</p>
+
+<h2 id="publish">Publish it</h2>
+<p>Press "Publish repository" at the top of the window. Untick "Keep this code private", because a reviewer has to be able to read your code.</p>
+<%= docs_shot "github-desktop-publish" %>
+<p>After that, the same button reads "Push origin". Press it after each commit to send the commit to GitHub.</p>
+<%= docs_shot "github-desktop-push" %>
+
+<h2 id="connect">Connect it to Battletown</h2>
+<p>Press "Connect GitHub" under the bar on your dashboard and pick your repository. From then on Battletown finds your commits and ticks each commit mark for you.</p>
+<%= docs_shot "commit-popup" %>
+<p>You do not have to use GitHub. Choose "I don't use GitHub" and paste the link to your code wherever you keep it. After that the dashboard stops asking you to commit. Do the same if your repository belongs to a GitHub organization.</p>

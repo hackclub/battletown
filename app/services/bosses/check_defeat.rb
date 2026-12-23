@@ -1,53 +1,46 @@
 module Bosses
-  # Marks a boss defeated when its damage (the hours on the ships submitted in its week) has reached its health. Safe to
-  # call as often as you like, from any number of threads:
+  # Records the defeat of a boss whose damage has reached its health and creates its successor in the same transaction: either both happen or
+  # neither does. Used by Bosses::Assign (the ship that kills the boss) and Spawn.ensure_live (a defeat nobody recorded). Safe to call as often as
+  # you like, from any number of threads:
   #
-  # - the work happens inside a row lock on the boss (read without its picture bytes, which `boss.with_lock` would reload), so
-  #   concurrent callers take turns;
-  # - the write is a conditional UPDATE ... WHERE defeated_at IS NULL, so `defeated_at` is set exactly once;
-  # - nothing here ever clears it, so a later correction that lowers the damage cannot un-defeat the boss.
+  # - it takes the chain lock (Bosses::Chain), so concurrent callers take turns and the second sees the successor, not the dead boss;
+  # - the write is a conditional UPDATE ... WHERE ended_at IS NULL (Chain.record_defeat), so only the caller that wins it reaches the spawn;
+  # - it runs in a savepoint (`requires_new`), so a failure anywhere, the spawn included, takes the half-written defeat with it;
+  # - nothing here ever clears a defeat, so a later correction that lowers the damage cannot un-defeat a boss or remove its successor.
   #
-  # Returns true only for the call that actually recorded the defeat.
+  # `call` returns true only for the call that recorded the defeat; `spawned` is then the boss that took over. It raises whatever failed.
   class CheckDefeat
-    def self.call(boss) = new(boss).call
+    attr_reader :spawned
 
-    # Called after a ship is submitted (the only change that can raise the damage; a withdrawal, approval or rejection can only
-    # lower it, and a defeat is never cleared, so those do not call this): checks the boss whose week the ship's `submitted_at`
-    # falls in (UTC date, see Bosses::Damage). The ship change has already committed, so a failure here must never fail it;
-    # the damage is derived, not stored, so the next ship catches up.
-    def self.for_ship(ship)
-      return unless ship.submitted_at
-
-      date = ship.submitted_at.utc.to_date
-      Boss.without_art_content.where(defeated_at: nil).covering(date).find_each { |boss| call(boss) }
-    rescue StandardError => error
-      Rails.logger.error("bosses.check_defeat failed error=#{error.class}")
-    end
+    def self.call(boss, at: Time.current) = new(boss).call(at: at)
 
     def initialize(boss)
       @boss = boss
+      @spawned = nil
     end
 
-    def call
-      Boss.transaction do
-        locked = Boss.without_art_content.lock.find(@boss.id)
-        next false if locked.defeated_at.present?
-        next false unless BossMath.defeated?(Damage.for(locked), locked.hp_seconds)
+    def call(at: Time.current)
+      Boss.transaction(requires_new: true) do
+        Chain.lock!
+        live = Boss.live.find_by(id: @boss.id) # read after the lock: a boss another caller just ended is not live any more
+        next false unless live && BossMath.defeated?(Damage.for(live), live.hp_seconds)
 
-        now = Time.current
-        recorded = Boss.where(id: locked.id, defeated_at: nil).update_all(defeated_at: now, updated_at: now) == 1
-        refresh(Boss.without_art_content.find(locked.id)) if recorded
-        recorded
+        instant = Chain.record_defeat(live, at: at)
+        next false unless instant
+
+        @spawned = Spawn.after(live, at: instant)
+        refresh
+        true
       end
     end
 
     private
 
-    # Shows the caller's record the defeat, without reloading it (a reload would read the picture bytes).
-    def refresh(fresh)
-      @boss.defeated_at = fresh.defeated_at
-      @boss.updated_at = fresh.updated_at
-      @boss.clear_attribute_changes(%w[defeated_at updated_at])
+    # Shows the caller's record the defeat without reloading it.
+    def refresh
+      fresh = Boss.find(@boss.id)
+      @boss.assign_attributes(defeated_at: fresh.defeated_at, ended_at: fresh.ended_at, lock_version: fresh.lock_version, updated_at: fresh.updated_at)
+      @boss.clear_attribute_changes(%w[defeated_at ended_at lock_version updated_at])
     end
   end
 end
