@@ -57,7 +57,6 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     assert_includes dialog, "A README."
     assert_select "dialog#pledge-rules-dialog a[href]:not([target=_blank])", 0
     assert_select ".hero__stickers"
-    assert_select ".pledge__stickers", /Free stickers when you sign up!/
     assert_select ".pledge__signature .pledge__name", 0
     assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button.slab-btn", /\ASign up with Hack Club\z/
     assert_select "button.slab-btn", 1

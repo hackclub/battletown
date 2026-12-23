@@ -1,9 +1,9 @@
 module OnboardingsHelper
   STEP_COPY = {
-    "age" => { label: "Age", title: "How old are you?", encouragement: "Battletown is only for teens aged 13–18, and is run by Hack Club, a nonprofit for teens, by teens.", progress: "onboarding progress (this will be quick, we promise)" },
+    "age" => { label: "Age", title: "How old are you?", encouragement: "Battletown is only for teens aged 13–18.", progress: "onboarding progress (this will be quick, we promise)" },
     "prize" => { label: "Prize", title: "Pick your prize", encouragement: "Every hour you code earns coins toward it.", progress: "onboarding progress (the fun part: picking a prize)" },
     "project" => { label: "Project", title: "What do you want to make?", encouragement: "You can change it later.", progress: "onboarding progress" },
-    "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
+    "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones.", progress: "onboarding progress" },
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
     "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
     "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },

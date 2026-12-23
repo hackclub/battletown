@@ -3,7 +3,7 @@
     <%= render "onboardings/pledge", subject: subject %>
 
     <%# A plain button, no hold (Armand, 2026-12-08): one click sends the sign-up request. %>
-    <%= render "onboardings/pledge_hold", path: "/auth/hack_club", label: "Sign up with Hack Club", note: "Free stickers when you sign up!", hold: false %>
+    <%= render "onboardings/pledge_hold", path: "/auth/hack_club", label: "Sign up with Hack Club", note: nil, hold: false %>
 
     <p class="pledge__fine pledge__terms">By signing up you agree to <%= legal_link %>.</p>
   </div>
