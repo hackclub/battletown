@@ -66,3 +66,41 @@
 .ship-result__quote, .reviewer-notes__quote { margin: 0; overflow-wrap: anywhere; }
 .reviewer-notes__quote { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--color-border); }
 .project__ships-closed { font-weight: 700; }
+
+/* ---- Ship page redesign: hierarchy, status presentation, mobile ---- */
+
+/* Title row: the name wraps, the status badge stays whole beside it */
+.ship__head--page h1 { line-height: 1.1; overflow-wrap: anywhere; }
+.ship__head .ship-status { flex: none; }
+
+/* Status banners: a coloured rail on the left says where the ship stands */
+.ship-banner { margin: 0; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6); border-inline-start: 6px solid var(--color-secondary); background: var(--color-surface); line-height: 1.5; box-shadow: var(--shadow-sm); }
+.ship-banner--submitted { border-inline-start-color: var(--color-yellow-edge); }
+.ship-banner--draft { border-inline-start-color: var(--color-field-border); }
+.ship-banner--withdrawn { border-inline-start-color: var(--color-border); }
+
+/* Result cards: roomier, the coin sum reads as the headline, the title takes the status colour */
+.ship-result { padding: var(--space-6); }
+.ship-result--approved .card-title { color: var(--color-success); }
+.ship-result--rejected .card-title { color: var(--color-danger); }
+.ship-result > .ship-result__line:first-of-type { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-bg); line-height: 1.6; }
+.ship-result .alert { margin: 0; }
+.ship-result__quote { white-space: pre-line; }
+.ship-result__cta { padding-top: var(--space-2); }
+
+/* The facts list: quiet dividers, small caps labels */
+.ship-dl { gap: 0 var(--space-6); }
+.ship-dl dt, .ship-dl dd { padding-block: var(--space-3); border-top: 1px solid var(--color-border); }
+.ship-dl dt:first-of-type, .ship-dl dt:first-of-type + dd { border-top: 0; }
+.ship-dl dt { color: var(--color-text-muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.ship-actions { padding-top: var(--space-2); }
+
+@media (max-width: 30rem) {
+  .ship-result { padding: var(--space-4); }
+  .ship-dl { grid-template-columns: minmax(0, 1fr); }
+  .ship-dl dt { padding-bottom: 0; border-top: 1px solid var(--color-border); }
+  .ship-dl dd { padding-top: var(--space-1); border-top: 0; }
+  .ship-dl dt:first-of-type { border-top: 0; }
+  .ship-actions > .btn, .ship-actions > form, .ship-actions > form .btn, .ship-result__cta .btn { width: 100%; justify-content: center; text-align: center; }
+}
