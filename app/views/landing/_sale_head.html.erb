@@ -1,0 +1,7 @@
+<%# The sale line that heads the prize section: "Up to N% off until Battletown ends December 31!!", N from the real sale (landing_sale_percent), the date from ShopItems::Sale.ends_at
+    (Eastern). Nothing at all when no sale is live. -%>
+<% sale_ends = ShopItems::Sale.ends_at %>
+<% sale_pct = landing_sale_percent(@prizes) %>
+<% if sale_pct&.positive? && sale_ends && sale_ends > Time.current %>
+  <p class="lc-salehead" data-testid="landing-sale-head">Up to <%= sale_pct %>% off until Battletown ends <%= sale_ends.in_time_zone("America/New_York").strftime("%B %-d") %>!!</p>
+<% end %>

@@ -5,6 +5,8 @@ OmniAuth.config.allowed_request_methods = [ :post ]
 # Route failures (bad state, denied consent, ...) to /auth/failure in every environment,
 # instead of raising the OmniAuth exception page in development.
 OmniAuth.config.failure_raise_out_environments = []
+# First-party analytics: signup_started and hackatime_connect_started, when a sign-up or Connect button is pressed (Analytics::AuthStart).
+OmniAuth.config.before_request_phase = ->(env) { Analytics::AuthStart.call(env) }
 
 # Hack Club Auth rate limits its public endpoints (HTTP 429 "slow your roll!"), and the OIDC gem
 # re-fetches the discovery document (and its signing keys, which ride along on the same object)
@@ -33,17 +35,57 @@ class HcaDiscoveryCache
 end
 SWD.cache = HcaDiscoveryCache.new
 
+require Rails.root.join("lib/omniauth/strategies/hackatime")
+require Rails.root.join("lib/omniauth/strategies/github")
+
+# Hack Club Auth must be reached over https in production (the sign-in token travels to it). A local fake provider (tests,
+# the manual browser walk) may use http; the OpenID discovery client then needs to be told so.
+if Rails.configuration.x.hca.issuer.start_with?("http://")
+  raise "HCA_ISSUER must be an https URL in production" if Rails.env.production?
+
+  SWD.url_builder = URI::HTTP
+end
+
+# Hackatime must be reached over https in production (the tokens travel to it); a local fake provider may use http.
+hackatime_base_url = Rails.configuration.x.hackatime.base_url
+if Rails.env.production? && URI(hackatime_base_url).scheme != "https"
+  raise "HACKATIME_URL must be an https URL in production"
+end
+
 Rails.application.config.middleware.use OmniAuth::Builder do
+  # Account linking, not sign-in: the callback is handled by HackatimeConnectionsController and never creates
+  # or signs in a user. Scopes are exactly the two the Hackatime OAuth app has: read and profile.
+  provider :hackatime,
+    Rails.configuration.x.hackatime.client_id || Rails.application.credentials.dig(:hackatime, :client_id),
+    Rails.configuration.x.hackatime.client_secret || Rails.application.credentials.dig(:hackatime, :client_secret),
+    scope: Rails.configuration.x.hackatime.scopes,
+    redirect_uri: Rails.configuration.x.hackatime.redirect_uri,
+    client_options: { site: hackatime_base_url },
+    # Read at request time so the provider URL can be pointed at a local fake (tests, HACKATIME_URL) without a reboot.
+    setup: ->(env) { env["omniauth.strategy"].options.client_options.site = Rails.configuration.x.hackatime.base_url }
+
+  # GitHub account linking for the commit marks, the same way (GithubConnectionsController). Not registered in development with no GitHub app: the
+  # fake GitHub (Github::DevFake) answers POST /auth/github there instead, with no network.
+  unless Rails.configuration.x.github.dev_fake
+    provider :github, Rails.configuration.x.github.client_id, Rails.configuration.x.github.client_secret,
+      scope: Rails.configuration.x.github.scopes,
+      redirect_uri: Rails.configuration.x.github.redirect_uri
+  end
+
   provider :openid_connect,
     name: :hack_club,
     issuer: Rails.configuration.x.hca.issuer,
     discovery: true,
-    # Every scope enabled on the Hack Club Auth app. phone, birthdate and address are requested
-    # but deliberately not stored or logged (see User#apply_hca_claims) pending a privacy decision.
-    scope: %i[openid profile email name phone birthdate address verification_status slack_id basic_info],
+    # Only what sign-in uses. `address` is read once, for the time zone default, and never stored or logged (see
+    # User#apply_hca_claims); `phone` and `birthdate` are NOT requested: nothing here uses them, and a teen's phone number and date
+    # of birth should not arrive at this server on every sign-in. (Shipping addresses are read at checkout with the access token this sign-in returns: HcaCredential.)
+    scope: %i[openid profile email name address verification_status slack_id basic_info],
     response_type: :code,
     pkce: true,
     client_auth_method: :post,
+    # Prefill Hack Club Auth's email box (its normal /oauth/authorize takes login_hint): the address typed into the landing page (SignupLeadsController keeps it in
+    # the session) or an explicit login_hint param, only when it is a plausible email. Never logged.
+    setup: ->(env) { SignupLead.apply_login_hint(env) },
     client_options: {
       identifier: ENV["HCA_CLIENT_ID"] || Rails.application.credentials.dig(:hca, :client_id),
       secret: ENV["HCA_CLIENT_SECRET"] || Rails.application.credentials.dig(:hca, :client_secret),

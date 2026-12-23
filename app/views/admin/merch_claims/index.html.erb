@@ -1,0 +1,132 @@
+<% content_for :title, "Admin merch claims" %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <header class="page-header">
+      <h1>Weekly merch claims</h1>
+      <p class="admin-dashboard__note">Requested claims come first. Contact the person on Slack to arrange delivery, then mark the claim fulfilled. No coins are involved. Names and Slack ids are personal data: use them only to deliver the reward.</p>
+    </header>
+
+    <section class="card" data-size="sm" aria-labelledby="weekless-title" id="weekless">
+      <h2 id="weekless-title">Claims without a week (boss chain cleanup)</h2>
+      <% if @weekless.empty? %>
+        <p class="admin-dashboard__note">None. Every claim has a week, so this no longer blocks release 2.</p>
+      <% else %>
+        <p class="admin-dashboard__note">
+          An old server wrote these claims for a boss, not a week, around the boss chain cutover. Each one blocks release 2 until it is resolved.
+          If the person already holds that week with another claim, the claim with the furthest progress is kept (fulfilled, then requested, then
+          cancelled; a tie keeps the newer one) and the other is deleted. A fulfilled claim is never deleted: if that would be needed, the
+          resolve is refused and the two are sorted out by hand. Otherwise the claim takes the week its boss started. Each resolve is recorded in the audit trail.
+        </p>
+        <p class="admin-count"><strong id="weekless-count"><%= @weekless_count %></strong> <%= @weekless_count == 1 ? "claim has" : "claims have" %> no week.<% if @weekless_count > @weekless.size %> Showing the first <%= @weekless.size %>.<% end %></p>
+        <%= table_region("Merch claims without a week") do %>
+          <table class="table admin-table">
+            <caption>Claims without a week, and the claim that already holds the same week (if any)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Claim</th>
+                <th scope="col">Person</th>
+                <th scope="col">Week it would take</th>
+                <th scope="col">Clash with</th>
+                <th scope="col">Resolve</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @weekless.each do |row| %>
+                <% claim = row.claim %>
+                <% person = claim.user.display_name.presence || "this person" %>
+                <tr id="weekless-claim-<%= claim.id %>">
+                  <th scope="row">Claim <%= claim.id %><br><small><%= claim.item_name %>, <%= claim.status %>, claimed <%= claim.claimed_at.utc.strftime("%-d %b %Y %H:%M") %> UTC</small></th>
+                  <td><%= claim.user.display_name.presence || "No name" %><br><small>User <%= claim.user_id %></small></td>
+                  <td><%= row.week ? merch_week_range(Game::Weeks.for(row.week)) : "No boss with a Friday start, so no week" %></td>
+                  <td>
+                    <% if row.partner %>
+                      Claim <%= row.partner.id %><br><small><%= row.partner.item_name %>, <%= row.partner.status %>, claimed <%= row.partner.claimed_at.utc.strftime("%-d %b %Y %H:%M") %> UTC</small>
+                    <% else %>
+                      None
+                    <% end %>
+                  </td>
+                  <td>
+                    <% if row.week %>
+                      <%= form_with url: admin_resolve_week_merch_claim_path(claim, status: @status), method: :patch, class: "admin-actions",
+                                    data: { turbo_confirm: (row.partner ? "Keep the claim with the furthest progress and delete the other one?" : "Give claim #{claim.id} its week?") } do %>
+                        <label class="label option" for="confirm-week-<%= claim.id %>">
+                          <%= check_box_tag :confirm, "1", false, class: "input", id: "confirm-week-#{claim.id}", required: true %>
+                          <%= row.partner ? "Keep the best of the two, delete the other" : "Set the week" %>
+                        </label>
+                        <%= button_tag (row.partner ? "Resolve clash" : "Set week"), type: "submit", name: nil, class: "btn", "data-variant": "cream", "data-size": "sm",
+                                       "aria-label": "#{row.partner ? 'Resolve the clash for' : 'Set the week of'} claim #{claim.id} (#{person})" %>
+                      <% end %>
+                    <% else %>
+                      <small>Set by hand</small>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      <% end %>
+    </section>
+
+    <p class="admin-count"><strong id="requested-count"><%= @requested_count %></strong> <%= @requested_count == 1 ? "claim is" : "claims are" %> waiting.</p>
+
+    <%= form_with url: admin_merch_claims_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
+      <div class="field">
+        <%= label_tag :status, "Status", class: "label" %>
+        <%= select_tag :status, options_for_select([ [ "Any status", "" ] ] + MerchClaim::STATUSES.map { |s| [ s.capitalize, s ] }, @status), class: "select" %>
+      </div>
+      <%= button_tag "Filter", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
+    <% end %>
+
+    <% if @claims.empty? %>
+      <p class="empty" data-variant="line">No claims match.</p>
+    <% else %>
+      <%= table_region("Merch claims") do %>
+        <table class="table admin-table">
+          <caption>Merch claims (requested first, then newest, up to <%= Admin::MerchClaimsController::LIMIT %>)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Reward</th>
+              <th scope="col">Person</th>
+              <th scope="col">Week</th>
+              <th scope="col">Status</th>
+              <th scope="col">Claimed (UTC)</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @claims.each do |claim| %>
+              <% person = claim.user.display_name.presence || "this person" %>
+              <tr id="merch-claim-<%= claim.id %>">
+                <th scope="row"><%= claim.item_name %><br><small>merch track</small></th>
+                <td>
+                  <%= claim.user.display_name.presence || "No name" %><br>
+                  <small>Slack: <%= claim.user.slack_id.presence || "not set" %></small><br>
+                  <small>Identity: <%= verification_label(claim.user) %></small>
+                </td>
+                <td><%= claim.week_starts_on ? merch_week_range(Game::Weeks.for(claim.week_starts_on)) : "Week not set" %></td>
+                <td>
+                  <%= admin_badge(claim.status.capitalize, AdminHelper::ORDER_BADGES.fetch(claim.status)) %>
+                  <% if claim.fulfilled? %><br><small><%= claim.fulfilled_at.utc.strftime("%-d %b %H:%M") %></small><% end %>
+                  <% if claim.cancelled? %><br><small><%= claim.cancelled_at.utc.strftime("%-d %b %H:%M") %></small><% end %>
+                </td>
+                <td><%= claim.claimed_at.utc.strftime("%-d %b %Y %H:%M") %></td>
+                <td>
+                  <% if claim.requested? %>
+                    <div class="admin-actions">
+                      <%= button_to "Mark fulfilled", admin_fulfill_merch_claim_path(claim, status: @status), method: :patch, class: "btn", "data-variant": "primary", "data-size": "sm",
+                                    "aria-label": "Mark fulfilled: #{claim.item_name} for #{person}" %>
+                      <%= button_to "Cancel", admin_cancel_merch_claim_path(claim, status: @status), method: :patch, class: "btn", "data-variant": "cream", "data-size": "sm",
+                                    "aria-label": "Cancel: #{claim.item_name} for #{person}",
+                                    form: { data: { turbo_confirm: "Cancel this claim?" } } %>
+                    </div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,4 @@
+<%# locals: (id: "availability-notice") -%>
+<%# The availability promise (Shop::Options::Disclaimer): plain visible words, not a tooltip. The place order button points at it with aria-describedby,
+    so a screen reader reads it at the button. -%>
+<p class="shop-notice" id="<%= id %>"><%= Shop::Options::Disclaimer::TEXT %></p>

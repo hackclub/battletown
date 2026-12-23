@@ -1,0 +1,9 @@
+We couldn't approve this ship
+
+Thanks for shipping <%= @values[:project] %>. The reviewer rejected it:
+
+<%= @values[:reason] %>
+
+That means this project can't be shipped again. You can keep coding, and a new project starts a ship of its own: <%= @values[:link] %>
+
+<%= render "footer" %>

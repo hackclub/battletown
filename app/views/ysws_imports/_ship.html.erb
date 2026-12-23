@@ -1,0 +1,9 @@
+<%# locals: (ship:) -%>
+<%# One imported ship, the inside of a card: its screenshot (or an empty slot), its title and two lines of its description. No date, no hours. -%>
+<span class="ysws-ship__shot">
+  <% if ship.screenshot? %><%= image_tag ysws_route(ship.program, :screenshot, ship), alt: "", loading: "lazy" %><% end %>
+</span>
+<span class="ysws-ship__body">
+  <span class="ysws-ship__name choice__name"><%= ship.title %></span>
+  <span class="ysws-ship__text"><%= ship.description %></span>
+</span>

@@ -1,0 +1,19 @@
+<%# Staff only (Admin::SimulatedTimesController): simulated time on your own account. Inside the dashboard's pop-up (a Turbo Frame request) only the
+    panel is sent; opened as a page (from your own /admin/users/:id) it sits in the orange staff frame like the other /admin pages. -%>
+<% content_for :title, "Simulate time" %>
+<% if turbo_frame_request? %>
+  <%= render "admin/simulated_times/panel" %>
+<% else %>
+  <div class="container container--wide">
+    <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+      <p class="admin-back"><%= link_to "Back to your own person page", admin_user_path(current_user) %></p>
+      <header class="page-header">
+        <h1>Simulate time on your account</h1>
+        <p class="admin-dashboard__note">See what a player sees: coded time on your own account only, marked as simulated, and one button to take it all back out. The same panel is in the dashboard's gear menu (Staff: add time).</p>
+      </header>
+      <section class="card admin-panel admin-form-card">
+        <%= render "admin/simulated_times/panel" %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

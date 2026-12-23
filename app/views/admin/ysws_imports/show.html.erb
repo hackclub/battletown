@@ -1,0 +1,85 @@
+<% content_for :title, "#{program.ysws_name} matches" %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <header class="page-header">
+      <h1><%= program.ysws_name %> matches</h1>
+      <p class="admin-dashboard__note">Find someone's <%= program.ysws_name %> ships by the email they used there, then attach them to a Battletown account.</p>
+      <p class="admin-dashboard__note" id="ysws-lookup-status"><strong><%= @status %></strong></p>
+      <p class="admin-dashboard__note" id="ysws-sync-status"><%= @sync_status %> The copy syncs about every hour.</p>
+      <%= button_to "Sync now", sync_admin_imports_path, method: :post, class: "btn", "data-variant": "cream" %>
+    </header>
+
+    <% if participants? %>
+      <section aria-labelledby="participants-heading">
+        <h2 id="participants-heading"><%= program.ysws_name %> participant list</h2>
+        <p class="admin-dashboard__note" id="participants-status"><strong><%= pluralize(@participants_count, "email") %> on the list.</strong> <%= pluralize(@milestone_paid, "milestone bonus") %> paid so far. The <%= YswsImport::Milestone.config.coins %>-coin bonus at <%= YswsImport::Milestone.config.hours %> approved hours is <%= @bonus_on ? "on" : "off (the terra_bonus and terra_path flags)" %>; until a list is loaded nobody gets it.</p>
+        <%= form_with url: participants_admin_imports_path, method: :post, class: "card admin-form", data: { size: "sm" } do %>
+          <div class="field">
+            <%= label_tag :list_emails, "#{program.ysws_name} participant emails", class: "label" %>
+            <%= text_area_tag :list_emails, nil, class: "textarea", rows: 6, autocomplete: "off", spellcheck: false, "aria-describedby": "participants-hint" %>
+            <p class="admin-form__hint" id="participants-hint">One per line; commas, semicolons and spaces work too, and a pasted column with a header such as "email" is fine. Up to <%= YswsImport::ParticipantList::MAX_LINES %> lines. "Add to list" never removes anyone. "Replace list" makes the list exactly this paste; it never takes back coins already paid.</p>
+          </div>
+          <div>
+            <%= button_tag "Add to list", type: "submit", name: "mode", value: "add", class: "btn", "data-variant": "primary" %>
+            <%= button_tag "Replace list", type: "submit", name: "mode", value: "replace", class: "btn", "data-variant": "destructive", data: { turbo_confirm: "Replace the whole #{program.ysws_name} list with this paste?" } %>
+          </div>
+        <% end %>
+        <%= form_with url: admin_imports_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" }, role: "search" do %>
+          <div class="field">
+            <%= label_tag :check_email, "Is this email on the list?", class: "label" %>
+            <%= search_field_tag :check_email, nil, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false %>
+          </div>
+          <%= button_tag "Check", type: "submit", name: nil, class: "btn", "data-variant": "cream" %>
+        <% end %>
+        <% if @check %>
+          <p class="alert" role="status" id="participants-check"><%= @listed ? "Yes, that email is on the list." : "No, that email is not on the list." %></p>
+        <% end %>
+      </section>
+    <% end %>
+
+    <%= form_with url: admin_imports_path, method: :get, class: "card admin-form admin-form--inline", data: { size: "sm" }, role: "search" do %>
+      <div class="field">
+        <%= label_tag :q, "#{program.ysws_name} email", class: "label" %>
+        <%= search_field_tag :q, @query, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false, placeholder: "name@school.org" %>
+      </div>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
+    <% end %>
+
+    <% if @query && @ships.nil? %>
+      <p class="alert" data-variant="destructive" role="status">The lookup failed. Check the status line above.</p>
+    <% elsif @query && @ships.empty? %>
+      <p class="alert">No approved ships under <%= @query %>.</p>
+    <% elsif @query %>
+      <p class="admin-count"><%= pluralize(@ships.size, "approved ship") %> under <%= @query %>.</p>
+      <%= table_region("#{program.ysws_name} ships") do %>
+        <table class="table admin-table" data-variant="zebra">
+          <caption><%= program.ysws_name %> ships (newest first)</caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">Approved</th><th scope="col" class="num admin-table__num">Hours</th><th scope="col">Already matched to</th></tr></thead>
+          <tbody>
+            <% @ships.sort_by { |ship| ship.approved_on || Date.new(1970, 1, 1) }.reverse.each do |ship| %>
+              <% held = @held_by[ship.record_id] %>
+              <tr>
+                <th scope="row"><%= ship.title %></th>
+                <td><%= ship.approved_on&.strftime("%-d %b %Y") %></td>
+                <td class="num admin-table__num"><%= ship.hours %></td>
+                <td><%= held ? link_to("Account #{held.user_id}", admin_user_path(held.user_id)) : "No one" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+
+      <%= form_with url: admin_imports_path, method: :post, class: "card admin-form admin-form--inline", data: { size: "sm" } do %>
+        <%= hidden_field_tag :q, @query, id: nil %>
+        <div class="field">
+          <%= label_tag :account, "Battletown account (email or id)", class: "label" %>
+          <%= search_field_tag :account, nil, class: "input", autocomplete: "off", spellcheck: false %>
+        </div>
+        <%= button_tag "Attach these #{@ships.size}", type: "submit", name: nil, class: "btn", "data-variant": "primary" %>
+      <% end %>
+      <p class="admin-count">Attaching makes each ship an inactive project on that account (newest first, up to the 10-project limit). If they have not finished onboarding they also pick one<%= " and get the welcome coins at their next sign-in" if program.bonus_coins.positive? %>. It is written to the audit trail.</p>
+    <% else %>
+      <p class="alert">Search a <%= program.ysws_name %> email to see its ships.</p>
+    <% end %>
+  <% end %>
+</div>

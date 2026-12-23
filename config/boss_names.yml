@@ -1,0 +1,35 @@
+# The silly names the boss chain starts with (Bosses::Seed adds them to the name list ONCE, when the settings row first says they were not
+# seeded; after that staff own the list at /admin/bosses/names, so a name they delete never comes back). Each new boss is named by a random
+# one. Plain words only: no personal data, one name per entry, at most 60 characters, no two the same ignoring case.
+names:
+  - Sir Segfault the Unhandled
+  - The Null Pointer
+  - Gary the Garbage Collector
+  - Lord Merge Conflict
+  - Dr. Stack Overflow
+  - Captain Off-By-One
+  - The Infinite Loop
+  - Count Cache Miss
+  - Baron von Bugfix
+  - Princess Pull Request
+  - Sir Semicolon
+  - The Great Pumpkin Compiler
+  - Wobblin' Gobblin
+  - Mr. Tabs-Not-Spaces
+  - Duke of Deprecation
+  - The Rubber Duck
+  - Professor Undefined
+  - Nigel the Node Module
+  - Big Bad Bandwidth
+  - Lady Latency
+  - Kevin the Kernel Panic
+  - The Mighty Middleware
+  - Chonk of Chaos
+  - Sergeant Spaghetti Code
+  - Admiral Appendix
+  - Blobfish Bob
+  - Grumpus Maximus
+  - The Bug That Wasn't
+  - Sir Reginald Redundant
+  - Madame Memory Leak
+  - Commander Copy-Paste

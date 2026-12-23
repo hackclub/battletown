@@ -1,0 +1,305 @@
+/* Shop, confirmation and order history. Built from the shared design system (.page-header, .card[data-variant=chunky], .badge,
+   .alert, .empty, .btn); this file only holds what those classes cannot do. Tokens only. */
+.shop.container--narrow { --narrow-width: 40rem; } /* the shop's narrow pages stay 40rem; the others are 48rem (a width ruling is pending) */
+.shop-back { margin: 0; }
+/* A quiet button at the start of a line lines its label up with the text under it. */
+.shop-back .btn, .shop .page-header :where(.btn)[data-variant="ghost"] { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
+.shop-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.shop-alert { margin: 0; } /* placement only: an alert in the shop sits flush, its look is the alert part's */
+
+.shop-lock { display: grid; gap: var(--space-2); max-width: 34rem; }
+.shop-lock p { margin: 0; }
+.shop-lock__icon { flex: none; }
+@media (min-width: 64rem) { .shop-lock { max-width: 34rem; } }
+
+/* The Armoury's top row, the dashboard's own: the coin tag at the left (same place, same size: .stage__coins), the settings gear at the right. The page keeps
+   only its name under it. */
+.shop-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left gear" "title title"; align-items: center; gap: var(--space-3) var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
+.shop-hud__gear { grid-area: gear; justify-self: end; position: relative; z-index: 6; }
+.shop-hud__left { grid-area: left; justify-self: start; display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
+/* The back button is the button part's round tint variant (data-variant="tint", theme/button.css); the row only keeps it from shrinking. */
+.shop-hud__back { flex: none; }
+.shop-hud__back-icon { display: block; }
+/* The title is centered on the page, over the middle of the grid, whatever is at its sides: the two side columns are equal (1fr) from 48rem, and on a phone it drops under
+   the row (it would run into the coin tag) and stays centered. */
+.shop-hud__title { grid-area: title; justify-self: center; margin: 0; text-align: center; font-size: var(--text-xl); white-space: nowrap; }
+.shop-hud + .shop { margin-block-start: var(--space-6); }
+@media (min-width: 48rem) { .shop-hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "left title gear"; margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } .shop-hud__title { font-size: var(--text-3xl); } }
+
+/* Prize cards: the chunky blue card is still the face of the item pop-up, the confirmation and the admin preview (.shop-item*). The Armoury grid itself is the shelf below. */
+.shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
+.shop-item form { margin: 0; }
+.shop-item__art { display: grid; place-items: center; min-height: 9rem; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); }
+.shop-item__emoji { font-size: var(--text-sign-title); line-height: 1; }
+.shop-item__image { width: 100%; max-height: 8rem; object-fit: contain; }
+.shop-item .card-title { margin: 0; overflow-wrap: anywhere; }
+.shop-item__description { flex: 1; margin: 0; }
+.shop-item__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
+.shop-item__price { padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.6; font-variant-numeric: tabular-nums; }
+/* A button on a prize card keeps its pink edge and stays readable when it cannot be pressed: the button part's "prize card" ground (theme/button.css). */
+
+/* Confirmation */
+.shop-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
+.shop-confirm__art { min-height: 11rem; }
+.shop-confirm .card-title, .shop-confirm__description { margin: 0; }
+.shop-confirm__form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
+.shop-confirm__reason { flex: 1 1 100%; color: var(--color-text); font-weight: 700; } /* why the button is off, on its own line just above it */
+.shop-sums { margin: 0; }
+.shop-sums > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.shop-sums dt { color: var(--color-text-muted); }
+.shop-sums dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.shop-sums__after { border-bottom-width: 0; }
+.shop-sums__after dt { color: var(--color-text); font-weight: 700; }
+.shop-sums__after dd { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+.shop-sums__after--low dd { color: var(--color-link); } /* nothing left after this: only then does it stand out (the words "0 coins" say it too) */
+
+/* Orders. The status is always written out as a badge word; the mark in front only backs it up. */
+.shop-orders { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.shop-order { display: flex; align-items: flex-start; gap: var(--space-4); }
+.shop-order__art { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: var(--radius-lg); background: var(--color-card-blue-light); font-size: var(--text-xl); line-height: 1; }
+.shop-order__body { flex: 1; min-width: 0; }
+.shop-order__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.shop-order__name { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.shop-order__meta { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+.shop-order .shop-note { margin-bottom: var(--space-3); }
+.shop-order form { margin: 0; }
+/* The status mark and border style in front of the word are the badge part's "status" marks (theme/badge.css). */
+.shop-order__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.shop-order__name a { color: inherit; }
+
+/* One order's page: the facts, the plain timeline and the tracking. Words first; dates are plain text. */
+.shop-order-detail .shop-sums { margin: 0; }
+.shop-order-detail .shop-sums > div:last-child { border-bottom-width: 0; }
+.shop-timeline { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.shop-timeline li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.shop-timeline li:last-child { border-bottom-width: 0; }
+.shop-timeline__what { font-weight: 700; }
+.shop-timeline__when { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.shop-tracking__number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.shop-tracking__link { margin-inline-start: var(--space-2); }
+
+/* The address step (physical items): the dropdown, the preview of the chosen address. Nothing here is colour-only. */
+.address-step { gap: var(--space-3); }
+/* The lazy frame the addresses load into: a plain block, so what it holds spaces out like the rest of the card. */
+.address-step__card { display: grid; gap: var(--space-3); }
+.address-step__card p { margin: 0; }
+.address-step form { margin: 0; }
+.address-step .select { max-width: 100%; }
+/* "Check again" under the dropdown: a plain link flush with the select (the empty state, with nothing to line up with, has a button), kept tall enough to hit. */
+.address-step__again { display: inline-block; padding-block: var(--space-1); }
+.address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }
+.address-preview__title { margin: 0 0 var(--space-1); font-weight: 700; }
+.address-preview__lines { margin: 0; font-style: normal; overflow-wrap: anywhere; }
+.address-preview__phone { color: var(--color-text-muted); }
+.shop-ship-to { gap: var(--space-3); }
+.shop-ship-to form { margin: 0; }
+
+/* The Armoury shelf: each item is its photo standing in front of a flat blue panel (a skewed quadrilateral, tilted the other way on every second tile)
+   with a maroon band running behind the bottom of the row and a white label tag (coin, name, price) over the bottom-left. All of it is CSS: clip-path on
+   the panel and the band, no images. The tile is one link (to the item page; with JavaScript it opens the pop-up). Two per row from 40rem, three from 72rem.
+   Sizes follow the tile's own width (cqw), so the tag reads the same at every column count. */
+.shelf { --shelf-gap: var(--space-8); --shelf-band: 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8) var(--shelf-gap); margin: 0; padding: 0; list-style: none; }
+.shelf-item { position: relative; min-width: 0; --band-l: 0px; --band-r: 0px; --cut-l: 1rem; --cut-r: 1rem; }
+.shelf-item__open { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
+.shelf-item__open:focus-visible { outline: 3px solid var(--color-focus-on-light); outline-offset: 0.5rem; }
+.shelf-item__stage { position: relative; z-index: 1; display: block; filter: drop-shadow(0 0.3rem 0.35rem rgb(6 16 46 / 0.25)); aspect-ratio: 10 / 8; margin-inline: 4cqw; }
+.shelf-item__panel { position: absolute; inset: 0; background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); clip-path: polygon(0 0, 100% 9%, 93% 100%, 0 100%); transition: filter 0.15s; }
+.shelf-item:nth-child(3n + 2) .shelf-item__panel { background: linear-gradient(68deg, var(--color-shelf-panel-light) 0 30%, var(--color-shelf-panel) 30%); clip-path: polygon(7% 22%, 100% 0, 100% 100%, 0 100%, 2% 62%); }
+.shelf-item:nth-child(3n) .shelf-item__panel { clip-path: polygon(3% 5%, 62% 0, 100% 14%, 96% 100%, 4% 100%); }
+.shelf-item__open:hover .shelf-item__panel, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__panel { filter: brightness(1.1); }
+/* The photo stands on the shelf: centered, as large as fits, its foot a little over the band's top edge. */
+.shelf-item__image, .shelf-item__emoji { position: absolute; inset-inline: 0; bottom: -0.35rem; margin-inline: auto; }
+.shelf-item__image { inline-size: 92%; block-size: 94%; object-fit: contain; object-position: center bottom; transform-origin: 50% 100%; }
+.shelf-item__emoji { display: block; inline-size: fit-content; font-size: 22cqw; line-height: 1; text-align: center; bottom: 12%; }
+/* The band: a thin lighter top edge on the maroon, slanted ends at the ends of each row; neighbouring tiles' bands meet in the gap. */
+.shelf-item__shelf { position: relative; z-index: 2; display: block; min-block-size: var(--shelf-band); isolation: isolate; }
+/* A soft shadow on the band under each photo, as if it were standing there. */
+.shelf-item__shelf::after { content: ""; position: absolute; z-index: 1; inset: 0.15rem 18cqw auto; block-size: 1.1rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 4 8 / 0.5), transparent); transition: transform 0.25s, opacity 0.25s; }
+.shelf-item__shelf::before { content: ""; position: absolute; z-index: 0; inset: 0 var(--band-r) auto var(--band-l); block-size: var(--shelf-band); background: linear-gradient(var(--color-maroon-light) 0 0.35rem, var(--color-maroon) 0.35rem);
+  clip-path: polygon(var(--cut-l) 0, calc(100% - var(--cut-r)) 0, 100% 100%, 0 100%); }
+/* The white label tag, on each tile and across the pop-up's seam: hung a little above the band's top and below its bottom; its paper is tilted a hair, its text is not. */
+.shelf-item, .item-sheet { container-type: inline-size; --coin: clamp(3.5rem, 18cqw, 5.5rem); }
+.item-tag { position: relative; z-index: 2; display: flex; align-items: center; inline-size: fit-content; max-inline-size: 90cqw; margin: calc(var(--space-6) * -1) 0 0 6cqw; padding: var(--space-4) var(--space-8) var(--space-4) 0; isolation: isolate; transform-origin: 20% 50%; filter: drop-shadow(0 0.25rem 0.2rem rgb(30 4 8 / 0.25)); } /* the shadow is soft, a lift off the shelf */
+/* The plate (Armand's mockup of the coin and price): a wedge that widens to the right, its top edge rising and its bottom edge falling, the right end leaning in.
+   Gray fading to near-white, edged with a pale pink border made by an outer and an inner copy of the same shape. Tilted a hair; its text is not. */
+.item-tag::before, .item-tag::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 calc(var(--coin) * 0.45); transform: rotate(-0.7deg); clip-path: polygon(0 15%, 100% 0, 94.5% 100%, 0 85%); }
+.item-tag::before { background: var(--color-plate-edge); }
+.item-tag::after { inset: 0.45rem 0.45rem 0.45rem calc(var(--coin) * 0.45 + 0.1rem); background: linear-gradient(90deg, #dedada, #f6f2f1 55%, #fcfaf9); clip-path: polygon(0 17%, 99% 3%, 93.5% 97%, 0 83%); }
+.item-tag__coin { flex: none; position: relative; z-index: 1; inline-size: var(--coin); block-size: auto; margin-inline-end: var(--space-2); }
+.item-tag__text { display: grid; gap: 0.1em; min-inline-size: 0; font-family: var(--font-condensed); font-weight: 700; font-synthesis-weight: none; line-height: 1; color: var(--color-maroon-ink); }
+.item-tag__name { margin: 0; font-family: inherit; font-size: clamp(1.3rem, 6.2cqw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: lowercase; text-wrap: balance; overflow-wrap: anywhere; }
+.item-tag__price { font-size: clamp(1.6rem, 8cqw, 2.5rem); font-variant-numeric: tabular-nums; }
+.item-tag__from { font-size: var(--text-sm); font-weight: 500; }
+/* On sale: the Sale badge and the old price, struck through in the pink, sit on the price's line before the new price (wrapping above it on a narrow tile). */
+.item-tag__price--sale { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.25em; row-gap: 0.1em; }
+.item-tag__price--sale .sale-tag { align-self: center; font-family: var(--font-body); }
+.item-tag__price--sale .sale-was { font-size: 0.5em; text-decoration-color: var(--color-pink-edge); }
+@media (min-width: 40rem) {
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
+  .shelf-item { --cut-l: 0px; --cut-r: 0px; --band-l: calc(var(--shelf-gap) / -2); --band-r: calc(var(--shelf-gap) / -2); }
+}
+/* The two-column row ends only while there are two columns: at three, these would cut the band between the 2nd and 3rd tiles. */
+@media (min-width: 40rem) and (max-width: 71.99rem) {
+  .shelf-item:nth-child(2n + 1) { --cut-l: 1rem; --band-l: 0px; }
+  .shelf-item:nth-child(2n), .shelf-item:last-child { --cut-r: 1rem; --band-r: 0px; }
+}
+@media (min-width: 72rem) {
+  .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf-item { --cut-l: 0px; --cut-r: 0px; --band-l: calc(var(--shelf-gap) / -2); --band-r: calc(var(--shelf-gap) / -2); }
+  .shelf-item:nth-child(3n + 1) { --cut-l: 1rem; --band-l: 0px; }
+  .shelf-item:nth-child(3n), .shelf-item:last-child { --cut-r: 1rem; --band-r: 0px; }
+}
+
+/* The item pop-up: the site's .modal dialog, see-through, with three parts stacked: a blue stage in perspective with the photo standing on it, the white
+   tag across the seam, and the site's normal card below. The photo breaks out above the stage's top edge in a soft purple glow. */
+/* The see-through part is !important on a two-class selector so a page recolorer such as the Dark Reader extension, which paints the generic .modal rule
+   and the browser's own dialog background in dark colors, cannot put a card back behind the stage (it did, and the stage floated on a dark slab). */
+.item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
+.item-sheet__panel { position: absolute; inset: auto 0 0; block-size: 58%; background: linear-gradient(to bottom, var(--color-blue-edge), #7fb0ff); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
+.item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); pointer-events: none; }
+.item-sheet__image, .item-sheet__emoji { position: absolute; inset-inline: 0; bottom: 14%; margin-inline: auto; transform-origin: 50% 100%; }
+.item-sheet__image { inline-size: 74%; block-size: 78%; object-fit: contain; object-position: center bottom; }
+.item-sheet__emoji { display: block; inline-size: fit-content; font-size: 28cqw; line-height: 1; text-align: center; }
+/* The tag straddles the seam: it shares the card's grid row and is pulled up by a third of its own height (it sits mostly on the card, clear of the photo), so it takes no room of its own and the card meets the stage with no gap. */
+.item-sheet > .item-tag { grid-row: 2; grid-column: 1; align-self: start; margin-top: 0; translate: 0 -35%; }
+.item-sheet > .item-tag.item-tag--centered { justify-self: center; margin-inline: 0; } /* the free sticker's tag has no price line, so it sits in the middle of the sheet, not at the left like the Armoury's */
+/* The stage is the top face of a box and this card is its front face: square at the top, flush with the stage's bottom edge and as wide as it; only the foot is curved. */
+.item-sheet > .shop-sheet { grid-row: 2; grid-column: 1; }
+.shop-sheet { display: flex; flex-direction: column; gap: var(--space-3); padding-top: 6rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.shop-sheet__description, .shop-sheet__meta { margin: 0; }
+.shop-sheet__meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
+/* The price group: the shared .progress bar, coins toward the price over the coding time. Full and green once you can afford it. */
+.shop-sheet__price { gap: var(--space-2); }
+/* The coins label is inline text (the coin sits on its baseline) so it shares one baseline with the hours text next to it, in every state. */
+.shop-sheet__coins { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; }
+.shop-sheet__price .meter__head { column-gap: var(--space-2); } /* the coins and the hours share one row in every state, wrapping only when a long balance truly cannot fit */
+.shop-sheet__price .meter__text { font-size: var(--text-sm); }
+.shop-sheet__coin { display: inline-block; inline-size: auto; block-size: 1.25rem; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
+.shop-sheet__actions { display: grid; gap: var(--space-3); }
+/* Redeem: the hold button in the pop-up (hold_redeem_controller.js). The pink button charges with a darker pink fill (its own edge shade) growing from the left, clipped to
+   the button's rounded shape; the controller shakes the button, the photo and the sheet with the translate/rotate/scale properties, so nothing here fights a transform. */
+.redeem { display: grid; gap: var(--space-2); }
+.redeem__form { margin: 0; }
+.redeem .address-step--compact { gap: var(--space-2); }
+.redeem .address-preview { display: none; } /* the dropdown line already names the street and city; the full block would push the button below the fold */
+.redeem__button { --hold: 0; position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.redeem__clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.redeem__fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--hold, 0)); background: var(--color-pink-edge); }
+.redeem__label { position: relative; }
+.redeem--instant .redeem__hint:empty { display: none; } /* one click, nothing to say under the button (the free sticker): no empty line, so the gaps stay even; it still shows "Choose an address" while waiting */
+.redeem__hint { margin: 0; min-block-size: 1.25em; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
+@keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
+@media (prefers-reduced-motion: reduce) { .redeem__button.is-fired .redeem__fill { animation: redeem-flash 240ms ease-out both; } }
+/* The burst: a fixed box over the whole screen, inside the dialog (so it is in the top layer), with the pixel-art explosion gif centered on the button by the script. Nothing clips it. */
+.redeem-burst { position: fixed; inset: 0; z-index: 10; overflow: visible; pointer-events: none; }
+.redeem-burst__gif { position: absolute; block-size: min(95vh, 1100px); inline-size: auto; aspect-ratio: 71 / 100; transform: translate(-50%, -50%); image-rendering: pixelated; }
+.shop-sheet__goal { margin: 0; }
+/* An item with choices in the pop-up: the choices sit above the price, and Redeem and the goal button share one form (shop/_item_action). The option picker
+   swaps the picture and brings the hours line back with `hidden`, which these keep stronger than the display each one has. */
+.shop-sheet .shop-options { gap: var(--space-3); }
+.shop-sheet__goal--choices { display: grid; gap: var(--space-3); }
+.shop-sheet__goal [hidden], .shop-sheet__price .meter__text[hidden], .item-sheet__image[hidden], .item-sheet__emoji[hidden],
+.shop-item__image[hidden], .shop-item__emoji[hidden] { display: none; }
+@media (max-width: 30rem) {
+  /* A bottom sheet on a phone: full width, at the bottom edge. */
+  .item-sheet { max-block-size: calc(100dvh - var(--space-6)); }
+}
+
+/* Whimsy, only for people who have not asked for less motion: tiles lift and wiggle when you point at them or tab to them; in the pop-up the photo
+   springs up, the tag drops in and the coin spins once, then the photo floats. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The hover and focus rules only set --lift, --tilt and --grow; the transform that uses them is written once, here. */
+  .shelf-item__image, .shelf-item__emoji { transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
+  .item-tag { transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)); }
+  .item-tag__coin { transform: rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
+  .shelf-item__shelf::after { transform: scale(var(--grow, 1)); }
+  .shelf-item__image, .shelf-item__emoji, .item-tag, .item-tag__coin { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .shelf-item__open:hover .shelf-item__image, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__image,
+  .shelf-item__open:hover .shelf-item__emoji, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__emoji { --lift: -0.6rem; --tilt: -2.5deg; --grow: 1.04; }
+  .shelf-item__open:hover .shelf-item__shelf::after, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__shelf::after { --grow: 0.8; opacity: 0.6; }
+  .shelf-item__open:hover .item-tag, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag { --lift: -0.15rem; --tilt: 1.2deg; }
+  .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
+  .shelf-item__open:active .shelf-item__image { --lift: 0; --tilt: 0deg; --grow: 0.97; }
+
+  dialog[data-variant~="item"][open] .item-sheet__image, dialog[data-variant~="item"][open] .item-sheet__emoji { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards, item-float 3.6s ease-in-out 0.7s infinite; }
+  dialog[data-variant~="item"][open] .item-sheet > .item-tag { animation: tag-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards; }
+  dialog[data-variant~="item"][open] .item-tag__coin { animation: coin-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s backwards; }
+  dialog[data-variant~="item"][open] .item-sheet__glow { animation: glow-breathe 4.5s ease-in-out infinite; }
+  @keyframes item-pop { from { opacity: 0; transform: translateY(2rem) scale(0.8) rotate(-5deg); } }
+  @keyframes item-float { 50% { transform: translateY(-0.45rem) rotate(0.8deg); } }
+  @keyframes tag-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg); } }
+  @keyframes coin-spin { from { transform: rotateY(-540deg) scale(0.6); } }
+  @keyframes glow-breathe { 50% { opacity: 0.7; transform: scale(1.05); } }
+}
+/* The free sticker, in the item pop-up's look: the three welcome stickers stand on the blue stage like a photo does (sizes and places follow the sheet's width, cqw).
+   Used in the dashboard's offer pop-up (dialog[data-variant~="item"]) and on the claim page (.sticker-claim). */
+.sticker-art { position: absolute; inset: 0; pointer-events: none; }
+.sticker-art__img { position: absolute; display: block; max-inline-size: none; block-size: auto; filter: drop-shadow(0 0.35rem 0.4rem rgb(6 16 46 / 0.35)); }
+.sticker-art__img--mac { inline-size: 27cqw; inset: auto auto 21% 17%; rotate: -7deg; z-index: 1; }
+.sticker-art__img--red { inline-size: 42cqw; inset: auto auto 29% 32%; rotate: 4deg; }
+.sticker-art__img--black { inline-size: 29cqw; inset: auto auto 19% 55%; rotate: -3deg; z-index: 1; }
+.sticker-offer__actions { gap: var(--space-2); }
+.sticker-offer__actions .btn { justify-content: center; }
+
+/* The claim page: the sheet (stage, tag, card) is the item pop-up's, laid on the page; the address step and the buttons sit beside it from 56rem, under it on a phone. */
+.sticker-claim { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; max-inline-size: 60rem; }
+.sticker-claim__sheet { max-block-size: none; overflow: visible; }
+.sticker-claim__side { min-inline-size: 0; }
+@media (max-width: 39.99rem) { .sticker-claim__sheet .item-sheet__stage { aspect-ratio: 10 / 5.8; } } /* a shorter stage on a phone, so the address step is not pushed off the first screen */
+.sticker-claim__actions { display: grid; gap: var(--space-3); margin: 0; }
+.sticker-claim__reason { margin: 0; color: var(--color-text); font-weight: 700; text-align: center; } /* why the button is off, just above it */
+.shop-hud__title--long { white-space: normal; text-wrap: balance; max-inline-size: 16em; }
+@media (min-width: 48rem) { .shop-hud__title--long { font-size: var(--text-2xl); line-height: 1.1; } }
+@media (min-width: 56rem) { .sticker-claim { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: var(--space-12); } .sticker-claim__side { margin-block-start: 5rem; } } /* level with the stickers, not with the empty top of the stage; top-aligned so a longer card (the preview) grows downward */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[data-variant~="item"][open] .sticker-art__img { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards; }
+  dialog[data-variant~="item"][open] .sticker-art__img--red { animation-delay: 0.12s; }
+  dialog[data-variant~="item"][open] .sticker-art__img--black { animation-delay: 0.19s; }
+}
+/* Choices on an item or an order (colour, size): one fieldset per group, plain labels, the price in the label's words. Nothing is colour-only. */
+.shop-notice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); max-inline-size: 40rem; }
+/* The two sentences under the armoury's shelf read as one paragraph, not a narrow column of three short lines. */
+.shop-notice--intro { max-inline-size: 64rem; text-wrap: pretty; }
+.shop-options-card { gap: var(--space-4); }
+.shop-options { display: grid; gap: var(--space-6); }
+.shop-options__group { display: grid; gap: var(--space-1); }
+.shop-options__need { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+/* A choice row is the option row's "choice" variant (data-variant="choice", components.css): each row is the tap target, bordered, the picked one marked. */
+.shop-options__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shop-options__price { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.shop-options__retired { color: var(--color-text-muted); font-weight: 500; }
+.shop-options__status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-3); }
+.shop-options__status output { color: var(--color-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.shop-options__short { color: var(--color-danger-ink); font-weight: 700; }
+.shop-choices { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; text-align: end; }
+.shop-order__choices { margin: 0 0 var(--space-1); color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+/* On a phone the total line stays at the bottom of the screen while the choices above it are scrolled through (inside its own card, so it lets go at the card's end). */
+@media (max-width: 520px) {
+  .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
+}
+/* "Ship to" above the shelf (Shop::ShipTo): the label and the dropdown on one line, wrapping on a narrow screen; the dropdown never wider than the page. */
+.ship-to { display: grid; gap: var(--space-1); }
+.ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-to__label { font-weight: 700; }
+.ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
+/* The sale banner at the top of the Armoury, drawn like the price tags on the shelf: a darker edge with the face inset on it, both cut to an uneven
+   four-sided shape, a slight tilt and a soft shadow, no outline. Pink instead of the tags' cream. It takes back the page's top padding, so the top row
+   below it does not. */
+.shop-sale-banner-wrap { display: flex; justify-content: center; margin-block-start: calc(var(--space-8) * -1); padding: var(--space-6) var(--space-4) var(--space-2); }
+.shop-sale-banner { position: relative; isolation: isolate; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight);
+  text-align: center; text-wrap: balance; transform: rotate(-1deg); filter: drop-shadow(0 0.25rem 0.2rem rgb(30 4 8 / 0.25)); }
+.shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; }
+.shop-sale-banner::before { background: #c42c6c; clip-path: polygon(0 10%, 100% 0, 97.5% 100%, 1.5% 90%); }
+.shop-sale-banner::after { inset: 0.4rem; background: linear-gradient(90deg, #ff3d8e, var(--color-primary) 55%, #ff63a8); clip-path: polygon(0 11%, 99.6% 2%, 97.3% 98%, 1.6% 88%); }
+.shop-sale-banner__body { display: block; padding: var(--space-4) 2.75rem 1.25rem; color: var(--color-primary-contrast); }
+.shop-sale-banner__word { display: block; font-size: 1.6em; line-height: 1; text-transform: uppercase; letter-spacing: 0.06em; }
+.shop-sale-banner-wrap + .shop-hud { margin-block-start: 0; }
+@media (min-width: 48rem) {
+  .shop-sale-banner-wrap { margin-block-start: calc(var(--space-12) * -1); padding-block-start: var(--space-8); } /* the page's top padding is larger here */
+  .shop-sale-banner { font-size: var(--text-2xl); }
+  .shop-sale-banner__body { padding-inline: 3.5rem; }
+  .shop-sale-banner__word { display: inline; font-size: 1.3em; margin-inline-end: 0.3em; }
+}

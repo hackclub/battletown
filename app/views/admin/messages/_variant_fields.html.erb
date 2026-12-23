@@ -1,0 +1,73 @@
+<%# locals: (variant:, index:) -%>
+<%# One wording of a message. `index` is a number in the page and NEW_VARIANT inside the <template> the "Add a variant" button copies. -%>
+<% prefix = "message[variants][#{index}]" %>
+<% dom = "variant-#{index}" %>
+<fieldset class="card dm-variant" data-variant="box cream" data-size="sm" data-message-variants-target="variant">
+  <legend class="visually-hidden">Variant <%= variant.label.presence || "(new)" %></legend>
+  <%= hidden_field_tag "#{prefix}[id]", variant.id, id: nil if variant.persisted? %>
+  <%= hidden_field_tag "#{prefix}[_destroy]", "0", id: nil, data: { message_variants_target: "destroy" } %>
+  <div class="dm-variant__head">
+    <div class="field">
+      <label class="label" for="<%= dom %>-label">Label</label>
+      <%= text_field_tag "#{prefix}[label]", variant.label, id: "#{dom}-label", class: "input", maxlength: 60, required: true, autocomplete: "off", placeholder: "default" %>
+    </div>
+    <div class="field">
+      <label class="label" for="<%= dom %>-weight">Weight</label>
+      <%= number_field_tag "#{prefix}[weight]", variant.weight, id: "#{dom}-weight", class: "input", min: 1, step: 1, required: true %>
+    </div>
+    <div class="field dm-variant__active">
+      <%= hidden_field_tag "#{prefix}[active]", "0", id: nil %>
+      <label class="label option"><%= check_box_tag "#{prefix}[active]", "1", variant.active, class: "input", id: "#{dom}-active" %> Active</label>
+    </div>
+  </div>
+  <div class="field">
+    <label class="label" for="<%= dom %>-body">Message text</label>
+    <%= text_area_tag "#{prefix}[body]", variant.body, id: "#{dom}-body", class: "textarea", rows: 4, maxlength: DmVariant::BODY_MAX, data: { message_editor_target: "body" },
+          placeholder: "Nice work today, {name}!", "aria-describedby": "#{dom}-body-hint" %>
+    <span id="<%= dom %>-body-hint" class="field__hint admin-form__hint">The message. With Block Kit pasted below, this is only the notification text and can be left empty.</span>
+  </div>
+  <div class="accordion" data-variant="plain spaced">
+  <details class="dm-blocks"<%= " open" if variant.blocks_json.present? %>>
+    <summary class="field__label">Block Kit</summary>
+    <div class="field">
+      <label for="<%= dom %>-blocks" class="label visually-hidden">Block Kit (JSON)</label>
+      <%= text_area_tag "#{prefix}[blocks_json]", variant.blocks_json, id: "#{dom}-blocks", class: "textarea", "data-variant": "code", rows: 10, spellcheck: false, autocomplete: "off",
+            autocapitalize: "none", data: { message_editor_target: "body" }, placeholder: '{"blocks": [...]}', "aria-describedby": "#{dom}-blocks-hint" %>
+      <span id="<%= dom %>-blocks-hint" class="field__hint admin-form__hint">
+        Paste from <a href="<%= Dms::BlockKit::BUILDER_URL %>" target="_blank" rel="noopener">Block Kit Builder</a> (the whole <code>{"blocks": [...]}</code> or just the list).
+        When there is Block Kit, it is the message and the text above is only the notification text; leave that empty to take it from the blocks (it then follows the blocks until you change it).
+        <code>{variables}</code> work in any text or address. Buttons with a url are tracked; the buttons below still come after it.
+      </span>
+    </div>
+  </details>
+  </div>
+  <div class="field dm-gifs" data-controller="message-gifs" data-message-gifs-pools-value="<%= Dms::Gifs::LIBRARY.to_json %>">
+    <span class="field__label">GIFs (one is picked at random for each send)</span>
+    <div class="stack stack--sm" data-message-gifs-target="list">
+      <% Array(variant.gifs).each_with_index do |gif, gif_index| %>
+        <%= render "gif_fields", gif: gif, variant_index: index, index: gif_index %>
+      <% end %>
+    </div>
+    <template data-message-gifs-target="template"><%= render "gif_fields", gif: {}, variant_index: index, index: "NEW_GIF" %></template>
+    <div class="cluster">
+      <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="message-gifs#add">Add a GIF</button>
+      <select class="select dm-gifs__pool" data-message-gifs-target="pool" data-action="change->message-gifs#fill" aria-label="Use a Save Point pool">
+        <option value="">Use a Save Point pool...</option>
+        <% Dms::Gifs::LIBRARY.each do |key, pool| %><option value="<%= key %>"><%= key %> (<%= pool.size %>)</option><% end %>
+      </select>
+    </div>
+    <span class="field__hint admin-form__hint">Choosing a pool replaces the GIFs above with its pictures (nothing is saved until you save the message). Every address must be https and public: Slack fetches it itself. GIFs only go out while DM_GIFS=1 on the server.</span>
+  </div>
+  <div class="field">
+    <span class="field__label">Buttons (up to <%= DmVariant::MAX_BUTTONS %>)</span>
+    <div class="stack stack--sm" data-message-variants-target="buttons">
+      <% Array(variant.buttons).each_with_index do |button, button_index| %>
+        <%= render "button_fields", button: button, variant_index: index, index: button_index %>
+      <% end %>
+    </div>
+    <div class="cluster">
+      <button type="button" class="btn" data-variant="cream" data-size="sm" data-action="message-variants#addButton" data-variant-index="<%= index %>">Add a button</button>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="message-variants#removeVariant">Remove this variant</button>
+    </div>
+  </div>
+</fieldset>

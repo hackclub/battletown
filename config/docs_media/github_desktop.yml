@@ -1,0 +1,22 @@
+# Real screenshots of GitHub Desktop 4.0 on a Mac, signed out, with a demo project in /Users/Shared (Armand, 2026-12-16: "a guide on
+# github desktop with images of github desktop"). Sizes are the files' own pixels; the page shows a still at half that.
+github-desktop-add:
+  kind: shot
+  width: 896
+  height: 590
+  alt: "The Add Local Repository dialog in GitHub Desktop with the folder path /Users/Shared/space-game typed in. A red message says This directory does not appear to be a Git repository, and asks whether to create a repository here instead, with a blue link reading create a repository."
+github-desktop-changes:
+  kind: shot
+  width: 1280
+  height: 781
+  alt: "GitHub Desktop's Changes tab for the space-game project, listing three changed files under game/player, with jetstream.gd selected and its diff showing a removed line and new green lines. The summary box holds Fix the jetstream trail and the blue button reads Commit 3 files to main."
+github-desktop-publish:
+  kind: shot
+  width: 918
+  height: 98
+  alt: "GitHub Desktop's toolbar before the project is on GitHub. Next to Current Branch main, the button reads Publish repository, Publish this repository to GitHub."
+github-desktop-push:
+  kind: shot
+  width: 918
+  height: 98
+  alt: "GitHub Desktop's toolbar after a commit. The same button now reads Push origin, with a badge showing 1 and an up arrow for the one commit waiting to be sent."

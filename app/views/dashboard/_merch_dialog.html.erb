@@ -1,0 +1,20 @@
+<%# locals: (d:) -%>
+<%# The free-merch pop-up (flag `merch_track`), opened by the merch part of the earning plate, built as a track like the game's: the time left in the merch week,
+    a badge with the goal days met, a gold bar of one step per goal day needed with its day labels, and at the bar's end the week's item (its picture when it has
+    art; with none, a plain gift mark drawn here, never an emoji or another product's photo). Under it the goal rule, the item's words and the claim button
+    (the /merch page's own status partial, compact). Merch is not coins. -%>
+<% boosts = d.boosts %>
+<% merch = boosts.merch %>
+<% week = boosts.merch_week %>
+<%= render layout: "dashboard/boost_sheet", locals: { id: "merch-dialog", title: "Free merch" } do %>
+  <section class="boosts__group" data-testid="boost-merch">
+    <%= render "dashboard/merch_track", d: d, clock: boost_clock(week.ends_at, now: d.now, prefix: "Week ends in", icon: true) %>
+    <%= render "merch/status", status: merch.status, from: "dashboard", days_left: boosts.merch_days_left, compact: true %>
+    <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
+    <% teaser = boosts.merch_teaser %>
+    <% if teaser %>
+      <p class="boosts__teaser muted small">Next week, from <%= teaser.starts_on.strftime("%A %-d %B") %>: <strong><%= teaser.item.name %></strong>.
+        <%= link_to "All weeks", merch_path %></p>
+    <% end %>
+  </section>
+<% end %>

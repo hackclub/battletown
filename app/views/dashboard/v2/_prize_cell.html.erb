@@ -1,0 +1,31 @@
+<%# locals: (d:, prize_record: nil) -%>
+<%# The prize's own square cell at the end of the day strip: the date it lands (or "Ready", or "After 31 Dec", or "Free") over its picture. It is the prize that stood on the
+    hill, in the same link with the same class names (stage__prize, stage__prize-box, stage__prize-image), and it opens the same pop-up (shop/_item_dialog, rendered in
+    v2/show) by the same button: a paid prize opens its details, a free one (the signup sticker) goes to the Armoury. -%>
+<% prize = d.prize %>
+<% if prize %>
+  <% plan = d.prize_plan %>
+  <% landing = d.week_strip&.prize %>
+  <% ends_on = plan&.needed&.ends_on %>
+  <% if prize.free
+       date_text = "Free"
+       words = "#{prize.name}, free. Open the armoury."
+     elsif plan&.reached?
+       date_text = "Ready"
+       words = "#{prize.name}: you have the coins for it. Open its details."
+     elsif landing
+       date_text = week_day_label(landing.date)
+       words = "#{prize.name}, #{prize.progress_text}. It lands around #{landing.date.strftime('%A %-d %B')} at this pace. Open its details."
+     else
+       date_text = ends_on ? "After #{ends_on.strftime('%-d %b')}" : "Not yet"
+       words = "#{prize.name}, #{prize.progress_text}. At this pace it lands after the program ends#{ends_on ? " on #{ends_on.strftime('%-d %B')}" : ""}. Open its details."
+     end %>
+  <% popup = prize_record && !prize.free %>
+  <%= link_to shop_path, class: "stage__prize stage__prize--cell", data: (popup ? { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize_record.key}-dialog" } : {}) do %>
+    <span class="stage__prize-date" aria-hidden="true"><%= date_text %></span>
+    <span class="stage__prize-box" aria-hidden="true">
+      <%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "stage__prize-image", emoji_class: "stage__prize-emoji" %>
+    </span>
+    <span class="visually-hidden"><%= words %></span>
+  <% end %>
+<% end %>

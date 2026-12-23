@@ -1,0 +1,16 @@
+<h2 id="linking">Linking projects</h2>
+<p>Battletown counts the time on Hackatime projects linked to your Battletown project. You can link Hackatime projects <%= link_to "here", projects_path, target: "_blank", rel: "noopener" %>.</p>
+<%= docs_shot "hackatime-link" %>
+
+<h2 id="art">Art</h2>
+<p>Art can make up at most <%= Ships::Limits::ART_CAP_PERCENT %>% of the hours you spend. Record it with <%= link_to "Lapse", Lapse::PAGE, rel: "noopener noreferrer" %>, Hack Club's timelapse recorder.</p>
+
+<h2 id="ai">AI</h2>
+<p>You can use AI tools, but the project has to be mostly your own work. Hours spent using AI count at a third.</p>
+<p>If more than a third of your coded time is AI, the ship is rejected.</p>
+
+<h2 id="checked">How hours are checked</h2>
+<p>Reviewers compare your Hackatime activity and your commits with what you built, and deflate hours that do not fit.</p>
+<p>Log only time you really spent. Never add extra hours. Time you logged before the program started does not count.</p>
+<p>Debugging counts, and so does testing your own project. Reading docs, watching videos, school work and paid work do not.</p>
+<p>Faked time is fraud: the ship is rejected, that project can never be shipped again, and you risk a ban from Hack Club as a whole.</p>

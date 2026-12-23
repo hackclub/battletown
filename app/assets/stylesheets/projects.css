@@ -1,0 +1,86 @@
+/* Projects: list, new/edit form, Hackatime links and the "is this yours?" callout. Only what differs from the shared
+   components (components.css); tokens only. Ships reuse the header, actions and list classes. */
+.projects > * { min-width: 0; }
+
+.projects-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: 0;
+}
+.projects-header__text, .projects-header > div { flex: 1 1 18rem; display: grid; gap: var(--space-2); min-width: 0; }
+.projects-header > .btn { flex: none; max-width: 100%; }
+.projects-back { margin: 0; font-weight: 700; }
+
+.projects-back a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
+/* The ship history on a card: the latest ship's status always shows; the short list opens from a native <details>. */
+.project__ships { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.project__ships > * { margin: 0; }
+.project__ships-none, .project__ships-more, .project__ships-hours { color: var(--color-text-muted); }
+.project__ships-latest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.project__ships a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
+.project__ships-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.project__ships-reason { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.project__ships-todos { flex-basis: 100%; margin: 0; padding-left: var(--space-5); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.project__ships-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.project__ships-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.projects-actions form, .suggestion__actions form { margin: 0; }
+.projects-actions, .suggestion__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* A Hackatime project name that is already linked (the picker rows) */
+.links__name { flex: 1 1 10rem; min-width: 0; }
+
+/* "Is this yours?": a callout above the list, one white mini card per question. */
+.projects-suggest { margin: 0; }
+.projects-suggest__lead { margin-bottom: var(--space-4); font-weight: 500; }
+.suggestions { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.suggestion__text { margin-bottom: var(--space-3); }
+
+/* A card whose title sits right above a form (not a .stack): give the title room. */
+.card > .card-title + form, .card > .card-title + .projects-form { margin-top: var(--space-4); }
+
+/* The searchable multi-select on the short Hackatime link page (app/views/projects/link.html.erb): a native <details> as the
+   dropdown, a search box and a scrolling list of checkboxes. Open and usable without JavaScript. */
+.multi__label { display: block; margin-bottom: var(--space-1); font-weight: 700; }
+.multi__box { position: relative; }
+/* The closed face of the dropdown (summary.multi__summary) is the field variant data-variant="dropdown" (theme/fields.css), switched-off look included. */
+.multi__panel { margin-top: var(--space-2); padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
+.multi__filter[hidden] { display: none; }
+.multi__options { max-height: 16rem; margin: var(--space-3) 0 0; padding: 0; overflow-y: auto; border: 0; }
+.multi__option[hidden] { display: none; }
+.multi__name { min-width: 0; overflow-wrap: anywhere; }
+.multi__none { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
+/* The same dropdown switched off (Hackatime cannot offer a list): dimmed by the variant's aria-disabled look, never opens, and the reason is in it and under it. */
+.multi__reason { margin-top: var(--space-1); }
+/* The button that fixes the reason (Connect Hackatime, Try again) sits on its own line, so it never wraps and is an ordinary button to hit. */
+.multi__action { display: block; margin-top: var(--space-2); }
+.multi__action:empty { display: none; }
+/* Pressing the switched-off box lights the reason up. */
+.multi__reason--nudge { outline: 3px solid var(--color-ink-blue); outline-offset: 0.3rem; border-radius: var(--radius-sm); }
+/* The inline list (the dashboard's Pick your project card): no dropdown, each project a full-width tappable row on a surface step; a ticked row
+   steps up again and goes bold, so the state shows without an outline. */
+.multi--inline .multi__options { display: grid; gap: var(--space-2); margin: 0; }
+/* "Show N more" under the first rows of a long inline list: a quiet row, not a dropdown; a long rest scrolls inside itself. */
+.multi--inline .multi__options { max-height: min(16rem, max(6.5rem, 19dvh)); overflow-y: auto; overscroll-behavior: contain; padding-block: 3px; } /* the one scroll box in the card: heading and button stay in view */
+.multi--inline .multi__more-list--scroll { max-block-size: none; overflow: visible; }
+.multi__more { display: grid; gap: var(--space-2); }
+.multi__more[open] > summary.multi__more-toggle { display: none; } /* open: "Show fewer" is at the bottom of the list instead */
+.multi__less[hidden] { display: none; }
+.multi__more-list { display: grid; gap: var(--space-2); }
+.multi__more-list--scroll { max-block-size: 16rem; overflow-y: auto; overscroll-behavior: contain; }
+.multi__filter--inline { inline-size: 100%; min-block-size: var(--tap-size); margin-block: var(--space-1) var(--space-3); }
+.multi__more-list--scroll { padding-block: 3px; } /* room for the keyboard focus ring of the first and last row inside the scroll box */
+.multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+
+/* Inside the "Add a project" / "Link a Hackatime project" pop-up (app/views/projects/_modal.html.erb); its frame, header and body are theme/dialog.css. */
+/* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
+   far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
+.dialog .multi__options { max-block-size: min(14rem, 32dvh); }
+.dialog .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
+/* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
+@media (min-height: 44rem) and (min-width: 30.01rem) { .dialog .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
+@media (max-width: 30rem) {
+  .dialog .projects-actions > .btn, .dialog .projects-actions > form { flex: 1 1 100%; }
+}
