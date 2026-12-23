@@ -95,6 +95,11 @@
       <span hidden data-controller="time-zone-detect" data-time-zone-detect-url-value="<%= settings_time_zone_path %>"></span>
     <% end %>
 
+    <%# A zone chosen by hand is never replaced on its own: when the browser reports another one, time_zone_offer_controller.js offers the switch. %>
+    <% if current_user&.onboarded? && current_user.time_zone_source == "chosen" %>
+      <span hidden data-controller="time-zone-offer" data-time-zone-offer-url-value="<%= settings_time_zone_path %>" data-time-zone-offer-switch-url-value="<%= switch_settings_time_zone_path %>"></span>
+    <% end %>
+
     <%# Dashboard speed, measured in the browser (controllers/dashboard_timing_controller.js). Never in a Turbo Frame response. %>
     <% if controller_path == "dashboard" && action_name == "show" && !turbo_frame_request? %>
       <span hidden data-controller="dashboard-timing" data-dashboard-timing-url-value="<%= dashboard_timing_path %>"></span>
