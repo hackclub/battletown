@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1646,6 +1646,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_190000) do
     t.bigint "auto_switched_from_project_id"
     t.bigint "auto_switched_to_project_id"
     t.string "time_zone_source", limit: 8
+    t.string "motivation", limit: 20
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["loops_synced_at"], name: "index_users_on_loops_synced_at"

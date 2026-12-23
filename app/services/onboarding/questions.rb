@@ -47,6 +47,7 @@ module Onboarding
         Q.new("How big is it?", nil, :rows, pick([ "weekend", "A weekend thing" ], [ "weeks", "A few weeks" ], [ "biggest", "My biggest project yet" ]))
       when "crew" then Q.new("Are you building alone?", nil, :rows, pick([ "alone", "Alone" ], [ "friends", "With friends" ]))
       when "idea" then Q.new("Do you have an idea yet?", nil, :rows, pick([ "yes", "Yes" ], [ "kind", "Kind of" ], [ "no", "Not yet" ]))
+      when "motivation" then Q.new("What brings you to Battle Town?", nil, :rows, pick(*User::MOTIVATIONS.map { |key, label| [ key, label ] }))
       when "coding_when"
         Q.new("When do you usually code?", nil, :rows, pick(*OnboardingStoryHelper::CODING_WHEN.map { |key, (words, time)| [ key, "#{words.capitalize}, around #{Time.zone.parse(time).strftime('%-l%P')}" ] }))
       when "editor"

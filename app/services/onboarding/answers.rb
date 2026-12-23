@@ -4,7 +4,7 @@ module Onboarding
   # The session key is kept across sign-in (ApplicationController#sign_in) so the editor answer can prefill the Hackatime step.
   class Answers
     SESSION_KEY = :onb
-    SUBJECT = { "prize" => :prize_key, "project" => :project_kind, "schedule" => :pace_minutes }.freeze
+    SUBJECT = { "prize" => :prize_key, "project" => :project_kind, "schedule" => :pace_minutes, "motivation" => :motivation }.freeze
 
     def initialize(session, subject)
       @session = session
@@ -21,6 +21,8 @@ module Onboarding
     def multi(key) = Array(self[key])
 
     def []=(key, value)
+      return @subject.public_send("#{SUBJECT.fetch(key.to_s)}=", value) if key.to_s == "motivation" # an account column: the caller saves the subject
+
       @session[SESSION_KEY] = store.merge(key.to_s => value)
     end
 
