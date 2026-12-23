@@ -104,3 +104,6 @@
   .ship-dl dt:first-of-type { border-top: 0; }
   .ship-actions > .btn, .ship-actions > form, .ship-actions > form .btn, .ship-result__cta .btn { width: 100%; justify-content: center; text-align: center; }
 }
+.ship-result--approved { box-shadow: 0 0 0 3px var(--color-success), var(--shadow-sm); }
+.ship-result--rejected { box-shadow: 0 0 0 3px var(--color-danger), var(--shadow-sm); }
+.ship-result--changes { box-shadow: 0 0 0 3px var(--color-yellow-edge), var(--shadow-sm); }

@@ -10,7 +10,7 @@
   <% when "submitted" %>
     <p class="alert ship-banner ship-banner--submitted projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
-    <section class="card ship-result ship-result--approved stack" data-variant="ring-success" aria-labelledby="ship-result-heading">
+    <section class="card ship-result ship-result--approved stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Approved</h2>
       <p class="ship-result__line">
         <%= ship_hours(@ship.approved_seconds) %> approved <span aria-hidden="true">&rarr;</span><span class="visually-hidden">gives</span>
