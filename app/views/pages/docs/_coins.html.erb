@@ -12,8 +12,8 @@
 <p>Help defeat a boss and you earn its badge.</p>
 
 <h2 id="sale">How the sale works</h2>
-<% if (sale_end = docs_sale_end) %>
-  <p>Until <%= sale_end %>, every prize in the <%= link_to "Armoury", shop_path %> is discounted. The Armoury stays open after that, but prizes will no longer be discounted.</p>
+<% if docs_sale? %>
+  <p>Prizes in the <%= link_to "Armoury", shop_path %> are discounted until <%= sale_grace_text %> after every ship sent by <%= sale_date_text(ShopItems::Sale.ships_by) %> has been reviewed. That gives you time to spend your coins. The Armoury stays open after that.</p>
   <%= docs_shot "armoury-sale" %>
 <% else %>
   <p>No sale is running right now. Prizes in the <%= link_to "Armoury", shop_path %> are at their usual prices.</p>
@@ -22,4 +22,5 @@
 <h2 id="ordering">Ordering</h2>
 <p>Before you spend coins, Hack Club verifies who you are, once, at <%= link_to "auth.hackclub.com", "https://auth.hackclub.com", rel: "noopener noreferrer" %>. Until then your coins are saved and you keep earning.</p>
 <p>Under "Ship to", pick the address you want your prize sent to, and the Armoury shows the prizes that can reach it. Place the order and the coins leave your balance. You can cancel while it still says Requested, and the coins come back.</p>
+<p>Prizes are sent out at the end of Battletown.</p>
 <p>You are responsible for any customs or import duties on a prize. Hack Club cannot pay them.</p>

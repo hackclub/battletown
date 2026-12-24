@@ -7,6 +7,12 @@ module ShopHelper
   # A price: "Free" for zero.
   def price_text(amount) = amount.zero? ? "Free" : coins_text(amount)
 
+  # "December 31" (Eastern): a date of the sale as the pages say it.
+  def sale_date_text(time, format = "%B %-d") = time.in_time_zone("America/New_York").strftime(format)
+
+  # "2 days": how long the sale lasts after the last review (config/shop_sale.yml).
+  def sale_grace_text = pluralize(ShopItems::Sale.grace_days, "day")
+
   # A sale's old price, put just before the price it was cut to: the old price struck through, after the pink "Sale" pill unless `pill: false`
   # (the Armoury, whose banner already says there is a sale). A strikethrough is not read out, so the old price is also said in words: "Sale,
   # was 400 coins, now" (or "was 400 coins, now") then the price. `struck` is what is shown struck through ("400", "4 hours"), `unit` what a

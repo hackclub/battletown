@@ -253,6 +253,7 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
   end
 
   test "the item page shows the picked choice's picture and strikes through the old total, the item's old price plus each pick's old surcharge" do
+    travel_to SaleHelper::DURING_SALE
     red = red_picture!
     ShopItem.find_by!(key: "tshirt").update!(coins: 40, was_coins: 50)
     @shop.red.update!(was_coins_delta: 9)

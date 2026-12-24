@@ -69,12 +69,8 @@ module DocsHelper
 
   def docs_date(date) = date.strftime("%B %-d, %Y")
 
-  # The day the Armoury's sale ends, in Eastern time as the Armoury's own banner says it ("December 31"). Nil when there is no sale
-  # running with an end date (ShopItems::Sale, config/shop_sale.yml).
-  def docs_sale_end
-    ends_at = ShopItems::Sale.ends_at
-    ends_at.in_time_zone("America/New_York").strftime("%B %-d") if ends_at && ShopItems::Sale.live?
-  end
+  # Whether a sale is showing, as the Armoury decides it: something on sale (never, once staff end the sale or when the shop table is empty).
+  def docs_sale? = Prize.paid.any?(&:on_sale?)
 
   # The last day of the program, from the same setting onboarding counts down to.
   def docs_program_end = Date.iso8601(Rails.application.config_for(:game).dig(:onboarding, :program_ends_on).to_s)

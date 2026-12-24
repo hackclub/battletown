@@ -57,21 +57,65 @@ module ShopItems
     APPLY_SOURCE = "shop:sale:apply".freeze
     END_SOURCE = "shop:sale:end".freeze
     OPTIONS_SHAPE = "`options:` must be { group_key: { option_key: { from:, to: } } }".freeze
+    CACHE_FOR = 5.minutes
+
+    # What this request (or job) already read about the ships; Rails clears it between requests.
+    class Memo < ActiveSupport::CurrentAttributes
+      attribute :reviews
+    end
 
     module_function
 
-    # When the sale ends (config/shop_sale.yml), nil for no end. After it, old prices are no longer shown; prices stay as they are.
-    def ends_at
-      return @ends_at if defined?(@ends_at)
+    # When the sale stops showing, nil while that is not known yet (the owner, 2026-12-24). A fixed `ends_at` in config/shop_sale.yml wins. Without
+    # one the sale stays on until every ship sent in by `ships_by` has been reviewed, then `grace_days` more: nil before `ships_by` and while such a
+    # ship waits, else the later of `ships_by` and the last of those reviews, plus the grace. Sent back for changes counts as reviewed; sending it
+    # in again after `ships_by` does not count. Only real people's ships count (User.analytics_included), so a staff or test ship cannot hold the
+    # sale open. After the end, old prices are no longer shown; charged prices stay as they are until staff run `shop:sale:end`.
+    def ends_at(now = Time.current)
+      return settings[:ends_at] if settings[:ends_at]
+      return if ships_by.nil? || now <= ships_by
 
-      raw = Rails.application.config_for(:shop_sale)[:ends_at].presence
-      @ends_at = raw && Time.iso8601(raw.to_s)
+      waiting, last_reviewed_at = reviews_of_ships_sent
+      [ ships_by, last_reviewed_at ].compact.max + grace_days.days unless waiting
     end
 
-    def reset! = remove_instance_variable(:@ends_at) if defined?(@ends_at)
+    # The ship deadline the computed end is counted from (config/shop_sale.yml), nil for none.
+    def ships_by = settings[:ships_by]
 
-    # Whether a sale is showing now: there is no end, or it has not come yet.
-    def live?(now = Time.current) = ends_at.nil? || now < ends_at
+    def grace_days = settings[:grace_days]
+
+    def settings
+      @settings ||= begin
+        config = Rails.application.config_for(:shop_sale)
+        times = %i[ends_at ships_by].to_h { |key| [ key, config[key].presence && Time.iso8601(config[key].to_s) ] }
+        times.merge(grace_days: config[:grace_days].to_i)
+      end
+    end
+
+    # [ is one still waiting, when the last was reviewed ] for the ships sent in by `ships_by`. on_sale? asks once per prize, so this is remembered
+    # for the request, and in Rails.cache for a few minutes across requests.
+    def reviews_of_ships_sent
+      Memo.reviews ||= Rails.cache.fetch(cache_key, expires_in: CACHE_FOR) do
+        sent = Ship.where(user_id: User.analytics_included.select(:id), status: Ship::DECISION_STATUSES, submitted_at: ..ships_by)
+        waiting = sent.waiting.exists?
+        [ waiting, (sent.maximum(:reviewed_at) unless waiting) ]
+      end
+    end
+
+    def cache_key = "shop_sale/reviews/v1/#{ships_by.to_i}"
+
+    # Forgets the settings and what was remembered about the ships.
+    def reset!
+      Rails.cache.delete(cache_key) if ships_by
+      @settings = nil
+      Memo.reset
+    end
+
+    # Whether a sale is showing now: its end is not known yet, or has not come.
+    def live?(now = Time.current)
+      finish = ends_at(now)
+      finish.nil? || now < finish
+    end
 
     # The price list in a file: [{ key:, from:, to:, options: [{ group:, option:, from:, to: }] }]. Raises Refused when the file is missing or is not
     # that shape.

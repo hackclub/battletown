@@ -22,7 +22,7 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     faq = css_select(".lc-faq details").map { |node| node.text.squish }.join(" ")
     assert_no_match(/this week|today|tomorrow|next week/i, faq)
     assert_select ".lc-faq details", text: /Any teen aged 13 to 18/
-    assert_select ".lc-faq details", text: /runs for at least a month/
+    assert_select ".lc-faq details", text: /runs until December 31, so ship your projects by then/
   end
 
   test "the footer and the sign-in link are on the page the stylesheet rules target" do
