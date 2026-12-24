@@ -128,6 +128,16 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-faq__list p", text: /those hours also hit the boss\./
   end
 
+  test "the FAQ explains how Battletown works and links to the docs" do
+    get "/"
+    assert_select ".lc-faq__list details summary span", text: "How does Battletown work?"
+    assert_select ".lc-faq__list details", text: /How does Battletown work\?/ do
+      assert_select "p a[href=?]", docs_path, text: "How it works"
+    end
+    assert_select ".lc-faq__list p a[href=?]", docs_section_path("coins")
+    assert_no_match(/Battle Town/, response.body)
+  end
+
   test "there is no separate fighter count line: the count lives in the button" do
     add_users_until(60)
     get "/"
