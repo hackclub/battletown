@@ -26,9 +26,30 @@ module Analytics
 
         visit = analytics_visit
         return if visit && !visit.previously_new_record? && seen_in_visit?(name, props[:step], visit) # a visit made by this very request has no events yet
+
+        # A double click sends two requests at once: the second would look before the first has written. One request at a time per visit
+        # (a session lock, taken outside any transaction so the write lands before the lock is let go).
+        return with_visit_lock(visit) do
+          next if visit && !visit.previously_new_record? && seen_in_visit?(name, props[:step], visit)
+
+          Analytics.track(name, user: current_user, visit: -> { analytics_visit }, once: once, **props)
+        end
       end
 
       Analytics.track(name, user: current_user, visit: -> { analytics_visit }, once: once, **props)
+    end
+
+    def with_visit_lock(visit)
+      return yield unless visit
+
+      connection = AnalyticsEvent.connection
+      key = connection.quote(visit.id.to_i)
+      connection.execute("SELECT pg_advisory_lock(#{key})")
+      begin
+        yield
+      ensure
+        connection.execute("SELECT pg_advisory_unlock(#{key})")
+      end
     end
 
     def seen_in_visit?(name, step, visit)
