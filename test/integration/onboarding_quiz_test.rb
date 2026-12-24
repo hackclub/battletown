@@ -60,7 +60,7 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
       { "custom_sticker" => [ 30, 60, 120, 180, 240, 300 ], "tshirt" => [ 30, 60, 120, 180, 240, 300 ], "mechanical_keyboard" => [ 60, 120, 180, 240, 300 ], "headphones" => [ 120, 180, 240, 300 ] }.each do |prize, paces|
         begin_quiz(prize: prize, coding_when: "evening")
         get onboarding_step_path("schedule")
-        assert_equal paces, css_select(".slider__stop").map { |li| li["data-minutes"].to_i }, prize
+        assert_equal paces, css_select(".ob-slider__stop").map { |li| li["data-minutes"].to_i }, prize
         assert_select "input[type=range][max='#{paces.size - 1}'][step='1']", 1
       end
     end

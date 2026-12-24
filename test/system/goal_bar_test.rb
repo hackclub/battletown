@@ -103,7 +103,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     within("dialog#pace-dialog") do
       range = find("input[type=range]#user_pace_minutes")
       range.send_keys(:right) # 2 hours -> 3 hours (the slider moves by stop)
-      assert_selector ".slider__pace", text: "3 hours a day"
+      assert_selector ".ob-slider__pace", text: "3 hours a day"
       click_on "Save"
       assert_selector ".settings-saved", text: "Saved. Your daily goal is 3 hours a day."
       find("button[aria-label='Close your daily goal']").click
@@ -118,12 +118,12 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     (() => {
       const mid = (e, axis) => { const r = e.getBoundingClientRect(); return axis === "x" ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2 }
       const q = (s) => document.querySelector("dialog#pace-dialog " + s)
-      const stops = [...document.querySelectorAll("dialog#pace-dialog .slider__stop")]
-      const index = Number(q(".slider__input").value)
+      const stops = [...document.querySelectorAll("dialog#pace-dialog .ob-slider__stop")]
+      const index = Number(q(".ob-slider__input").value)
       return {
-        thumbX: mid(q(".slider__thumb"), "x"), thumbY: mid(q(".slider__thumb"), "y"), trackY: mid(q(".slider__track"), "y"),
-        fillRight: q(".slider__fill").getBoundingClientRect().right,
-        markX: mid(stops[index].querySelector(".slider__mark"), "x"), labelX: mid(stops[index].querySelector(".slider__label"), "x"),
+        thumbX: mid(q(".ob-slider__thumb"), "x"), thumbY: mid(q(".ob-slider__thumb"), "y"), trackY: mid(q(".ob-slider__track"), "y"),
+        fillRight: q(".ob-slider__fill").getBoundingClientRect().right,
+        markX: mid(stops[index].querySelector(".ob-slider__mark"), "x"), labelX: mid(stops[index].querySelector(".ob-slider__label"), "x"),
         selection: String(getSelection())
       }
     })()
@@ -135,7 +135,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     click_on "Change goal"
     within("dialog#pace-dialog") do
       range = find("input[type=range]#user_pace_minutes")
-      stops = all(".slider__stop", visible: :all).size
+      stops = all(".ob-slider__stop", visible: :all).size
       assert_operator stops, :>=, 2
       check_geometry = lambda do |where|
         g = page.evaluate_script(SLIDER_GEOMETRY)
@@ -149,14 +149,14 @@ class GoalBarSystemTest < ApplicationSystemTestCase
       width = range.native.size.width
       builder = page.driver.browser.action
       builder.move_to(range.native, -(width / 2) + 22, 0).click_and_hold.move_to(range.native, 0, 60).move_by(width / 2 - 2, 0).release.perform # strays below the track
-      assert_selector ".slider__pace", text: "5 hours a day"
+      assert_selector ".ob-slider__pace", text: "5 hours a day"
       assert_equal stops - 1, range.value.to_i # the last stop: the slider now offers the whole pace grid, not six stops
       check_geometry.call("after a drag to the end")
       range.send_keys(:left)
-      assert_selector ".slider__pace", text: "4 hours a day"
+      assert_selector ".ob-slider__pace", text: "4 hours a day"
       check_geometry.call("after the left arrow")
       range.send_keys(:right, :right)
-      assert_selector ".slider__pace", text: "5 hours a day"
+      assert_selector ".ob-slider__pace", text: "5 hours a day"
     end
   end
 

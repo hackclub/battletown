@@ -41,16 +41,16 @@
   </div>
   <%# The next seven days: the pace each coding day, today marked. %>
   <% minutes = onboarding_pace_minutes %>
-  <ol class="week week--<%= onboarding_bar_step(minutes) %>" aria-label="<%= "#{pace_text(minutes)} a day" %>">
+  <ol class="ob-week ob-week--<%= onboarding_bar_step(minutes) %>" aria-label="<%= "#{pace_text(minutes)} a day" %>">
     <% onboarding_week.each do |day| %>
-      <li class="week__day<%= " week__day--today" if day[:today] %>">
-        <span class="week__well" aria-hidden="true"><% if day[:coding] %><span class="week__bar week__bar--<%= onboarding_bar_step(minutes) %>"></span><% end %></span>
-        <span class="week__mins" aria-hidden="true"><%= day[:coding] ? minutes : "" %></span>
-        <span class="week__name"><%= day[:short] %></span>
+      <li class="ob-week__day<%= " ob-week__day--today" if day[:today] %>">
+        <span class="ob-week__well" aria-hidden="true"><% if day[:coding] %><span class="ob-week__bar ob-week__bar--<%= onboarding_bar_step(minutes) %>"></span><% end %></span>
+        <span class="ob-week__mins" aria-hidden="true"><%= day[:coding] ? minutes : "" %></span>
+        <span class="ob-week__name"><%= day[:short] %></span>
         <span class="visually-hidden"><%= day[:long] %><%= ", today" if day[:today] %>: <%= day[:coding] ? "#{pace_text(minutes)}" : "rest" %></span>
       </li>
     <% end %>
   </ol>
-  <p class="week__caption"><%= "#{pace_text(minutes)} a day" %></p>
+  <p class="ob-week__caption"><%= "#{pace_text(minutes)} a day" %></p>
   <p class="info__line"><%= phrase %>, shipped. <%= prize&.hours_text %> coded.</p>
 </div>
