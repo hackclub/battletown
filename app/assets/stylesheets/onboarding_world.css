@@ -463,6 +463,9 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .slider__stop > * { translate: -50% 0; }
 .slider__mark { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-cool-tint-edge); }
 .slider__label { white-space: nowrap; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); }
+/* The outer labels are wider than the half thumb of inset, so centered on their marks they run past the slider's edges on a phone: the first starts at its mark and the last ends at its mark, so both stay inside. */
+.slider__stop:first-child > .slider__label { translate: 0 0; }
+.slider__stop:last-child > .slider__label { translate: -100% 0; }
 /* Words like "1 hour 30 minutes" collide when the stops sit close: with seven or more stops (they never all fit), or on a narrow slider, only the first and
    last keep their label. Every stop keeps its mark, and the readout above names the one picked. */
 .slider__stops:has(> :nth-child(7)) > :not(:first-child):not(:last-child) .slider__label { visibility: hidden; }
