@@ -4,7 +4,10 @@ require_relative "../support/hackatime_helper"
 class OnboardingTest < ActionDispatch::IntegrationTest
   include HackatimeHelper
   PRIZE_STEP_FOR_TEST = OnboardingsController::STEPS.index("prize")
-  setup { OmniAuth.config.test_mode = true }
+  setup do
+    OmniAuth.config.test_mode = true
+    travel_to Time.utc(2026, 12, 1, 12) # big prizes are hidden as days run out before the program ends; the real clock would change what is offered
+  end
 
   teardown do
     OmniAuth.config.test_mode = false
