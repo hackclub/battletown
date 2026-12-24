@@ -128,9 +128,9 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     travel_to NOW
     get docs_path
     assert_select "#dates ~ p", text: "Ship by December 31. If a ship is sent back for changes, you can still ship it again after that."
-    assert_select "#dates ~ p", text: /until 2 days after every ship sent by December 31 has been reviewed, so waiting/
+    assert_select "#dates ~ p", text: /until 2 days after every ship sent by December 31 has been reviewed\./
     get docs_section_path("coins")
-    assert_select "#sale ~ p", text: /is discounted until 2 days after every ship sent by December 31 has been reviewed/
+    assert_select "#sale ~ p", text: /are discounted until 2 days after every ship sent by December 31 has been reviewed/
     ShopItem.update_all(was_coins: nil)
     Prize.reload!
     get docs_section_path("coins")
