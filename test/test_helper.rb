@@ -36,6 +36,21 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
     # The insights views are SQL, outside db/schema.rb: a schema load builds them, and this rebuilds them when the SQL file changed since (cheap otherwise).
     parallelize_setup { |_worker| Analytics::Views.ensure_current! }
+    # Rails makes one database per worker (battletown_test<suffix>_<n>) and never drops it, so every run leaked them. Drop this worker's own database when it
+    # ends, but only one ending in _<n>: the main test database (and a TEST_DB_SUFFIX one) stays.
+    parallelize_teardown do |_worker|
+      config = ActiveRecord::Base.connection_db_config
+      name = config.database
+      ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
+      if name.match?(/_\d+\z/) && name.start_with?("battletown_test")
+        begin
+          ActiveRecord::Base.establish_connection(config.configuration_hash.merge(database: "postgres"))
+          ActiveRecord::Base.connection.drop_database(name)
+        rescue StandardError => e
+          warn "Could not drop #{name}: #{e.message}"
+        end
+      end
+    end
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
