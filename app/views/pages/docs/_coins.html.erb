@@ -13,7 +13,7 @@
 
 <h2 id="sale">How the sale works</h2>
 <% if docs_sale? %>
-  <p>Every prize in the <%= link_to "Armoury", shop_path %> is discounted until <%= sale_grace_text %> after every ship sent by <%= sale_date_text(ShopItems::Sale.ships_by) %> has been reviewed. That gives you time to spend your coins. The Armoury stays open after that.</p>
+  <p>Prizes in the <%= link_to "Armoury", shop_path %> are discounted until <%= sale_grace_text %> after every ship sent by <%= sale_date_text(ShopItems::Sale.ships_by) %> has been reviewed. That gives you time to spend your coins. The Armoury stays open after that.</p>
   <%= docs_shot "armoury-sale" %>
 <% else %>
   <p>No sale is running right now. Prizes in the <%= link_to "Armoury", shop_path %> are at their usual prices.</p>
