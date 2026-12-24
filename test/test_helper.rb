@@ -29,6 +29,7 @@ require_relative "support/ship_ticks_helper"
 ImageStore::Config::ENV_NAMES.each { |name| ENV.delete(name) }
 
 Analytics::Views.ensure_current!
+require_relative "support/whoami_stub_controller"
 
 module ActiveSupport
   class TestCase

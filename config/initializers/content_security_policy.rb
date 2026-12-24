@@ -22,7 +22,8 @@ Rails.application.configure do
     policy.media_src :self, :https # a timelapse's video file from Lapse (the review page plays them inline; the host is Lapse's storage)
     # The live boss stage's websocket (/cable, same origin). `'self'` covers it in current browsers; older Safari needs the ws(s) origin
     # spelled out, so it is, from the app's own address.
-    policy.connect_src :self, *Array(cable_origin)
+    # The page asks Hack Club Auth who is visiting (see config.x.hca.whoami_enabled); only then may it reach the issuer. Also the live boss stage's websocket (/cable, same origin; older Safari needs the ws(s) origin spelled out).
+    policy.connect_src(*[ :self, *Array(cable_origin), (URI(Rails.configuration.x.hca.whoami_url).then { |u| "#{u.scheme}://#{u.host}#{":#{u.port}" unless u.port == u.default_port}" } if Rails.configuration.x.hca.whoami_enabled && Rails.configuration.x.hca.whoami_url.start_with?("http")) ].compact)
     policy.object_src :none
     policy.base_uri :self
     policy.frame_ancestors :none

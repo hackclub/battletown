@@ -4,6 +4,9 @@ Rails.application.routes.draw do
 
   root "landing#show"
 
+  # A stand-in for Hack Club Auth's whoami, for the browser tests only (test/support/whoami_stub_controller.rb).
+  get "test_support/whoami/:mode", to: "whoami_stub#show" if Rails.env.test?
+
   get "dashboard", to: "dashboard#show"
   # "Your orders" is a pop-up on the dashboard (orders/_dialog), not a page: /dashboard?orders=1 opens it (modal_controller.js reads the parameter). Every
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
