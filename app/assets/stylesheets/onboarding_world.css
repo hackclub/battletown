@@ -384,18 +384,18 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 @keyframes hline-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* cost: one flat block per hour of coding, in groups of five, at most five groups across. The finished state is the base style. */
-.blocks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-3); width: min(100%, 28rem); }
-.blocks--cols-1 { --across: 1; } .blocks--cols-2 { --across: 2; } .blocks--cols-3 { --across: 3; } .blocks--cols-4 { --across: 4; } .blocks--cols-5 { --across: 5; }
-.blocks__group { flex: 0 0 calc((100% - (var(--across) - 1) * var(--space-3)) / var(--across)); max-width: 8rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); } /* a short last row stays centered under the picture; every group is the same width */
-.blocks__block { height: 1.5rem; border-radius: var(--radius-sm); background: var(--color-blue); transform-origin: bottom center; }
-.blocks__group:nth-child(1) { --g: 0; } .blocks__group:nth-child(2) { --g: 1; } .blocks__group:nth-child(3) { --g: 2; } .blocks__group:nth-child(4) { --g: 3; } .blocks__group:nth-child(5) { --g: 4; }
-.blocks__group:nth-child(6) { --g: 5; } .blocks__group:nth-child(7) { --g: 6; } .blocks__group:nth-child(8) { --g: 7; } .blocks__group:nth-child(9) { --g: 8; } .blocks__group:nth-child(10) { --g: 9; }
-.blocks__block:nth-child(1) { --j: 0; } .blocks__block:nth-child(2) { --j: 1; } .blocks__block:nth-child(3) { --j: 2; } .blocks__block:nth-child(4) { --j: 3; } .blocks__block:nth-child(5) { --j: 4; }
+.ob-blocks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-3); width: min(100%, 28rem); }
+.ob-blocks--cols-1 { --across: 1; } .ob-blocks--cols-2 { --across: 2; } .ob-blocks--cols-3 { --across: 3; } .ob-blocks--cols-4 { --across: 4; } .ob-blocks--cols-5 { --across: 5; }
+.ob-blocks__group { flex: 0 0 calc((100% - (var(--across) - 1) * var(--space-3)) / var(--across)); max-width: 8rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); } /* a short last row stays centered under the picture; every group is the same width */
+.ob-blocks__block { height: 1.5rem; border-radius: var(--radius-sm); background: var(--color-blue); transform-origin: bottom center; }
+.ob-blocks__group:nth-child(1) { --g: 0; } .ob-blocks__group:nth-child(2) { --g: 1; } .ob-blocks__group:nth-child(3) { --g: 2; } .ob-blocks__group:nth-child(4) { --g: 3; } .ob-blocks__group:nth-child(5) { --g: 4; }
+.ob-blocks__group:nth-child(6) { --g: 5; } .ob-blocks__group:nth-child(7) { --g: 6; } .ob-blocks__group:nth-child(8) { --g: 7; } .ob-blocks__group:nth-child(9) { --g: 8; } .ob-blocks__group:nth-child(10) { --g: 9; }
+.ob-blocks__block:nth-child(1) { --j: 0; } .ob-blocks__block:nth-child(2) { --j: 1; } .ob-blocks__block:nth-child(3) { --j: 2; } .ob-blocks__block:nth-child(4) { --j: 3; } .ob-blocks__block:nth-child(5) { --j: 4; }
 /* the groups share about 0.72 s whatever their number, so the whole fill-in ends within about 1.2 s (the last block starts by 0.9 s and takes 0.25 s) */
-.blocks--n-1 { --gstep: 0s; } .blocks--n-2 { --gstep: 0.2s; } .blocks--n-3 { --gstep: 0.2s; } .blocks--n-4 { --gstep: 0.18s; } .blocks--n-5 { --gstep: 0.144s; }
-.blocks--n-6 { --gstep: 0.12s; } .blocks--n-7 { --gstep: 0.103s; } .blocks--n-8 { --gstep: 0.09s; } .blocks--n-9 { --gstep: 0.08s; } .blocks--n-10 { --gstep: 0.072s; }
+.ob-blocks--n-1 { --gstep: 0s; } .ob-blocks--n-2 { --gstep: 0.2s; } .ob-blocks--n-3 { --gstep: 0.2s; } .ob-blocks--n-4 { --gstep: 0.18s; } .ob-blocks--n-5 { --gstep: 0.144s; }
+.ob-blocks--n-6 { --gstep: 0.12s; } .ob-blocks--n-7 { --gstep: 0.103s; } .ob-blocks--n-8 { --gstep: 0.09s; } .ob-blocks--n-9 { --gstep: 0.08s; } .ob-blocks--n-10 { --gstep: 0.072s; }
 @media (prefers-reduced-motion: no-preference) {
-  .blocks__block { animation: block-in 0.25s cubic-bezier(.3, 1.4, .5, 1) calc(0.1s + var(--g, 0) * var(--gstep, 0.08s) + var(--j, 0) * 0.02s) both; }
+  .ob-blocks__block { animation: block-in 0.25s cubic-bezier(.3, 1.4, .5, 1) calc(0.1s + var(--g, 0) * var(--gstep, 0.08s) + var(--j, 0) * 0.02s) both; }
 }
 @keyframes block-in { from { scale: 1 0; opacity: 0; } to { scale: 1 1; opacity: 1; } }
 /* how it works: four numbered flat tiles in a row (two by two on a phone), each with a small drawing. The finished state is the base style. */
@@ -415,86 +415,86 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 @keyframes how-in { from { opacity: 0; translate: 0 0.75rem; } to { opacity: 1; translate: 0 0; } }
 /* small: three flat bars from the baseline, then their values. The finished state is the base style. */
-.bars { display: grid; gap: var(--space-2); width: min(100%, 28rem); margin: 0; }
-.bars__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.bars__base { fill: var(--color-cool-tint-edge); }
-.bars__bar { fill: var(--color-blue); transform-box: fill-box; transform-origin: bottom center; }
-.bars__value { font-family: var(--font-body); font-weight: 800; font-size: 14px; fill: var(--color-ink-blue); }
-.bars__dot { fill: var(--color-yellow); }
-.bars__median-text { font-family: var(--font-body); font-weight: 800; font-size: 11px; fill: var(--color-surface); }
-.bars__labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding-inline: 0; text-align: center; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); text-wrap: balance; }
-.bars__labels > span { padding-inline: var(--space-1); }
+.ob-bars { display: grid; gap: var(--space-2); width: min(100%, 28rem); margin: 0; }
+.ob-bars__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ob-bars__base { fill: var(--color-cool-tint-edge); }
+.ob-bars__bar { fill: var(--color-blue); transform-box: fill-box; transform-origin: bottom center; }
+.ob-bars__value { font-family: var(--font-body); font-weight: 800; font-size: 14px; fill: var(--color-ink-blue); }
+.ob-bars__dot { fill: var(--color-yellow); }
+.ob-bars__median-text { font-family: var(--font-body); font-weight: 800; font-size: 11px; fill: var(--color-surface); }
+.ob-bars__labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding-inline: 0; text-align: center; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); text-wrap: balance; }
+.ob-bars__labels > span { padding-inline: var(--space-1); }
 .info__note { margin: 0; font-size: var(--text-sm); color: var(--color-ink-blue); text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
-  .bars__bar { animation: bar-grow 0.7s cubic-bezier(.3, 0, .2, 1) 0.25s both; }
-  .bars__group--2 .bars__bar { animation-delay: 0.45s; } .bars__group--3 .bars__bar { animation-delay: 0.65s; }
-  .bars__value, .bars__median { animation: trail-fade 0.3s ease-out 1.2s both; }
+  .ob-bars__bar { animation: bar-grow 0.7s cubic-bezier(.3, 0, .2, 1) 0.25s both; }
+  .ob-bars__group--2 .ob-bars__bar { animation-delay: 0.45s; } .ob-bars__group--3 .ob-bars__bar { animation-delay: 0.65s; }
+  .ob-bars__value, .ob-bars__median { animation: trail-fade 0.3s ease-out 1.2s both; }
 }
 @keyframes bar-grow { from { scale: 1 0; } to { scale: 1 1; } }
 
 /* the pace slider: a flat four-stop slider of minutes a day. Track a darker shade of the ground, filled part and thumb in the primary blue, stop marks and
    labels evenly spaced under it (inset by half a thumb, so each mark sits under the thumb's center). The thumb is a 44 px touch target. */
-.slider { --thumb: 2.75rem; display: grid; gap: var(--space-6); width: 100%; }
-.slider__body { display: grid; gap: var(--space-4); }
-.slider__readout { display: grid; gap: var(--space-1); margin: 0; text-align: center; color: var(--color-ink-blue); }
-.slider__pace { font-size: var(--text-xl); font-weight: 800; line-height: 1.1; }
-.slider__finish { font-weight: 600; }
-.slider__track { --pos: 0; position: relative; display: grid; align-items: center; height: var(--thumb); }
-.slider__track::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 0.75rem; translate: 0 -50%; border-radius: var(--radius-full); background: var(--color-cool-tint-edge); }
-.slider__fill { position: absolute; left: 0; top: 50%; height: 0.75rem; translate: 0 -50%; width: calc(var(--thumb) / 2 + var(--pos) * (100% - var(--thumb))); border-radius: var(--radius-full); background: var(--color-blue); }
-/* The visible thumb is the .slider__thumb span, placed from --pos like the fill, so it is centered on the track and the fill ends under it in every browser
+.ob-slider { --thumb: 2.75rem; display: grid; gap: var(--space-6); width: 100%; }
+.ob-slider__body { display: grid; gap: var(--space-4); }
+.ob-slider__readout { display: grid; gap: var(--space-1); margin: 0; text-align: center; color: var(--color-ink-blue); }
+.ob-slider__pace { font-size: var(--text-xl); font-weight: 800; line-height: 1.1; }
+.ob-slider__finish { font-weight: 600; }
+.ob-slider__track { --pos: 0; position: relative; display: grid; align-items: center; height: var(--thumb); }
+.ob-slider__track::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 0.75rem; translate: 0 -50%; border-radius: var(--radius-full); background: var(--color-cool-tint-edge); }
+.ob-slider__fill { position: absolute; left: 0; top: 50%; height: 0.75rem; translate: 0 -50%; width: calc(var(--thumb) / 2 + var(--pos) * (100% - var(--thumb))); border-radius: var(--radius-full); background: var(--color-blue); }
+/* The visible thumb is the .ob-slider__thumb span, placed from --pos like the fill, so it is centered on the track and the fill ends under it in every browser
    (the native thumb's own layout differs between Safari, Chrome and Firefox). The range input lies over the whole track as the real control (pointer, touch,
    arrow keys, screen readers) with its own track and thumb painted transparent; its thumb is the same width as ours, so the value the browser maps from a
    pointer position is the one drawn. */
-.slider__thumb { position: absolute; top: 0; left: calc(var(--pos) * (100% - var(--thumb))); width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--color-blue); pointer-events: none; }
-.slider .slider__input[type="range"] { position: relative; grid-area: 1 / 1; width: 100%; height: var(--thumb); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-.slider__input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; border: 0; }
-.slider__input::-moz-range-track { height: var(--thumb); background: transparent; border: 0; }
-.slider__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb); margin: 0; border: 0; background: transparent; box-shadow: none; }
-.slider__input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); box-sizing: border-box; border: 0; background: transparent; }
-.slider__input:focus { outline: none; }
-.slider__input:focus-visible ~ .slider__thumb { box-shadow: 0 0.25rem 0 var(--color-navy); }
+.ob-slider__thumb { position: absolute; top: 0; left: calc(var(--pos) * (100% - var(--thumb))); width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--color-blue); pointer-events: none; }
+.ob-slider .ob-slider__input[type="range"] { position: relative; grid-area: 1 / 1; width: 100%; height: var(--thumb); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.ob-slider__input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; border: 0; }
+.ob-slider__input::-moz-range-track { height: var(--thumb); background: transparent; border: 0; }
+.ob-slider__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb); margin: 0; border: 0; background: transparent; box-shadow: none; }
+.ob-slider__input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); box-sizing: border-box; border: 0; background: transparent; }
+.ob-slider__input:focus { outline: none; }
+.ob-slider__input:focus-visible ~ .ob-slider__thumb { box-shadow: 0 0.25rem 0 var(--color-navy); }
 /* Dragging the slider never selects page text (Safari starts a text selection from a drag that begins on or strays off the control). The controller marks
    the page while a pointer is down on the slider. */
-.slider__body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.slider-dragging, .slider-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: pointer; }
-.slider__stops { display: flex; justify-content: space-between; margin: 0; padding: 0 calc(var(--thumb) / 2); list-style: none; container: slider-stops / inline-size; }
-.slider__stop { display: grid; justify-items: start; gap: var(--space-2); width: 0; overflow: visible; }
-.slider__stop > * { translate: -50% 0; }
-.slider__mark { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-cool-tint-edge); }
-.slider__label { white-space: nowrap; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); }
+.ob-slider__body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ob-slider-dragging, .ob-slider-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: pointer; }
+.ob-slider__stops { display: flex; justify-content: space-between; margin: 0; padding: 0 calc(var(--thumb) / 2); list-style: none; container: slider-stops / inline-size; }
+.ob-slider__stop { display: grid; justify-items: start; gap: var(--space-2); width: 0; overflow: visible; }
+.ob-slider__stop > * { translate: -50% 0; }
+.ob-slider__mark { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-cool-tint-edge); }
+.ob-slider__label { white-space: nowrap; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); }
 /* Words like "1 hour 30 minutes" collide when the stops sit close: with seven or more stops (they never all fit), or on a narrow slider, only the first and
    last keep their label. Every stop keeps its mark, and the readout above names the one picked. */
-.slider__stops:has(> :nth-child(7)) > :not(:first-child):not(:last-child) .slider__label { visibility: hidden; }
+.ob-slider__stops:has(> :nth-child(7)) > :not(:first-child):not(:last-child) .ob-slider__label { visibility: hidden; }
 @container slider-stops (max-width: 27rem) {
-  .slider__stop:not(:first-child):not(:last-child) .slider__label { visibility: hidden; }
+  .ob-slider__stop:not(:first-child):not(:last-child) .ob-slider__label { visibility: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .slider__readout--swap > * { animation: slider-swap 0.18s ease-out both; }
+  .ob-slider__readout--swap > * { animation: slider-swap 0.18s ease-out both; }
 }
 @keyframes slider-swap { from { opacity: 0; } to { opacity: 1; } }
 /* reflect: a small flat drawing of the project kind. The finished state is the base style. */
-.kind { display: block; width: 7rem; height: 7rem; overflow: visible; }
-.kind__art { transform-box: fill-box; transform-origin: center; }
-.kind__navy { fill: var(--color-navy); } .kind__white { fill: var(--color-surface); } .kind__blue { fill: var(--color-blue); }
-.kind__edge { fill: var(--color-cool-tint-edge); } .kind__yellow { fill: var(--color-yellow); }
-.kind__line { fill: none; stroke: var(--color-yellow); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-reduced-motion: no-preference) { .kind__art { animation: trail-pop 0.45s cubic-bezier(.3, 1.6, .5, 1) 0.25s both; } }
+.ob-kind { display: block; width: 7rem; height: 7rem; overflow: visible; }
+.ob-kind__art { transform-box: fill-box; transform-origin: center; }
+.ob-kind__navy { fill: var(--color-navy); } .ob-kind__white { fill: var(--color-surface); } .ob-kind__blue { fill: var(--color-blue); }
+.ob-kind__edge { fill: var(--color-cool-tint-edge); } .ob-kind__yellow { fill: var(--color-yellow); }
+.ob-kind__line { fill: none; stroke: var(--color-yellow); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) { .ob-kind__art { animation: trail-pop 0.45s cubic-bezier(.3, 1.6, .5, 1) 0.25s both; } }
 /* summary: the next seven days. Bars are as tall as the pace is big (four steps); today is marked. Flat; pops in left to right. */
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; width: min(100%, 28rem); }
-.week__day { display: grid; grid-template-rows: var(--week-well, 4.5rem) auto auto; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border-radius: var(--radius-md); background: transparent; color: var(--color-ink-blue); }
-.week__day--today { background: var(--color-surface); }
-.week--1 { --week-well: 1.25rem; } .week--2 { --week-well: 2.25rem; } .week--3 { --week-well: 3.5rem; }
-.week__well { display: flex; align-items: flex-end; width: 100%; justify-content: center; }
-.week__bar { display: block; width: 55%; border-radius: var(--radius-sm); background: var(--color-blue); transform-origin: bottom center; }
-.week__bar--1 { height: 1.25rem; } .week__bar--2 { height: 2.25rem; } .week__bar--3 { height: 3.5rem; } .week__bar--4 { height: 4.5rem; }
-.week__mins { min-height: 1em; font-weight: 700; font-size: var(--text-sm); line-height: 1; }
-.week__name { font-weight: 800; font-size: var(--text-sm); line-height: 1; }
-.week__caption { margin: 0; font-weight: 600; color: var(--color-ink-blue); }
+.ob-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; width: min(100%, 28rem); }
+.ob-week__day { display: grid; grid-template-rows: var(--week-well, 4.5rem) auto auto; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border-radius: var(--radius-md); background: transparent; color: var(--color-ink-blue); }
+.ob-week__day--today { background: var(--color-surface); }
+.ob-week--1 { --week-well: 1.25rem; } .ob-week--2 { --week-well: 2.25rem; } .ob-week--3 { --week-well: 3.5rem; }
+.ob-week__well { display: flex; align-items: flex-end; width: 100%; justify-content: center; }
+.ob-week__bar { display: block; width: 55%; border-radius: var(--radius-sm); background: var(--color-blue); transform-origin: bottom center; }
+.ob-week__bar--1 { height: 1.25rem; } .ob-week__bar--2 { height: 2.25rem; } .ob-week__bar--3 { height: 3.5rem; } .ob-week__bar--4 { height: 4.5rem; }
+.ob-week__mins { min-height: 1em; font-weight: 700; font-size: var(--text-sm); line-height: 1; }
+.ob-week__name { font-weight: 800; font-size: var(--text-sm); line-height: 1; }
+.ob-week__caption { margin: 0; font-weight: 600; color: var(--color-ink-blue); }
 @media (prefers-reduced-motion: no-preference) {
-  .week__bar { animation: bar-grow 0.45s cubic-bezier(.3, 0, .2, 1) both; }
-  .week__day:nth-child(1) .week__bar { animation-delay: 0.25s; } .week__day:nth-child(2) .week__bar { animation-delay: 0.32s; } .week__day:nth-child(3) .week__bar { animation-delay: 0.39s; }
-  .week__day:nth-child(4) .week__bar { animation-delay: 0.46s; } .week__day:nth-child(5) .week__bar { animation-delay: 0.53s; } .week__day:nth-child(6) .week__bar { animation-delay: 0.6s; } .week__day:nth-child(7) .week__bar { animation-delay: 0.67s; }
+  .ob-week__bar { animation: bar-grow 0.45s cubic-bezier(.3, 0, .2, 1) both; }
+  .ob-week__day:nth-child(1) .ob-week__bar { animation-delay: 0.25s; } .ob-week__day:nth-child(2) .ob-week__bar { animation-delay: 0.32s; } .ob-week__day:nth-child(3) .ob-week__bar { animation-delay: 0.39s; }
+  .ob-week__day:nth-child(4) .ob-week__bar { animation-delay: 0.46s; } .ob-week__day:nth-child(5) .ob-week__bar { animation-delay: 0.53s; } .ob-week__day:nth-child(6) .ob-week__bar { animation-delay: 0.6s; } .ob-week__day:nth-child(7) .ob-week__bar { animation-delay: 0.67s; }
 }
 @media (max-width: 39.99rem) {
   .info { gap: var(--space-4); }

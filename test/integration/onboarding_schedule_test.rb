@@ -50,8 +50,8 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_select "h1", "How long can you code each day?"
-    assert_select ".slider__stop[data-minutes='60'][data-pace='1 hour a day']", 1
-    assert_match(/\AYou'll get your .+ by \w+ \d+\z/, css_select(".slider__stop[data-minutes='60']").first["data-finish"])
+    assert_select ".ob-slider__stop[data-minutes='60'][data-pace='1 hour a day']", 1
+    assert_match(/\AYou'll get your .+ by \w+ \d+\z/, css_select(".ob-slider__stop[data-minutes='60']").first["data-finish"])
     assert_select "input[type=hidden][name='user[coding_day_names][]']", 7
     assert_select "input[type=hidden][name='user[coding_time]'][value='07:00']" # the quiz walk picked "In the morning, around 7am"
     assert_select "select#user_time_zone", 0 # the browser's zone is sent in a hidden field; nothing is asked
@@ -61,7 +61,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     # this 5-hour prize skips the time frame question (every frame ends at 30 minutes), so no wish exists: the slider starts on the smallest stop
     assert_select "input[type=range][value='0']", 1
     assert_select "input[type=hidden][name='user[pace_minutes]'][value='30']", 1
-    assert_select ".slider__stop", 6
+    assert_select ".ob-slider__stop", 6
     assert_select ".onboarding__actions .btn", /Continue/
   end
 
@@ -79,7 +79,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     user.update!(prize_key: "tshirt", pace_minutes: 60, coding_days: 127, coding_time: "18:00", time_zone: "UTC", onboarding_step: 3)
     sign_in_as user
     get onboarding_step_path("schedule")
-    shown = css_select(".slider__stop[data-minutes='60']").first["data-finish"][/by (\w+ \d+)/, 1]
+    shown = css_select(".ob-slider__stop[data-minutes='60']").first["data-finish"][/by (\w+ \d+)/, 1]
     plan = Dashboard::Presenter.new(user: user).prize_pace.plan
     date = Date.strptime(plan[/around (\d+ \w+)/, 1], "%d %b")
     today = Dashboard::Presenter.new(user: user).today_date
@@ -308,7 +308,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     prize = Prize.find(OnboardingDraft.new(session).prize_key)
-    assert_select ".slider__stop[data-minutes='60'][data-finish=?]", "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, 60))}"
+    assert_select ".ob-slider__stop[data-minutes='60'][data-finish=?]", "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, 60))}"
   end
 
   def visit_pace_step_for(prize_key)
@@ -346,7 +346,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   test "a reachable prize offers only the paces that finish" do
     travel_to Time.utc(2026, 11, 22, 12) do # the paces that finish depend on the days left in the program
       visit_pace_step_for("mechanical_keyboard")
-      assert_select ".slider__stop", 5
+      assert_select ".ob-slider__stop", 5
       assert_select "form[action='#{onboarding_step_path('prize')}']", 0
       assert_no_match(/too slow|won't finish/i, response.body)
     end

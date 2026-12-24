@@ -63,7 +63,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
   test "the profile section holds the pace slider, and saving it changes pace_minutes" do
     sign_in_as @user
     get settings_path
-    assert_select "#profile .slider[data-controller=pace-slider]", 1
+    assert_select "#profile .ob-slider[data-controller=pace-slider]", 1
     assert_select "#profile input[type=hidden][name='user[pace_minutes]']", 1
     assert_select "#profile button, #profile input[type=submit]", text: /Continue/, count: 0
     patch settings_profile_path, params: { user: { pace_minutes: 120 } }
@@ -77,8 +77,8 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 1, 12) # the whole grid is offered only while there are days enough left; the real clock would shrink it every day
     sign_in_as @user
     get settings_path
-    assert_select "#profile .slider__stop", User::PACES.size
-    assert_select "#profile .slider__stop[data-minutes='45']", 1
+    assert_select "#profile .ob-slider__stop", User::PACES.size
+    assert_select "#profile .ob-slider__stop[data-minutes='45']", 1
     [ 15, 45, 90 ].each do |minutes|
       patch settings_profile_path, params: { user: { pace_minutes: minutes } }
       assert_equal minutes, @user.reload.pace_minutes, "#{minutes} is on the grid"

@@ -108,8 +108,8 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 1, 12) # the whole grid is offered only while there are days enough left; the real clock would shrink it every day
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
-    assert_select "turbo-frame#pace .slider__stop", User::PACES.size
-    assert_select "turbo-frame#pace .slider__stop[data-minutes='45']", 1
+    assert_select "turbo-frame#pace .ob-slider__stop", User::PACES.size
+    assert_select "turbo-frame#pace .ob-slider__stop[data-minutes='45']", 1
     assert_select "turbo-frame#pace .pace-choices", 0
   end
 
@@ -123,10 +123,10 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
       assert_equal [ 90, 120, 180, 240, 300 ], plan_on(day).paces
       sign_in
       get onboarding_step_path("schedule", edit: 1), headers: FRAME
-      assert_select "turbo-frame#pace .slider__stop", 5
-      assert_select "turbo-frame#pace .slider__stop[data-minutes='60']", 0
-      assert_select "turbo-frame#pace .slider__stop[data-minutes='90']", 1
-      css_select("turbo-frame#pace .slider__stop").each { |stop| assert_match(/\AYou'll get your #{Regexp.escape(prize.name)} by /, stop["data-finish"]) }
+      assert_select "turbo-frame#pace .ob-slider__stop", 5
+      assert_select "turbo-frame#pace .ob-slider__stop[data-minutes='60']", 0
+      assert_select "turbo-frame#pace .ob-slider__stop[data-minutes='90']", 1
+      css_select("turbo-frame#pace .ob-slider__stop").each { |stop| assert_match(/\AYou'll get your #{Regexp.escape(prize.name)} by /, stop["data-finish"]) }
     end
   end
 

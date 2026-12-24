@@ -362,7 +362,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a six-stop slider with its own Continue
-    assert_select "form .slider__stop", 6
+    assert_select "form .ob-slider__stop", 6
   end
 
   test "a missing prize is reported against the first option" do

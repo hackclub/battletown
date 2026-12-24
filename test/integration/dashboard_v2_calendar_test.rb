@@ -254,18 +254,18 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
   test "the goal is a slider with a stop for each pace that gets the prize, and no pace that cannot is offered" do
     travel_to Time.utc(2026, 12, 25, 12) # seven days left: 45 minutes a day is the lowest that gets five hours
     dashboard
-    stops = css_select(".cal-goal .slider__stop").map { |stop| stop["data-minutes"].to_i }
+    stops = css_select(".cal-goal .ob-slider__stop").map { |stop| stop["data-minutes"].to_i }
     assert_equal [ 45, 60, 90, 120, 180, 240, 300 ], stops
     assert_select ".cal-goal input[type=range]#cal_pace_minutes[min='0'][max='6'][value='1']", 1, "it starts on their own pace (an hour)"
     assert_select ".cal-goal form[action='/onboarding/schedule'][method=post] input[name=_method][value=patch]", 1
     assert_select ".cal-goal input[name='user[pace_minutes]'][value='60']", 1
     assert_select ".cal-goal button, .cal-goal input[type=submit]", 0, "no Save button: it saves by itself"
     assert_select ".cal-goal form[data-controller=goal-autosave][data-action*='change->goal-autosave#queue']", 1
-    assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
-    assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
-    assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tue 29 Dec\z/
+    assert_select ".cal-goal .ob-slider__stop[data-minutes='45'] .ob-slider__label", text: "45m"
+    assert_select ".cal-goal .ob-slider__stop[data-minutes='90'] .ob-slider__label", text: "1h 30m", count: 1
+    assert_select ".cal-goal .ob-slider__lands", text: /\AYou'll get your .+ on Tue 29 Dec\z/
     assert_select ".cal-goal .cal-goal__date", text: "Tue 29 Dec", count: 1, message: "the readout starts on their own pace's day"
-    assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thu 31 Dec']", 1
+    assert_select ".cal-goal .ob-slider__stop[data-minutes='45'][data-finish='Thu 31 Dec']", 1
   end
 
   test "a pace that does not get the prize is not the slider's start: it starts on the lowest that does" do
