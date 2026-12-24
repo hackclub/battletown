@@ -69,6 +69,15 @@ class User < ApplicationRecord
   validates :time_zone_source, inclusion: { in: TIME_ZONE_SOURCES }, allow_nil: true
   validates :referral_source, format: { with: Referral::FORMAT }, allow_nil: true
   HEARD_ABOUT_MAX = 500
+  # What brings someone to Battle Town (the onboarding question right after the prize); the key is what is stored in users.motivation.
+  MOTIVATIONS = {
+    "prize" => "The prize",
+    "friends" => "Doing it with friends",
+    "learning" => "Learning to code",
+    "building" => "Building something real",
+    "streak" => "A daily challenge or streak"
+  }.freeze
+  validates :motivation, inclusion: { in: MOTIVATIONS.keys }, allow_nil: true
   validates :heard_about, length: { maximum: HEARD_ABOUT_MAX }, allow_nil: true
   validates :coding_days, numericality: { in: 0..127, only_integer: true }
   validates :coding_experience, inclusion: { in: %w[never little few lots] }, allow_nil: true

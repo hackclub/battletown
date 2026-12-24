@@ -5,11 +5,30 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
   def begin_quiz(prize: "tshirt", coding_when: nil)
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: prize } }
+    patch onboarding_step_path("motivation"), params: { answer: { value: "friends" } } if coding_when
     patch onboarding_step_path("coding_when"), params: { answer: { value: coding_when } } if coding_when
+  end
+
+  test "after the prize comes what motivates them: five rows, the answer is saved on the account at sign-up" do
+    begin_quiz
+    assert_redirected_to onboarding_step_path("motivation")
+    get onboarding_step_path("motivation")
+    assert_select "h1", "What brings you to Battle Town?"
+    labels = css_select("label, button").map { |node| node.text.squish }
+    [ "The prize", "Doing it with friends", "Learning to code", "Building something real", "A daily challenge or streak" ].each do |label|
+      assert labels.any? { |text| text.include?(label) }, "missing #{label}"
+    end
+    patch onboarding_step_path("motivation"), params: { answer: { value: "nonsense" } }
+    assert_response :unprocessable_content
+    patch onboarding_step_path("motivation"), params: { answer: { value: "learning" } }
+    assert_redirected_to onboarding_step_path("coding_when")
+    get onboarding_step_path("coding_when")
+    assert_response :success
   end
 
   test "after the prize comes when they code, then the daily goal, then the sign-up" do
     begin_quiz
+    patch onboarding_step_path("motivation"), params: { answer: { value: "prize" } }
     assert_redirected_to onboarding_step_path("coding_when")
     get onboarding_step_path("coding_when")
     assert_select "h1", "When do you usually code?"
@@ -34,7 +53,7 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/onboarding", gone
     end
     get onboarding_path
-    assert_redirected_to onboarding_step_path("coding_when")
+    assert_redirected_to onboarding_step_path("motivation")
   end
 
   test "a person saved at the old project phase resumes at when they code" do
@@ -51,7 +70,7 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
   test "a screen further on cannot be opened before the ones before it" do
     begin_quiz
     get onboarding_step_path("signup")
-    assert_redirected_to onboarding_step_path("coding_when")
+    assert_redirected_to onboarding_step_path("motivation")
   end
 
   test "the pace step offers only paces that finish within the program, for the small and the big prizes" do

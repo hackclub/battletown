@@ -39,6 +39,7 @@
           <dt>Can spend coins</dt><dd><%= profile.spend_state.to_s.tr("_", " ").capitalize %></dd>
           <dt>Time zone</dt><dd><%= user.time_zone.presence || "Not set (UTC)" %></dd>
           <dt>Referral link</dt><dd><%= user.referral_source.presence || "None" %></dd>
+          <dt>What motivates them</dt><dd><%= User::MOTIVATIONS[user.motivation] || "Not answered" %></dd>
           <dt>How they found Battletown</dt><dd><%= user.heard_about.presence || "Not answered" %></dd>
           <dt>Profile address</dt><dd><code><%= player_path(user.public_slug) %></code> <small>always visible to signed-in players, shown as <%= user.public_name %></small></dd>
           <% slack_profile = SlackProfile.for(user) %>
