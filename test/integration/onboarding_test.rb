@@ -2,6 +2,9 @@ require "test_helper"
 require_relative "../support/hackatime_helper"
 
 class OnboardingTest < ActionDispatch::IntegrationTest
+  # The prize picker only offers prizes reachable before the program ends (Dec 31), so a real clock makes these tests drift.
+  setup { travel_to Time.zone.local(2026, 12, 10, 12) }
+
   include HackatimeHelper
   PRIZE_STEP_FOR_TEST = OnboardingsController::STEPS.index("prize")
   setup do
