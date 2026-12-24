@@ -34,7 +34,14 @@
   .basecoat .option-row:hover, .basecoat .option-card:hover { background: var(--accent); }
   .basecoat .option-row:has(> input:checked), .basecoat .option-card:has(> input:checked) { background: var(--color-blue); color: var(--color-surface); }
   .basecoat .option-row:has(> input:checked) .option-row__note, .basecoat .option-card:has(> input:checked) :is(.option-card__name, .option-card__note) { color: var(--color-surface); }
-  .basecoat .option-row--check:has(> input:checked) .option-row__mark { background: var(--color-surface) var(--bc-check-blue) center / 1rem no-repeat; border-color: var(--color-surface); }
+  /* the tick is its own layer so it can fade (a background image cannot) */
+  .basecoat .option-row__mark::after { content: ""; width: 100%; height: 100%; background: var(--bc-check-blue) center / 1rem no-repeat; opacity: 0; }
+  .basecoat .option-row--check:has(> input:checked) .option-row__mark { border-color: var(--color-surface); }
+  .basecoat .option-row--check:has(> input:checked) .option-row__mark::after { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .basecoat .option-row__mark { transition: border-color 150ms ease; }
+    .basecoat .option-row__mark::after { transition: opacity 150ms ease; }
+  }
   .basecoat .option-row:has(> input:focus-visible), .basecoat .option-card:has(> input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
   .basecoat .option-row:has(> input:disabled), .basecoat .option-card:has(> input:disabled) { opacity: 0.55; cursor: not-allowed; }
 
