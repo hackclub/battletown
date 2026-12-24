@@ -47,7 +47,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
   test "during the sale: the tag, the old price struck through and in words, and what the end waits for" do
     travel_to NOW
     get shop_path
-    assert_select "[data-testid=shop-sale-note]", /Lower prices until 2 days after every ship sent by December 31 is reviewed\./
+    assert_select "[data-testid=shop-sale-note]", /Lower prices until all ships sent by December 31 are reviewed\./
     assert_select ".sale-tag", 0, "the banner says there is a sale: no pill on every item"
     assert_select ".shelf-item s.sale-was", text: "50"
     assert_select ".shelf-item .visually-hidden", text: /was/
@@ -74,7 +74,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     hold_sale_open!
     travel_to NEW_YEAR
     get shop_path
-    assert_select "[data-testid=shop-sale-note]", /Lower prices until 2 days after every ship sent by December 31 is reviewed\./
+    assert_select "[data-testid=shop-sale-note]", /Lower prices until all ships sent by December 31 are reviewed\./
     assert_select ".shelf-item s.sale-was", text: "50"
     assert Prize.find("tshirt").on_sale?
   end
