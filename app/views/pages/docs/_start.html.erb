@@ -20,8 +20,9 @@
 
 <h2 id="dates">Dates</h2>
 <p>Battletown is in beta until <%= docs_date(docs_program_end) %>. We may extend it if it goes well.</p>
-<% if (sale_end = docs_sale_end) %>
-  <p>Prizes <%= docs_link "cost fewer coins", "coins", "sale" %> until then. Do not leave your last ship to the final day: a ship has to be reviewed before its coins arrive.</p>
+<p>Ship by <%= docs_program_end.strftime("%B %-d") %>. If a ship is sent back for changes, you can still ship it again after that.</p>
+<% if docs_sale? %>
+  <p>Prizes <%= docs_link "cost fewer coins", "coins", "sale" %> until <%= sale_grace_text %> after every ship sent by <%= sale_date_text(ShopItems::Sale.ships_by) %> has been reviewed, so waiting for a review never costs you the discount.</p>
 <% end %>
 
 <h2 id="help">Where to get help</h2>

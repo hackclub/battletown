@@ -17,6 +17,7 @@ ProcessCache.store
 require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
+require_relative "support/sale_helper"
 require_relative "support/onboarding_quiz"
 require_relative "support/orders_list"
 require_relative "support/throttle_window"
@@ -43,6 +44,7 @@ module ActiveSupport
     include FeaturesHelper
     include AnalyticsHelper
     include StubMethod
+    include SaleHelper
     include ThrottleWindow
 
     setup { NoRealNetwork.enabled = !is_a?(ActionDispatch::SystemTestCase) }
