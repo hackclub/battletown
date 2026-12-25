@@ -170,6 +170,7 @@ class Shop::Options::FormTest < ActiveSupport::TestCase
   end
 
   test "during the sale the old total adds the item's old price and each pick's old surcharge, and a pick's picture is the form's" do
+    travel_to SaleHelper::DURING_SALE
     ShopItem.find_by!(key: "tshirt").update!(coins: 40, was_coins: 50)
     @shop.red.update!(was_coins_delta: 9)
     form = item_form("colour" => "red", "size" => "l")
@@ -180,7 +181,7 @@ class Shop::Options::FormTest < ActiveSupport::TestCase
     assert_nil group(form, "colour").options.first.was_coins_delta
     assert_nil form.image
 
-    travel_to ShopItems::Sale.ends_at + 1.minute do
+    with_sale_ending(1.minute.ago) do
       assert_not item_form("colour" => "red").sale?
       assert_not item_form("colour" => "red").on_sale?
     end

@@ -9,7 +9,7 @@ module OrderStatusHelper
 
   # What each status means to the buyer. Placeholder copy: the project owner will edit this.
   BUYER_EXPLANATIONS = {
-    "requested" => "The team has your order and will get to it soon.",
+    "requested" => "The team has your order.",
     "shipped" => "Your order is on its way.",
     "fulfilled" => "Your order was handed over. Enjoy it!",
     "cancelled" => "This order was canceled.",
@@ -29,6 +29,8 @@ module OrderStatusHelper
   # One or two plain sentences under the status chip on the buyer's own order page.
   def order_status_explanation(order)
     text = BUYER_EXPLANATIONS.fetch(order.buyer_status)
+    # A sticker goes out by letter, possibly sooner, so only a bought prize is said to wait for the end.
+    text += " Prizes are sent out at the end of Battletown." if order.buyer_status == "requested" && !order.letter_mail?
     text += " Your #{coins_text(order.coins)} are back." if order.coins.positive? && order.buyer_status.in?(%w[cancelled refunded])
     text
   end

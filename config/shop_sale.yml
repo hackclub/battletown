@@ -1,6 +1,10 @@
 # The shop sale's end (ShopItems::Sale.ends_at). Until then an item with an old price (`shop_items.was_coins`, set by `bin/rails shop:sale:apply`)
-# shows it struck through with a "Sale" tag, and the Armoury says when the sale ends. From then on the tag and the old price are simply not shown:
-# prices stay where the sale put them (the owner, 2026-12-08: the program ends then, and people spending leftover coins are not punished).
-# Empty means a sale with no end date.
+# shows it struck through with a "Sale" tag, and the Armoury says until when. From then on the tag and the old price are simply not shown: prices
+# stay where the sale put them until staff run `bin/rails shop:sale:end`. Nothing raises a price by itself.
+# The owner, 2026-12-24: the sale stays on until every ship sent in by `ships_by` has been reviewed, plus `grace_days`, so waiting for a review never
+# costs anyone the discount. `ships_by` is the ship deadline as copy shows it; it stops nobody from shipping. `ends_at` is a fixed end that
+# overrides all of that; empty means the end is worked out from the reviews.
 shared:
-  ends_at: "2026-12-31T23:59:59-05:00" # 23:59 Eastern on December 31
+  ends_at:
+  ships_by: "2026-12-31T23:59:59-05:00" # 23:59 Eastern on December 31
+  grace_days: 2

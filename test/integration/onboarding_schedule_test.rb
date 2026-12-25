@@ -46,6 +46,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   def draft_pace = OnboardingDraft.new(session).pace_minutes
 
   test "the first run asks one question, the pace, as big buttons that carry the days and time" do
+    travel_to Time.utc(2026, 12, 1, 12) # the stops offered shrink as days run out before the program ends; the real clock would change them
     visitor_through_prize
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")

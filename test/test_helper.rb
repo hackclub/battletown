@@ -17,6 +17,7 @@ ProcessCache.store
 require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
+require_relative "support/sale_helper"
 require_relative "support/onboarding_quiz"
 require_relative "support/orders_list"
 require_relative "support/throttle_window"
@@ -43,6 +44,7 @@ module ActiveSupport
     include FeaturesHelper
     include AnalyticsHelper
     include StubMethod
+    include SaleHelper
     include ThrottleWindow
 
     setup { NoRealNetwork.enabled = !is_a?(ActionDispatch::SystemTestCase) }
@@ -56,6 +58,11 @@ module ActiveSupport
 
     # The Unified YSWS DB search for a possible double claim (UnifiedYsws::DoubleClaim) never reaches Airtable from a test: by default it finds nothing, so a
     # test that approves a ship is not stopped by "could not be checked". A test of the check itself sets a `searcher` (or passes a client of a stand-in).
+    # A test that swaps Rails.cache and fails in its setup before saving the old one would restore nil in its teardown and break every test after it.
+    # Put back the cache the test started with, whatever the test did.
+    setup { @cache_before_test = Rails.cache }
+    teardown { Rails.cache = @cache_before_test if @cache_before_test && !Rails.cache.equal?(@cache_before_test) }
+
     setup { UnifiedYsws::DoubleClaim.searcher = ->(_ship, _email) { [] } }
     teardown { UnifiedYsws::DoubleClaim.searcher = nil }
 
