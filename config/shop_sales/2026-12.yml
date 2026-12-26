@@ -1,8 +1,8 @@
 # The December 2026 sale: `bin/rails shop:sale:apply FILE=config/shop_sales/2026-12.yml` (a dry run unless APPLY=1; ShopItems::Sale reads it).
 # Load the costs first (`bin/rails shop:costs:load FILE=config/shop_costs/2026-12-08.yml`): each `to` is the price /admin/shop suggests from them,
 # the item's blended cost at $4 an approved hour ($5 for higher-value items) at the base rate, rounded up to whole coins (ShopItems::Costs).
-# `from` is the price each item had in production on 2026-12-08: a list that has gone out of date is refused. The sale shows until
-# config/shop_sale.yml's `ends_at` (23:59 Eastern, December 31); prices stay where it put them afterwards. The free signup sticker is never on sale,
+# `from` is the price each item had in production on 2026-12-08: a list that has gone out of date is refused. The sale shows until 2 days
+# after every ship sent by December 31 is reviewed (config/shop_sale.yml, the owner 2026-12-24); prices stay where it put them afterwards. The free signup sticker is never on sale,
 # and the XP-Pen tablet (new, India only) is added at its price by the cost file, not on sale. Coins only, as everywhere.
 items:
   - { key: framework_grant, from: 40, to: 25 }
