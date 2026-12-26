@@ -68,6 +68,7 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
   end
 
   test "each choice carries its old surcharge for a sale and a picture path only when it has a picture, never its extra cost (staff only)" do
+    travel_to SaleHelper::DURING_SALE
     shop = make_options_shop!
     shop.red.update!(extra_cost_cents: 1500, was_coins_delta: 8)
     with_feature(:shop_options) do
