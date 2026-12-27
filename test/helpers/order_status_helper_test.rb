@@ -27,4 +27,13 @@ class OrderStatusHelperTest < ActionView::TestCase
     assert_includes OrderEvent::BUYER_ACTIONS, "options_changed"
     assert_raises(KeyError) { order_event_text(event("held", actor_kind: "staff")) }
   end
+
+  # A waiting order says when prizes go out; a sticker, which goes by letter and may leave sooner, does not (the owner, 2026-12-24).
+  def explanation(kind) = order_status_explanation(Order.new(kind: kind, status: "requested", coins: 0))
+
+  test "a bought prize waits for the end of Battletown, a sticker does not say so" do
+    assert_equal "The team has your order. Prizes are sent out at the end of Battletown.", explanation("purchase")
+    assert_equal "The team has your order.", explanation("signup_sticker")
+    assert_equal "The team has your order.", explanation("event_sticker")
+  end
 end
