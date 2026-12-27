@@ -3,5 +3,5 @@
 .pledge__signed-name { font-family: var(--font-display); font-size: 2rem; line-height: 1.2; color: var(--color-ink-blue); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; clip-path: inset(0 100% 0 0); }
 
 /* The landing button once it says "Log in": the face fills the reserved width and keeps the label centered. */
-.landing .cta[data-whoami-state="login"] .cta__face { flex: 1; justify-content: center; }
+.landing .cta[data-whoami-state="login"] .slab-btn__face { flex: 1; justify-content: center; }
 .landing .cta[data-whoami-state="login"] .cta__label { white-space: nowrap; }

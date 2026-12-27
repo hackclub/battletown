@@ -19,7 +19,7 @@ module WhoamiHelper
     data
   end
 
-  # The landing page's two sign-up buttons: only a visitor with no BattleTown session can be shown the log-in wording.
+  # The landing page's two sign-up buttons: only a visitor with no Battletown session can be shown the log-in wording.
   def whoami_login_data
     return {} if signed_in?
 
