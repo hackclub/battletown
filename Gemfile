@@ -27,7 +27,7 @@ gem "solid_queue"
 gem "solid_cable"
 
 # Verifies the ES256 tokens Hack Club's data-deletion service sends (see docs/PRIVACY_API.md)
-gem "jwt", "~> 3.4"
+gem "jwt", "~> 3.5"
 
 # Reads the Hackatime hours CSV for hours:import (csv is a bundled gem, not default, since Ruby 3.4)
 gem "csv"
@@ -49,7 +49,7 @@ gem "ruby-vips", "~> 2.3", require: false
 # Cloudflare R2 for uploaded images (app/services/image_store/client.rb, the only file that uses it). R2 speaks the S3 protocol; the official
 # SDK does the request signing, retries and XML parsing. require: false so a process that never touches R2 does not load it. Pin the minor and
 # bump on purpose: the SDK changed its checksum defaults once, and R2 rejects the new ones (the client sets both to when_required).
-gem "aws-sdk-s3", "~> 1.249", require: false
+gem "aws-sdk-s3", "~> 1.250", require: false
 
 group :development, :test do
   # Load .env into ENV (never loaded in production; set real env vars there)
@@ -84,7 +84,7 @@ gem "omniauth-rails_csrf_protection"
 gem "omniauth_openid_connect"
 gem "rack-attack"
 
-gem "omniauth-oauth2", "~> 1.9"
+gem "omniauth-oauth2", "~> 1.10"
 
 # Feature flags: every new feature ships switched off until the owner flips it at /admin/flipper (see docs/CONTRACT.md)
 gem "flipper", "~> 1.4"

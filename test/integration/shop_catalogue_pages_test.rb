@@ -9,6 +9,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   include ShipImagesHelper
 
   setup do
+    travel_to Time.utc(2026, 12, 1, 12) # big prizes are hidden as days run out before the program ends; the real clock would change what is offered
     OmniAuth.config.test_mode = true
     @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
