@@ -86,6 +86,7 @@ class GoalTest < ActiveSupport::TestCase
   end
 
   test "during the sale the old total is the item's old price plus each pick's old surcharge, and it is not shown once the sale is over" do
+    travel_to SaleHelper::DURING_SALE
     ShopItem.find_by!(key: "tshirt").update!(coins: 40, was_coins: 50)
     @shop.red.update!(was_coins_delta: 9)
     with_feature(:shop_options) do
@@ -96,7 +97,7 @@ class GoalTest < ActiveSupport::TestCase
       assert_equal Prize.hours_text_for(69), g.was_hours_text
       assert_equal 50, goal({}).was_coins
 
-      travel_to ShopItems::Sale.ends_at + 1.minute do
+      with_sale_ending(1.minute.ago) do
         assert_not goal({ "colour" => "red" }).on_sale?
         assert_nil goal({ "colour" => "red" }).was_coins
       end
@@ -104,6 +105,7 @@ class GoalTest < ActiveSupport::TestCase
   end
 
   test "a choice on sale alone puts the goal on sale only while it is picked" do
+    travel_to SaleHelper::DURING_SALE
     @shop.red.update!(was_coins_delta: 9)
     with_feature(:shop_options) do
       assert_equal 59, goal({ "colour" => "red" }).was_coins

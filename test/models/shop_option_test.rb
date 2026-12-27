@@ -86,9 +86,10 @@ class ShopOptionTest < ActiveSupport::TestCase
   end
 
   test "on sale while the sale lasts, like an item" do
+    travel_to SaleHelper::DURING_SALE
     option = build(coins_delta: 62, was_coins_delta: 100)
     assert_predicate option, :on_sale?
-    travel_to(ShopItems::Sale.ends_at + 1.minute) { assert_not option.on_sale? } if ShopItems::Sale.ends_at
+    with_sale_ending(1.minute.ago) { assert_not option.on_sale? }
     assert_not build(coins_delta: 62).on_sale?
   end
 
