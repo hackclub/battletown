@@ -5,6 +5,7 @@ class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
   FEATURED = %w[custom_sticker keychain tshirt orpheus_plushie mechanical_keyboard headphones].freeze
 
   setup do
+    travel_to Time.utc(2026, 12, 1, 12) # big prizes are hidden as days run out before the program ends; the real clock would change what is offered
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
   end
 

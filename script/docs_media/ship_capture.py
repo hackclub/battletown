@@ -410,7 +410,7 @@ def pages_shots(b):
     ban = bb(pg, ".shop-sale-banner-wrap")
     rows = [bb(pg, "li.shelf-item", n) for n in range(0, 4)]
     # The plain "armoury" grid is no longer in the docs: armoury-sale shows the same shelf with its banner.
-    strip(pg, "armoury-sale", "The Armoury while a sale runs: a Sale banner saying lower prices last until December 31, and the first row of prizes with their old prices crossed out beside the new ones.", 0, rows[1]["y"] + rows[1]["height"] + 20, W)
+    strip(pg, "armoury-sale", "The Armoury while a sale runs: a Sale banner saying lower prices last until all ships sent by December 31 are reviewed, and the first row of prizes with their old prices crossed out beside the new ones.", 0, rows[1]["y"] + rows[1]["height"] + 20, W)
     goto(pg, "/shop/items/free_domain")
     pg.wait_for_timeout(1200)
     clip_between(pg, "armoury-item", "A prize's page in the Armoury: its picture and description, a Your coins table (price, what you have, what is left after), a note about how ordering works, and a Place order button.", "text=Back to the armoury", "button:has-text('Place order')", pad=14, full=True)
