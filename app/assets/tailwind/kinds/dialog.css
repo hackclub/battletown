@@ -1,0 +1,4 @@
+/* Basecoat "dialog": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+@import "../../../../vendor/basecoat/components/dialog.css" layer(basecoat);
+@import "../vega/dialog.css" layer(basecoat);
+@import "../theme/dialog.css";

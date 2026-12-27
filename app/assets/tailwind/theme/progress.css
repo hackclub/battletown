@@ -1,0 +1,91 @@
+/* Theme partial "progress": the Battletown bar, a native <progress class="progress" max value>. Imported by kinds/progress.css.
+ *
+ * Basecoat's own markup is a <div class="progress"><span style="width:..">; the CSP forbids the inline width, so the site uses the
+ * native element (value and max carry the numbers, so it works without JavaScript and screen readers read it). The label and the numbers
+ * are text outside the bar (the .meter wrapper, components.css), never only colour.
+ *
+ * Markup contract: <progress class="progress" max="15" value="10" data-variant="admin" aria-labelledby="label-id">10 of 15</progress>
+ *   no data-variant = the site's one bar (pink fill on the cream-grey track, 1.5rem, 3px rim, inset shadow). data-variant="admin" =
+ *   the admin orange bar with a thin ink rim. data-variant="prize" = the Armoury pop-up price bar (darker track; green fill inside .shop-sheet__price--done). A page (or the .meter wrapper) sets the look through the same variables as before, inherited by the bar: --progress-fill, --progress-track,
+ *   --progress-edge (the rim color), --progress-rim, --progress-height, --progress-radius, --progress-shadow.
+ *
+ * NOT here: the game bars (the daily goal, the boss's health, the ship bar, the free-sticker bar, the landing boss). They are custom, are
+ * not Basecoat parts, and keep their own element class `.meter__bar` inside the `.meter` wrapper (components.css), so switching this kind on
+ * touches none of them.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 6px bar on a muted track is not the site's bar).
+ */
+
+@layer components {
+  /* Basecoat's structure makes .progress a full-width flex row that clips its content. */
+  :where(.basecoat:not(.basecoat-ground) .progress) { display: revert; width: revert; align-items: revert; overflow: revert; }
+
+  :where(.basecoat:not(.basecoat-ground)) progress.progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: var(--progress-height, 1.5rem);
+    border: var(--progress-rim, 3px) solid var(--progress-edge, var(--progress-track, var(--color-progress-track))); /* its own track color, so there is no dark outline; the soft inset shadow gives it depth */
+    border-radius: var(--progress-radius, var(--radius-full));
+    background: var(--progress-track, var(--color-progress-track));
+    box-shadow: var(--progress-shadow, inset 0 2px 3px color-mix(in srgb, var(--color-navy) 18%, transparent));
+    overflow: hidden;
+    transform: var(--progress-slant, none);
+  }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-bar { background: var(--progress-track, var(--color-progress-track)); }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-value { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
+  :where(.basecoat:not(.basecoat-ground)) progress.progress::-moz-progress-bar { background: var(--progress-fill, var(--color-primary)); border-radius: var(--progress-radius, var(--radius-full)); }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat:not(.basecoat-ground)) progress.progress::-webkit-progress-value { transition: inline-size 400ms ease-out; }
+  }
+
+  /* Admin tables (/admin/metrics): the admin orange on the admin ground, a thin ink rim, no inset shadow. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="admin"] {
+    --progress-fill: var(--color-admin);
+    --progress-track: var(--color-admin-bg);
+    --progress-edge: var(--color-admin-ink);
+    --progress-rim: 2px;
+    --progress-height: var(--space-3);
+    --progress-shadow: none;
+  }
+  /* Dashboard stage, fix round 1. "slim": the bar inside the calendar's prize tile: 12px, no rim, no inset shadow, a faint ink track under the pink fill. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="slim"] {
+    --progress-fill: var(--color-pink);
+    --progress-track: color-mix(in srgb, var(--color-ink-blue) 14%, transparent);
+    --progress-rim: 0;
+    --progress-height: 0.75rem;
+    --progress-shadow: none;
+  }
+  /* Dashboard dialogs, fix round 3. "plate": the free-sticker bar inside the blue plate under the gear: a full pill whose radius is the plate's own radius minus its
+     padding (--chip-radius and --chip-pad come from the page's stage), a navy track, a white fill, no rim, no inset shadow. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="plate"] {
+    --progress-fill: var(--color-primary-contrast);
+    --progress-track: var(--color-navy);
+    --progress-radius: calc(var(--chip-radius) - var(--chip-pad));
+    --progress-rim: 0px;
+    --progress-height: calc(2 * (var(--chip-radius) - var(--chip-pad)));
+    --progress-shadow: none;
+  }
+
+  /* The sign-up funnel's strip across the top of the window: a hairline, square, flat, the logo blue on the pale tint, no rim and no shadow.
+     The fill slides (inline-size over 500ms, motion allowed only). The class onboarding-top__bar stays on the element as a hook. */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"] {
+    --progress-fill: var(--color-blue);
+    --progress-track: var(--color-cool-tint);
+    --progress-rim: 0px;
+    --progress-height: 4px;
+    --progress-radius: 0px;
+    --progress-shadow: none;
+    margin: 0;
+    border: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="strip"]::-webkit-progress-value { transition: inline-size 500ms ease; }
+  }
+
+  /* Prize (the Armoury pop-up's price bar, bcp2/shop): the track is the cream's darker shade so the empty bar reads on the white card; the
+     fill turns success green once the buyer can afford it. "Done" is a state class on the .meter wrapper (the option picker toggles it). */
+  :where(.basecoat:not(.basecoat-ground)) progress.progress[data-variant="prize"] { --progress-track: var(--color-border); }
+  :where(.basecoat:not(.basecoat-ground)) .shop-sheet__price--done progress.progress[data-variant="prize"] { --progress-fill: var(--color-success); }
+}

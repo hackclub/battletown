@@ -8,7 +8,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   test "every program slug records the session referral" do
-    %w[haven stardance terra].each do |slug|
+    %w[haven stardance].each do |slug|
       get "/#{slug}"
       assert_redirected_to root_path
       assert_equal slug, session[:referral_source]
@@ -36,24 +36,43 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_nil session[:referral_source]
   end
 
-  test "landing renders for visitors with a sign up button posting to the auth path" do
+  test "landing renders for visitors with a call to action that opens onboarding" do
     get "/"
     assert_response :success
-    assert_select "form[action='/auth/hack_club'][method='post']"
+    assert_select "a.cta[href='#{onboarding_path}']"
   end
 
-  test "dashboard and onboarding require login" do
+  test "the dashboard requires login, onboarding starts anonymously" do
     get "/dashboard"
     assert_redirected_to root_path
     get "/onboarding"
-    assert_redirected_to root_path
+    assert_redirected_to onboarding_step_path("age")
   end
 
-  test "legal pages render" do
-    get "/privacy"
-    assert_response :success
-    get "/terms"
-    assert_response :success
+  # Battletown has no terms or privacy text of its own: it links to Hack Club's global page (Legal::URL).
+  test "/privacy and /terms are permanent redirects to Hack Club's global terms and privacy page, whatever the query" do
+    [ "/privacy", "/terms", "/privacy?x=1&next=https://evil.example", "/terms?redirect=//evil.example" ].each do |path|
+      get path
+      assert_response :moved_permanently, path
+      assert_equal "https://hackclub.com/privacy-and-terms/", response.headers["Location"], path
+    end
+    get "/privacy.html"
+    assert_response :not_found
+  end
+
+  test "no terms or privacy page of its own is left" do
+    assert_not PagesController.action_methods.intersect?(Set.new(%w[privacy terms])), "the controller has no terms or privacy action"
+    assert_equal [ "docs", "docs.html.erb" ], Dir[Rails.root.join("app/views/pages/*")].map { |path| File.basename(path) }.sort, "and its only views are the docs"
+    assert_not File.exist?(Rails.root.join("app/views/pages/privacy.html.erb"))
+    assert_equal "https://hackclub.com/privacy-and-terms/", Legal::URL
+  end
+
+  test "the footer has one link to Hack Club's global terms and privacy policy, in the same tab with rel noopener noreferrer" do
+    get "/"
+    assert_select "footer nav[aria-label='Legal'] a", 4
+    assert_select "footer a[href='#{Legal::URL}'][rel='noopener noreferrer']", text: "Terms & Privacy", count: 1
+    assert_select "footer nav[aria-label='Legal'] a[target]", 0
+    assert_select "footer a[href='/privacy'], footer a[href='/terms']", 0
   end
 
   test "security headers are set" do

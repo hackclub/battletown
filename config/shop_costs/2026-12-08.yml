@@ -1,0 +1,78 @@
+# What each shop item costs Hack Club per region, from the 2026-12-08 research (~/agent-wiki/projects/battletown/research/regional-costs-2026-12-08.md):
+# Stardance's real charges where it had them, list prices from the brand's own store (or an authorised local store with guest checkout,
+# never Amazon) elsewhere, shipped direct, import duty left to the buyer. US dollars. Loaded by `bin/rails shop:costs:load FILE=...`
+# (ShopItems::CostsLoad; a dry run unless APPLY=1). A region left out has no cost (the item is not sent there, or it is unknown).
+#
+# `blocked`: the countries checked on 2026-12-08 where no allowed store delivers it (from the participants' 17 shipping countries). Every other
+# country can order it, because checking them all is not feasible: an order a store then can't deliver is cancelled (coins refunded) and the
+# country added here. `ships_to` is the "only sent to" list, for an item meant for some countries alone (the XP-Pen, India only).
+# `higher_value`: priced at $5 an approved hour (blended cost over $100).
+items:
+  bambu_a1_mini:
+    higher_value: true
+    costs: { US: 222.85, CA: 201.74, UK: 196.88, EU: 237.70, AU: 206.43, IN: 224.62, ROW: 299.52 }
+    store: "Stardance actuals; ROW: median of Additronix (AE), Tech Yard (SG), Loja Stephan (BR)"
+  aula_f75:
+    blocked: [ BR ]
+    costs: { US: 79.99, CA: 79.99, UK: 84.99, EU: 84.99, AU: 79.99, IN: 87.99, ROW: 79.99 }
+    store: "aulagear.com (Stardance actuals; UK and ROW quoted)"
+  pinetime:
+    blocked: [ IN, AE, SG, NP, UZ, BR ]
+    costs: { US: 44.99, CA: 61.99, UK: 61.99, EU: 44.99, AU: 56.99, ROW: 50.49 }
+    store: "pine64.com only (not pine64eu); does not ship to India"
+  pinecil:
+    blocked: [ IN, AE, SG, NP, UZ, BR ]
+    costs: { US: 43.99, CA: 60.99, UK: 60.99, EU: 43.99, AU: 37.98, ROW: 49.49 }
+    store: "pine64.com only (not pine64eu); does not ship to India"
+  ugee_drawing_tablet:
+    blocked: [ IN, AE, SG, NP, UZ, HK, MX, BR ]
+    costs: { US: 39.00, CA: 41.44, UK: 53.28, EU: 42.38, AU: 38.85 }
+    store: "shop.ugee.com (UGEE S640), list price; India gets the XP-Pen Deco Fun S instead"
+  8bitdo_ultimate_2:
+    blocked: [ AE, NP, BG, UZ, BR ]
+    costs: { US: 70.18, CA: 62.99, UK: 65.99, EU: 65.99, AU: 61.99, IN: 74.99, ROW: 59.99 }
+    store: "shop.8bitdo.com, list price (US tax estimated at 7%)"
+  logitech_mx_master_4:
+    higher_value: true
+    blocked: [ AE, BR ]
+    costs: { US: 128.39, CA: 126.99, UK: 155.92, EU: 141.25, AU: 129.72, IN: 117.44, ROW: 153.91 }
+    store: "logitech.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
+  logitech_g_pro_x_superlight_2_black:
+    higher_value: true
+    blocked: [ AE, BR ]
+    costs: { US: 171.19, CA: 174.61, UK: 181.91, EU: 173.85, AU: 195.57, IN: 131.79, ROW: 192.58 }
+    store: "logitechg.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
+  logitech_g_pro_x_superlight_2_white:
+    higher_value: true
+    blocked: [ AE, BR ]
+    costs: { US: 171.19, CA: 174.61, UK: 181.91, EU: 173.85, AU: 195.57, IN: 131.79, ROW: 192.58 }
+    store: "logitechg.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
+  framework_grant:
+    costs: { US: 10.00, CA: 10.00, UK: 10.00, EU: 10.00, AU: 10.00, IN: 10.00, ROW: 10.00 }
+    store: "face value"
+  credits_3d_printing:
+    costs: { US: 10.00, CA: 10.00, UK: 10.00, EU: 10.00, AU: 10.00, IN: 10.00, ROW: 10.00 }
+    store: "face value"
+  free_domain:
+    costs: { US: 11.00, CA: 11.00, UK: 11.00, EU: 11.00, AU: 11.00, IN: 11.00, ROW: 11.00 }
+    store: "up to $11"
+  steam_gift_card_25:
+    costs: { US: 25.00, CA: 25.00, UK: 25.00, EU: 25.00, AU: 25.00, IN: 25.00, ROW: 25.00 }
+    store: "face value"
+  steam_gift_card_50:
+    costs: { US: 50.00, CA: 50.00, UK: 50.00, EU: 50.00, AU: 50.00, IN: 50.00, ROW: 50.00 }
+    store: "face value"
+  steam_gift_card_100:
+    costs: { US: 100.00, CA: 100.00, UK: 100.00, EU: 100.00, AU: 100.00, IN: 100.00, ROW: 100.00 }
+    store: "face value"
+
+# Items to add when they do not exist yet (added archived-false, at the end of the shop; a picture is uploaded at /admin/shop afterwards).
+# The price is the suggested one (the blended cost at the item's target, rounded up).
+new_items:
+  xp_pen_deco_fun_s:
+    name: "XP-Pen Deco Fun S drawing tablet"
+    description: "A small pen tablet with a battery-free pen. Sent in India in place of the UGEE tablet."
+    emoji: "✏️"
+    ships_to: [ IN ]
+    costs: { IN: 32.31 }
+    store: "xp-pen.co.in (official XP-Pen India store), Rs 2,999 with free shipping"

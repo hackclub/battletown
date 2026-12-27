@@ -1,0 +1,5 @@
+<%# locals: (line:) -%>
+<%# The one sentence about shipping, with its one link to the ship page. -%>
+<% if line %>
+  <p class="edit-shipping"><%= line.text %> <%= link_to line.link_label, line.path if line.link_label %></p>
+<% end %>

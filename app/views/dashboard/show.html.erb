@@ -1,7 +1,46 @@
-<section class="container">
-  <h1>Welcome, <%= current_user.display_name.presence || "adventurer" %></h1>
-  <% if (prize = current_user.prize) %>
-    <p class="card">You're working toward: <strong><%= prize.emoji %> <%= prize.name %></strong> (<%= pluralize(prize.hours, "hour") %>)</p>
+<%# The signed-in home page, drawn from the whiteboard sketch: the boss's health bar, your prize with the one progress element under it, the boss in
+    the middle with the people who coded in the last day around it, and the one next step. Every number and sentence comes from Dashboard::Presenter
+    (@dashboard). Styles: dashboard.css. -%>
+<%# The stage is the whole page, with no footer either. Settings, Admin and Sign out are in the gear menu top right, the Armoury is
+    the coin tag and the prize's pop-up (its "Swap prize" button). -%>
+<% content_for :hide_footer, true %>
+<%# Orpheus stands bottom right; on a window where that would be on top of the next-step band it moves up above the band (controllers/nps_orpheus_controller.js). -%>
+<% content_for :nps_orpheus_lift, ".stage__next" %>
+<%# The goal as aimed at (User#goal): the picked choice's picture, its price and its name with the choice. -%>
+<% prize_record = current_user.goal %>
+<%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>
+<%# Today's quests (flag `quests`) live on the stage, under the sticker button: the player's own state, never anyone else's. -%>
+<% quest_items = feature?(:quests, current_user) && !turbo_frame_request? && !@orders_requested ? (board = Quests::Board.for(current_user)).today_items + board.held_items : nil %>
+<%# The dashboard tour (flag `dashboard_tour`): coach marks, once on the first visit after onboarding, replayed from the gear menu's "Tour" item (dashboard/_tour). -%>
+<% tour_on = Features.enabled?(:dashboard_tour, current_user) && !turbo_frame_request? %>
+<div class="dashboard" data-controller="shop-item">
+  <h1 class="visually-hidden">Dashboard</h1>
+  <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock, quest_items: quest_items, tour: tour_on %>
+  <%# The earning plate's pop-ups, one a boost (each opened by its own part of the plate under the coin tag): the streak, the team (flag `team`) and
+      the free merch track (flag `merch_track`). None shows another's content. -%>
+  <% if @dashboard.boosts_enabled? && !turbo_frame_request? %>
+    <%= render "dashboard/streak_dialog", d: @dashboard %>
+    <%= render "dashboard/crew_dialog", d: @dashboard if @dashboard.boosts.crew %>
+    <%= render "dashboard/merch_dialog", d: @dashboard if @dashboard.boosts.merch %>
   <% end %>
-  <p class="card">Boss battle coming soon.</p>
-</section>
+  <%# The commit pop-up, while a commit is due or just after Connect GitHub / Check again (/dashboard?commit=1 opens it). -%>
+  <% if @dashboard.commit_progress.enabled && !turbo_frame_request? && (@dashboard.stage.cta == :commit || params[:commit] == "1") %>
+    <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
+  <% end %>
+  <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
+    <%= render "shop/item_dialog", prize: prize_record.prize, total: @dashboard.coin_total, goal: prize_record, swap: true %>
+  <% end %>
+</div>
+<%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>
+<%= render "dashboard/tour", d: @dashboard, quest_items: quest_items, auto: current_user.dashboard_tour_seen_at.nil? if tour_on %>
+<%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? && !@orders_requested %>
+<%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
+<%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
+<%= render "dashboard/simulator" if dev_simulator? %>
+<%# Staff only: the "simulated time on your account" chip (StaffSimulation), so a screenshot is never mistaken for real data. -%>
+<% simulated = current_user.admin? && !turbo_frame_request? ? StaffSimulation.net_seconds(current_user) : 0 %>
+<%= render "admin/simulated_times/chip", seconds: simulated if simulated.positive? %>
+<%# The "Add a project" / "Link a Hackatime project" pop-up, once, for the links that open it; never in a frame response. -%>
+<%= render "projects/modal" unless turbo_frame_request? %>
+<%# Said once after the active project changed by itself (Projects::AutoSwitch), never from a Turbo Frame response. -%>
+<%= render "projects/auto_switch_toast", return_to: "dashboard" %>

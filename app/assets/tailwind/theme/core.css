@@ -1,0 +1,120 @@
+/*
+ * The Battletown theme core: the variable map that turns Basecoat's names (--primary, --card, --border, --radius ...) and
+ * Tailwind's names (bg-primary, rounded-md, font-sans) into the site's own tokens (app/assets/stylesheets/tokens.css). It points
+ * at the tokens with var(); it copies no color. The exceptions are the check mark and the chevron: data-URI images cannot read
+ * custom properties. Each component kind's rules live in theme/<kind>.css, imported by kinds/<kind>.css.
+ *
+ * `.basecoat` is on <body> of every site page, so everything here must be harmless to the site's own elements:
+ *  - only custom properties are set on `.basecoat` (no font, no color, no box), and the site uses none of these names
+ *    (--border is read by one site rule, admin.css .readme-inline, which no longer relies on the fallback);
+ *  - nothing here matches an element by tag name or by a class the site also uses. Rules that style a kind sit in theme/<kind>.css,
+ *    which is only built in once the kind is switched on (docs/basecoat-port.md).
+ * Needs tokens.css and fonts.css on the page.
+ *
+ * House rules the partials keep (Armand's, 2026-11-27 rulings):
+ *  - flat fills, no gradients; white text on pink and on blue, navy on yellow and on the light surfaces;
+ *  - no outline on buttons, no cream or white outline on any part; the one border is the 2px field border the site's own
+ *    fields use (non-text contrast 3:1);
+ *  - shadows are hard (zero blur), solid, in a darker shade of the thing; never soft;
+ *  - the display font only on headings and button labels;
+ *  - hover is an instant slight blue tint, no ring, no transition; keyboard focus is a ring on :focus-visible only;
+ *  - a picked option is solid blue with ALL its text white, and it comes from the native input's :checked state alone.
+ */
+
+/* Basecoat's Vega pack writes dark: variants. The site has no dark mode and never sets html.dark, so they never apply. */
+@custom-variant dark (&:is(html.dark *));
+
+/* Tailwind names -> the variables below (`inline`: utilities read the variable directly). Tailwind still emits a :root copy of
+   any of these names a rule uses through var(): today --color-primary, --color-secondary, --color-border, --radius-md and
+   --radius-lg, which tokens.css also defines. They land in the tw-theme layer and tokens.css is unlayered, so the site's
+   values win and nothing changes. That only holds while tokens.css stays unlayered and is loaded on the same page. */
+@theme inline {
+  --font-sans: var(--font-body);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Variables. Pink is the primary, blue the secondary; white cards on the pale cool-blue ground; a slight blue tint for hover. */
+.basecoat {
+  --radius: var(--radius-md);
+  --background: var(--color-surface);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-surface); /* white on pink */
+  --secondary: var(--color-secondary);
+  --secondary-foreground: var(--color-surface);
+  --muted: var(--color-cool-ground);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-cool-hover); /* the slight blue tint of a hover */
+  --accent-foreground: var(--color-navy);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-field-border);
+  --ring: var(--color-focus);
+  --chart-1: var(--color-pink);
+  --chart-2: var(--color-blue);
+  --chart-3: var(--color-yellow);
+  --chart-4: var(--color-royal);
+  --chart-5: var(--color-navy);
+  --sidebar: var(--color-bg);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-primary);
+  --sidebar-primary-foreground: var(--color-surface);
+  --sidebar-accent: color-mix(in srgb, var(--color-blue) 10%, var(--color-surface));
+  --sidebar-accent-foreground: var(--color-navy);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-focus);
+  --sidebar-width: 16rem;
+  --sidebar-mobile-width: 18rem;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--color-border);
+  --scrollbar-width: 0.625rem;
+  --scrollbar-sm-width: 0.375rem;
+  --scrollbar-radius: 9999px;
+  /* Data-URI icons cannot use var(): %2334476b is --color-text-muted (#34476b) and white is --color-surface. */
+  --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2334476b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+  --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2334476b" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+  --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+
+  /* The check drawn inside a picked checkbox row: blue (%231472d5 is --color-blue; a data URI cannot read var()). */
+  --bc-check-blue: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%231472d5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+
+}

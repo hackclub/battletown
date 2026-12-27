@@ -1,0 +1,16 @@
+<%# locals: (badge:, fill:, badge_class: "", clock: nil, compact: false) -%>
+<%# The track the progress pop-ups and the boost card share (streak, free merch), after the game's "Weekly 4d 7h" and "Daily 07:02:06" tracks: optionally a dark pill
+    (`clock`, from DashboardHelper#boost_clock or #boost_note; the compact card has its own header row), a badge on the left with
+    the count so far, and a thick gold bar with reward markers sitting on it, each with one small dark rounded label under it. The block is the markers
+    (dashboard/_track_marker), evenly spaced. All spans, so it can sit inside a button. `compact` is the smaller card version. Positions are set by
+    goal_mark_controller.js (the CSP forbids style attributes). -%>
+<span class="<%= class_names("track", "track--compact": compact) %>">
+  <%= clock %>
+  <span class="track__row">
+    <span class="track__badge <%= badge_class %>"><%= badge %></span>
+    <span class="track__lane">
+      <span class="track__bar" aria-hidden="true"><span class="track__fill" data-controller="goal-mark" data-goal-mark-percent-value="<%= fill %>"></span></span>
+      <%= yield %>
+    </span>
+  </span>
+</span>

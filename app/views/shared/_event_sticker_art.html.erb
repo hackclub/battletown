@@ -1,0 +1,7 @@
+<%# locals: (prize:, image_class: nil) -%>
+<%# The picture of an event's limited sticker (a prize of kind `event`): its uploaded art when staff have put one on the prize (shop items), and until then
+    the question-mark sticker, because its design is a secret for now. The one place that decides: the dashboard's line and pop-up, the claim page, the
+    orders list all render this. With art it is a plain image (image_class, the page's own class for a prize picture); without, a flat die-cut pink sticker
+    with a "?" that takes the width of its box (ship_event.css, .event-sticker). -%>
+<% art = prize&.cutout_image.presence || prize&.image.presence %>
+<% if art %><%= image_tag art, alt: "", class: image_class %><% else %><span class="event-sticker" aria-hidden="true"><span class="event-sticker__face">?</span></span><% end %>

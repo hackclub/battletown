@@ -1,0 +1,132 @@
+/* Theme partial "table": the Battletown table. Imported by kinds/table.css (site build and showcase).
+ *
+ * The whole look of every table on the site: the legacy rules of components.css moved here (same variables and values), plus the
+ * staff grounds that admin.css used to hold.
+ *
+ * Markup contract (Basecoat's own):
+ *   <div class="table-container" tabindex="0" role="region" aria-label="..."> <!-- scrolls sideways inside its box; AdminHelper#table_region -->
+ *     <table class="table" data-variant="zebra"> ... <td class="num">12</td> ... </table>
+ *   </div>
+ *   no data-variant = plain rows. Legacy: table-wrap > table-container, table--zebra > data-variant="zebra". data-variant takes space-separated tokens: `zebra`, `cards`. `.num` (right aligned,
+ *   tabular figures) is a cell helper of this theme. A table inside .admin-page / .dev-page takes that ground's heading tint and edge.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 14px text, 8px cells, middle alignment and row hover are
+ * not the site's table).
+ */
+
+@layer components {
+  /* Basecoat's structure: a full-width scroller, the caption under the table, a bottom border and a color transition on every row, middle
+     alignment and no wrapping in every cell, a medium-weight heading. The site's table has none of them (the legacy rules set what they
+     need). */
+  :where(.basecoat:not(.basecoat-ground) .table-container) { width: revert; position: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table) { caption-side: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table :is(thead, tbody, tfoot, tr)) { border-width: revert; border-style: revert; transition: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table :is(th, td)) { vertical-align: revert; white-space: revert; font-weight: revert; }
+  :where(.basecoat:not(.basecoat-ground) .table tfoot) { font-weight: revert; }
+
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat:not(.basecoat-ground)) .table-container {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  /* Wrap a wide table in .table-container: it scrolls sideways inside the card instead of the page. Give the wrapper
+     tabindex="0" and an aria-label when the table can overflow, so keyboard users can scroll it. */
+  :where(.basecoat:not(.basecoat-ground)) .table-container {
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .table { width: 100%; border-collapse: collapse; }
+  :where(.basecoat:not(.basecoat-ground)) .table caption { padding: var(--space-3) var(--space-4); font-family: var(--font-display); font-size: var(--text-lg); text-align: start; }
+  :where(.basecoat:not(.basecoat-ground)) .table th, :where(.basecoat:not(.basecoat-ground)) .table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+  :where(.basecoat:not(.basecoat-ground)) .table thead th {
+    background: var(--color-surface-raised);
+    color: var(--color-ink-brown);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .table tbody tr:last-child > * { border-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .table[data-variant~="zebra"] tbody tr:nth-child(even) > * { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .table .num { text-align: end; font-variant-numeric: tabular-nums; }
+
+  /* main 2026-12-16 (docs): "sheet", a table inside a white reading sheet (the docs). The box has a 2px cream edge all round and no shadow; the
+     headings are cream with navy body-type words and the cells wrap. Put it on the container and on the table. */
+  .basecoat .table-container[data-variant="sheet"] { margin: var(--space-6) 0 var(--space-8); overflow-x: auto; box-shadow: none; border-radius: var(--radius-md); border: 2px solid var(--color-cream-edge); background: var(--color-surface); }
+  .basecoat .table[data-variant="sheet"] { font-size: var(--text-base); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .basecoat .table[data-variant="sheet"] :is(th, td) { border-bottom-color: var(--color-surface-raised); }
+  .basecoat .table[data-variant="sheet"] thead th { background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; white-space: normal; }
+  .basecoat .table[data-variant="sheet"] tbody th { font-weight: 800; }
+  @media (min-width: 40rem) { .basecoat .table[data-variant="sheet"] tbody th { width: 15rem; } }
+  @media (max-width: 30rem) { .basecoat .table[data-variant="sheet"] :is(th, td) { padding-inline: var(--space-3); } }
+
+  /* Staff grounds: a hint of the staff tint on headings and the edge, so a screenshot of an admin table is never mistaken for a
+     teen-facing page. The container's text takes the ink. */
+  .admin-page .table thead th { background: var(--color-admin-bg); color: var(--color-admin-ink); }
+  .admin-page .table-container { border-bottom-color: var(--color-admin); color: var(--color-text); }
+  :is(.admin-page, .dev-page) .table-container { position: relative; } /* so hidden headings of a phone card-table cannot escape the scroller */
+  .dev-page .table thead th { background: var(--color-dev-bg); color: var(--color-dev-ink); }
+  .dev-page .table-container { border-bottom-color: var(--color-dev); color: var(--color-text); }
+  /* The review page: flat panels, a 1px line instead of the heavy edge. */
+  .review-page .table-container { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+}
+
+/* ---- bcp2/admin: the admin table helpers and the "cards" variant (moved from admin.css; same selectors, same order, same specificity) ----
+ * UNLAYERED on purpose: they beat the `components` layer above exactly as the page stylesheet rules did.
+ * The cell helpers (`.admin-table`, `.admin-table__num`, `__nowrap`, `__wrap`, `__row-action`) belong to the staff ground of the table.
+ * data-variant="cards" (the old class `admin-table--cards` is gone): on a phone (40rem
+ * and under) the table becomes one card per row; each cell names itself in data-label, the headings stay for screen readers.
+ *   <table class="table admin-table" data-variant="zebra cards"> ... <td data-label="State"> ... */
+/* Tables */
+.admin-table td, .admin-table th { overflow-wrap: anywhere; }
+.admin-table tbody th { font-weight: 700; text-align: start; }
+.admin-table td small { color: var(--color-text-muted); }
+.admin-table__nowrap { white-space: nowrap; }
+/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
+.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
+/* position: relative keeps the visually hidden column headings inside the scrolling box instead of widening the page.
+   Wide tables scroll inside .table-container on a phone; cells keep a single line so nothing squeezes into a letter a line. */
+@media (max-width: 40rem) {
+  .admin-table th, .admin-table td { white-space: nowrap; }
+  .admin-table .card-title, .admin-table caption { white-space: normal; }
+  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
+  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
+}
+
+/* The ship queue on a phone: one card per ship (the name, then label and value pairs, then the Review button) instead of an 1100px table that hides the
+   status and the button off to the right. Each cell names itself in data-label. The headings stay for screen readers. */
+@media (max-width: 40rem) {
+  .table[data-variant~="cards"] thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table[data-variant~="cards"], .table[data-variant~="cards"] tbody { display: block; }
+  .table[data-variant~="cards"] tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
+  .table[data-variant~="cards"] tbody tr:last-child { border-bottom: 0; }
+  .table[data-variant~="cards"] th, .table[data-variant~="cards"] td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
+  .table[data-variant~="cards"][data-variant~=zebra] tbody tr:nth-child(even) { background: var(--color-bg); }
+  .table[data-variant~="cards"][data-variant~=zebra] tbody tr:nth-child(even) > * { background-color: transparent; } /* not the shorthand: the minifier turns `background: transparent` into `0 0`, which is a position */
+  .table[data-variant~="cards"] td[data-label]::before { content: attr(data-label); font-weight: 700; }
+  .table[data-variant~="cards"] td.admin-table__num { text-align: start; }
+  .table[data-variant~="cards"] .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  .table[data-variant~="cards"] .admin-card__action { justify-content: flex-start; padding-top: var(--space-2); }
+  /* The table is a block here, so its caption is the whole width of it (as a table-caption it shrank to about 100px and wrapped over five lines). */
+  .table[data-variant~="cards"] caption { display: block; inline-size: 100%; }
+  /* A name with no spaces (up to 60 letters) breaks anywhere instead of running off the card: the row heading's own rule above breaks only at
+     a space, and a grid or flex item never gets narrower than its longest word unless it is told it may. */
+  .table:where([data-variant~="cards"]) tr > * { min-width: 0; } /* :where keeps the old .admin-table--cards specificity, so a page rule with a min-width (messages, bosses) still wins as before */
+  .table:where([data-variant~="cards"]) tbody th[scope=row] { min-width: 0; overflow-wrap: anywhere; }
+}
+.admin-table .btn, .admin-table td.admin-table__num { white-space: nowrap; }
+
+/* bcp2/admin fix round 4: a named row modifier (data-variant on a <tr>; the selector is written to outrank the zebra and cards fills).
+ *   "divider"  a section row inside the body: one <th scope="rowgroup" colspan> in the admin tint, small, left aligned, wrapping (it names the unit of the rows under it).
+ *   <tr data-variant="divider"><th scope="rowgroup" colspan="4">Before sign-up</th></tr> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .table tbody tr[data-variant~="divider"] > th { background: var(--color-admin-bg); font-size: var(--text-sm); text-align: start; white-space: normal; }
+}

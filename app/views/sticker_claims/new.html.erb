@@ -1,0 +1,3 @@
+<%= render "sticker_claims/claim", sticker: @sticker, total: @total, title: "Claim your free sticker",
+           heading: "Claim your #{@sticker.name.sub(/\A./, &:downcase)}?", tag_name: "Free sticker", button: "Claim your free sticker",
+           post_path: shop_sticker_path, form_id: "sticker-form", lookup: @lookup, back_path: shop_path, back_label: "Back to the armoury", not_now_path: shop_path %>

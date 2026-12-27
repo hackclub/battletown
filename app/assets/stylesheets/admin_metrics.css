@@ -1,0 +1,16 @@
+/* /admin/metrics. Same tables as the rest of the admin pages (admin.css); each number also gets a decorative <progress>
+   bar beside it (aria-hidden: the number is the real value). Tokens only. */
+.admin-metrics__section { display: grid; gap: var(--space-3); }
+.admin-metrics__section > * { margin: 0; }
+.admin-metrics__definition { max-width: 48rem; font-size: var(--text-sm); }
+.admin-metrics__table tbody th { white-space: nowrap; }
+.admin-metrics .table-container { max-width: 56rem; }
+
+/* Onboarding drop-off: a divider row (the table row variant "divider", theme/table.css) names the unit of the rows under it; the bar under a percentage is decoration (aria-hidden, the number is the value). */
+.admin-metrics__divider-text { display: block; white-space: normal; position: sticky; inset-inline-start: var(--space-3); max-inline-size: min(60rem, calc(100vw - 7rem)); }
+.admin-metrics__inline-bar { display: block; inline-size: 100%; min-inline-size: var(--space-16); margin-block-start: var(--space-1); }
+@media (max-width: 40rem) {
+  .admin-metrics__inline-bar { display: none; }
+}
+#onboarding .table-container { max-width: none; }
+#onboarding td:last-child { min-inline-size: 22rem; font-size: var(--text-sm); }

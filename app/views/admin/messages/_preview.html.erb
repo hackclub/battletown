@@ -1,0 +1,72 @@
+<%# locals: (message:, variants:, values:, player:) -%>
+<%# Every variant as it would look in Slack, filled in for the chosen player (or sample data). Rendered by the server (Dms::Preview) on every change.
+    `variants` are DmVariant objects (the page) or hashes (the live refresh: label, body, buttons, active, blocks, blocks_error). A variant with Block Kit is
+    drawn from its blocks (admin/messages/_block_kit), with its notification text under it and a link to Slack's own Block Kit Builder for the exact look.
+    Nothing here is saved or sent. -%>
+<% known = Dms::Variables.names(message.key) %>
+<p class="small muted">
+  <% if player %>
+    Showing <strong><%= player.display_name %></strong>'s values.
+    <% if values.sample_names.any? %>Sample values for <%= values.sample_names.map { |name| "{#{name}}" }.to_sentence %>.<% end %>
+  <% else %>
+    Showing sample values for every variable.
+  <% end %>
+</p>
+<% unless Dms::Gifs.enabled? %>
+  <p class="small muted dm-preview__gifnote">GIFs are off on this server (DM_GIFS). They are shown here so you can see them, but messages go out without them until it is set to 1.</p>
+<% end %>
+<% if variants.empty? %>
+  <p class="empty" data-variant="line">Add a variant to see it here.</p>
+<% end %>
+<% variants.each_with_index do |variant, index| %>
+  <% body = variant.is_a?(Hash) ? variant[:body] : variant.body %>
+  <% label = variant.is_a?(Hash) ? variant[:label] : variant.label %>
+  <% active = variant.is_a?(Hash) ? variant[:active] : variant.active %>
+  <% buttons = variant.is_a?(Hash) ? variant[:buttons] : variant.buttons %>
+  <% gifs = Array(variant.is_a?(Hash) ? variant[:gifs] : variant.gifs).select { |gif| gif.is_a?(Hash) && gif["url"].to_s.start_with?("https://") } %>
+  <% blocks = variant.is_a?(Hash) ? variant[:blocks] : variant.blocks %>
+  <% blocks_error = variant.is_a?(Hash) ? variant[:blocks_error] : variant.blocks_error %>
+  <% preview = Dms::Preview.render(body: body, buttons: buttons, values: values.values, known: known, blocks: blocks, blocks_error: blocks_error, key: message.key) %>
+  <article class="dm-preview__variant">
+    <h3 class="dm-preview__label"><%= label.presence || "Variant #{index + 1}" %> <% unless active %><%= admin_badge("Off", "muted") %><% end %></h3>
+    <div class="slack-msg" role="img" aria-label="Preview of the Slack message">
+      <div class="slack-msg__avatar" aria-hidden="true">B</div>
+      <div class="slack-msg__main">
+        <p class="slack-msg__who"><strong>Battletown</strong> <span class="slack-msg__app">APP</span> <span class="slack-msg__time">now</span></p>
+        <% if preview.blocks %>
+          <%= render "block_kit", blocks: preview.blocks %>
+        <% elsif preview.text %>
+          <p class="slack-msg__text"><%= slack_html(preview.text) %></p>
+        <% else %>
+          <p class="slack-msg__text slack-msg__text--raw"><%= slack_html(body.to_s) %></p>
+        <% end %>
+        <% if gifs.any? %>
+          <figure class="slack-msg__gif">
+            <img src="<%= gifs.first["url"] %>" alt="<%= gifs.first["alt"] %>" loading="lazy" referrerpolicy="no-referrer">
+            <% if gifs.size > 1 %><figcaption class="small muted">One of <%= gifs.size %> GIFs, picked at random for each send. The first is shown.</figcaption><% end %>
+          </figure>
+        <% end %>
+        <% if preview.buttons.any? %>
+          <div class="slack-msg__buttons">
+            <% preview.buttons.each do |button| %>
+              <span class="slack-msg__button<%= " slack-msg__button--#{button.style}" if button.style %>" title="<%= button.target %>"><%= button.label.presence || "(no text)" %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <% if preview.blocks %>
+      <p class="small muted dm-preview__notification">Notification text: <%= preview.text ? slack_html(preview.text) : "(cannot be filled in for this player)" %></p>
+      <p class="small dm-preview__builder"><%= link_to "Open in Block Kit Builder", block_kit_builder_url(preview.blocks), target: "_blank", rel: "noopener noreferrer" %></p>
+    <% end %>
+    <% if preview.renderable? %>
+      <p class="small muted dm-preview__ok">Can be sent to this player.</p>
+    <% else %>
+      <div class="alert dm-preview__problems" data-variant="warning" role="status">
+        <ul>
+          <% preview.problems.each do |problem| %><li><%= problem %></li><% end %>
+        </ul>
+      </div>
+    <% end %>
+  </article>
+<% end %>

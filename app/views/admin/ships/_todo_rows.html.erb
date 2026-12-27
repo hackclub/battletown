@@ -1,0 +1,13 @@
+<%# The to-do rows that stand in for a textarea while JS runs (controllers/todo_list_controller.js; the textarea beside them is the field that is sent). Each row is a textarea that wraps and grows; Shift+Enter breaks a line in it. Locals: max. -%>
+<div class="todo-list" data-todo-list-target="list" hidden>
+  <div class="todo-list__rows" data-todo-list-target="rows" role="group" aria-label="To-dos"></div>
+  <button type="button" class="btn todo-list__add" data-variant="ghost" data-size="sm" data-todo-list-add data-action="todo-list#add">+ Add a to-do</button>
+</div>
+<template data-todo-list-target="template">
+  <div class="todo-list__row">
+    <textarea class="textarea" data-variant="row" rows="1" aria-label="To-do" autocomplete="off" data-action="input->todo-list#input keydown->todo-list#keydown paste->todo-list#paste blur->todo-list#blur"></textarea>
+    <button type="button" class="btn todo-list__remove" data-variant="quiet-icon" aria-label="Remove this to-do" data-action="todo-list#remove">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+  </div>
+</template>

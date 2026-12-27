@@ -1,0 +1,67 @@
+<%# DM health: are the DMs reminding or spamming? Three numbers per day for the last 14 days (Dms::Health), drawn with the same chart parts as /admin. locals: health, computed_at %>
+<% volume = health.volume %>
+<% ship = health.ship %>
+<% mutes = health.mutes %>
+<% totals = health.totals %>
+<% dates = volume.map(&:date) %>
+<% percent = ->(part, whole) { whole.to_i.zero? ? 0 : (part * 100.0 / whole).round } %>
+<% week_sent = ship.sum(&:sent) %>
+<section aria-labelledby="dm-health" class="admin-dm-health">
+  <div class="admin-section__head">
+    <h2 id="dm-health">DM health</h2>
+    <%= tag.time("as of #{AdminClock.time(computed_at)}", datetime: computed_at.iso8601, class: "admin-stamp") %>
+  </div>
+  <p class="admin-dashboard__note">Whether the DMs remind without spamming, for the last <%= Dms::Health::DAYS %> days. Days are <%= AdminClock.label %> days, today still filling in. Slack DMs from the old reminders and the new engine are counted together. Leaves out staff, simulated players and test accounts, and test sends.</p>
+
+  <h3 class="admin-subhead">Messages per person</h3>
+  <p class="admin-dashboard__note">Slack DMs sent to each person a day. The spam signal is people who got <%= Dms::Health::HEAVY %> or more in one day.</p>
+  <div class="admin-charts">
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">Average per person</span><strong><%= number_with_precision(volume.last.average, precision: 2, strip_insignificant_zeros: true) %></strong><small>today so far, of <%= number_with_delimiter(volume.last.people) %> messaged</small></figcaption>
+      <%= admin_columns(dates, [ { name: "Average per person", values: volume.map(&:average), tone: 1 } ], label: "Average Slack DMs per messaged person per day", unit: "messages each") %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= number_with_precision(volume.map(&:average).max, precision: 2, strip_insignificant_zeros: true) %></span><span>today</span></p>
+    </figure>
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">Got <%= Dms::Health::HEAVY %> or more</span><strong><%= number_with_delimiter(volume.last.heavy) %></strong><small>of <%= number_with_delimiter(volume.last.people) %> messaged today</small></figcaption>
+      <%= admin_columns(dates, [ { name: "People messaged", values: volume.map(&:people), tone: 3 }, { name: "Got #{Dms::Health::HEAVY} or more", values: volume.map(&:heavy), tone: 2 } ], label: "People messaged and people who got #{Dms::Health::HEAVY} or more DMs per day", unit: "people") %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-3" aria-hidden="true"></i>messaged <i class="admin-split__swatch admin-tone-2" aria-hidden="true"></i><%= Dms::Health::HEAVY %> or more</span><span>today</span></p>
+    </figure>
+  </div>
+
+  <h3 class="admin-subhead">DM to ship</h3>
+  <p class="admin-dashboard__note">Ship-reminder DMs (the heads-up, last call and costing messages) sent each day, and how many were followed by a ship from that person within <%= Dms::Health::FOLLOW_UP %>. The last day or two are still waiting for their <%= Dms::Health::FOLLOW_UP %> to pass.</p>
+  <div class="admin-charts">
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">Followed by a ship</span><strong><%= percent.call(ship.sum(&:shipped), week_sent) %>%</strong><small><%= number_with_delimiter(ship.sum(&:shipped)) %> of <%= number_with_delimiter(week_sent) %> sent, 14 days</small></figcaption>
+      <%= admin_columns(dates, [ { name: "Sent", values: ship.map(&:sent), tone: 3 }, { name: "Followed by a ship", values: ship.map(&:shipped), tone: 5 } ], label: "Ship-reminder DMs sent and followed by a ship within #{Dms::Health::FOLLOW_UP}, per day", unit: "DMs") %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-3" aria-hidden="true"></i>sent <i class="admin-split__swatch admin-tone-5" aria-hidden="true"></i>shipped within <%= Dms::Health::FOLLOW_UP %></span><span>today</span></p>
+    </figure>
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">Clicked and acted on</span><strong><%= percent.call(ship.sum(&:clicked), week_sent) %>%</strong><small>clicked, 14 days</small></figcaption>
+      <%= admin_columns(dates, [ { name: "Clicked", values: ship.map { |day| percent.call(day.clicked, day.sent) }, tone: 1 }, { name: "Acted", values: ship.map { |day| percent.call(day.acted, day.sent) }, tone: 4 } ],
+                        label: "Share of ship-reminder DMs clicked and acted on, per day", unit: "%", format: ->(amount) { amount.to_s }, on_bar: ->(amount) { "#{amount}%" }) %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-1" aria-hidden="true"></i>clicked <i class="admin-split__swatch admin-tone-4" aria-hidden="true"></i>acted</span><span>today</span></p>
+    </figure>
+  </div>
+
+  <h3 class="admin-subhead">Mutes</h3>
+  <p class="admin-dashboard__note">People who muted DMs, chose critical-only or opted out from a DM, new each day, and the running total of everyone who limited DMs (each person once).</p>
+  <dl class="admin-stats">
+    <div><dt>Limited DMs, in all</dt><dd><%= number_with_delimiter(totals[:limited]) %></dd><dd class="admin-stats__note">people who did any of the three below</dd></div>
+    <div><dt>Muted DMs</dt><dd><%= number_with_delimiter(totals[:muted]) %></dd><dd class="admin-stats__note">people muted now</dd></div>
+    <div><dt>Critical only</dt><dd><%= number_with_delimiter(totals[:critical_only]) %></dd><dd class="admin-stats__note">people on critical-only now</dd></div>
+    <div><dt>Opted out from a DM</dt><dd><%= number_with_delimiter(totals[:opted_out]) %></dd><dd class="admin-stats__note">people who ever pressed it</dd></div>
+  </dl>
+  <div class="admin-charts">
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">New each day</span><strong><%= number_with_delimiter(mutes.sum { |day| day.muted + day.critical_only + day.opted_out }) %></strong><small>in 14 days</small></figcaption>
+      <%= admin_columns(dates, [ { name: "Muted", values: mutes.map(&:muted), tone: 4 }, { name: "Critical only", values: mutes.map(&:critical_only), tone: 2 }, { name: "Opted out", values: mutes.map(&:opted_out), tone: 3 } ], label: "People who muted DMs, chose critical-only or opted out from a DM, per day", unit: "people") %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-4" aria-hidden="true"></i>muted <i class="admin-split__swatch admin-tone-2" aria-hidden="true"></i>critical only <i class="admin-split__swatch admin-tone-3" aria-hidden="true"></i>opted out</span><span>today</span></p>
+    </figure>
+    <figure class="card admin-chart" data-variant="box">
+      <figcaption><span class="admin-chart__name">Running total</span><strong><%= number_with_delimiter(mutes.last.limited_total) %></strong><small>people who limited DMs</small></figcaption>
+      <%= admin_columns(dates, [ { name: "Limited DMs", values: mutes.map(&:limited_total), tone: 1 } ], label: "Running total of people who limited DMs", unit: "people") %>
+      <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>each person once</span><span>today</span></p>
+    </figure>
+  </div>
+</section>

@@ -1,0 +1,27 @@
+# What shop items cost Hack Club, for staff only (app/services/shop_items/costs.rb, read through ShopItems::Costs::Config). Players only
+# ever see coins. Costs are entered per item and region in US dollars (the bank and every payment are in USD) at /admin/shop/:key/edit,
+# and are the landed cost: price, the tax or VAT charged at checkout and shipping, never the import duty the recipient pays.
+shared:
+  # The regions a cost is entered for, in the order the admin page lists them.
+  regions: [ US, CA, UK, EU, AU, IN, ROW ]
+
+  # The countries of each region that is not one country (ISO 3166-1 alpha-2). US, CA, AU and IN are their own country, UK is GB, and
+  # every country not listed anywhere is ROW.
+  countries:
+    UK: [ GB ]
+    EU: [ AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE ]
+
+  # How much each region counts in an item's blended cost: the share of buyers expected there. A ONE-OFF calibration from the 68
+  # signup-sticker shipping addresses on 2026-12-08 (IN 25, US 14, EU 10 (DE 4, NL 2, PL 2, BG, PT), ROW 8, CA 7, UK 2, AU 2), kept
+  # fixed on purpose (the owner: never recalibrated automatically, it would move prices under people). Change it here, by hand.
+  # A region the item has no cost for is left out and the others are weighted up (the page says "n of 7 regions").
+  weights: { US: 14, CA: 7, UK: 2, EU: 10, AU: 2, IN: 25, ROW: 8 }
+
+  # The dollars an approved hour should be worth at the base rate (coins.per_approved_hour, no bonuses), in cents: the price an item
+  # is suggested at is its blended cost at this rate, rounded up to a whole coin. Higher-value items (staff tick it per item) pay more.
+  target_cents_per_hour:
+    normal: 400
+    higher_value: 500
+
+  # Items whose blended cost is above this (in cents) are suggested as higher value. Only a suggestion: staff tick the box.
+  higher_value_from_cents: 10000

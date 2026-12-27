@@ -1,0 +1,12 @@
+<% if settings_frame? %>
+  <%= render "settings/frame" %>
+<% else %>
+  <% content_for :title, "Settings" %>
+  <div class="container settings stack stack--lg">
+    <header class="page-header">
+      <h1>Settings</h1>
+    </header>
+
+    <%= render "settings/sections" %>
+  </div>
+<% end %>

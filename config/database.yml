@@ -17,7 +17,13 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Every thread that can hold a connection at once: the Puma threads (RAILS_MAX_THREADS, config/puma.rb), plus Action Cable's workers (4, which
+  # look up the player and the boss when a socket connects; every open dashboard reconnects at once after a deploy) and the in-process job threads
+  # (2, config/environments/production.rb, and 1 more for FraudCheckJob's own adapter, which holds a connection through a call that can take minutes).
+  # Solid Queue (SOLID_QUEUE_IN_PUMA=1) forks from Puma, so its processes have pools of their own; the largest needs its 2 worker threads plus 2 for polling and
+  # heartbeat (config/queue.yml), well inside this. Run in Puma's own process (solid_queue_mode :async) the two pools, the dispatcher and the scheduler
+  # would add up to about 12, which the +7 and the Puma threads together still cover. Connections are opened only when needed, so an idle process holds few.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 7 %>
 
 
 development:
@@ -56,7 +62,10 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: battletown_test
+  # Parallel agents/worktrees must not share one test database: set a unique
+  # TEST_DB_SUFFIX (for example `_a`) and run `bin/rails db:test:prepare`.
+  # Empty by default, so CI and a normal checkout are unchanged.
+  database: battletown_test<%= ENV["TEST_DB_SUFFIX"] %>
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -84,6 +93,12 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+# Production layout: ONE PostgreSQL database by default. Set DATABASE_URL (postgres://user:pass@host/db) and
+# nothing else: Rails applies it to `primary`, and the `cache` entry below reuses it (its own connection pool
+# and migration path, db/cache_migrate, so db:prepare creates solid_cache_entries in the same database).
+# To move the cache to its own database set CACHE_DATABASE_URL; Rails applies it to `cache`.
+# Solid Cable (config/cable.yml, the live boss stage) has the `cable` entry below. Solid Queue is not configured: Active Job uses the
+# in-process :async adapter. Add its entry here when that changes.
 production:
   primary: &primary_production
     <<: *default
@@ -92,13 +107,14 @@ production:
     password: <%= ENV["BATTLETOWN_DATABASE_PASSWORD"] %>
   cache:
     <<: *primary_production
-    database: battletown_production_cache
     migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: battletown_production_queue
-    migrations_paths: db/queue_migrate
+<% if ENV["DATABASE_URL"].present? && ENV["CACHE_DATABASE_URL"].blank? %>
+    url: <%= ENV["DATABASE_URL"] %>
+<% end %>
+  # Solid Cable's messages table: the same database by default (own migration path, like the cache), or CABLE_DATABASE_URL for a separate one.
   cable:
     <<: *primary_production
-    database: battletown_production_cable
     migrations_paths: db/cable_migrate
+<% if ENV["DATABASE_URL"].present? && ENV["CABLE_DATABASE_URL"].blank? %>
+    url: <%= ENV["DATABASE_URL"] %>
+<% end %>

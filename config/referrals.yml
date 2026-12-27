@@ -7,6 +7,8 @@ default: &default
       name: Stardance
     - slug: terra
       name: Terra
+    - slug: crescent
+      name: Crescent
 
 development: *default
 test: *default

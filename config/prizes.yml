@@ -1,81 +1,98 @@
-# PLACEHOLDER prize catalog. Amber owns the final shop items (Village lock-in, 2026-11-09).
-# Budget assumption: ~$5/hr of coding. Upper bound ~$1,500 (about 50 hours at the top end).
-# Landing page shows `hours`; the shop will show currency. `image` is a slot for artwork.
-# tier: daily | weekly | shop
+# PLACEHOLDER PRIZES, REPLACE BEFORE LAUNCH. The nine paid prizes below (names, descriptions and the pictures under
+# app/assets/images/prizes/placeholder/) are borrowed from the Savepoint program's lineup (hackclub/savepoint: Prize::PRICED and
+# app/assets/images/save_point/prizes/). Name and picture are paired as Savepoint pairs them; the description is Savepoint's
+# own "kind" line. The coins are still Battletown's own, one slot each. They are NOT Battletown's real prizes: swap in the real
+# names, descriptions, pictures and prices before launch, and delete the placeholder/ folder. The live catalogue is the
+# shop_items table (staff edit it at /admin/shop), so the same swap is needed there: the placeholder pictures only reach the
+# running site once they are uploaded on those rows, because `image:` below is not read by the seed.
+#
+# THE DEFAULT SEED OF THE SHOP CATALOGUE, not the live catalogue. The live items are rows of the `shop_items` table, edited by
+# staff at /admin/shop (names, descriptions, coins, pictures, order, archiving) with no deploy. This file is read only:
+#   - by ShopItems::Seed (the migration that creates the table, `db:seed`, `bin/rails shop_items:import`), which ADDS items
+#     whose key is not in the table yet and never overwrites or un-archives one that is; and
+#   - as a fallback by Prize while the table is missing or empty (boot, assets:precompile, a fresh database).
+# So editing a price here changes nothing on a running site. Add a new default item here only if a fresh install should have it.
+#
+# PLACEHOLDER shop catalogue: the designer will replace these items (names, art, prices) later. Keep the shape.
+# The only price is `coins` (integer >= 0). The landing page and onboarding show hours, which are DERIVED in
+# app/models/prize.rb as coins / coins.per_approved_hour (config/game.yml); never store hours or any other price here.
+# `image` is a slot for artwork. tier: daily | weekly | shop.
+# `free_signup: true` marks the free signup sticker: it is claimed once per user, never bought, and is left out of
+# the paid list (landing, onboarding picker, shop grid). Its key is still part of Prize.keys.
+# Keys are stored on users (prize_key) and orders (prize_key): do not rename or reuse one.
 default: &default
   prizes:
     - key: sticker_pack
-      name: Sticker pack
-      description: A pack of Hack Club stickers, mailed to you.
-      hours: 2
-      price_usd: 10
+      name: Redragon K617
+      description: 60% keyboard
+      coins: 20
       emoji: "🏷️"
-      image: null
+      image: prizes/placeholder/redragon-k617.webp
       tier: shop
     - key: custom_sticker
-      name: Custom Battletown sticker
-      description: Limited-run sticker, designed for this program.
-      hours: 1
-      price_usd: 5
+      name: 8BitDo Micro
+      description: Pocket controller
+      coins: 10
       emoji: "✨"
-      image: null
+      image: prizes/placeholder/8bitdo-micro.webp
       tier: shop
     - key: tshirt
-      name: Battletown T-shirt
-      description: Printed T-shirt with free shipping.
-      hours: 5
-      price_usd: 25
+      name: 8BitDo Pro 2
+      description: Hall effect controller
+      coins: 50
       emoji: "👕"
-      image: null
+      image: prizes/placeholder/8bitdo-pro-2.webp
       tier: shop
     - key: enamel_pin
-      name: Enamel pin
-      description: Hard enamel pin.
-      hours: 4
-      price_usd: 20
+      name: Attack Shark X3
+      description: Wireless mouse
+      coins: 40
       emoji: "📍"
-      image: null
+      image: prizes/placeholder/attack-shark-x3.webp
       tier: shop
     - key: keychain
-      name: Keychain
-      description: Acrylic keychain.
-      hours: 3
-      price_usd: 15
+      name: 8BitDo Ultimate 2C
+      description: Hall effect controller
+      coins: 30
       emoji: "🔑"
-      image: null
+      image: prizes/placeholder/8bitdo-ultimate-2c.webp
       tier: shop
     - key: poster
-      name: Poster
-      description: Boss art poster.
-      hours: 4
-      price_usd: 20
+      name: Logitech G203
+      description: Gaming mouse
+      coins: 40
       emoji: "🖼️"
-      image: null
+      image: prizes/placeholder/logitech-g203.webp
       tier: shop
     - key: orpheus_plushie
-      name: Orpheus plushie
-      description: Reserved for high-quality projects.
-      hours: 6
-      price_usd: 30
+      name: 8BitDo Ultimate 2
+      description: Wireless controller
+      coins: 60
       emoji: "🦖"
-      image: null
+      image: prizes/placeholder/8bitdo-ultimate-2.webp
       tier: shop
     - key: mechanical_keyboard
-      name: Mechanical keyboard
-      description: Placeholder big prize.
-      hours: 30
-      price_usd: 150
+      name: Keychron K2
+      description: Wireless mechanical keyboard
+      coins: 300
       emoji: "⌨️"
-      image: null
+      image: prizes/placeholder/keychron-k2.webp
       tier: shop
     - key: headphones
-      name: Headphones
-      description: Placeholder big prize.
-      hours: 50
-      price_usd: 250
+      name: Aula F75
+      description: Gasket-mount keyboard
+      coins: 500
       emoji: "🎧"
-      image: null
+      image: prizes/placeholder/aula-f75.webp
       tier: shop
+    - key: signup_sticker
+      name: Free Battletown sticker
+      description: A welcome sticker, on us. One per person.
+      coins: 0
+      emoji: "🎁"
+      image: null
+      tier: daily
+      free_signup: true
 
 development: *default
 test: *default

@@ -1,0 +1,17 @@
+<%# The admin pages, so staff can get between them: rendered above every admin page by the layout (AdminHelper#admin_pages). The page you are on is marked. %>
+<nav class="admin-nav" aria-label="Admin pages">
+  <div class="container container--wide admin-nav__inner">
+    <% admin_pages.each do |page| %>
+      <%= link_to page[:label], page[:path], class: "admin-nav__link", aria: { current: ("page" if admin_page_current?(page[:path])) } %>
+    <% end %>
+    <% more = admin_more_pages %>
+    <details class="admin-nav__more">
+      <summary class="admin-nav__link<%= ' admin-nav__link--current' if more.any? { |page| admin_page_current?(page[:path]) } %>">More</summary>
+      <ul class="admin-nav__menu">
+        <% more.each do |page| %>
+          <li><%= link_to page[:label], page[:path], data: { turbo: (false if page[:external]) }, aria: { current: ("page" if admin_page_current?(page[:path])) } %></li>
+        <% end %>
+      </ul>
+    </details>
+  </div>
+</nav>

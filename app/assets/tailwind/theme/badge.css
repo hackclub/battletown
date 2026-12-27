@@ -1,0 +1,287 @@
+/* Theme partial "badge": the Battletown badge. Imported by kinds/badge.css (site build and showcase).
+ *
+ * The whole look of every .badge on the site: the legacy rules of components.css moved here, same variables (--badge-bg, --badge-fg,
+ * --badge-border: a page can still set them on a badge) and same values.
+ *
+ * Markup contract: <span class="badge" data-variant="plain|primary|info|success|warning|destructive|muted|score|disc|verify" data-size="lg">Words</span>  (data-size lg: the "Saved" status line, see below)
+ *   no data-variant = Basecoat's default, pink (the same pink as primary). Every site badge names its variant; the old default
+ *   (cream pill, navy words) is data-variant="plain".
+ *   Legacy: bare .badge > plain, badge--primary and badge--active > primary, badge--info > info, badge--success > success,
+ *   badge--danger > destructive (Basecoat's name for it), badge--warning > warning, badge--muted > muted.
+ *
+ * LAYER: the site's `components` layer (see theme/card.css). No reset block, no Vega slice (its 20px height, 12px text and transitions are not the
+ * site's badge). Basecoat's structure file is put back below.
+ */
+
+@layer components {
+  /* Basecoat's structure: width fit-content, no shrink, centered content, overflow hidden, and no pointer events on an icon. The site's
+     badge sets none of them. */
+  :where(.basecoat:not(.basecoat-ground) .badge) { width: revert; flex-shrink: revert; justify-content: revert; overflow: revert; }
+  :where(.basecoat:not(.basecoat-ground) .badge svg) { pointer-events: revert; }
+  /* The onboarding ground (.onboarding-page) keeps the structure Basecoat gave its badges (the prize cards' sale tag): one line, clipped, centered, 20px tall. */
+  .onboarding-page .badge { height: 1.25rem; flex-shrink: 0; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .onboarding-page .badge svg { pointer-events: none; }
+
+  :where(.basecoat:not(.basecoat-ground)) .badge {
+    --badge-bg: var(--color-primary);
+    --badge-fg: var(--color-primary-contrast);
+    --badge-border: var(--badge-bg);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0 var(--space-3);
+    border: 2px solid var(--badge-border);
+    border-radius: var(--radius-full);
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  /* A badge in the NPS answer meta line wraps (a long place name) instead of running on one line. A named ground, like the staff cards. */
+  :where(.basecoat:not(.basecoat-ground)) .admin-nps__meta .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="plain"] { --badge-bg: var(--color-surface-raised); --badge-fg: var(--color-ink-brown); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="info"] { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="success"] { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); --badge-border: var(--color-success); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="destructive"] { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="warning"] { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="muted"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+  /* Dashboard stage (package bcp2/dashboard). "streak": the yellow, tilted multiplier chip on the streak tag (the page only places it). data-size="sm": the small
+     status badge set in a title (body type, tight padding), for the pace badge in the calendar panel. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="streak"] {
+    --badge-bg: var(--color-yellow); --badge-fg: var(--color-navy); --badge-border: var(--color-yellow-edge);
+    font-variant-numeric: tabular-nums; transform: rotate(4deg); box-shadow: 0 0.15rem 0 var(--color-yellow-edge);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-size="sm"] {
+    gap: 0.375rem; padding: 0.0625rem 0.75rem 0.125rem; font: 700 0.8125rem/1.6 var(--font-body); letter-spacing: 0; text-shadow: none; white-space: normal;
+  }
+  /* Dashboard stage, fix round 1: the pills that sat on the week strip, the calendar and the ship bar, now named variants. The page rules only place them
+     (position, margin). "today": the tag hung under today's day tile, with its pointer up. "today-cell": the small tag on today's calendar cell.
+     "due" / "missed": the marks beside a ship-bar step (missed is the same pill in neutral navy-grey). "date": the day the pace slider lands, in a chip. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="today"], [data-variant="today-cell"], [data-variant="due"], [data-variant="missed"], [data-variant="date"]) {
+    --badge-bg: var(--color-pink-edge); --badge-fg: var(--color-primary-contrast); border-width: 0; gap: 0; letter-spacing: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today"] {
+    padding: 0.125rem 0.625rem 0.1875rem; box-shadow: 0 0.1875rem 0 var(--color-pink-deep); font: 400 var(--text-sm)/1.2 var(--font-display); /* small cream text: on the darker pink, 4.88:1 (the plain pink is 3.14:1, large text only) */
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today"]::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: -0.375rem; margin-inline-start: -0.375rem; border: 0.375rem solid transparent; border-block-start: 0; border-block-end-color: var(--color-pink-edge); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="today-cell"] { padding: 0 0.375rem 0.0625rem; font: 700 var(--text-xs)/1.4 var(--font-body); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="due"], [data-variant="missed"]) {
+    display: inline-block; padding: 0 0.4375rem 0.0625rem; box-shadow: 0 0.125rem 0 var(--color-pink-deep); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="missed"] { --badge-bg: var(--color-muted-on-light); box-shadow: 0 0.125rem 0 var(--color-navy); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="date"] {
+    --badge-bg: var(--color-surface); --badge-fg: var(--color-pink-deep); display: inline-block; padding: 0.125rem 0.625rem 0.1875rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); font: 400 var(--text-lg)/1.2 var(--font-display); letter-spacing: -0.01em;
+  }
+  /* Dashboard pop-ups (package bcp2/dashboard-dialogs). "tier-easy" / "tier-medium" / "tier-hard": the quest difficulty pill, always words ("Hard · +15%").
+     Body type, a hard 0.15rem edge underneath and no other border; it takes the line height of the text it sits in. White on pink and on blue. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="tier-easy"], [data-variant="tier-medium"], [data-variant="tier-hard"]) {
+    display: inline-block; gap: 0; padding: 0.1em 0.65em 0.15em; border-width: 0 0 0.15rem; vertical-align: middle; line-height: inherit; font-family: var(--font-body);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-easy"] { --badge-bg: var(--color-surface); --badge-fg: var(--color-ink-blue); --badge-border: var(--color-cream-edge); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-medium"] { --badge-bg: var(--color-ink-blue); --badge-fg: var(--color-surface); --badge-border: var(--color-ink-blue); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="tier-hard"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); --badge-border: var(--color-pink-edge); }
+  /* bcp2/admin-b "scrim": the "Primary" tag laid over the first screenshot tile on the ship review (dark see-through pill, white text, regular weight, no edge). The page places it. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="scrim"] { --badge-bg: rgb(0 0 0 / 0.72); --badge-fg: var(--color-surface); display: block; padding: 0.1rem 0.5rem; border: 0; font-weight: inherit; line-height: inherit; white-space: normal; }
+
+  /* Landing badges (bcp2/landing). "chip-blue|chip-pink|chip-yellow": the colored word in a step title, which takes the title's own type and sits in the line.
+     "sale" and "sale-tiered": the white sale tag on a prize (old hours struck through, new hours bold); the page places it (position, left, top, translate). */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant^="chip-"] {
+    display: inline-block;
+    align-items: normal;
+    gap: normal;
+    padding: 0.02em 0.55em 0.08em;
+    border: 0;
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font: inherit;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-blue"] { --badge-bg: var(--color-blue); --badge-fg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-pink"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-yellow"] { --badge-bg: var(--color-yellow); --badge-fg: var(--lc-ink, var(--color-navy)); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) {
+    --badge-bg: var(--color-surface);
+    --badge-fg: var(--lc-ink, var(--color-navy));
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: 0.18em 0.8em 0.26em;
+    border: 0;
+    box-shadow: 0 0.16em 0 var(--lc-card-edge, var(--color-border));
+    font: 400 var(--tag-fs, 1rem)/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) strong { font-weight: 400; }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) s {
+    color: var(--lc-muted, var(--color-text-muted));
+    font-size: 0.82em;
+    text-decoration-line: line-through;
+    text-decoration-thickness: 0.1em;
+    text-decoration-color: var(--lc-ink, var(--color-navy));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] { flex-direction: column; align-items: center; gap: 0; padding: 0.2em 0.85em 0.28em; border-radius: 0.8em; line-height: 1.05; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] s { font-size: 0.78em; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="sale-tiered"] strong { font-size: 1.1em; }
+  /* bcp2/projects. data-variant="name": a Hackatime project name (the .chip-name hook stays on the element for tests): a one-pixel outlined pill in the body's own
+     size and ink, mono type at medium weight, long names wrap. Bold inside a white mini card (the "Is this yours?" question). */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="name"] {
+    --badge-bg: var(--color-surface-raised);
+    --badge-border: var(--color-border);
+    display: inline-block;
+    align-items: normal;
+    gap: normal;
+    padding: 0 var(--space-2);
+    border-width: 1px;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] .badge[data-variant="name"] { font-weight: 700; }
+  /* bcp2/ships. Named variants of the ship form's pills. They set no border (the old pills had none) and take the line height of the text around them.
+     "count": the pink "3 to do" pill (data-zero="1" turns it green); on a <button> it is the phone bar's count, roomier below 62rem.
+     "bonus": the small warning-yellow "+10%" pill, white on a pink chip. "coins": the larger yellow "about 40 coins" pill. "chip": the pink quest chip around a title, a bonus and a cross. */
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="chip"]) { --badge-bg: var(--color-pink-tint); --badge-fg: var(--color-pink-deep); }
+  :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="count"], [data-variant="bonus"], [data-variant="coins"], [data-variant="chip"]) {
+    align-items: normal;
+    gap: normal;
+    border: 0 none;
+    transition: revert;
+    font: inherit;
+    font-weight: 800;
+    line-height: inherit;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"][data-zero="1"] { --badge-bg: var(--color-success-bg); --badge-fg: var(--color-success-ink); }
+  @media (max-width: 61.99rem) { :where(.basecoat:not(.basecoat-ground)) .ship-phone-bar .badge[data-variant="count"] { padding: 0.5rem 1rem; font-size: var(--text-base); } }
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"] { cursor: pointer; }
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:disabled { cursor: default; }
+  /* The phone-bar count button keeps the site focus ring (outline only): Basecoat's badge focus ring would add a second box-shadow ring. */
+  :where(.basecoat:not(.basecoat-ground)) button.badge[data-variant="count"]:focus-visible { box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="bonus"] {
+    --badge-bg: var(--color-warning-bg);
+    --badge-fg: var(--color-warning-ink);
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    font-size: var(--text-sm);
+    vertical-align: 0.1em;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] .badge[data-variant="bonus"] { --badge-bg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="coins"] {
+    --badge-bg: var(--color-warning-bg);
+    --badge-fg: var(--color-warning-ink);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem 0.75rem;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    font-size: var(--text-base);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] { transition: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="count"] { transition: background-color var(--ship-move, 220ms) var(--ship-ease, cubic-bezier(0.25, 0.8, 0.25, 1)), color var(--ship-move, 220ms) var(--ship-ease, cubic-bezier(0.25, 0.8, 0.25, 1)); }
+  }
+
+  /* bcp2/settings-misc: size "lg", the status line after a save ("Saved", "Saved. Your daily goal is 2 hours a day."; the Settings and orders pop-ups, the pace and
+     project edit forms, staff's simulated time). Body-size words that may wrap, a round tick in front, a block of its own as wide as its words, and it can take
+     focus (a polite status the script focuses after a re-draw). Used with data-variant="success". */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-size="lg"] {
+    display: flex;
+    gap: var(--space-2);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3);
+    font-size: inherit;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-size="lg"] > svg { flex: none; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[hidden] { display: none; }
+
+  /* bcp2/settings-misc: "score", the survey's "Your score" chip: a cream pill on a hard cream-edge shadow with a label and a number disc at its end (a
+     data-variant="disc" badge inside it). "disc" is a round blue number in the display font, a hard blue-edge shadow under it. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="score"] {
+    --badge-bg: var(--color-bg);
+    --badge-fg: var(--color-ink-blue);
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    border: 0;
+    box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+    font-size: inherit;
+    line-height: inherit;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="disc"] {
+    --badge-bg: var(--color-blue);
+    --badge-fg: var(--color-primary-contrast);
+    justify-content: center;
+    min-inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0 var(--space-2);
+    border: 0;
+    box-shadow: 0 0.15rem 0 var(--color-blue-edge);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  /* bcp3/shop: "verify", the one-line "Coins locked until you verify your identity" pill (a div, so it can hold the link and the hidden "Check again"
+     form): a cream pill on a hard cream-edge shadow, navy bold words that wrap on a narrow window. The link inside has no underline until hover; the
+     [data-mark] span is the round blue (i). The .verify-line class stays on it as the test hook. */
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] {
+    --badge-bg: var(--color-bg);
+    --badge-fg: var(--color-ink-blue);
+    gap: normal;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+    font-size: inherit;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] > a { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; text-decoration: none; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] > a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="verify"] [data-mark] { display: inline-grid; place-items: center; inline-size: 1.125rem; block-size: 1.125rem; border-radius: 50%; background: var(--color-ink-blue); color: var(--color-bg); font-size: var(--text-xs); font-style: italic; font-weight: 700; line-height: 1; }
+
+  /* bcp2/shop: status marks. A status badge (an order's status, on the buyer's pages and in staff's lists) carries a mark in front of its word and a
+     border style, so the status never rests on color alone: requested and on hold dashed, canceled and refunded dotted. The word is always written
+     out; these class names (.shop-status, .shop-status--<status>) are the named variant and stay as hooks for tests and the admin lists. */
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status::before { margin-inline-end: 0.2em; font-weight: 700; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--requested, :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--on_hold { border-style: dashed; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--requested::before { content: "\2026"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--on_hold::before { content: "\2016"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--shipped::before { content: "\2192"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--fulfilled::before { content: "\2713"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--cancelled, :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--refunded { border-style: dotted; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--cancelled::before { content: "\2715"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--refunded::before { content: "\21A9"; }
+  :where(.basecoat:not(.basecoat-ground)) .badge.shop-status--overdue::before { content: "!"; }
+}

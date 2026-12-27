@@ -1,235 +1,155 @@
-.onboarding { max-width: 48rem; }
+/*
+ * Onboarding (seven steps, from the age question to the celebration). No Figma frames exist for it, so it imitates the landing: sky page, a cream panel with the
+ * chunky edge, Poetsen One headings, a daily-goal style progress bar, pill toggles and the pink CTA. Only what the
+ * shared components (.panel, .card, .field, .toggle, .btn, .badge, .alert, .progress) do not already give is here.
+ */
+.onboarding-page { padding-block: var(--space-8); }
+.onboarding { width: 100%; max-width: 48rem; margin-inline: auto; }
 
-/* Progress */
-.onboarding-progress { margin-bottom: var(--space-8); }
-.onboarding-progress__track {
-  height: var(--space-2);
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  overflow: hidden;
-}
-.onboarding-progress__fill {
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-primary);
-  transition: width 300ms ease;
-}
-.onboarding-progress[data-step="1"] .onboarding-progress__fill { width: 20%; }
-.onboarding-progress[data-step="2"] .onboarding-progress__fill { width: 40%; }
-.onboarding-progress[data-step="3"] .onboarding-progress__fill { width: 60%; }
-.onboarding-progress[data-step="4"] .onboarding-progress__fill { width: 80%; }
-.onboarding-progress[data-step="5"] .onboarding-progress__fill { width: 100%; }
+/* Age gate: two big cards, like a quiz question */
 
-.onboarding-progress__steps {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-.onboarding-progress__step a { color: inherit; }
-.onboarding-progress__step--done { color: var(--color-text); }
-.onboarding-progress__step--current { color: var(--color-primary); font-weight: 700; }
-.onboarding-progress__num {
-  display: inline-grid;
+/* Transition screens: the welcome splash and "others like you" after the prize and project steps. A full-screen moment over
+   the step that fades itself out (nobody clicks anything), then the step rises into place. Click or a key skips it. All
+   the pictures are the artwork the landing page already uses. Removed for reduced motion, where .onboarding-note says it. */
+.onboarding-page { --len: 4.5s; } /* how long the transition lasts; long enough to read, and the proof ones are a little shorter */
+.onboarding-page:has(.transition--proof) { --len: 4s; }
+.transition {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid currentcolor;
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
+  overflow: hidden;
+  background: var(--color-sky);
+  cursor: pointer;
+  animation: transition-out var(--len) ease forwards;
 }
-@media (max-width: 40rem) {
-  .onboarding__card { padding: var(--space-4); }
-  .onboarding-progress__steps li { font-size: 0; }
-  .onboarding-progress__num { font-size: var(--text-xs); }
-  .onboarding-progress__steps .onboarding-progress__step--current { font-size: var(--text-sm); }
+.transition::before { /* a pale wash so the words stay readable over the painting */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 65% 60% at 50% 50%, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0) 78%);
+}
+/* The words sit on their own rounded, nearly solid white panel, so they never depend on what part of the painting is behind
+   them. Worst case is a black pixel of the art at 0.7 opacity over the sky (about rgb(53 66 76)) under this 0.88 white:
+   rgb(231 232 234), where ink blue is 6.9:1 and the muted text 8.1:1. On a short screen the panel scrolls as a last resort. */
+.transition__body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  max-width: min(38rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100svh - 2 * var(--space-4));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: var(--shadow-md), 0 0 0 0.4rem rgb(255 255 255 / 0.4);
+  color: var(--color-text);
+  text-align: center;
+}
+.transition__body > * { margin: 0; }
+.transition__kicker { font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-ink-blue); animation: transition-rise 0.5s ease 0.1s both; }
+.transition__logo { width: min(78vw, 26rem); width: min(78vw, 26rem, 49svh); height: auto; animation: transition-pop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) 0.25s both; }
+.transition__title { font-family: var(--font-display); font-size: clamp(var(--text-lg), 4.5vw, var(--text-2xl)); line-height: 1.15; text-wrap: balance; color: var(--color-ink-blue); animation: transition-rise 0.6s ease 0.9s both; }
+.transition__hint { font-size: var(--text-sm); color: var(--color-text-muted); animation: transition-rise 0.6s ease 1.5s both; }
+.transition--proof .transition__badge { --badge: min(9rem, 22svh); display: grid; place-items: center; width: var(--badge); height: var(--badge); border-radius: var(--radius-full); background: var(--color-bg); box-shadow: 0 0.4rem 0 var(--color-surface-raised); animation: transition-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both; }
+.transition--proof .transition__title { animation-delay: 0.4s; }
+.transition--proof .transition__hint { animation-delay: 0.9s; }
+/* Short screens (a phone held sideways, or zoomed in a lot): tighter spacing and smaller type first, then the logo, and
+   only the purely decorative badge goes. The words always stay. */
+@media (max-height: 32rem) {
+  .transition__body { gap: var(--space-2); padding: var(--space-4) var(--space-6); }
+  .transition__kicker { font-size: var(--text-lg); }
+}
+@media (max-height: 22rem) {
+  .transition__logo { width: min(78vw, 26rem, 36svh); }
+  .transition--proof .transition__badge { display: none; }
+}
+@media (max-width: 30rem) { .transition__body { padding: var(--space-4); } }
+/* The fade-out starts at 88% of --len, about half a second before the step underneath rises in (see .transition-enter). */
+@keyframes transition-out {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes transition-pop { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes transition-rise { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+/* The step underneath waits (invisible) until the transition is nearly over, then rises in. */
+.transition-enter { animation: transition-content-in 0.6s ease calc(var(--len) - 0.5s) backwards; }
+@keyframes transition-content-in { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+/* What the transition says, for screen readers; shown in text only when motion is turned down. */
+.onboarding-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .transition { display: none; }
+  .transition-enter { animation: none; }
+  .onboarding-note { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-weight: 700; color: var(--color-ink-blue); }
 }
 
-/* Saved prize */
-.onboarding-prize {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-6);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-.onboarding-prize__label, .onboarding-prize__hours { color: var(--color-text-muted); font-size: var(--text-sm); }
-
-/* Header */
+/* The panel and its heading */
+.onboarding__panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.onboarding__panel > * { margin: 0; }
+.onboarding__header { display: grid; gap: var(--space-2); }
+.onboarding__header > * { margin: 0; }
+.onboarding__header h1 { color: var(--color-ink-blue); }
 .onboarding__header h1:focus { outline: none; }
-.onboarding__encouragement { color: var(--color-text-muted); font-size: var(--text-lg); }
-.onboarding__card { margin-bottom: var(--space-4); }
-.onboarding__back { margin: 0; }
-.onboarding__back a { display: inline-block; padding-block: var(--space-2); }
 
 /* Forms */
+.onboarding .field { grid-template-columns: minmax(0, 1fr); }
 .onboarding__fieldset { margin: 0 0 var(--space-6); padding: 0; border: 0; }
-.onboarding__legend { margin-bottom: var(--space-3); padding: 0; font-weight: 600; }
-.onboarding__field { margin-bottom: var(--space-6); }
-.onboarding__field label, .check label { display: block; margin-bottom: var(--space-2); font-weight: 600; }
-.onboarding__field :is(textarea, input, select), .check select {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-text-muted);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-}
-.onboarding__field textarea { resize: vertical; }
-.onboarding__field ::placeholder { color: var(--color-text-muted); opacity: 1; }
-.onboarding__hint { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .onboarding__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
-.onboarding__errors {
-  margin-bottom: var(--space-6);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-danger) 15%, var(--color-surface));
+.onboarding__actions > form { display: contents; } /* a button_to (its own little form) lays out like a plain button */
+.onboarding__fieldset > .field__error { margin-bottom: var(--space-3); }
+/* On phones the primary action stays in reach: pinned to the bottom of the screen while the form is on it. */
+@media (max-width: 40rem) {
+  /* A focused field is never left hidden behind the pinned button. */
+  html:has(.onboarding) { scroll-padding-bottom: 6rem; }
+  .onboarding__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--space-6));
+    padding: var(--space-3) var(--space-6);
+    border-top: 2px solid var(--color-border);
+    background: var(--color-bg);
+  }
+  .onboarding__actions > :where(.btn)[data-variant="primary"] { flex: 1 1 auto; justify-content: center; }
 }
-.onboarding__errors p { margin: 0 0 var(--space-2); font-weight: 600; }
-.onboarding__errors ul { margin: 0; padding-left: var(--space-6); }
-
-/* Selectable cards */
-.choice-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
-@media (min-width: 40rem) {
-  .choice-grid--prizes { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
-}
-.choice { position: relative; display: block; cursor: pointer; }
-.choice__input { position: absolute; opacity: 0; inset: 0; }
-.choice__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  height: 100%;
-  padding: var(--space-4);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-}
-.choice:hover .choice__body { border-color: var(--color-text-muted); }
-.choice__input:checked + .choice__body {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg));
-}
-.choice__input:focus-visible + .choice__body { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.choice__emoji { font-size: var(--text-xl); }
-.choice__name { font-weight: 700; }
-.choice__meta { color: var(--color-primary); font-size: var(--text-sm); font-weight: 600; }
-.choice__desc { color: var(--color-text-muted); font-size: var(--text-sm); }
-
-/* Idea chips */
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.chip {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.chip:hover { border-color: var(--color-text-muted); }
-.placeholder-link { color: var(--color-text-muted); text-decoration: underline dotted; }
-
-/* Days */
-.days { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.day { position: relative; cursor: pointer; }
-.day__input { position: absolute; opacity: 0; inset: 0; }
-.day__label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 3.5rem;
-  min-height: 2.75rem;
-  box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-full);
-  text-align: center;
-  font-weight: 600;
-}
-.day__input:checked + .day__label { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-contrast); }
-.day__input:focus-visible + .day__label { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-/* "Every day" toggle: a dashed secondary pill that fills like a checked day when all seven are on. */
-.day-all {
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: 2px dashed var(--color-text-muted);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.day-all[hidden] { display: none; }
-.day-all:hover { border-color: var(--color-primary); }
-.day-all[aria-pressed="true"] { border-style: solid; border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-contrast); }
-.day-all:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-
-/* Time zone: one line of context; the select is revealed by "Change time zone" (native <details>) */
-.timezone__summary {
-  display: block;
-  padding-block: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  list-style: none;
-}
-.timezone__summary::-webkit-details-marker { display: none; }
-.timezone__summary strong { color: var(--color-text); }
-.timezone__change { color: var(--color-primary); font-weight: 600; text-decoration: underline; }
-.timezone__summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-.timezone__body { margin-top: var(--space-2); }
-.timezone__body label { display: block; margin-bottom: var(--space-2); font-weight: 600; }
-.timezone__body select { width: 100%; }
-
-/* Account checks */
-.checks { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.check { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-.check > :last-child { margin-bottom: 0; }
-.check__title { margin-bottom: var(--space-2); font-size: var(--text-base); }
-.check--verified { border-color: var(--color-success); }
-.check--ineligible { border-color: var(--color-danger); }
 
 /* Celebration */
-.celebration { position: relative; }
-.celebration__lead { font-size: var(--text-lg); }
-.celebration__summary { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
-.celebration__summary div { display: flex; gap: var(--space-3); }
-.celebration__summary dt { min-width: 5rem; color: var(--color-text-muted); }
-.celebration__summary dd { margin: 0; font-weight: 600; }
-.celebration__sound { min-height: 2.75rem; }
-.celebration__sound[aria-pressed="true"] { border-color: var(--color-success); }
-.celebration__sound[aria-pressed="false"] { color: var(--color-text-muted); }
+.celebration { display: block; }
 
-.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .confetti__piece {
   position: absolute;
   top: -1rem;
   left: var(--x);
   width: 0.6rem;
   height: 1rem;
-  background: hsl(var(--hue) 90% 60%);
-  animation: confetti-fall 3s var(--delay) ease-in forwards;
+  background: var(--color-cta);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .confetti__piece { animation: confetti-fall 3s var(--delay) ease-in forwards; }
+}
+.confetti__piece:nth-child(5n + 1) { background: var(--color-highlight); }
+.confetti__piece:nth-child(5n + 2) { background: var(--color-secondary); }
+.confetti__piece:nth-child(5n + 3) { background: var(--color-progress); }
+.confetti__piece:nth-child(5n + 4) { background: var(--color-bg); outline: 1px solid var(--color-border); }
 @keyframes confetti-fall {
   to { transform: translateY(110vh) rotate(720deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .onboarding-progress__fill { transition: none; }
-  .confetti, .celebration__sound { display: none; }
+  .confetti { display: none; }
 }
+
+/* "How did you find Battletown?": quick-answer pills (the shared .toggle pills), and a text box that opens only under "Other". */
+.found__chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+.found .toggle-group { justify-content: center; }
+.found__other { display: none; margin-top: var(--space-4); }
+.found:has(#user_heard_about_other:checked) .found__other { display: block; }
+.found + .onboarding__actions { margin-top: var(--space-6); }
+.onboarding__panel .onboarding__hint.onboarding__hint--account { margin: 0 0 var(--space-6); text-align: center; }

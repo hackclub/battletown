@@ -1,0 +1,209 @@
+/* Theme partial "card": the Battletown card. Imported by kinds/card.css (site build and showcase).
+ *
+ * It is the whole look of every .card on the site: the legacy rules of components.css moved here with the same variables and values, so a
+ * page that restyles a card still does it with its own rule (a page rule is unlayered or later in `components`).
+ *
+ * Markup contract (docs/basecoat-port.md, "Cards, badges, alerts, tables, progress, empty states"):
+ *   <div class="card" data-variant="cream|sky|flat|chunky|stat|panel|panel-white|plate" data-size="sm">
+ *     <h3 class="card-title">Title</h3> ...free content...
+ *   </div>
+ *   no data-variant = the white card with the 6px cream bottom edge. data-size="sm" = the tight padding (1rem).
+ *   Legacy: card--cream, card--sky, card--flat, card--chunky, card--tight (data-size="sm"),
+ *   card__title (card-title), card__media (card-media).
+ *   Staff grounds are named variants too: a card inside .admin-page takes the admin edge (orange), inside .dev-page the dev edge
+ *   (green), inside .review-page the flat review line. data-variant="admin|dev|review" does the same on a card outside those grounds.
+ *
+ * LAYER. The site's own `components` layer, where the legacy rules were (so they rank against the site's p, h, a and .dl rules exactly as before).
+ * application.css declares the site's layer names after Basecoat's so that `components` sits above `base`, as in the stylesheets build; page stylesheets rank above it.
+ *
+ * No reset block (the site has its own) and no Vega slice: Basecoat's structure file (flex column) is put back below, and its Vega look
+ * (ring, 14px text, overflow hidden, gaps and per-slot padding) is not loaded. The header/section/footer slots of Basecoat's documented
+ * card are not used by the site, so the card takes free content.
+ */
+
+@layer components {
+  /* Basecoat's structure file makes a card a flex column. The site's card is whatever its element is (a div, a form, a list item). */
+  :where(.basecoat:not(.basecoat-ground) .card) { display: revert; flex-direction: revert; }
+  /* ...and gives its slots (header, footer) a container, a grid, a tight line height and a flex row. The site's header and footer are its own. */
+  :where(.basecoat:not(.basecoat-ground) .card > header) { container-type: revert; container-name: revert; grid-auto-rows: revert; align-items: revert; }
+  :where(.basecoat:not(.basecoat-ground) .card > footer) { display: revert; align-items: revert; }
+
+  /* Light surfaces inside a dark band put the light-surface colours back. */
+  :where(.basecoat:not(.basecoat-ground)) .card {
+    --color-link: var(--color-link-on-light);
+    --color-link-hover: var(--color-link-hover-on-light);
+    --color-text-muted: var(--color-muted-on-light);
+    --color-focus: var(--color-focus-on-light);
+  }
+
+  /* Standard card: white, 28px radius and the 6px cream bottom edge of the Figma CTA wrapper. */
+  :where(.basecoat:not(.basecoat-ground)) .card {
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card > :first-child:not(.visually-hidden) { margin-top: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card > :last-child:not(.visually-hidden) { margin-bottom: 0; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="cream"] { background: var(--color-bg); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="flat"] { border-bottom-width: 0; box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sky"] { background: var(--color-sky); border-bottom-color: var(--color-sky-soft); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="sm"] { padding: var(--space-4); }
+  /* bcp2/projects. data-size="list": the card of a list of rows (the projects page); its rows take the corner less the padding, so the card says both (--radius, --pad).
+     data-size="rows": a card of hairline-divided rows keeps the side padding but only a small padding above and below.
+     data-variant="mini": a small white card inside another box (a question inside the "Is this yours?" callout): no edge, no shadow, the middle corner.
+     data-variant="pane": a pale-blue panel inside a card (the open row of the edit page); its corner is the card's less the gap between them. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="list"] { --radius: var(--radius-lg); --pad: var(--space-2); padding: var(--pad); border-radius: var(--radius); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-size="rows"] { padding-block: var(--space-2); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="mini"] { padding: var(--space-4); border-bottom: 0 none; border-radius: var(--radius-md); box-shadow: none; font-weight: 500; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="pane"] {
+    --radius: var(--radius-lg);
+    --gap: var(--space-4);
+    padding: var(--space-4);
+    border-bottom: 0 none;
+    border-radius: max(var(--radius-inner-min, 0.25rem), calc(var(--radius) - var(--gap)));
+    background: var(--color-cool-ground);
+    box-shadow: none;
+  }
+  /* bcp2/ships. data-variant="sheet": the ship form's white sheet and its "What's left" side card: no heavy bottom edge, a hard 4px cool edge under it, corners that clip what is
+     inside, and no padding (the sections pad themselves); with data-size="sm" the side card's own padding. data-variant="ring-danger" and "ring-warning": a ship's page card
+     in a 3px ring (red for a rejected ship, yellow for one that needs changes) with the usual soft shadow after the ring. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sheet"] { padding: 0; border-bottom: 0 none; box-shadow: 0 0.25rem 0 var(--color-cool-tint-edge); overflow: hidden; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="sheet"][data-size="sm"] { padding: var(--space-4); overflow: visible; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="ring-danger"] { box-shadow: 0 0rem 0 0.1875rem var(--color-danger), var(--shadow-sm); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="ring-warning"] { box-shadow: 0 0rem 0 0.1875rem var(--color-yellow-edge), var(--shadow-sm); }
+  /* bcp2/settings-misc: "stat", a small figure tile (the profile page's four numbers): the surface fill, a 2px line all round, the medium radius, no edge and no shadow.
+     Its term and figure typography stay with the page (a dl). */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="stat"] { padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); box-shadow: none; }
+  /* bcp2/settings-misc: "panel" and "panel-white", the large sheet for a whole page section or a form (was .panel, .panel--white): the cream (or white) face, the
+     48px radius, the roomy padding that grows with the window, the chunky cream edge and no shadow. */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="panel"], [data-variant="panel-white"]) { padding: clamp(var(--space-6), 4vw, var(--space-12)); border-radius: var(--radius-xl); background: var(--color-bg); box-shadow: none; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="panel-white"] { background: var(--color-surface); }
+  /* bcp2/settings-misc: "plate", a translucent cream sheet laid over a painted scene (the feedback page): 94% cream, the large radius, the medium shadow, no edge; padding grows at 48rem. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="plate"] { border-bottom-width: 0; background: color-mix(in srgb, var(--color-bg) 94%, transparent); box-shadow: var(--shadow-md); }
+  @media (min-width: 48rem) { :where(.basecoat:not(.basecoat-ground)) .card[data-variant="plate"] { padding: var(--space-8); } }
+  :where(.basecoat:not(.basecoat-ground)) .card-title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
+  :where(.basecoat:not(.basecoat-ground)) .card-media { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); border-radius: var(--radius-md); }
+
+  /* Chunky blue card (the shop / prize card, 156:665): face, extruded base, product image and a pale-blue title. */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] {
+    margin-bottom: 0;
+    border-bottom: 0.6rem solid var(--color-card-blue-edge); /* the extruded base is a darker-shade border edge, not an offset shadow */
+    border-radius: var(--radius-card);
+    background: var(--color-card-blue);
+    box-shadow: none;
+    --color-focus: var(--color-bg);
+    --color-link: var(--color-card-title);
+    --color-text-muted: var(--color-card-title);
+    color: var(--color-bg);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-title { color: var(--color-card-title); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+  /* A link in a chunky card is pale blue; a .btn keeps its own label colour (a cream button face needs ink, not pale blue). */
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] a:not(.btn) { color: var(--color-card-title); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="chunky"] .card-media { background: var(--color-card-blue-light); }
+
+  /* Staff grounds. Staff pages tint every card's edge with their own color and set its text to the ink; the chunky shop preview keeps the
+     shop card's own text color (it must look exactly like the shop's blue card). */
+  :is(.admin-page .card, .card[data-variant="admin"]) { border-bottom-color: var(--color-admin); }
+  :is(.admin-page .card, .card[data-variant="admin"]):not([data-variant="chunky"]) { color: var(--color-text); }
+  :is(.dev-page .card, .card[data-variant="dev"]) { border-bottom-color: var(--color-dev); }
+  :is(.dev-page .card, .card[data-variant="dev"]):not([data-variant="chunky"]) { color: var(--color-text); }
+  /* The review page: flat panels, a 1px line instead of the heavy edge. */
+  :is(.review-page .card, .card[data-variant="review"]) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+
+  /* Landing grounds (bcp2/landing). The landing's white cards sit on the sky and take a hard lavender edge instead of the cream bottom edge. They read the landing's
+     own variables (--lc-pad, --lc-r, --lc-card, --lc-card-edge, --lc-ink) with fallbacks. "landing": the FAQ and the proof card. "landing-step": a step card.
+     "landing-media": the example project card (picture, name, hours; preview only). */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"], [data-variant="landing-media"]) {
+    border: 0;
+    background: var(--lc-card, var(--color-surface));
+    color: var(--lc-ink, var(--color-navy));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing"], [data-variant="landing-step"]) { position: relative; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing"] {
+    padding: var(--lc-pad, 1.5rem);
+    border-radius: var(--lc-r, 2.25rem);
+    box-shadow: 0 0.4rem 0 var(--lc-card-edge, var(--color-border));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="landing-step"], [data-variant="landing-media"]) {
+    border-radius: 1.75rem;
+    box-shadow: 0 0.3rem 0 var(--lc-card-edge, var(--color-border));
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-step"] { padding: var(--lc-pad, 1.5rem); }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="landing-media"] { padding: 0.75rem 0.75rem 1rem; text-align: left; }
+  /* Dashboard stage, fix round 1: the cream tiles of the stage (prize, ship rewards, pace chart) and the reviewer-notes box. Fill, edge, radius and lift are here; each
+     page rule keeps only the tile's own padding and inner layout. "tile": 28px corners, 5px lift. "tile-sm": 16px corners, 3px lift. "tile-chart": 18px corners, 5px lift.
+     "note": a cream box with a 2px line all round and no lift. */
+  :where(.basecoat:not(.basecoat-ground)) .card:is([data-variant="tile"], [data-variant="tile-sm"], [data-variant="tile-chart"]) {
+    border-bottom-width: 0; background: var(--color-bg); box-shadow: 0 0.3125rem 0 var(--color-cream-edge); border-radius: var(--tile-radius, var(--radius-lg)); color: var(--color-navy);
+  }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-sm"] { --tile-radius: 1rem; box-shadow: 0 0.1875rem 0 var(--color-cream-edge); color: inherit; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="tile-chart"] { --tile-radius: 1.125rem; }
+  :where(.basecoat:not(.basecoat-ground)) .card[data-variant="note"] { border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: none; }
+}
+
+/* ---- bcp2/admin: the plain bordered boxes (named variant "box") ----
+ * data-variant takes space-separated tokens here. A box is the flat, 2px-edged panel the staff pages use for a chart, a waiting tile, a list
+ * row and a form group: 2px border, radius-md, white, padding space-3, no shadow, no heavy bottom edge. Its tokens:
+ *   cream   cream fill (--color-bg)           plain   no fill       ink  keep the ground's text color (not the card's navy)
+ *   thin    1px edge                          cream-edge  the cream edge color
+ *   wide    padding space-3 space-4           data-size="sm"  padding space-4
+ *   tile    a link tile: muted text, no underline, the edge turns admin orange on hover; tones hot / alert (the waiting tiles) and score
+ *           (quiet count) set the tile's edge, fill and count size.
+ * The page rules that remain only place the box (display grid, gap, margin, grid areas).
+ *   <figure class="card admin-chart" data-variant="box">, <a class="card admin-tile" data-variant="box tile hot">,
+ *   <li class="card admin-nps__comment" data-variant="box cream wide">, <div class="card dm-button" data-variant="box thin"> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"] {
+    padding: var(--space-3);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: none;
+  }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"] > .visually-hidden:first-child { margin-top: -1px; } /* a hidden legend keeps its own margin */
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-size="sm"] { padding: var(--space-4); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="wide"] { padding: var(--space-3) var(--space-4); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="cream"] { background: var(--color-bg); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="plain"] { background-color: transparent; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="thin"] { border-width: 1px; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="cream-edge"] { border-color: var(--color-cream-edge); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] { color: var(--color-text-muted); text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"]:hover { border-color: var(--color-admin-border); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__count { font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__label { font-size: var(--text-sm); font-weight: 700; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="tile"] .admin-tile__hint { font-size: var(--text-xs); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="hot"] { border-color: var(--color-yellow-edge); background: var(--color-warning-bg); color: var(--color-warning-ink); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="hot"] .admin-tile__count { font-size: var(--text-3xl); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="alert"] .admin-tile__count { font-size: var(--text-2xl); }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="score"] .admin-tile__count { font-size: var(--text-xl); color: var(--color-text-muted); } /* a score, not a count of problems */
+  .basecoat:not(.basecoat-ground) .card[data-variant~="box"][data-variant~="ink"] { color: inherit; } /* the box keeps the ground's text color (the admin ink brown) instead of the card's navy */
+}
+
+/* ---- bcp2/admin fix round 4: two more named card variants ----
+ *   "quest-day"   the day card of the admin quest calendar: the standard card (white, cream bottom edge) with no shadow.
+ *                 <article class="card" data-variant="quest-day" aria-labelledby="...">
+ *   "admin-stat"  a stat tile: a small tight card (use with data-size="sm") whose <dt> is a bold small label and whose <dd> is the big display number.
+ *                 It is a grid with a 0.25rem gap and no outer margin. (The shop lane's settings tile is its own variant "stat"; this one is "admin-stat".)
+ *                 <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>Answers</dt><dd>12</dd></div></dl> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="quest-day"] { box-shadow: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] { display: grid; gap: var(--space-1); margin: 0; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dt { font-size: var(--text-sm); font-weight: 700; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="admin-stat"] dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
+}
+
+/* ---- bcp2/admin-b: link cards of the ship review (named variants "queue" and "ship") ----
+ * A card that is a link to a ship. "queue" is the small card of the review page's queue strip (concentric corners: the thumbnail's radius is the card's radius
+ * less the padding and the border; change --q-r / --q-pad / --q-border here only); token "current" marks the ship on screen (2px edge, bold).
+ * "ship" is the larger card of the ship list. Both: hover and focus draw a 2px ring in the text color. Page rules place the card (size, flex, inner text).
+ *   <a class="card review-queue__card" data-variant="queue current" aria-current="true">, <a class="card ship-card" data-variant="ship"> */
+@layer components {
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"] { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card[data-variant~="queue"][data-variant~="current"] { --q-border: 2px; border-color: currentColor; font-weight: 600; }
+  .basecoat:not(.basecoat-ground) .card[data-variant="ship"] { padding: 0 var(--space-4) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); background: var(--color-surface, Canvas); box-shadow: none; color: inherit; text-decoration: none; }
+  .basecoat:not(.basecoat-ground) .card:is([data-variant~="queue"], [data-variant="ship"]):is(:hover, :focus-visible) { outline: 2px solid currentColor; }
+}

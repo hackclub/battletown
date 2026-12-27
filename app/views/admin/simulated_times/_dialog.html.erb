@@ -1,0 +1,20 @@
+<%# Staff only. The "Staff: add time" pop-up of the gear menu (layouts/_account_menu renders it for an admin, next to the Settings and orders pop-ups,
+    and built the same way: settings/_dialog). The menu item (data-turbo-frame="simulated_time", its href the real page) loads the panel
+    (Admin::SimulatedTimesController#show) into the frame the first time it opens; nothing is fetched before. A change marks the frame, so closing
+    the pop-up refreshes the page behind (modal_controller.js), and focus goes back to the gear. -%>
+<dialog id="simulated-time-dialog" class="dialog on-light" data-variant="sheet staff" aria-labelledby="simtime-title" closedby="any"
+        data-controller="modal" data-modal-frame-value="simulated_time" data-modal-return-focus-value="summary"
+        data-modal-discard-message-value="Close this and lose what you typed?"
+        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
+  <div class="settings-sheet">
+    <header class="settings-sheet__head simtime-sheet__head">
+      <h2 class="settings-sheet__title" id="simtime-title">Staff: simulate time</h2>
+      <%= render "shared/dialog_close", label: "Close simulate time", action: "modal#close" %>
+    </header>
+    <div class="settings-sheet__body">
+      <turbo-frame id="simulated_time" class="simtime-frame">
+        <p class="dialog__loading" role="status">Loading...</p>
+      </turbo-frame>
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,46 @@
+<%# locals: (name:, admin: false, dashboard: false, tour: false) -%>
+<%# The Settings and "Your orders" pop-ups (and the data-turbo-frame on their menu items) are for a whole page, never for a Turbo Frame response (the dashboard's frame responses carry no dialogs). -%>
+<% settings_modal = current_user&.onboarded? && !turbo_frame_request? -%>
+<% has_orders = current_user && current_user.orders.exists? -%>
+<%# Staff only: "Staff: add time" opens the simulated-time pop-up (admin/simulated_times/_dialog). Never rendered for anyone else. -%>
+<% simulate = settings_modal && admin && current_user.admin? -%>
+<%# The settings gear at the top right of the dashboard and the Armoury (the two pages with no footer links): a menu with Settings and Sign out. A native
+    <details>, so it opens and closes without JavaScript; the account-menu Stimulus controller adds Escape, a click outside, the arrow keys
+    and aria-expanded. `name` is ProfilesHelper#account_menu_name. `admin: true` adds the Admin link for an admin. `dashboard: true` adds a way
+    back to the dashboard (the Armoury). "Your orders" is in the menu once the player has an order, and not before; it opens the orders pop-up
+    (orders/_dialog). "Give feedback" is there for players while the survey (flag `nps`) is on. Every other page has these links in the footer
+    (layouts/_footer_account). -%>
+<details class="account-menu account-menu--gear" data-controller="account-menu"
+         data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout pointerdown->account-menu#pointerdown click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
+  <summary class="account-menu__button account-menu__button--gear" aria-label="Settings and account menu" title="Settings" aria-haspopup="menu" data-account-menu-target="button">
+    <%# The gear is the Save Point icon pack's settings-3-fill (MingCute, Apache 2.0), the same file Save Point uses (its save_point/icons/): drawn centered in its 24-unit box, so the button only has to center the box. -%>
+    <svg class="account-menu__gear" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14.035 2.808c.369-.266.89-.39 1.402-.203a10 10 0 0 1 2.981 1.725c.417.35.57.86.524 1.313c-.075.752.058 1.48.42 2.106c.361.627.924 1.106 1.615 1.417c.414.187.782.576.875 1.113a10 10 0 0 1 0 3.44a1.51 1.51 0 0 1-.875 1.114c-.69.311-1.254.79-1.616 1.416c-.361.627-.494 1.354-.419 2.106c.046.452-.107.964-.524 1.313a10 10 0 0 1-2.981 1.724a1.51 1.51 0 0 1-1.402-.202c-.614-.442-1.31-.691-2.035-.691c-.724 0-1.42.249-2.035.691a1.51 1.51 0 0 1-1.402.202a10 10 0 0 1-2.981-1.724c-.417-.35-.57-.86-.524-1.313c.075-.752-.058-1.48-.42-2.106c-.361-.627-.925-1.105-1.615-1.416a1.51 1.51 0 0 1-.876-1.114a10 10 0 0 1 0-3.44c.094-.537.462-.926.876-1.113c.69-.311 1.254-.79 1.616-1.417c.361-.627.494-1.354.419-2.106a1.51 1.51 0 0 1 .524-1.313a10 10 0 0 1 2.981-1.725a1.51 1.51 0 0 1 1.402.203c.614.442 1.31.691 2.035.691c.724 0 1.42-.249 2.035-.691M12 8.999a3 3 0 1 0 0 6a3 3 0 0 0 0-6"/></svg>
+  </summary>
+  <div class="account-menu__panel">
+    <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= name %></strong></p>
+    <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
+      <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
+      <%# The way to the projects page, on the dashboard and the Armoury: where the active project is switched, edited and added to (the dashboard's band shows its name as a plain label). -%>
+      <%= nav_link "Projects", projects_path, css: "account-menu__item", role: "menuitem" if current_user&.onboarded? %>
+      <%# With JavaScript "Your orders" opens as a pop-up over this page (orders/_dialog below, loading GET /shop/orders into its frame); opened in a new tab it
+          lands on the same pop-up over the dashboard (/shop/orders redirects there). Without the pop-up it goes straight to the dashboard's. -%>
+      <%= nav_link "Your orders", (settings_modal ? orders_path : your_orders_path), section: [], css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "orders" } : {}) if has_orders %>
+      <%# With JavaScript Settings opens as a pop-up over this page (settings/_dialog below); the link is still the real page, for everything else. -%>
+      <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "settings" } : {}) %>
+      <%# Until their Hack Club account is linked to Slack (the invite used to be a card in the dashboard's band): it goes from the menu once Slack is linked. -%>
+      <%= link_to "Join Hack Club's Slack", DashboardHelper::SLACK_JOIN_URL, class: "account-menu__item", role: "menuitem", target: "_blank", rel: "noopener" if current_user && slack_invite_open?(current_user) %>
+      <%# Players only, with flag `nps` on: the feedback page (FeedbackController), open any time. Staff and test accounts can open the link
+          but are not offered it. -%>
+      <%= nav_link "Give feedback", feedback_path, css: "account-menu__item", role: "menuitem" if feature?(:nps) && Nps::Eligibility.participant?(current_user) %>
+      <%# The dashboard only, with the tour on (flag `dashboard_tour`): replays the coach marks (tour_controller.js listens for data-tour-replay). -%>
+      <%= tag.button "Tour", type: "button", class: "account-menu__item", role: "menuitem", data: { tour_replay: "" } if tour %>
+      <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>
+      <%= link_to "Staff: add time", admin_simulated_time_path, class: "account-menu__item account-menu__item--staff", role: "menuitem", data: { turbo_frame: "simulated_time" } if simulate %>
+      <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>
+    </div>
+  </div>
+</details>
+<%= render "settings/dialog" if settings_modal %>
+<%# Always there with the gear (not only once there is an order), so /dashboard?orders=1 says "No orders yet" instead of doing nothing. -%>
+<%= render "orders/dialog" if settings_modal %>
+<%= render "admin/simulated_times/dialog" if simulate %>

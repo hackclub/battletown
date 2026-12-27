@@ -25,7 +25,12 @@
 # Any libraries that use a connection pool or another resource pool should
 # be configured to provide at least as many connections as the number of
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
-threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
+#
+# Battletown defaults to 5, not Rails's 3: most of a request here is waiting (the database through PgBouncer, Hackatime on a dashboard with no
+# project yet, Hack Club Auth for the checkout addresses, R2 for a picture nobody has asked this process for yet), and the health check /up
+# needs a free thread too. With 3, a few slow calls left no thread for /up and the platform restarted a busy container. Each Active Record pool
+# is sized from this in config/database.yml.
+threads_count = ENV.fetch("RAILS_MAX_THREADS", 5)
 threads threads_count, threads_count
 
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
@@ -34,7 +39,9 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
-# Run the Solid Queue supervisor inside of Puma for single-server deployments.
+# Run the Solid Queue supervisor next to Puma (forked from it) for single-server deployments: set SOLID_QUEUE_IN_PUMA=1. It runs the scheduled rake tasks in
+# config/recurring.yml through ScheduledTaskJob (config/queue.yml has the worker pools; the tables are in the primary database, db/migrate). Leave it unset and
+# nothing changes: the tasks then run only from Orchard cron jobs. Do both at once and each task runs twice, so pause one side when switching.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.

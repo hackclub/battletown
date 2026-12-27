@@ -1,0 +1,10 @@
+<%# locals: (form:, prize:, cutout:, image_class:, emoji_class:, image_options: {}) -%>
+<%# The picture of an item with choices (shared/_prize_art's counterpart): the picked choice's picture (Form#image: the first group whose pick has
+    one), else the item's, else its emoji. Both the picture and the emoji are drawn, one of them hidden, so the option picker can swap them with
+    `src` and `hidden` only (option_picker_controller.js), never markup or a style. `cutout: true` is the picture without its backdrop (the pop-up). -%>
+<% base = cutout ? (prize.cutout_image.presence || prize.image) : prize.image %>
+<% picked = cutout ? form.cutout_image : form.image %>
+<% src = picked || base.presence %>
+<%= tag.img src: (image_path(src) if src), alt: "", class: image_class, hidden: src.nil?,
+            data: { option_picker_target: "art", base: (image_path(base) if base.present?) }, **image_options %>
+<%= tag.span prize.emoji, class: emoji_class, "aria-hidden": "true", hidden: src.present?, data: { option_picker_target: "emoji" } %>

@@ -1,23 +1,23 @@
 <%= render layout: "onboardings/frame", locals: { step: "prize" } do %>
-  <%= form_with model: current_user, scope: :user, url: onboarding_step_path("prize"), method: :patch do |f| %>
+  <%= form_with model: subject, scope: :user, url: onboarding_step_path("prize"), method: :patch,
+        data: { controller: "prize-flight", action: "submit->prize-flight#record" } do |f| %>
     <%= render "onboardings/errors" %>
-    <fieldset class="onboarding__fieldset">
+    <%= tag.fieldset class: "onboarding__fieldset", aria: onboarding_aria(:prize_key, id: "prize").slice(:describedby) do %>
       <legend class="visually-hidden">Prize</legend>
-      <div class="choice-grid choice-grid--prizes">
-        <% selected = onboarding_prize_selection %>
-        <% Prize.all.each do |prize| %>
-          <label class="choice">
-            <%= f.radio_button :prize_key, prize.key, checked: prize.key == selected, class: "choice__input" %>
-            <span class="choice__body">
-              <span class="choice__emoji" aria-hidden="true"><%= prize.emoji %></span>
-              <span class="choice__name"><%= prize.name %></span>
-              <span class="choice__meta"><%= pluralize(prize.hours, "hour") %></span>
-              <span class="choice__desc"><%= prize.description %></span>
-            </span>
-          </label>
-        <% end %>
-      </div>
-    </fieldset>
-    <div class="onboarding__actions"><%= f.button "Continue", class: "btn btn--primary btn--lg" %></div>
+      <%= onboarding_field_error(:prize_key, id: "prize") %>
+      <% selected = onboarding_prize_selection %>
+      <% options = ->(list) { list.map { |prize|
+            { value: prize.key, label: prize.name, id: "user_prize_key_#{prize.key}", checked: prize.key == selected, image: prize.image,
+              meta: onboarding_prize_meta(prize) } } } %>
+      <% featured = onboarding_featured_prizes %>
+      <% rest = onboarding_pickable_prizes - featured %>
+      <%= render "onboardings/choice_group", layout: :cards, name: "user[prize_key]", options: options.call(featured), submit: rest.empty? %>
+      <% if rest.any? %>
+        <details class="prize-more" data-variant="more"<%= " open" if rest.any? { |prize| prize.key == selected } %>>
+          <summary class="prize-more__toggle">See all prizes</summary>
+          <%= render "onboardings/choice_group", layout: :cards, name: "user[prize_key]", options: options.call(rest) %>
+        </details>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>

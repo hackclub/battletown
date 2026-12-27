@@ -1,0 +1,8 @@
+<%# locals: (project:, ships:) -%>
+<%# The ship history, folded: "Ships (n)". The history itself is projects/_ship_history. Nothing when there are no ships. -%>
+<% if ships.any? %>
+  <details class="edit-fold">
+    <%= project_edit_summary "Ships (#{ships.size})" %>
+    <div class="edit-fold__body"><%= render "projects/ship_history", project: project, ships: ships %></div>
+  </details>
+<% end %>

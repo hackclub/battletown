@@ -1,0 +1,52 @@
+<%# locals: (event:, url:, creating:, prizes:) -%>
+<%# One event's fields. Times are typed in Eastern time (the label says so); they are stored as exact moments, so a daylight saving change inside the window is handled. The key is typed once, when the event is made, and never changes (claims use it). -%>
+<div class="stack">
+<% if event.errors.any? %>
+  <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: event.errors.full_messages.map { |message| [ message, nil ] } %>
+<% end %>
+<section class="card admin-form-card" data-size="sm">
+<%= form_with model: event, scope: :ship_event, url: url, method: (creating ? :post : :patch), class: "admin-form stack" do |form| %>
+  <% id_prefix = creating ? "new-event" : "event" %>
+  <% if creating %>
+    <div class="field">
+      <%= form.label :key, "Key", class: "label", for: "#{id_prefix}-key" %>
+      <%= form.text_field :key, id: "#{id_prefix}-key", class: "input", maxlength: 40, required: true, pattern: "[a-z0-9_]{1,40}", autocapitalize: "none", autocomplete: "off", spellcheck: false, "aria-describedby": "#{id_prefix}-key-hint" %>
+      <span id="<%= id_prefix %>-key-hint" class="field__hint admin-form__hint">Lowercase letters, numbers and underscores. It names the event on each claim, so it can't be changed. Example: <code>ship_week_1</code>.</span>
+    </div>
+  <% else %>
+    <%= form.hidden_field :key, id: nil %>
+    <div class="field">
+      <span class="field__label">Key</span>
+      <p class="admin-form__readonly"><code><%= event.key %></code></p>
+    </div>
+  <% end %>
+  <div class="field">
+    <%= form.label :name, "Name (up to #{ShipEvent::NAME_MAX} characters)", class: "label", for: "#{id_prefix}-name" %>
+    <%= form.text_field :name, id: "#{id_prefix}-name", class: "input", maxlength: ShipEvent::NAME_MAX, required: true %>
+  </div>
+  <div class="field">
+    <%= form.label :starts_at, "Starts (#{AdminClock.label})", class: "label", for: "#{id_prefix}-starts" %>
+    <%= form.datetime_local_field :starts_at, id: "#{id_prefix}-starts", class: "input", required: true, value: event.starts_at&.in_time_zone(AdminClock.zone)&.strftime("%Y-%m-%dT%H:%M") %>
+  </div>
+  <div class="field">
+    <%= form.label :ends_at, "Ends (#{AdminClock.label})", class: "label", for: "#{id_prefix}-ends" %>
+    <%= form.datetime_local_field :ends_at, id: "#{id_prefix}-ends", class: "input", required: true, value: event.ends_at&.in_time_zone(AdminClock.zone)&.strftime("%Y-%m-%dT%H:%M"), "aria-describedby": "#{id_prefix}-window-hint" %>
+    <span id="<%= id_prefix %>-window-hint" class="field__hint admin-form__hint">A ship counts when it was sent for review from the start up to, not including, the end. Only one event can run at a time.</span>
+  </div>
+  <div class="field">
+    <%= form.label :goal_hours, "Goal (hours)", class: "label", for: "#{id_prefix}-goal" %>
+    <%= form.number_field :goal_hours, id: "#{id_prefix}-goal", class: "input", min: 0.25, max: 1000, step: 0.25, required: true,
+                          value: number_with_precision(event.goal_seconds.to_i / 3600.0, precision: 2, strip_insignificant_zeros: true), "aria-describedby": "#{id_prefix}-goal-hint" %>
+    <span id="<%= id_prefix %>-goal-hint" class="field__hint admin-form__hint">Shipped hours from ships sent in during the event, whatever the review said. The default is 5.</span>
+  </div>
+  <div class="field">
+    <%= form.label :prize_key, "Prize", class: "label", for: "#{id_prefix}-prize" %>
+    <%= form.select :prize_key, prizes.map { |prize| [ prize.name, prize.key ] }, { selected: event.prize_key }, id: "#{id_prefix}-prize", class: "select", required: true, "aria-describedby": "#{id_prefix}-prize-hint" %>
+    <span id="<%= id_prefix %>-prize-hint" class="field__hint admin-form__hint">Only event prizes are listed. Make one, or change its picture, under <%= link_to "Shop items", admin_shop_items_path %> (kind: event prize).</span>
+  </div>
+  <div>
+    <%= form.button creating ? "Start the event" : "Save the event", type: "submit", class: "btn", "data-variant": "primary" %>
+  </div>
+<% end %>
+</section>
+</div>

@@ -1,0 +1,3 @@
+/* Basecoat "skeleton": its structure file, its Vega style slice and its Battletown theme partial. Imported from application.css (site build) and showcase.css. */
+@import "../../../../vendor/basecoat/components/skeleton.css" layer(basecoat);
+@import "../vega/skeleton.css" layer(basecoat);

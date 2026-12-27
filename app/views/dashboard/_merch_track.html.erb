@@ -1,0 +1,17 @@
+<%# locals: (d:, compact: false, clock: nil) -%>
+<%# The free-merch track: a badge with the goal days met, a gold bar of one evenly spaced step per goal day needed, the day number under each, and at the end the
+    week's item picture where it has art, else a plain gift mark drawn here (never an emoji or another product's photo). -%>
+<% week = d.boosts.merch_week %>
+<% item = d.boosts.merch.status.item %>
+<%= render layout: "dashboard/boost_track", locals: { fill: week.fill_percent, badge_class: "track__badge--days", compact: compact, clock: clock,
+      badge: tag.b(week.met, class: "track__badge-count", data: { testid: "merch-days" }) } do %>
+  <% week.steps.each do |step| %>
+    <% icon = if step.last
+                merch_item_art(item, picture: true) || render("dashboard/gift_mark")
+              else
+                tag.span("", class: "track__coin")
+              end %>
+    <%= render "dashboard/track_marker", position: step.position, reached: step.reached, icon: icon,
+          label: safe_join([ tag.span(step.number), tag.span(" goal days", class: "visually-hidden") ]) %>
+  <% end %>
+<% end %>

@@ -1,0 +1,17 @@
+# The December 2026 merge: `bin/rails shop:items:variants FILE=config/shop_variants/2026-12.yml` (a dry run unless APPLY=1; ShopItems::Variants
+# reads it). The two SUPERLIGHT mice become one item with a Colour choice; the Steam gift cards stay separate items (the owner, 2026-12-09).
+# Run it after the costs are loaded and the sale is applied, with the `shop_options` flag on for everyone, and dry-run it in production first.
+#
+# The figures are production's on 2026-12-09: both mice 322 coins (738 before the sale) and the same cost in every region, so White adds no coins,
+# no old surcharge and no cost. The kept item is the black one: its key stays in orders and goals. Goals on the white one move to the black one
+# with White picked; the white item is archived with its costs and picture, and its picture is copied onto the White choice (Black gets the
+# black one's). Prices are in coins, costs in US cents, as everywhere.
+merges:
+  - into: logitech_g_pro_x_superlight_2_black
+    name: "Logitech G PRO X SUPERLIGHT 2"
+    description: "An ultralight wireless gaming mouse from Logitech."
+    group: { key: colour, label: Colour, required: true }
+    options:
+      - { key: black, label: Black, from_item: null, coins_delta: 0, was_coins_delta: null, extra_cost_cents: 0 }
+      - { key: white, label: White, from_item: logitech_g_pro_x_superlight_2_white, coins_delta: 0, was_coins_delta: null, extra_cost_cents: 0 }
+    archive: [ logitech_g_pro_x_superlight_2_white ]

@@ -1,0 +1,4 @@
+<%# locals: (label:, action:, classes: "shop-sheet__close", data: {}) -%>
+<%# The one round ghost close button of every pop-up (Settings, orders, goal, boosts, quests, ship, team, item, sticker, survey, staff time, the calendar panel). Its look is the button
+    variant "close" (theme/button.css); its placement is dialog.css. `action` is the Stimulus action that closes it; `data` adds more data attributes (a target). -%>
+<%= tag.button type: "button", class: ["btn", classes], aria: { label: label }, data: { variant: "close", action: action }.merge(data) do %><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg><% end %>

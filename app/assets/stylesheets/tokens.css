@@ -1,40 +1,119 @@
 /*
  * Design tokens. Values marked "Figma" come from the Battletown Figma file (fileKey Qi9ARDNu8fxsTT1C43DDgL):
- * the landing hero and button frames (nodes 134:1152, 71:1000), the colour-block frame (13:10) and the
- * dashboard concept (1:4). The file has no Figma variables or published styles yet, so every value was read
- * from node fills. Values marked "derived" are not in Figma: they were chosen to pass WCAG AA on the Figma
- * cream background. See docs/FIGMA_GAPS.md for the full old -> new list and what is still missing
- * (final style guide, fonts, art). Only custom properties live here.
+ * the latest landing frames (151:266 hero and signposts, 152:469 "Fight together" map), the CTA (71:1000, 138:172,
+ * 138:177), the colour-block frame (13:10), the shop-card experiments (156:662-157:668) and the dashboard concept
+ * (1:4). The file has no Figma variables or published styles, so every value was read from node fills. Values marked
+ * "derived" are not in Figma: they were chosen to pass WCAG AA. The app page is sky (--color-page); content sits on
+ * cream or white surfaces. Contrast table and usage: projects/battletown/specs/contract.md "Design system"; live preview: /dev/styleguide
+ * (development only). Only custom properties live here.
  */
 :root {
-  /* Color (light theme: Figma shows a sky/cream UI, not the old dark placeholder) */
-  --color-bg: #fffef5; /* Figma: cream panel and button face (134:1152, 71:1000) */
+  color-scheme: only light; /* no dark theme was designed: OS dark mode and forced darkening must not recolor text, buttons, form controls or painted backdrops */
+  /* The palette: one value per family. Every other color token below points at one of these (or is a status/staff color).
+     Pink #ff4797 with cream text is 3.14:1 (the owner's choice; do not darken it). Edges are a darker shade of the face. */
+  --color-pink: #ff4797; /* Figma pink: buttons, health, badges, signs. Cream text on it 3.14:1 */
+  --color-pink-edge: #d2276e; /* the one darker shade of the pink: bottom edge of every pink raised thing; cream on it 4.88:1 */
+  --color-pink-deep: #860d41; /* health lost, the pink's deep variant; cream on it 9.66:1 */
+  --color-blue-tint: #f1f6ff; /* bcp2/ships: the pale blue ground of the screenshot add tile */
+  --color-pink-tint: #ffe3ef; /* bcp2/ships: the pale pink of the ship form's count pill and quest chip; pink-deep on it reads well */
+  --color-navy: #10285a; /* the one navy: text on light and yellow, dark fills; 14.1:1 on cream, 9.9:1 on sky, 9.7:1 on yellow */
+  --color-navy-edge: #0a1a40; /* the navy's darker shade */
+  --color-ink-night: #06102e; /* the night ink under every pop-up (its backdrop, at 78%); also the sheet title's text shadow */
+  --color-blue: #1472d5; /* the one bright blue: map, signs, secondary fills, focus ring; cream text on it 4.7:1, ring 3.3:1 on sky */
+  --color-blue-edge: #0f5fc0; /* the blue's darker shade; cream on it 6.1:1 */
+  --color-royal: #0e3f91; /* deep blue: shop cards, prize ground; cream on it 9.7:1 */
+  --color-yellow: #ffd000; /* the one yellow: highlight, sign, callout; navy text on it 9.7:1 */
+  --color-yellow-edge: #dc9700; /* the yellow's darker shade */
+  /* The onboarding's cool palette, sampled from the logo asset (design/logo.svg): its outline is pure #fff, its letters run from #197adf at the top to #03bdfc at the bottom, its star is #ffd000. #197adf takes white at only 4.29:1, so fills that carry text use --color-blue (#1472d5, 4.78:1) and its edge. */
+  --color-cool-ground: #d4e6fc; /* derived: a pale tint of the logo blue, dark enough that the logo outline white still reads on it; the flat ground of every onboarding step */
+  --color-cool-tint: #ffffff; /* the card face on the cool ground (white is 1.27:1 against it, the edge below 1.52:1) */
+  --color-cool-tint-edge: #9dbde6; /* the tint's darker shade: the raised edge of its cards and the progress track */
+  --color-cool-hover: #9cc7ff; /* derived: a card face under the pointer, a saturated blue clearly deeper than the ground (1.4:1 against it) so the row never melts into the page; navy on it 8:1 */
+  --color-logo-edge: #4a96e4; /* the lightest logo-family blue that is 3.1:1 against white: the thin edge that sets the logo's white sticker edge apart from the pale ground */
+  --color-logo-sky: #03bdfc; /* sampled: the light blue at the bottom of the logo letters; navy on it 6.6:1 */
+  --color-cream-edge: #ecd5b8; /* the cream's darker shade: bottom edge of cream buttons and pills, so they read on white and cream cards */
+
+  /* Surfaces. The page behind everything is sky; content lives on cream (--color-bg) or white (--color-surface). */
+  --color-page: #b1dcfe; /* Figma: sky page behind the landing (151:266, 152:469) */
+  --color-bg: #fffef5; /* Figma: cream panel and button face (134:1152, 71:1000); the base surface for panels, header and fields */
   --color-surface: #ffffff; /* derived: card surface that lifts off the cream bg */
   --color-surface-raised: #ffeada; /* Figma: cream button edge (71:1000) */
-  --color-border: #dcc7a1; /* derived: decorative card/header borders; form fields use --color-text-muted */
-  --color-text: #000000; /* Figma: body text on the dashboard concept (1:263) */
-  --color-text-muted: #6b6150; /* derived: 6.0:1 on --color-bg, 5.2:1 on --color-surface-raised */
-  --color-primary: #cc0052; /* derived from Figma pink #ff4797: darkened so pink links/labels pass AA (5.6:1 on --color-bg) */
-  --color-primary-contrast: #fffef5; /* Figma: cream label on the pink button; 5.6:1 on --color-primary */
-  --color-secondary: #0563de; /* Figma: blue block (13:10) */
+  --color-border: #dcc7a1; /* derived: decorative card/header borders; form fields use --color-field-border */
+  --color-text: var(--color-navy-edge); /* body text: the navy's deep shade #0a1a40 (was pure black, Figma 1:263), 16:1 on cream */
+  --color-text-muted: var(--color-muted-on-light); /* derived: #34476b, a navy grey (was a warm brown): 6.4:1 on --color-page (sky), 9.2:1 on --color-bg */
+  --color-primary: var(--color-pink); /* the one pink (it was a darker #cc0052 before 2026-11-26: the owner asked for the same pink everywhere); cream label 3.14:1 */
+  --color-primary-contrast: #fffef5; /* Figma: cream label on pink, red and blue fills; 3.14:1 on pink (accepted), 4.7:1 on blue */
+  --color-secondary: var(--color-blue); /* Figma blue block (13:10) */
   --color-success: #067a46; /* derived: not in Figma */
   --color-danger: #c4143c; /* derived: not in Figma */
-  --color-focus: #0563de; /* Figma blue; focus ring needs 3:1 on cream, Figma yellow is only 1.35:1 */
+  --color-focus: var(--color-focus-on-light); /* Figma blue #0563de; 3.8:1 on sky, 5.4:1 on cream. Dark bands (.band--map, .band--ink) swap it to cream */
 
-  /* Figma brand colours with no existing slot (new tokens; use for fills and large display text, not small text) */
-  --color-cta: #ff4797; /* Figma: pink CTA fill (71:1001); cream text on it is only 3.1:1, so large type only */
-  --color-highlight: #ffda37; /* Figma: yellow "get gear" highlight and yellow block (13:10, 134:1153) */
-  --color-sky: #b1dcfe; /* Figma: hero sky radial gradient stop (134:1152) */
+  /* Text links and small pink text. Darker than --color-primary so they pass AA on sky as well as cream. */
+  --color-link: var(--color-link-on-light);
+  --color-link-hover: var(--color-link-hover-on-light);
+  /* The light-surface values of the four colours that dark bands override. Cards, panels and alerts re-apply them,
+     so a card inside a dark band still reads. Use the plain names (--color-link ...) in components, not these. */
+  --color-link-on-light: #a60040; /* derived: 5.4:1 on sky, 7.7:1 on cream (the brief's "primary on sky") */
+  --color-link-hover-on-light: #7a002f; /* derived: 7.8:1 on sky */
+  --color-muted-on-light: #34476b;
+  --color-focus-on-light: var(--color-blue);
+  --color-field-border: #34476b; /* derived: 2px form field border, 9.2:1 on cream (non-text needs 3:1) */
+
+  /* Figma brand colours with no existing slot (use for fills and large display text, not small text) */
+  --color-cta: var(--color-pink); /* Figma: pink CTA fill (151:271) */
+  --color-cta-press: var(--color-pink-edge); /* the pink's one edge shade (was #ff2d84 here and #d2276e on signs) */
+  --color-highlight: var(--color-yellow); /* yellow "get gear" highlight and block (13:10, 151:267); was #ffda37, merged with the sign yellow */
+  --color-sky: #b1dcfe; /* Figma: sky (same value as --color-page); use --color-page for the page, --color-sky for sky-coloured fills */
   --color-sky-soft: #aacaf9; /* Figma: checkerboard blue (13:10) */
-  --color-ink-brown: #423624; /* Figma: boss progress marker on the dashboard concept (1:264) */
-  /* Signpost on the landing page, from Armand's mockup of 2026-11-11 (not in Figma). Navy on the #ffd000 board is 9.7:1;
-     cream on the #187be0 board is 4.2:1 and on the #ff4797 board 3.1:1, so text on the pink board must stay large (24px or more). */
-  --color-signpost-navy: #10285a; /* text on the yellow board */
-  --color-signpost-pole: #ddd0cc; /* pole fill */
-  --color-signpost-pole-shade: #b9aba7; /* pole right and bottom extrusion */
-  --color-cta-edge: #ffeada; /* Figma: cream bottom edge of the chunky CTA (136:65); same value as --color-surface-raised */
+  --color-ink-brown: var(--color-navy); /* was a brown #423624 (Figma boss progress marker); now the navy so greys and browns do not go dirty beside the candy palette */
+  --color-cta-edge: #ffeada; /* Figma: cream bottom edge of the chunky CTA wrapper (138:172); same value as --color-surface-raised */
+  --color-ink-blue: var(--color-navy); /* the text and ink color (was cobalt #0044b2 here and navy #10285a on the landing): 9.9:1 on sky, 14.1:1 on cream */
+  --color-map: var(--color-blue); /* Figma: map band behind "Fight together" (152:526) */
+  --color-pole: #466c8a; /* Figma: signpost pole (152:534) */
 
-  /* Staff-only UI (see docs/CONTRACT.md "Staff-only UI"). Green = development-only, orange = admin-only, like Hack Club Bank.
+  /* Signposts (151:349, 151:358, 151:368): face and extruded edge */
+  --color-sign-yellow: var(--color-yellow);
+  --color-sign-yellow-edge: var(--color-yellow-edge);
+  --color-sign-blue: var(--color-blue);
+  --color-sign-blue-edge: var(--color-blue-edge);
+  --color-sign-pink: var(--color-pink);
+  --color-sign-pink-edge: var(--color-pink-edge);
+  --color-sign-green: #00704a; /* a roadside sign: the board that carries the "Fight together" text. White text on it 6.1:1 */
+  --color-sign-green-edge: #004d33; /* the green's darker shade: bottom edge of the board; white on it 10:1 */
+  --color-sign-post: #ddd0cc; /* the signpost pole's face (signpost.svg) */
+  --color-sign-post-edge: #b9aba7; /* the pole's shaded side */
+
+  /* Boss health bar (152:545, 156:667) and goal progress */
+  --color-hp-fill: var(--color-pink); /* Figma: pink = health remaining (INFERRED, the designer has not confirmed) */
+  --color-hp-empty: var(--color-pink-deep); /* Figma: dark = health lost; cream on it 9.66:1 */
+  --color-hp-outline: var(--color-pink-deep); /* the bar's rim is its own deep shade (it was a white 10px stroke in Figma; no white outlines on UI parts) */
+  --color-progress: #00c400; /* Figma: green of the daily-goal bar (13:11, read from the screenshot) */
+  --color-progress-stripe: #00a800; /* derived: the darker stripe of the same bar */
+  --color-progress-track: #e6e2cd; /* Figma: empty track of the daily-goal bar (13:11, read from the screenshot) */
+
+  /* Shop-style chunky card (156:662-157:668) */
+  --color-card-blue: var(--color-royal);
+  --color-card-blue-edge: var(--color-navy);
+  --color-card-blue-light: #295cb2;
+  --color-shelf-panel: #3470cf; /* the Armoury shelf's flat panel behind each prize photo (matched by eye to Armand's mockup, 2026-12-01) */
+  --color-shelf-panel-light: #4683e0; /* the facet of the panel's paper-cut shape: a lighter shade of itself */
+  --color-plate-edge: #f6e8ec; /* the pale pink border of the coin-and-price plate (Armand's mockup) */
+  --color-maroon: #86232a; /* the Armoury shelf band (mockup) */
+  --color-maroon-light: #b5666d; /* the band's thin top edge, a lighter shade of itself */
+  --color-maroon-ink: #3f0e13; /* text on the white label tags: 15:1 on cream */
+  --color-card-title: #aae5ff; /* 7.2:1 on --color-card-blue */
+
+  /* Status tints for alerts, flashes and badges (derived; ink on tint passes AA, see projects/battletown/specs/contract.md) */
+  --color-success-bg: #def5e8;
+  --color-success-ink: #05562f;
+  --color-danger-bg: #fde7ec;
+  --color-danger-ink: #8c0a2a;
+  --color-warning-bg: #fff1b8;
+  --color-warning-ink: #5c4300;
+  --color-info-bg: #fffef5;
+  --color-info-ink: var(--color-navy);
+
+  /* Staff-only UI (see projects/battletown/specs/contract.md "Staff-only UI"). Green = development-only, orange = admin-only, like Hack Club Bank.
      Ratios: dev ink 7.4:1 and border 4.5:1 on its bg, cream label text 5.0:1 on the border colour;
              admin ink 7.0:1 and border 4.6:1 on its bg, cream label text 5.1:1 on the border colour. */
   --color-dev: #1a7f3c; /* derived: accent, label fill */
@@ -46,19 +125,50 @@
   --color-admin-border: #b45000; /* derived: outline, 4.6:1 on --color-admin-bg, 5.1:1 on --color-bg */
   --color-admin-ink: #8a3a00; /* derived: text, 7.0:1 on --color-admin-bg */
 
-  /* Type (both families are self-hosted in app/assets/fonts, see fonts.css; the rest is the fallback stack) */
+  /* The review verdict palette (admin ship review). Read by the button variants send, send-caret and outcome (theme/button.css): green approves,
+     amber asks for changes, red rejects. White text is AA on each fill. -ink is the dark shade (the caret, the picked row's fill, the row label),
+     -tint the row's fill, -mid its hover. */
+  --color-verdict-approve: #15803d;
+  --color-verdict-approve-ink: #0f5c2b;
+  --color-verdict-approve-tint: #e3f4e8;
+  --color-verdict-approve-mid: #c4e8cd;
+  --color-verdict-changes: #b45309;
+  --color-verdict-changes-ink: #8a3f06;
+  --color-verdict-changes-tint: #fdebd3;
+  --color-verdict-changes-mid: #f9d3a3;
+  --color-verdict-reject: #c0173a;
+  --color-verdict-reject-ink: #a3112f;
+  --color-verdict-reject-dark: #8c0a2a; /* the reject caret (darker than its row label ink) */
+  --color-verdict-reject-tint: #fde4e9;
+  --color-verdict-reject-mid: #f9c2cd;
+  --color-verdict-off-bg: #ececec; /* a blocked outcome row */
+  --color-verdict-off-fg: #6b6b6b;
+  /* The review checklist's README box: its 1px edge and the ground of its code blocks (accordion variant "plain readme"). */
+  --color-readme-edge: #d9d2c3;
+  --color-readme-code: #f6f3ec;
+
+  /* Type (both families are self-hosted in app/assets/fonts, see fonts.css; the rest is the fallback stack).
+     Poetsen One (--font-display) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (--font-body) for
+     paragraphs, labels, inputs and tables. Do not apply --tracking-display below about 24px. */
   --font-body: "M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Figma: Rounded Mplus 1c Medium (1:263) */
+  --font-condensed: "Oswald", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; /* the Armoury's label tags (condensed bold, as in Armand's mockup) */
   --font-display: "Poetsen One", "Arial Rounded MT Bold", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Figma: Poetsen One (134:1153, 71:1002) */
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.25rem;
+  --text-md: 1.5rem; /* Figma: 24px HP label (152:547); the smallest "large text" size */
   --text-xl: 1.75rem;
-  --text-2xl: 2.5rem;
+  --text-2xl: 2.5rem; /* Figma: 40px paragraph copy (152:546) */
   --text-3xl: 3.5rem;
   --text-display: 3rem; /* Figma: 48px display and CTA type (134:1153, 71:1002) */
+  --text-sign-title: 4rem; /* Figma: 64px sign title (151:355) and shop item title (156:662) */
+  --text-sign-body: 2.25rem; /* Figma: 36px sign body (151:356) */
+  --text-hero-title: 6rem; /* Figma: 96px "Fight together" (152:535) */
+  --text-sign-number: 8rem; /* Figma: 128px sign numbers (151:354) */
   --tracking-display: -0.06em; /* Figma: -2.88px at 48px */
+  --tracking-heading: -0.03em; /* derived: gentler tracking for h2 and display text under 40px */
   --leading-tight: 1.2;
   --leading-body: 1.6;
 
@@ -71,19 +181,42 @@
   --space-8: 2rem;
   --space-12: 3rem;
   --space-16: 4rem;
+  --space-24: 6rem; /* large section gaps on the landing */
+  --space-32: 8rem;
 
   /* Shape */
   --radius-sm: 0.375rem;
   --radius-md: 0.75rem;
   --radius-lg: 1.75rem; /* Figma: inner pink button radius 28px (71:1001) */
   --radius-xl: 3rem; /* Figma: outer cream button radius 48px (71:1000) */
+  --radius-card: 3.125rem; /* Figma: 50px shop card (156:665); chunky shop cards only */
   --radius-full: 999px;
-  --shadow-sm: 0 1px 2px rgb(66 54 36 / 0.18); /* derived: warm shadow for the light theme */
-  --shadow-md: 0 8px 24px rgb(66 54 36 / 0.16); /* derived */
+  --shadow-sm: 0 1px 2px rgb(16 40 90 / 0.18); /* derived: navy-tinted soft shadow (was a warm brown) */
+  --shadow-md: 0 8px 24px rgb(16 40 90 / 0.16); /* derived */
+  --edge-shade: rgb(0 0 0 / 0.28); /* derived: the darker bottom edge under a filled button or pill (primary, danger, onboarding); not a colour token, it is a translucent shade */
   --shadow-button-edge: inset 0 -8px 0 rgb(0 0 0 / 0.41); /* Figma: pressed edge on the pink button (71:1001) */
-  --border-chunky: 0.375rem; /* Figma: 6px cream button bottom edge (71:1000) */
-  --shadow-cta-edge: inset 0 -0.1667em 0 #ff2d84; /* Figma pressed edge (8px at 48px type) in em so the CTA scales with its font-size; #ff2d84 is the colour Figma actually renders for the rgba(0,0,0,0.41) inset shadow in --shadow-button-edge */
+  --border-chunky: 0.375rem; /* Figma: 6px cream button bottom edge (71:1000); the bottom edge of cards and panels */
+  --shadow-cta-edge: inset 0 -0.1667em 0 var(--color-pink-edge); /* the pink button's edge (8px at 48px type) in em so the CTA scales with its font-size */
+  --shadow-card-edge: 0 0.6rem 0 var(--color-card-blue-edge); /* Figma: extruded base of the shop card (156:666) */
 
   /* Layout */
   --container-width: 72rem;
+  --container-wide: 90rem; /* landing sections: full-bleed bands with content centred in ~1440px */
+  --tap-size: 2.75rem; /* minimum height and width of anything you tap (44px) */
+
+  /* Raised buttons are a slab: a face on a darker base. The BASE never moves and nothing about it animates. Only --press does
+     (registered below, so the browser interpolates ONE value per frame and everything that reads it changes in the same frame):
+     the face translates up by --press and the edge shadow under it is drawn --press lower, so the two cancel exactly and the
+     bottom of the edge stays put. Rest 0, hover +--press-rise (taller), pressed (--press-sink minus the edge) so a sliver is left.
+     Never transition margin, padding, height or box-shadow on a button: only --press. Each use rounds it to whole pixels
+     (round(nearest, var(--press), 1px)), so the face and the edge land on whole device pixels at scale 1 and 2. */
+  --press-rise: 0.15em;
+  --press-sink: 0.06em;
+}
+
+/* The one animated length of every raised button (tokens.css, "Raised buttons are a slab"). */
+@property --press {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }

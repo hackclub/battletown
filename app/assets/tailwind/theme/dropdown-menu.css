@@ -1,0 +1,16 @@
+/* Theme partial "dropdown-menu": nothing of its own yet. Imported by kinds/dropdown-menu.css. */
+
+/* Reset, limited to this kind's own parts (preflight's job). Zero specificity, in the first layer: every Basecoat and site rule wins. */
+@layer bc-reset {
+  :where(.dropdown-menu), :where(.dropdown-menu) :where(*, ::before, ::after) { box-sizing: border-box; border-color: var(--border); }
+  :where(.dropdown-menu) :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  :where(.dropdown-menu) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.dropdown-menu) :where(ul, ol, menu) { padding: 0; list-style: none; }
+  :where(.dropdown-menu) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.dropdown-menu, .dropdown-menu *):where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  :where(.dropdown-menu, .dropdown-menu *):where(button, [role="button"], summary) { cursor: pointer; }
+  :where(.dropdown-menu) :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  :where(.dropdown-menu) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+/* Dropdown menu: its popover surface and items come from theme/popover.css (switch popover on with it). */

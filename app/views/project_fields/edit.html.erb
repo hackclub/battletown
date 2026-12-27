@@ -1,0 +1,11 @@
+<% content_for :title, "Change #{ProjectsHelper::EDIT_FIELD_LABELS.fetch(@field).downcase}" %>
+<%# In its frame this is just the open row; as a page (no JavaScript, or the address opened directly) it sits in a small card with a way back. -%>
+<% if turbo_frame_request? %>
+  <%= render "project_fields/form", project: @project, field: @field %>
+<% else %>
+  <div class="container projects projects--narrow stack edit">
+    <p class="projects-back"><%= link_to "Back to #{@project.display_name}", edit_project_path(@project, project_edit_from) %></p>
+    <h1 class="edit-head__title"><%= ProjectsHelper::EDIT_FIELD_LABELS.fetch(@field) %></h1>
+    <div class="card"><%= render "project_fields/form", project: @project, field: @field %></div>
+  </div>
+<% end %>

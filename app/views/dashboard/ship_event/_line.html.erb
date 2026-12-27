@@ -1,0 +1,23 @@
+<%# locals: (progress:) -%>
+<%# The ship event's line at the top of the v2 Quests card (and first in the phone's Quests sheet): the question-mark sticker, "Limited sticker", what is shipped out of
+    the goal and the days left under it, a thin bar. No button: the whole line is the one tap target, and it opens the event's pop-up (dashboard/ship_event/_dialog;
+    earned, that pop-up is the claim). Once claimed it says so and goes to the player's orders. All its words come from ShipEvents::Progress, so the poll
+    (boss_fighters_controller.js, the payload's `ship_event`) can set the same words without a reload. -%>
+<% claimed = progress.state == :claimed %>
+<% earned = progress.state == :earned %>
+<% attributes = { class: class_names("ship-event-line", "ship-event-line--earned": earned), "aria-label": progress.line_words } %>
+<% data = { boss_fighters_target: "eventLine" } %>
+<% body = capture do %>
+  <span class="ship-event-line__art"><%= render "shared/event_sticker_art", prize: progress.prize %></span>
+  <span class="ship-event-line__text" aria-hidden="true">
+    <b class="ship-event-line__title" data-boss-fighters-target="eventTitle"><%= progress.line_title %></b>
+    <span class="ship-event-line__sub" data-boss-fighters-target="eventSub"><%= progress.line_sub %></span>
+  </span>
+  <progress class="progress ship-event-line__bar" data-variant="slim" max="<%= progress.goal_seconds %>" value="<%= [ progress.shipped_seconds, progress.goal_seconds ].min %>" aria-hidden="true"
+            data-boss-fighters-target="eventBar" <%= "hidden" if earned || claimed %>></progress>
+<% end %>
+<% if claimed %>
+  <%= link_to dashboard_path(orders: 1), **attributes, data: data do %><%= body %><% end %>
+<% else %>
+  <%= tag.button type: "button", **attributes, data: data.merge(controller: "shop-item", action: "shop-item#open", shop_item_dialog_param: "ship-event-dialog") do %><%= body %><% end %>
+<% end %>

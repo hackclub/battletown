@@ -1,0 +1,4 @@
+<%# locals: (result:) -%>
+<%# Under the README tick box on the ship form: the README is only a few lines. A hint (ship-hint) with the warning icon, and a link to edit the README on GitHub. Never blocks. -%>
+<% edit_url = preship_readme_edit_url(result) %>
+<p class="ship-hint preship-note preship-note--under-box" role="note" data-testid="preship-readme"><span class="preship-note__icon"><%= icon "warning", size: 16 %></span><span><%= preship_readme_copy %><% if edit_url %> <%= link_to "Edit it on GitHub", edit_url, target: "_blank", rel: "noopener" %><% end %></span></p>

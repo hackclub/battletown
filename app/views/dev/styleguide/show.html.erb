@@ -1,0 +1,566 @@
+<% content_for :title, "Style guide" %>
+<%# Development-only (the controller 404s elsewhere). Everything here uses the real shared classes; the colour list and
+    contrast table are read from tokens.css. Markup for each component is documented in projects/battletown/specs/contract.md. %>
+<% arrow = arrow_icon("btn__arrow") %>
+
+<div class="container sg">
+  <%= dev_tool(:header, class: "stack stack--sm") do %>
+    <h1>Battletown style guide</h1>
+    <p>Every token and shared component, as shipped in <code class="sg-code">tokens.css</code>, <code class="sg-code">application.css</code> and <code class="sg-code">components.css</code>. Development only; compare with the Figma frames and read the class reference in <code class="sg-code">projects/battletown/specs/contract.md</code> ("Design system"). The footer at the bottom of this page is the live one.</p>
+  <% end %>
+
+  <nav aria-label="Style guide sections">
+    <ul class="sg-toc">
+      <% %w[colours type spacing links buttons forms cards ship-variants bands badges progress tables alerts popups empty layout staff admin landing onboarding assets].each do |id| %>
+        <li><a class="btn" data-variant="toc" href="#<%= id %>"><%= id.capitalize %></a></li>
+      <% end %>
+    </ul>
+  </nav>
+
+  <%# ------------------------------------------------------------ Colours %>
+  <section class="sg-section" id="colours" aria-labelledby="h-colours">
+    <h2 id="h-colours">Colours</h2>
+    <p class="sg-note">Names are the CSS custom properties. The page is sky (<code>--color-page</code>); content sits on cream (<code>--color-bg</code>) or white (<code>--color-surface</code>) cards. Pink (<code>--color-cta</code>) is for fills and 24px+ type only.</p>
+    <ul class="sg-swatches">
+      <% @colors.each do |token| %>
+        <li class="sg-swatch" data-token="<%= token.name %>">
+          <span class="sg-swatch__chip"></span>
+          <span class="sg-swatch__name"><%= token.name %></span>
+          <span class="sg-swatch__hex"><%= token.value %></span>
+          <span class="sg-swatch__use"><%= token.comment %></span>
+        </li>
+      <% end %>
+    </ul>
+
+    <h3>Contrast (WCAG 2.x)</h3>
+    <p class="sg-note">Needs 4.5:1 for text, 3:1 for large text (24px+ display type) and for borders, focus rings and fills. Computed from the tokens above.</p>
+    <div class="table-container" tabindex="0" role="region" aria-label="Contrast table">
+      <table class="table" data-variant="zebra">
+        <thead><tr><th scope="col">Pair</th><th scope="col">Foreground</th><th scope="col">Background</th><th scope="col" class="num">Ratio</th><th scope="col">Needs</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <% @contrast.each do |pair, ratio, ok| %>
+            <tr>
+              <th scope="row"><%= pair.label %></th>
+              <td><code><%= pair.fg %></code></td>
+              <td><code><%= pair.bg %></code></td>
+              <td class="num"><%= format("%.2f", ratio) %>:1</td>
+              <td><%= pair.need %>:1 <%= "(#{pair.note})" if pair.note %></td>
+              <td><span class="badge" data-variant="<%= ok ? "success" : "destructive" %>"><%= ok ? "Pass" : "Fail" %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Type %>
+  <section class="sg-section" id="type" aria-labelledby="h-type">
+    <h2 id="h-type">Type</h2>
+    <p class="sg-note">Poetsen One (<code>--font-display</code>) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (<code>--font-body</code>, 500) for everything you read. Only apply <code>--tracking-display</code> (-0.06em) at 24px and up.</p>
+    <div class="card">
+      <h1>Heading 1: Welcome, Dev User</h1>
+      <h2>Heading 2: The boss</h2>
+      <h3>Heading 3: Today</h3>
+      <h4>Heading 4: Small heading</h4>
+      <p class="eyebrow">Eyebrow label</p>
+      <p class="lead">Lead paragraph: one size up, for the sentence under a page title.</p>
+      <p>Body text in M PLUS Rounded 1c at 16px with a 1.6 line height. It wraps long words such as <code>supercalifragilisticexpialidocious_and_more_and_more_and_more</code> instead of scrolling the page sideways.</p>
+      <p class="small">Small text (<code>.small</code>) for hints and footnotes.</p>
+      <p class="muted">Muted text (<code>.muted</code>) still passes AA on cream and on sky.</p>
+    </div>
+    <h3>Scale tokens</h3>
+    <% @type_tokens.each do |token| %>
+      <% key = token.name.delete_prefix("--text-") %>
+      <div class="sg-type">
+        <span class="sg-type__meta"><%= token.name %>: <%= token.value %> <%= token.comment.present? ? "(#{token.comment.truncate(70)})" : "" %></span>
+        <p class="sg-type__sample sg-type__sample--<%= key %>">Fight together</p>
+      </div>
+    <% end %>
+  </section>
+
+  <%# ------------------------------------------------------------ Spacing %>
+  <section class="sg-section" id="spacing" aria-labelledby="h-spacing">
+    <h2 id="h-spacing">Spacing and shape</h2>
+    <div class="card stack stack--sm">
+      <% @space_tokens.each do |token| %>
+        <p class="sg-space"><span class="sg-space__bar sg-space__bar--<%= token.name.delete_prefix("--space-") %>"></span><%= token.name %> <%= token.value %></p>
+      <% end %>
+    </div>
+    <div class="sg-row">
+      <% @radius_tokens.each do |token| %>
+        <span class="sg-radius sg-radius--<%= token.name.delete_prefix("--radius-") %>"><%= token.name.delete_prefix("--") %><br><%= token.value %></span>
+      <% end %>
+    </div>
+    <p class="sg-note">The chunky edge: <code>--border-chunky</code> (6px) in <code>--color-cta-edge</code> under every card, panel and table wrapper. Pressed buttons shrink their inset edge. Tap targets are at least <code>--tap-size</code> (44px).</p>
+  </section>
+
+  <%# ------------------------------------------------------------ Links %>
+  <section class="sg-section" id="links" aria-labelledby="h-links">
+    <h2 id="h-links">Links</h2>
+    <div class="card">
+      <p>A paragraph with an <a href="#links">inline link</a> and a <a href="https://example.com/some/very/long/address/that/must/wrap/instead/of/overflowing/the/card">very long link address that must wrap</a>. Links are always underlined and dark raspberry (<code>--color-link</code>).</p>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Buttons %>
+  <section class="sg-section" id="buttons" aria-labelledby="h-buttons">
+    <h2 id="h-buttons">Buttons</h2>
+    <p class="sg-note">Hover, press (click and hold) and keyboard focus (Tab) are live on every button. All are at least 44px tall. Every pink button uses the one pink with a cream label (3.14:1, the owner's choice). Buttons are flat by default: solid fill, hover one step darker, press one more, no movement.</p>
+    <h3>Variants</h3>
+    <div class="sg-demo">
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="primary">Primary</button>
+        <button type="button" class="btn" data-variant="cream">Secondary</button>
+        <button type="button" class="btn" data-variant="ghost">Ghost</button>
+        <button type="button" class="btn" data-variant="text">Text</button>
+        <button type="button" class="btn" data-variant="underline">Underline</button>
+        <button type="button" class="btn" data-variant="close" aria-label="Close"><%= tag.svg(tag.path(d: "M6 6l12 12M18 6L6 18"), viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", aria: { hidden: true }, focusable: "false") %></button>
+        <button type="button" class="btn" data-variant="destructive">Danger</button>
+        <a href="#buttons" class="btn" data-variant="primary">Link as button</a>
+      </div>
+      <div class="sg-row">
+        <%# dashboard stage: the next-step button, as a slim row and as a content-wide pill %>
+        <a href="#buttons" class="btn" data-variant="row">Row (next step)</a>
+        <a href="#buttons" class="btn" data-variant="pill">Pill (next step)</a>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="primary" disabled>Primary disabled</button>
+        <button type="button" class="btn" data-variant="cream" disabled>Secondary disabled</button>
+        <button type="button" class="btn" data-variant="primary" aria-disabled="true">aria-disabled</button>
+      </div>
+    </div>
+    <h3>Sizes and CTA</h3>
+    <div class="sg-demo">
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="primary" data-size="sm">Small</button>
+        <button type="button" class="btn" data-variant="primary">Medium (default)</button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Large CTA <%= arrow %></button>
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Join the fight <%= arrow %></button>
+        <button type="button" class="btn" data-variant="cream" data-size="lg">Large secondary</button>
+      </div>
+      <button type="button" class="btn" data-variant="primary" data-width="block">Block button (full width)</button>
+    </div>
+    <h3>Raised (use sparingly)</h3>
+    <div class="sg-demo">
+      <p class="sg-note">The one raised button is <code>.slab-btn</code> (components.css), used by the landing sign-up buttons (pink) and the onboarding hold-to-sign (blue). The element is the base, a darker shade of the face's own color that never moves; the <code>.slab-btn__face</code> inside rises on hover and sinks on press. Color it with <code>--slab-face</code>, <code>--slab-base</code> and <code>--slab-fg</code>; size it with the font size. Do not use it for ordinary buttons.</p>
+      <div class="sg-row">
+        <button type="button" class="slab-btn sg-slab"><span class="slab-btn__face">Raised pink</span></button>
+        <button type="button" class="slab-btn sg-slab sg-slab--blue"><span class="slab-btn__face">Raised blue</span></button>
+      </div>
+    </div>
+    <h3>On a map band (focus ring flips to cream)</h3>
+    <div class="band band--map sg-demo">
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="primary" data-size="lg">Join the fight <%= arrow %></button>
+        <button type="button" class="btn" data-variant="primary">Primary</button>
+        <button type="button" class="btn" data-variant="cream">Secondary</button>
+        <button type="button" class="btn" data-variant="ghost">Ghost</button>
+      </div>
+      <p>Text on the map band is cream, <a href="#buttons">links too</a>.</p>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Forms %>
+  <section class="sg-section" id="forms" aria-labelledby="h-forms">
+    <h2 id="h-forms">Forms</h2>
+    <form class="card stack" action="#forms" method="get">
+      <div class="field">
+        <label class="label" for="sg-name">Project name</label>
+        <input id="sg-name" class="input" type="text" value="Battletown clone" aria-describedby="sg-name-hint">
+        <p class="field__hint" id="sg-name-hint">Up to 60 characters. This is a hint.</p>
+      </div>
+      <div class="field field--invalid">
+        <label class="label" for="sg-repo">Git link</label>
+        <input id="sg-repo" class="input" type="url" value="not a link" aria-invalid="true" aria-describedby="sg-repo-err">
+        <p class="field__error" id="sg-repo-err">Enter a git link, like https://github.com/you/your-project.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-idea">Idea</label>
+        <textarea id="sg-idea" class="textarea" rows="3">What are you building?</textarea>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-kind">Kind of project</label>
+        <select id="sg-kind" class="select"><option>Game</option><option>Website</option><option>App</option></select>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-disabled">Disabled</label>
+        <input id="sg-disabled" class="input" type="text" value="Cannot edit this" disabled>
+      </div>
+      <fieldset class="field">
+        <legend>Checkboxes and radios</legend>
+        <label class="label option"><input class="input" type="checkbox" checked> Send me a Slack reminder</label>
+        <label class="label option"><input class="input" type="checkbox"> Weekly summary</label>
+        <label class="label option"><input class="input" type="radio" name="sg-radio" checked> Option one</label>
+        <label class="label option"><input class="input" type="radio" name="sg-radio"> Option two</label>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Pill toggles (the day picker)</legend>
+        <div class="toggle-group">
+          <% %w[Mon Tue Wed Thu Fri Sat Sun].each_with_index do |day, index| %>
+            <label class="label toggle"><input class="input toggle__input" type="checkbox" <%= "checked" if index < 5 %>><span class="toggle__label"><%= day %></span></label>
+          <% end %>
+          <label class="label toggle"><input class="input toggle__input" type="checkbox" disabled><span class="toggle__label">Disabled</span></label>
+        </div>
+      </fieldset>
+      <div class="cluster">
+        <button type="submit" class="btn" data-variant="primary" data-size="lg">Save</button>
+        <button type="button" class="btn" data-variant="ghost">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <%# ------------------------------------------------------------ Cards %>
+  <section class="sg-section" id="cards" aria-labelledby="h-cards">
+    <h2 id="h-cards">Cards and panels</h2>
+    <div class="grid grid--3">
+      <article class="card"><h3 class="card-title">.card</h3><p>White, 28px radius, 6px cream edge.</p></article>
+      <article class="card" data-variant="cream"><h3 class="card-title">.card[data-variant=cream]</h3><p>Cream face.</p></article>
+      <article class="card" data-variant="sky"><h3 class="card-title">.card[data-variant=sky]</h3><p>Sky face, for hints.</p></article>
+      <article class="card" data-variant="stat"><h3 class="card-title">.card[data-variant=stat]</h3><p>Small outlined number tile.</p></article>
+      <article class="card" data-variant="flat"><h3 class="card-title">.card[data-variant=flat]</h3><p>No edge or shadow, for nesting.</p></article>
+      <article class="card" data-variant="chunky">
+        <%= image_tag "design/boss-weekly.webp", alt: "", class: "card-media sg-card-media" %>
+        <h3 class="card-title">.card[data-variant=chunky]</h3>
+        <p>The armoury and prize card (Figma 156:665).</p>
+        <span class="badge" data-variant="warning">20 coins</span>
+      </article>
+    </div>
+    <section class="card stack" data-variant="panel"><h3>.card[data-variant=panel]</h3><p>A large cream sheet (48px radius) for a whole section or form. Use <code>data-variant="panel-white"</code> for white and <code>.card-narrow</code> for a centred 42rem column.</p></section>
+  </section>
+
+  <%# ------------------------------------------------------------ Ship form variants (bcp2/ships) %>
+  <section class="sg-section" id="ship-variants" aria-labelledby="h-ship-variants">
+    <h2 id="h-ship-variants">Ship form variants</h2>
+    <p class="sg-note">Named variants the ship form uses. The page stylesheets only place them.</p>
+    <div class="stack stack--sm">
+      <p>
+        <a href="#ship-variants" class="btn" data-variant="round" aria-label="round"><%= icon "back", size: 20 %></a>
+        <button type="button" class="btn" data-variant="raised" data-size="sm">raised</button>
+        <button type="button" class="btn" data-variant="bordered" data-size="sm">bordered</button>
+        <button type="button" class="btn" data-variant="submit" data-size="lg"><%= icon "send", size: 18 %> submit</button>
+        <button type="button" class="btn" data-variant="chip-close" aria-label="chip-close"><%= icon "close", size: 14 %></button>
+      </p>
+      <p>
+        <span class="badge" data-variant="count">3 to do</span>
+        <span class="badge" data-variant="count" data-zero="1">0 to do</span>
+        <span class="badge" data-variant="bonus">+10%</span>
+        <span class="badge" data-variant="coins">about 40 coins</span>
+        <span class="badge" data-variant="chip">A quest <span class="badge" data-variant="bonus">+10%</span></span>
+      </p>
+      <div class="grid grid--3">
+        <div class="card" data-variant="sheet" data-size="sm"><p>.card[data-variant=sheet] (with data-size=sm for its padding)</p></div>
+        <div class="card" data-variant="ring-danger"><p>.card[data-variant=ring-danger]</p></div>
+        <div class="card" data-variant="ring-warning"><p>.card[data-variant=ring-warning]</p></div>
+      </div>
+      <div class="alert" data-variant="note" role="note"><p data-title>.alert[data-variant=note]</p><p>The lines after the title are a step lighter.</p></div>
+      <div class="tutorial-field__choices ship-form">
+        <label class="label option" data-variant="question"><input class="input" type="radio" name="sg-choice" checked> <span>label.option[data-variant=question]</span></label>
+        <label class="label option" data-variant="question"><input class="input" type="radio" name="sg-choice"> <span>The second answer</span></label>
+      </div>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Bands %>
+  <section class="sg-section" id="bands" aria-labelledby="h-bands">
+    <h2 id="h-bands">Bands and the map</h2>
+    <p class="sg-note">Full-bleed sections for the landing: <code>.band</code> (sky), <code>.band--cream</code>, <code>.band--map</code>, <code>.band--ink</code>; add <code>.band--wave</code> for the wavy cap. Dark bands switch text, link and focus colours to cream, and cards inside them stay normal.</p>
+    <div class="band sg-map">
+      <div class="stack"><h3>Sky band</h3><p>The default band is the page colour.</p></div>
+    </div>
+    <div class="band band--map band--wave sg-map">
+      <div class="stack">
+        <h3>Map band with a wave cap</h3>
+        <p>Cream text on <code>--color-map</code> (4.7:1). <a href="#bands">A link</a>.</p>
+        <div class="card"><p>A card inside the band keeps its own colours. <a href="#bands">Link inside the card</a>.</p></div>
+        <div class="meter meter--boss">
+          <div class="meter__head"><span class="meter__label" id="sg-hp-map">Boss health</span><span class="meter__text">150 of 300 HP left</span></div>
+          <progress class="meter__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 HP left</progress>
+        </div>
+      </div>
+    </div>
+    <div class="band band--ink sg-map"><p>Ink band (the footer colour): cream text at 14.1:1. <a href="#bands">A link</a>.</p></div>
+  </section>
+
+  <%# ------------------------------------------------------------ Badges %>
+  <section class="sg-section" id="badges" aria-labelledby="h-badges">
+    <h2 id="h-badges">Badges</h2>
+    <div class="sg-row">
+      <span class="badge" data-variant="plain">Default</span><span class="badge" data-variant="primary">Active</span><span class="badge" data-variant="info">Info</span>
+      <span class="badge" data-variant="success">Approved</span><span class="badge" data-variant="warning">Waiting</span>
+      <span class="badge" data-variant="destructive">Rejected</span><span class="badge" data-variant="muted">Muted</span>
+      <span class="badge" data-variant="streak">&times;1.13</span><span class="badge" data-variant="success" data-size="sm">On track</span><span class="badge" data-variant="due">due</span><span class="badge" data-variant="missed">missed</span><span class="badge" data-variant="today-cell">today</span><span class="badge" data-variant="date">Dec 31</span><button type="button" class="btn" data-variant="text">Not now</button><span class="badge" data-variant="tier-easy">Easy &middot; +5%</span><span class="badge" data-variant="tier-medium">Medium &middot; +10%</span><span class="badge" data-variant="tier-hard">Hard &middot; +15%</span><button type="button" class="btn" data-variant="copy">Copy</button><button type="button" class="btn" data-variant="primary" data-size="choice">Yes, guide me</button>
+    </div>
+    <p class="badge" data-variant="score">Your score <strong class="badge" data-variant="disc">8</strong></p>
+    <p class="badge" data-variant="success" data-size="lg" role="status">Saved: <code>data-size="lg"</code> status line</p>
+  </section>
+
+  <%# ------------------------------------------------------------ Progress %>
+  <section class="sg-section" id="progress" aria-labelledby="h-progress">
+    <h2 id="h-progress">Progress bars</h2>
+    <p class="sg-note">One component over a native <code>&lt;progress&gt;</code>: the numbers are in text (<code>.meter__text</code>), so no colour-only meaning and no JavaScript.</p>
+    <div class="card stack">
+      <% [
+        [ "", "Onboarding (default pink)", 2, 5, "Step 2 of 5" ],
+        [ "meter--goal", "Daily goal", 10, 15, "10 of 15 minutes" ],
+        [ "meter--prize", "Prize", 12, 20, "12 of 20 coins" ],
+        [ "meter--goal meter--sm", "Daily goal, small", 5, 15, "5 of 15 minutes" ],
+        [ "meter--goal", "Empty", 0, 15, "0 of 15 minutes" ],
+        [ "meter--goal", "Full", 15, 15, "15 of 15 minutes" ]
+      ].each_with_index do |(variant, label, value, max, text), index| %>
+        <div class="meter <%= variant %>">
+          <div class="meter__head"><span class="meter__label" id="sg-p<%= index %>"><%= label %></span><span class="meter__text"><%= text %></span></div>
+          <progress class="meter__bar" max="<%= max %>" value="<%= value %>" aria-labelledby="sg-p<%= index %>"><%= text %></progress>
+        </div>
+      <% end %>
+    </div>
+    <div class="card stack">
+      <% [ [ 150, "150 of 300 HP left" ], [ 30, "30 of 300 HP left" ], [ 300, "300 of 300 HP left" ] ].each_with_index do |(value, text), index| %>
+        <div class="meter meter--boss">
+          <div class="meter__head"><span class="meter__label" id="sg-b<%= index %>">Boss health</span><span class="meter__text"><%= text %></span></div>
+          <progress class="meter__bar" max="300" value="<%= value %>" aria-labelledby="sg-b<%= index %>"><%= text %></progress>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Tables %>
+  <section class="sg-section" id="tables" aria-labelledby="h-tables">
+    <h2 id="h-tables">Tables and lists</h2>
+    <div class="table-container" tabindex="0" role="region" aria-label="Orders example">
+      <table class="table" data-variant="zebra">
+        <caption>Your orders</caption>
+        <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col" class="num">Coins</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Sticker pack</th><td><span class="badge" data-variant="success">Fulfilled</span></td><td class="num">20</td></tr>
+          <tr><th scope="row">Keychain</th><td><span class="badge" data-variant="warning">Waiting</span></td><td class="num">60</td></tr>
+          <tr><th scope="row">Enamel pin</th><td><span class="badge" data-variant="destructive">Cancelled</span></td><td class="num">80</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="list card">
+      <li><span>Dashboard</span><span class="badge" data-variant="plain">Done</span></li>
+      <li><span>Projects</span><a href="#tables">Open</a></li>
+      <li><span>Armoury</span><span class="muted">Coming soon</span></li>
+    </ul>
+  </section>
+
+  <%# ------------------------------------------------------------ Alerts %>
+  <section class="sg-section" id="alerts" aria-labelledby="h-alerts">
+    <h2 id="h-alerts">Alerts and flash messages</h2>
+    <p class="sg-note">The layout renders each Rails flash as a toast (Basecoat's toast part, top center; <code>controllers/toasts_controller</code>, <code>theme/toast.css</code>): blue for a notice, pink for an alert, yellow for a warning. Without JavaScript the same messages stay on the page as these cards. <code>.alert</code> is the inline version.</p>
+    <div class="sg-flash-stack">
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="notice"><div class="toast-content" role="status"><section>Saved. This is a notice toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="error"><div class="toast-content" role="status"><section>Something went wrong. This is an alert toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="warning"><div class="toast-content" role="status"><section>Heads up. A warning toast.</section></div></div>
+      <div class="toast" data-toast-static data-toast-initialized="true" data-category="info"><div class="toast-content" role="status"><section>Plain info toast (any other type).</section></div></div>
+    </div>
+    <div class="alert" data-variant="success"><p data-title>Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
+    <div class="alert" data-variant="destructive"><p data-title>We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
+    <div class="alert" data-variant="warning"><p>Waiting for review: usually within a day.</p></div>
+    <div class="alert"><p>Info alert: cream with an ink-blue edge.</p></div>
+    <p class="alert" data-variant="destructive-outline" role="alert">Outlined error: <code>data-variant="destructive-outline"</code>.</p>
+    <div class="alert" data-variant="cutoff" role="note"><div class="review-final__cutoff-line"><p>A reviewer note with concentric corners: <code>data-variant="cutoff"</code> (the double-claim cutoff).</p><button type="button" class="btn" data-variant="cream" data-size="sm">Undo</button></div></div>
+    <div class="callout"><p class="callout__title">Code for 15 minutes to start your streak.</p><p>A <code>.callout</code> is the yellow sign plate for the one thing to do or to celebrate on a card.</p></div>
+  </section>
+
+  <%# ------------------------------------------------------------ Pop-ups and tabs %>
+  <section class="sg-section" id="popups" aria-labelledby="h-popups">
+    <h2 id="h-popups">Pop-ups and tabs</h2>
+    <p>One shell for every pop-up: <code>&lt;dialog class="dialog" data-variant="..."&gt;</code> (the Basecoat dialog kind, themed in <code class="sg-code">theme/dialog.css</code>). Variants: none (the project card), <code>sheet</code>, <code>goal</code>, <code>guide</code>, <code>item</code>, <code>orpheus</code>; <code>staff</code> and <code>crew</code> add to a sheet or goal. Tabs are the Basecoat tabs kind; <code>data-variant="pill"</code> is the sliding pink pill.</p>
+    <div class="cluster">
+      <% %w[project goal].each do |name| %>
+        <button type="button" class="btn" data-variant="outline" commandfor="sg-dialog-<%= name %>" command="show-modal">Open the <%= name == "project" ? "project card" : "goal sheet" %></button>
+      <% end %>
+    </div>
+    <% [ [ "project", nil ], [ "goal", "goal" ] ].each do |name, variant| %>
+      <dialog id="sg-dialog-<%= name %>" class="dialog" <%= %(data-variant="#{variant}").html_safe if variant %> aria-labelledby="sg-dialog-<%= name %>-title" closedby="any">
+        <div class="<%= variant ? "settings-sheet" : "dialog__body" %>">
+          <h2 id="sg-dialog-<%= name %>-title" class="<%= "dialog__title" unless variant %>"><%= variant ? "A goal sheet" : "A project card" %></h2>
+          <p>Escape or a click outside closes it.</p>
+          <button type="button" class="btn" commandfor="sg-dialog-<%= name %>" command="close">Close</button>
+        </div>
+      </dialog>
+    <% end %>
+    <div class="tabs" data-controller="tabs" data-variant="pill">
+      <div role="tablist" data-variant="pill" aria-label="Pill tabs">
+        <button type="button" role="tab" id="sg-tab-a" aria-controls="sg-panel-a" aria-selected="true" tabindex="0">History</button>
+        <button type="button" role="tab" id="sg-tab-b" aria-controls="sg-panel-b" aria-selected="false" tabindex="-1">Review</button>
+      </div>
+      <div role="tabpanel" id="sg-panel-a" aria-labelledby="sg-tab-a"><p>First panel.</p></div>
+      <div role="tabpanel" id="sg-panel-b" aria-labelledby="sg-tab-b" hidden><p>Second panel.</p></div>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Empty %>
+  <section class="sg-section" id="empty" aria-labelledby="h-empty">
+    <h2 id="h-empty">Empty state and section headings</h2>
+    <div class="empty">
+      <header>
+        <h3>No projects yet</h3>
+        <p>A project is what you code on and ship. Add your first one to start.</p>
+      </header>
+      <footer><a class="btn" data-variant="primary" href="#empty">Add a project</a><a class="btn" data-variant="ghost" href="#empty">How it works</a></footer>
+    </div>
+    <div class="section-head"><h2>Section heading</h2><a href="#empty">View all</a></div>
+    <div class="page-header"><p class="eyebrow">Page header</p><h1>Page title</h1><p class="lead">A short lead under the title.</p></div>
+  </section>
+
+  <%# ------------------------------------------------------------ Layout %>
+  <section class="sg-section" id="layout" aria-labelledby="h-layout">
+    <h2 id="h-layout">Layout helpers</h2>
+    <p class="sg-note"><code>.container</code> (72rem; <code>--wide</code> 90rem), <code>.page</code> (the main area), <code>.stack</code>, <code>.cluster</code>, <code>.grid</code> (auto-fit, <code>--grid-min</code>), <code>.grid--2</code>, <code>.grid--3</code>, <code>.prose</code> (42rem).</p>
+    <div class="sg-demo sg-boxes">
+      <div class="stack stack--sm"><div>.stack--sm</div><div>second item</div></div>
+      <div class="cluster"><div>.cluster</div><div>wraps</div><div>when it must</div></div>
+      <div class="grid grid--3"><div>.grid--3</div><div>two</div><div>three</div></div>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Staff %>
+  <section class="sg-section" id="staff" aria-labelledby="h-staff">
+    <h2 id="h-staff">Staff-only UI</h2>
+    <p class="sg-note">Green = development only, orange = admin only (dashed outline plus a label). Use the helpers <code>dev_tool</code> and <code>admin_tool</code>; the orange block below is hand-written preview markup, only because this page is development-only.</p>
+    <%= dev_tool(:div, class: "stack stack--sm") do %>
+      <p>A <code>dev_tool</code> panel with a <button type="button" class="btn" data-variant="primary" data-size="sm">normal button</button> inside.</p>
+    <% end %>
+    <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn" data-variant="cream" data-size="sm">Approve</button> <button type="button" class="btn" data-variant="destructive" data-size="sm">Reject</button></p></div>
+    <div class="sg-row">
+      <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn", "data-variant": "staff-chip") } %>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Admin and review variants %>
+  <section class="sg-section" id="admin" aria-labelledby="h-admin">
+    <h2 id="h-admin">Admin and review variants</h2>
+    <p class="sg-note">Named variants of the Basecoat parts that the staff pages use (bcp2/admin). Each is written as the part with its <code>data-variant</code>; a page only places it. The variant list with snippets is in <code>docs/basecoat-port.md</code>.</p>
+    <h3>Buttons</h3>
+    <div class="sg-demo">
+      <div class="sg-row">
+        <div class="review-split" data-sends="approve"><button type="button" class="btn" data-variant="send">send</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+        <div class="review-split" data-sends="changes"><button type="button" class="btn" data-variant="send">send (changes)</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+        <div class="review-split" data-sends="reject"><button type="button" class="btn" data-variant="send">send (reject)</button><button type="button" class="btn" data-variant="send-caret" aria-label="caret"><%= icon("chevron-down", size: 20) %></button></div>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="outcome" data-outcome="approve">outcome approve</button>
+        <button type="button" class="btn" data-variant="outcome" data-outcome="changes" aria-checked="true" role="menuitemradio">outcome changes (picked)</button>
+        <button type="button" class="btn" data-variant="outcome" data-outcome="reject" disabled>outcome reject (blocked)</button>
+      </div>
+      <div class="sg-row">
+        <a href="#admin" class="btn" data-variant="back" aria-label="back"><%= icon("back", size: 28) %></a>
+        <button type="button" class="btn" data-variant="arrow" aria-label="arrow"><%= icon("arrow-left", size: 18) %></button>
+        <button type="button" class="btn" data-variant="scrim" aria-label="scrim"><%= icon("close", size: 16) %></button>
+        <button type="button" class="btn" data-variant="quiet-icon" aria-label="quiet icon"><%= icon("close", size: 16) %></button>
+        <a href="#admin" class="btn" data-variant="icon-link" aria-label="icon link"><%= icon("play", size: 22) %></a>
+        <button type="button" class="btn" data-variant="icon-link empty" aria-label="icon link, empty"><%= icon("play", size: 22) %></button>
+        <span class="btn" data-variant="off" aria-disabled="true">off</span>
+        <button type="button" class="btn" data-variant="cream" data-size="icon" aria-label="icon size"><%= icon("chevron-down", size: 20) %></button>
+        <button type="button" class="btn" data-variant="primary" data-width="wide">wide</button>
+        <button type="button" class="btn" data-variant="cream" data-size="sm" data-width="nowrap">nowrap (never wraps)</button>
+      </div>
+      <div class="sg-row">
+        <button type="button" class="btn" data-variant="cream" data-width="wrap">data-width=wrap: a long label wraps inside its row instead of running past it</button>
+      </div>
+      <div class="sg-panel-ground sg-row">
+        <button type="button" class="btn" data-variant="panel">panel</button>
+        <button type="button" class="btn" data-variant="panel-danger">panel-danger</button>
+      </div>
+    </div>
+    <h3>Badges</h3>
+    <div class="sg-demo">
+      <div class="sg-row"><span class="badge" data-variant="scrim">badge[data-variant=scrim] (the Primary tag over a screenshot)</span></div>
+    </div>
+    <h3>Cards</h3>
+    <div class="sg-demo">
+      <div class="grid grid--3">
+        <div class="card" data-variant="box thin" data-size="sm"><p>.card[data-variant="box thin"][data-size=sm] (a review check)</p></div>
+        <a href="#admin" class="card" data-variant="queue"><p>.card[data-variant=queue] (queue strip)</p></a>
+        <a href="#admin" class="card" data-variant="queue current"><p>.card[data-variant="queue current"]</p></a>
+        <a href="#admin" class="card" data-variant="ship"><p>.card[data-variant=ship] (ship list)</p></a>
+        <div class="card" data-variant="box tile hot"><p>.card[data-variant="box tile hot"] (a waiting tile)</p></div>
+        <div class="card" data-variant="box cream wide ink"><p>.card[data-variant="box cream wide ink"] (an NPS answer: keeps the ground's text color)</p></div>
+        <article class="card" data-variant="quest-day"><p>.card[data-variant=quest-day] (a day on the quest calendar: no shadow)</p></article>
+        <dl class="admin-stat grid"><div class="card" data-variant="admin-stat" data-size="sm"><dt>.card[data-variant=admin-stat]</dt><dd>12</dd></div></dl>
+        <div class="card" data-variant="box cream" data-size="sm"><p>.card[data-variant="box cream"][data-size=sm] (a message variant row)</p></div>
+        <div class="card" data-variant="box plain cream-edge"><p>.card[data-variant="box plain cream-edge"] (a bulk quest day)</p></div>
+      </div>
+    </div>
+    <h3>Fields</h3>
+    <div class="sg-demo">
+      <div class="field"><label class="label" for="sg-inline">textarea[data-variant=inline]</label><textarea id="sg-inline" class="textarea" data-variant="inline" rows="2">Reads as plain text until hovered or focused</textarea></div>
+      <div class="field"><label class="label" for="sg-mono">textarea[data-variant=mono]</label><textarea id="sg-mono" class="textarea" data-variant="mono" rows="2">monospace</textarea></div>
+      <div class="field"><label class="label" for="sg-row">textarea[data-variant=row] (a to-do row)</label><textarea id="sg-row" class="textarea" data-variant="row" rows="1">One to-do</textarea></div>
+      <div class="sg-panel-ground sg-row">
+        <input class="input" data-variant="panel" type="number" value="10" aria-label="panel number box">
+        <label class="label"><input class="input" data-variant="panel" type="checkbox" checked> panel checkbox</label>
+        <label class="label"><input class="input" data-variant="panel" type="radio" name="sg-panel-radio" checked> panel radio</label>
+      </div>
+    </div>
+    <h3>Disclosures</h3>
+    <div class="sg-demo">
+      <div class="accordion" data-variant="plain bold tap"><details><summary>.accordion[data-variant="plain bold tap"]</summary><p>Body.</p></details></div>
+      <div class="accordion" data-variant="plain readme"><details open><summary>.accordion[data-variant="plain readme"] (the README box)</summary><div class="readme-inline__body"><p>A README, as GitHub shows it.</p></div></details></div>
+      <div class="accordion" data-variant="boxed" data-multiple>
+        <details><summary><span>.accordion[data-variant=boxed][data-multiple]</span><b>2</b></summary><p>Each group opens on its own.</p></details>
+        <details data-empty><summary><span>An empty group</span><b>0</b></summary><p>Nothing here.</p></details>
+      </div>
+    </div>
+    <h3>Alerts</h3>
+    <div class="sg-demo">
+      <p class="alert" data-variant="destructive boxed" role="status"><strong>The push is stopped.</strong> alert[data-variant="destructive boxed"]</p>
+    </div>
+    <h3>Empty line</h3>
+    <div class="sg-demo">
+      <p class="empty" data-variant="line">.empty[data-variant=line] (a one-line "nothing here yet" on a staff page)</p>
+    </div>
+    <h3>Tables</h3>
+    <div class="sg-demo">
+      <table class="table" data-variant="zebra">
+        <thead><tr><th>Step</th><th>People</th></tr></thead>
+        <tbody><tr data-variant="divider"><th scope="rowgroup" colspan="2">tr[data-variant=divider] (names the unit of the rows under it)</th></tr><tr><td>A row</td><td>3</td></tr></tbody>
+      </table>
+      <table class="table" data-variant="zebra cards">
+        <thead><tr><th>Choice</th><th>State</th></tr></thead>
+        <tbody><tr><td data-label="Choice">table[data-variant="zebra cards"]</td><td data-label="State">a card on a phone</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <%# ------------------------------------------------------------ Landing parts (bcp2/landing) %>
+  <section class="sg-section" id="landing" aria-labelledby="h-landing">
+    <h2 id="h-landing">Landing parts</h2>
+    <p class="sg-note">Named variants the landing page uses (<code>card</code> data-variant landing, landing-step, landing-media; <code>badge</code> chip-blue/pink/yellow, sale, sale-tiered; <code>alert</code> referral; <code>accordion</code> faq; <code>input</code> recessed). They read the landing's own colors with fallbacks, so they look the same here.</p>
+    <div class="sg-row">
+      <span class="badge" data-variant="chip-blue">code</span><span class="badge" data-variant="chip-pink">damage</span><span class="badge" data-variant="chip-yellow">prizes</span>
+      <span class="badge" data-variant="sale"><s>40 hrs</s> <strong>30 hrs</strong></span><span class="badge" data-variant="sale-tiered"><s>40 hrs</s><strong>30 hrs</strong></span>
+    </div>
+    <div class="sg-row">
+      <article class="card" data-variant="landing"><h3 class="card-title">.card[data-variant=landing]</h3><p>FAQ and proof card.</p></article>
+      <article class="card" data-variant="landing-step"><h3 class="card-title">.card[data-variant=landing-step]</h3><p>A step card.</p></article>
+      <article class="card" data-variant="landing-media"><h3 class="card-title">.card[data-variant=landing-media]</h3><p>Example project card.</p></article>
+    </div>
+    <p class="alert" data-variant="referral" role="note">.alert[data-variant=referral]: Welcome from a friend! Join the fight.</p>
+    <div class="accordion" data-variant="faq">
+      <details name="sg-faq" open><summary><span>.accordion[data-variant=faq]</span><%= icon "chevron-down", size: 24 %></summary><p>The answer, in the body font.</p></details>
+      <details name="sg-faq"><summary><span>A second question</span><%= icon "chevron-down", size: 24 %></summary><p>Another answer.</p></details>
+    </div>
+    <input class="input" data-variant="recessed" type="email" placeholder="you@example.com" aria-label="Recessed field">
+  </section>
+
+  <%# ------------------------------------------------------------ Onboarding parts (bcp2/entry) %>
+  <section class="sg-section" id="onboarding" aria-labelledby="h-onboarding">
+    <h2 id="h-onboarding">Onboarding parts</h2>
+    <p class="sg-note">The sign-up funnel is a named ground (<code>.onboarding-page</code>, in <code>theme/button.css</code>, <code>fields.css</code>, <code>badge.css</code>): its blue flat Continue is the primary large button there, its fields are tan-bordered, its badges keep one line. One part shows anywhere: <code>progress</code> data-variant strip (the hairline across the top, here 4px). The funnel's Sign in is a <code>.btn</code> with <code>data-variant="strip"</code> (plain bold text, 44px tall); the rest of the top strip is the page's placement.</p>
+    <progress class="progress" data-variant="strip" max="6" value="3" aria-label="Step 3 of 6">Step 3 of 6</progress>
+  </section>
+
+  <%# ------------------------------------------------------------ Assets %>
+  <section class="sg-section" id="assets" aria-labelledby="h-assets">
+    <h2 id="h-assets">Design assets</h2>
+    <p class="sg-note">From <code>app/assets/images/design/</code> (see its README for origin and use). Use <code>image_tag "design/&lt;file&gt;"</code>; decorative art gets <code>alt=""</code>.</p>
+    <ul class="sg-gallery">
+      <% %w[logo.svg signpost-1-yellow.svg signpost-2-blue.svg signpost-3-pink.svg signpost-pole.svg swoosh-sky.svg swoosh-fade.svg map-band.svg map-river.svg boss-shadow.svg boss-weekly.webp hero-painting.webp hero-character.webp icon-arrow.svg].each do |file| %>
+        <li><%= image_tag "design/#{file}", alt: "" %><span><%= file %></span></li>
+      <% end %>
+    </ul>
+  </section>
+</div>

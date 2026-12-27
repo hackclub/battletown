@@ -1,0 +1,57 @@
+<%# locals: (blocks:) -%>
+<%# A variant's Block Kit drawn roughly as Slack draws it, inside the preview's Slack message (the "Open in Block Kit Builder" link under it shows Slack's exact
+    look). Every word is escaped, and only http(s) addresses become links or pictures, so nothing a player's values or the pasted JSON hold can add markup to
+    this page. The helpers are in AdminMessagesHelper. -%>
+<div class="slack-blocks">
+  <% Array(blocks).each do |block| %>
+    <% next unless block.is_a?(Hash) %>
+    <% type = block["type"].to_s %>
+    <% if type == "header" %>
+      <p class="slack-block slack-block--header"><%= block_kit_text(block["text"]) %></p>
+    <% elsif type == "section" %>
+      <div class="slack-block slack-block--section">
+        <div class="slack-block__body">
+          <% if block["text"].is_a?(Hash) %><p class="slack-msg__text"><%= block_kit_text(block["text"]) %></p><% end %>
+          <% if block["fields"].is_a?(Array) %>
+            <div class="slack-block__fields">
+              <% block["fields"].each do |field| %><p class="slack-msg__text"><%= block_kit_text(field) %></p><% end %>
+            </div>
+          <% end %>
+        </div>
+        <% if block["accessory"].is_a?(Hash) %><div class="slack-block__accessory"><%= block_kit_element(block["accessory"]) %></div><% end %>
+      </div>
+    <% elsif type == "divider" %>
+      <hr class="slack-block slack-block--divider">
+    <% elsif type == "image" %>
+      <figure class="slack-block slack-block--image">
+        <% if block["title"].is_a?(Hash) %><figcaption class="slack-block__title"><%= block_kit_text(block["title"]) %></figcaption><% end %>
+        <% if (src = block_kit_url(block["image_url"])) %>
+          <img src="<%= src %>" alt="<%= block["alt_text"] %>" loading="lazy" referrerpolicy="no-referrer">
+        <% else %>
+          <span class="slack-block__other">(a picture with no web address: Slack shows it)</span>
+        <% end %>
+      </figure>
+    <% elsif type == "context" %>
+      <div class="slack-block slack-block--context">
+        <% Array(block["elements"]).each do |element| %><%= block_kit_element(element, small: true) %><% end %>
+      </div>
+    <% elsif type == "actions" %>
+      <div class="slack-block slack-msg__buttons">
+        <% Array(block["elements"]).each do |element| %><%= block_kit_element(element) %><% end %>
+      </div>
+    <% elsif type == "rich_text" %>
+      <div class="slack-block slack-block--rich"><%= block_kit_rich_text(block["elements"]) %></div>
+    <% elsif type == "video" %>
+      <p class="slack-block slack-block--video">
+        <span aria-hidden="true">&#9654;</span>
+        <% if (href = block_kit_url(block["title_url"]) || block_kit_url(block["video_url"])) %>
+          <a href="<%= href %>" target="_blank" rel="noopener noreferrer"><%= block_kit_text(block["title"]).presence || "A video" %></a>
+        <% else %>
+          <%= block_kit_text(block["title"]).presence || "A video" %>
+        <% end %>
+      </p>
+    <% else %>
+      <p class="slack-block slack-block__other">(a <%= type.presence || "untyped" %> block: Slack shows it)</p>
+    <% end %>
+  <% end %>
+</div>

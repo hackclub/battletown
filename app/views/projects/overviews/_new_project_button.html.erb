@@ -1,0 +1,5 @@
+<%# locals: (primary: false) -%>
+<%# The New project button: opens the new-project form in the pop-up (projects/_modal, rendered once per page by the version). -%>
+<%= link_to new_project_path, class: "btn", "data-variant": (primary ? "primary" : "cream"), data: { turbo_frame: "new_project" } do %>
+  <span class="ov-icon" data-icon-box data-icon-axis="y"><%= icon(:plus, size: 18) %></span>New project
+<% end %>

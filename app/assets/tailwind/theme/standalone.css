@@ -1,0 +1,45 @@
+/*
+ * For a page that has NONE of the site's own CSS: layouts/basecoat (/dev/basecoat, via showcase.css). It restores what Tailwind's
+ * preflight would have given (a broad mini reset on the whole `.basecoat` tree), the page font and color, and the page ground.
+ * The site build (application.css) never imports this: on site pages the site's own reset and base layers do this work, and a
+ * broad reset would change the site's lists, links, images and buttons.
+ */
+
+/* The mini reset Tailwind's preflight would have given Basecoat, scoped to the wrapper and at zero specificity. It sits in the
+   first layer, so every Basecoat rule and every house rule below overrides it. */
+@layer bc-reset {
+  .basecoat *, .basecoat ::before, .basecoat ::after { box-sizing: border-box; border-color: var(--border); }
+  .basecoat :where(h1, h2, h3, h4, h5, h6, p, blockquote, dl, dd, figure, hr, pre, ul, ol, menu, fieldset) { margin: 0; }
+  .basecoat :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  .basecoat :where(ul, ol, menu) { padding: 0; list-style: none; }
+  .basecoat :where(fieldset) { padding: 0; border: 0; min-width: 0; }
+  .basecoat :where(legend) { padding: 0; }
+  .basecoat :where(a) { color: inherit; text-decoration: inherit; }
+  .basecoat :where(button, input, select, optgroup, textarea) { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; background-color: transparent; border-radius: 0; }
+  .basecoat :where(button, [role="button"], summary, label[for]) { cursor: pointer; }
+  .basecoat :where(button, input:where([type="button"], [type="reset"], [type="submit"])) { appearance: button; }
+  .basecoat :where(img, svg, video, canvas) { display: block; max-width: 100%; }
+  .basecoat :where(table) { border-collapse: collapse; text-indent: 0; border-color: inherit; }
+  .basecoat :where(textarea) { resize: vertical; }
+  .basecoat :where(input)::placeholder, .basecoat :where(textarea)::placeholder { color: var(--muted-foreground); opacity: 1; }
+  .basecoat :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+
+
+/* Page font and color of a standalone Basecoat page (the site gets them from application.css's base layer). */
+.basecoat-ground {
+  font-family: var(--font-body);
+  font-synthesis: none; /* Poetsen One has one weight; never fake a bold */
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--foreground);
+}
+
+/* The page ground of a standalone Basecoat page (layouts/basecoat): the pale cool blue every onboarding step uses. */
+.basecoat-ground { background: var(--color-cool-ground); min-height: 100vh; }
+
+
+@layer battletown {
+  /* Display font on every heading of a standalone page. Inside a part, the part's own partial does it. */
+  .basecoat :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 400; letter-spacing: normal; }
+}

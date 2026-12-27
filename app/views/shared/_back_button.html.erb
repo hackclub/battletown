@@ -1,0 +1,6 @@
+<%# The round way-back button the Armoury has first on the left of its top row (shop.css .shop-hud__back): a quiet tinted circle with the site's
+    arrow icon (design/icon-arrow.svg) turned to point left, drawn in its own centered 42-unit box. The Armoury, the sticker claim and the docs
+    all render this one. Locals: path, label (the accessible name and the tooltip). -%>
+<%= link_to path, class: "btn shop-hud__back", data: { variant: "tint" }, "aria-label": label, title: label do %>
+  <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
+<% end %>
