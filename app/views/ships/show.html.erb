@@ -8,9 +8,9 @@
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
+    <p class="alert ship-banner ship-banner--submitted projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
-    <section class="card ship-result stack" aria-labelledby="ship-result-heading">
+    <section class="card ship-result ship-result--approved stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Approved</h2>
       <p class="ship-result__line">
         <%= ship_hours(@ship.approved_seconds) %> approved <span aria-hidden="true">&rarr;</span><span class="visually-hidden">gives</span>
@@ -70,7 +70,7 @@
       <% if @ship.boss_counted? %>
         <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
       <% end %>
-      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
+      <div class="ship-result__cta"><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn", "data-variant": "primary", "data-size": "lg" %></div>
     </section>
   <% when "rejected" %>
     <section class="card ship-result ship-result--rejected stack" data-variant="ring-danger" aria-labelledby="ship-result-heading">
@@ -86,12 +86,12 @@
     </section>
   <% when "withdrawn" %>
     <% if @ship.project.rejected_ship %>
-      <p class="alert projects-lead">This ship was withdrawn because this project was rejected, so it can't be shipped again.</p>
+      <p class="alert ship-banner ship-banner--withdrawn projects-lead">This ship was withdrawn because this project was rejected, so it can't be shipped again.</p>
     <% else %>
-      <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+      <p class="alert ship-banner ship-banner--withdrawn projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
     <% end %>
   <% when "draft" %>
-    <p class="alert projects-lead">This is a draft. Nobody has seen it yet.</p>
+    <p class="alert ship-banner ship-banner--draft projects-lead">This is a draft. Nobody has seen it yet.</p>
   <% end %>
 
   <section class="card ship-facts stack" aria-labelledby="ship-facts-heading">
@@ -114,7 +114,7 @@
   <%= render "ships/screenshots", ship: @ship if feature?(:ship_screenshots) %>
   <%= render "ships/add_screenshots", ship: @ship if @ship.status_submitted? && screenshot_required? %>
 
-  <div class="projects-actions">
+  <div class="projects-actions ship-actions">
     <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn", "data-variant": "primary" %><% end %>
     <% if @ship.withdrawable? %>
       <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn", "data-variant": "cream",

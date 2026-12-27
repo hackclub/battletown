@@ -3,6 +3,9 @@ require_relative "../support/hackatime_helper"
 
 # The schedule step: one usual time, plus optional different times for some days (users.coding_times).
 class OnboardingScheduleTest < ActionDispatch::IntegrationTest
+  # The prize picker only offers prizes reachable before the program ends (Dec 31), so a real clock makes these tests drift.
+  setup { travel_to Time.zone.local(2026, 12, 10, 12) }
+
   include HackatimeHelper
   WEEK = %w[monday tuesday wednesday thursday friday saturday sunday].freeze
   MIXED = { "monday" => "17:00", "tuesday" => "18:30", "thursday" => "18:30", "sunday" => "18:00" }.freeze

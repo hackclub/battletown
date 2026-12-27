@@ -5,6 +5,9 @@ require_relative "../support/ship_images_helper"
 # What people see when staff change the catalogue (/admin/shop): archived items disappear from the shop, the landing page and
 # the onboarding picker, but stay valid for stored picks and past orders; and the catalogue costs the pages one query.
 class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
+  # The prize picker only offers prizes reachable before the program ends (Dec 31), so a real clock makes these tests drift.
+  setup { travel_to Time.zone.local(2026, 12, 10, 12) }
+
   include ShopTestHelper
   include ShipImagesHelper
 
