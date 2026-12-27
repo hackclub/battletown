@@ -13,7 +13,7 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
     begin_quiz
     assert_redirected_to onboarding_step_path("motivation")
     get onboarding_step_path("motivation")
-    assert_select "h1", "What brings you to Battle Town?"
+    assert_select "h1", "What brings you to Battletown?"
     labels = css_select("label, button").map { |node| node.text.squish }
     [ "The prize", "Doing it with friends", "Learning to code", "Building something real", "A daily challenge or streak" ].each do |label|
       assert labels.any? { |text| text.include?(label) }, "missing #{label}"

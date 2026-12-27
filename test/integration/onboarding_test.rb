@@ -677,7 +677,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".transition--proof", 0
     assert_select "progress.onboarding-top__bar[value='3']"
-    assert_select "h1", "What brings you to Battle Town?"
+    assert_select "h1", "What brings you to Battletown?"
   end
 
 

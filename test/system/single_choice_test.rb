@@ -25,6 +25,10 @@ class SingleChoiceSystemTest < ApplicationSystemTestCase
     assert_current_path "/onboarding/prize"
     assert_no_button "Continue"
     find("label.choice", match: :first).click
+    assert_current_path "/onboarding/motivation"
+    assert_no_button "Continue"
+    assert_rows_even
+    find("label.choice", match: :first).click
     assert_current_path "/onboarding/coding_when"
     assert_no_button "Continue"
     assert_rows_even
@@ -104,6 +108,9 @@ class SingleChoiceSystemTest < ApplicationSystemTestCase
       find("label.choice", match: :first).click
       assert_current_path "/onboarding/prize"
       assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "prize heading off-center at #{w}"
+      find("label.choice", match: :first).click
+      assert_current_path "/onboarding/motivation"
+      assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "motivation heading off-center at #{w}"
       find("label.choice", match: :first).click
       assert_current_path "/onboarding/coding_when"
       assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "coding_when heading off-center at #{w}"
