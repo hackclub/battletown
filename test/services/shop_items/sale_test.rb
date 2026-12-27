@@ -150,6 +150,7 @@ class ShopItemsSaleTest < ActiveSupport::TestCase
   def choice(group, option, from, to) = { group: group, option: option, from: from, to: to }
 
   test "a line can put the item's choices on sale with it, or only its choices, and the audit row is the staff edit's" do
+    travel_to SaleHelper::DURING_SALE
     shop = make_options_shop!
     list = [ option_row("tshirt", [ choice("colour", "red", 5, 3), choice("size", "l", 10, 0) ], from: 50, to: 32) ]
 

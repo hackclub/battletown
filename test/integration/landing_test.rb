@@ -210,6 +210,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   end
 
   test "a prize on sale has a tag with its real sale data; a prize not on sale has none" do
+    travel_to SaleHelper::DURING_SALE
     seed_loot
     get "/"
     tags = css_select(".lc-tag")
@@ -227,6 +228,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   end
 
   test "the hours appear once per prize: more-loot sale items carry them in the pill, not under the name" do
+    travel_to SaleHelper::DURING_SALE
     seed_loot
     get "/"
     assert_select ".lc-more__name span", 0
