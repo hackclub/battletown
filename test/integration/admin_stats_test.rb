@@ -1,13 +1,11 @@
 require "test_helper"
 require_relative "../support/admin_sign_in"
 
-# /admin/stats.json: aggregates for the external stats page. Staff only, never cached, no person in it.
+# /admin/stats: aggregates for the external stats page. Staff only, never cached, no person in it.
 class AdminStatsTest < ActionDispatch::IntegrationTest
   include AdminSignIn
 
   test "a non-admin gets the same 404 as an unknown path" do
-    get "/admin/stats.json"
-    assert_response :not_found
     get "/admin/stats"
     assert_response :not_found
   end

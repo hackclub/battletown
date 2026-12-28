@@ -1,4 +1,4 @@
-# The numbers the external stats page reads, from GET /admin/stats.json (staff session only, like every /admin page). Aggregates only: counts and
+# The numbers the external stats page reads, from GET /admin/stats (staff session only, like every /admin page). Aggregates only: counts and
 # dates, never a person. It reshapes what /admin already works out (AdminWaiting, AdminMetrics) so the two never disagree.
 class StatsJson
   DAYS = 28
