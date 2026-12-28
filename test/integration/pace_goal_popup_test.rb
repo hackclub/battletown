@@ -32,6 +32,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "inside the pop-up the step comes back as the frame alone: the same slider, no onboarding chrome" do
+    travel_to Time.utc(2026, 12, 8, 12) # the pace stops depend on days left in the program; pin the clock
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
     assert_response :success
