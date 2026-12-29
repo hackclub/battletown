@@ -122,18 +122,10 @@ module OnboardingsHelper
     safe_join(lines, " ")
   end
 
-  # The pick badge of a chosen card: a yellow circle with a navy check, shown only on the checked card (see onboarding_world.css).
-  def onboarding_check
-    tag.svg(tag.circle(cx: 12, cy: 12, r: 12) + tag.path(d: "M7 12.5l3.5 3.5 6.5-7.5"), class: "choice__check", viewBox: "0 0 24 24", "aria-hidden": true, focusable: false)
-  end
-
   PROJECT_PHRASES = {
     "game" => "a game", "website" => "a website", "app" => "an app", "tool" => "a tool or bot",
     "undecided" => "something, and aren't sure what yet"
   }.freeze
-
-  # The project kinds a person can pick now.
-  def offered_project_kinds = PROJECT_KINDS.select { |kind, _| User::OFFERED_PROJECT_KINDS.include?(kind) }
 
   # The "N others picked this too" transition after the prize and project steps: { headline:, body:, prize:, emoji: }. Only totals
   # are shown (OnboardingProof); a small number is never quoted, it becomes "be one of the first" instead.
@@ -252,17 +244,6 @@ module OnboardingsHelper
     Referral.find(key) ? "You came from #{source.name}." : "You told us: #{source.name}."
   end
 
-  # Select options: generic sources, then the Hack Club programs in their own group, "Something else" last.
-  def referral_source_options
-    pairs = ->(sources) { sources.map { |source| [ source.name, source.key ] } }
-    selected = current_user.referral_source
-    safe_join([
-      options_for_select(pairs.call(ReferralSource.generic), selected),
-      content_tag(:optgroup, options_for_select(pairs.call(ReferralSource.programs.select { |source| YswsImport::GATES.exclude?(source.key) || YswsImport.live?(source.key) || source.key == selected }), selected), label: "Hack Club programs"),
-      options_for_select(pairs.call([ ReferralSource.other ]), selected)
-    ])
-  end
-
   def day_label(day) = day.capitalize
 
   # The pace question's choices, in minutes a coding day (all are in User::PACES).
@@ -289,15 +270,6 @@ module OnboardingsHelper
   # What the days and time are before the person has chosen any: every day at 6 pm. The pace step does not ask for them
   # but the schedule still needs them (see OnboardingsController REQUIRED), so they are sent with the answer.
   DEFAULT_CODING_TIME = "18:00".freeze
-
-  # Whole coding days the prize takes at `minutes` a day, from the shop price and the base coins-per-hour rate (no bonus).
-  # The same sum the dashboard's pace line makes for a new person on a seven-day plan (Dashboard::PrizePace).
-  def onboarding_days_to_prize(prize, minutes)
-    return unless prize && prize.coins.to_i.positive?
-
-    seconds = Rational(prize.coins * 3600, Game::Config.current.coins_per_hour)
-    [ (seconds / (minutes * 60)).ceil, 1 ].max
-  end
 
   # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize
   # by the end of the program it says nothing (such a pace is never offered); nil when there is no paid prize to count toward.
@@ -344,11 +316,6 @@ module OnboardingsHelper
       names = days.map { |day| day_label(day).first(3) }.to_sentence(two_words_connector: " and ", last_word_connector: " and ")
       time ? "#{names} at #{coding_time_text(time)}" : names
     end.join(", ")
-  end
-
-  # The user's current zone as an ActiveSupport::TimeZone, or nil when unset or not a valid zone name.
-  def onboarding_time_zone
-    ActiveSupport::TimeZone[subject.time_zone] if subject.time_zone.present?
   end
 
   def time_zone_options
