@@ -67,6 +67,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "someone editing their plan sees the same slider, with the saved pace chosen" do
+    travel_to Time.utc(2026, 12, 1, 12) # the real clock shrinks the pace stops as the program end nears
     users(:onboarded).update!(pace_minutes: 60)
     sign_in_as users(:onboarded)
     get onboarding_step_path("schedule", edit: 1)
@@ -76,6 +77,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     assert_select "details.day-times, input[type=time], select#user_time_zone", 0 # every day, no per-day times, no zone picker
   end
   test "the pace slider's finish date matches the plan line the dashboard gives a new person" do
+    travel_to Time.utc(2026, 12, 1, 12) # the real clock shrinks the pace stops as the program end nears
     user = users(:new_user)
     user.update!(prize_key: "tshirt", pace_minutes: 60, coding_days: 127, coding_time: "18:00", time_zone: "UTC", onboarding_step: 3)
     sign_in_as user
@@ -130,6 +132,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "a signed-in edit of the schedule saves the pace, and a bad one is refused" do
+    travel_to Time.utc(2026, 12, 1, 12) # the real clock shrinks the pace stops as the program end nears
     user = users(:onboarded)
     user.update!(pace_minutes: 60)
     sign_in_as(user)
@@ -305,6 +308,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "the pace slider names the picked prize and the day each pace gets it" do
+    travel_to Time.utc(2026, 12, 1, 12) # the real clock shrinks the pace stops as the program end nears
     visitor_through_prize
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
