@@ -152,8 +152,6 @@ class OnboardingsController < ApplicationController
 
   def answers = @answers ||= Onboarding::Answers.new(session, subject)
 
-  def signed_in_flow? = signed_in?
-
   def set_step
     return redirect_to(onboarding_path) if REMOVED_STEPS.include?(params[:step])
 
