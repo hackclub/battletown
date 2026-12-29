@@ -6,7 +6,7 @@
 <% paces = onboarding_offered_paces(prize, plan: plan) %>
 <% preselect = (Onboarding::Story.pace_for(onboarding_wish, prize.hours, paces) if prize && onboarding_wish) %>
 <% days = User::DAYS %>
-<%= form_with model: subject, scope: :user, url: onboarding_step_path("schedule"), method: :patch, data: { controller: "browser-time-zone" } do |f| %>
+<%= form_with model: subject, scope: :user, url: onboarding_step_path("schedule"), method: :patch, data: { controller: "time-zone-detect" } do |f| %>
   <%= render "onboardings/errors" %>
   <% days.each do |day| %><%= hidden_field_tag "user[coding_day_names][]", day, id: nil %><% end %>
   <%# The first run sends the time "When do you usually code?" picked; once onboarded the saved time wins (Settings may have changed it since). %>
@@ -28,6 +28,6 @@
   <% end %>
 
   <%# No time zone is asked: the browser reports its own, and the server maps and checks it. %>
-  <%= hidden_field_tag "user[time_zone]", subject.time_zone, id: nil, data: { browser_time_zone_target: "field" } %>
+  <%= hidden_field_tag "user[time_zone]", subject.time_zone, id: nil, data: { time_zone_detect_target: "field" } %>
   <% if paces.size > 1 %><div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label(local_assigns.fetch(:submit_label, "Continue")), class: "btn", "data-variant": "primary", "data-size": "lg" %></div><% end %>
 <% end %>
