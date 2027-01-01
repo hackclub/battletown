@@ -18,7 +18,7 @@
       <%= undo.hidden_field :record_id, value: cut[:record_id], id: nil %>
       <%= undo.label :reason, "Reason this is not the same work", class: "label", for: "cutoff-reason-#{ship.id}-#{cut[:record_id]}" %>
       <div class="review-final__undo-row">
-        <%= undo.text_field :reason, id: "cutoff-reason-#{ship.id}-#{cut[:record_id]}", class: "input", required: true, maxlength: 200, autocomplete: "off" %>
+        <%= undo.text_field :reason, id: "cutoff-reason-#{ship.id}-#{cut[:record_id]}", class: "input", required: true, maxlength: 200, value: (flash[:typed]["cutoff_reason"] if flash[:typed]&.dig("cutoff_record_id").to_s == cut[:record_id].to_s), autocomplete: "off" %>
         <%= undo.submit "Undo cutoff", class: "btn", data: { variant: "primary", size: "sm" } %>
       </div>
     <% end %>

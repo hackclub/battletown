@@ -129,7 +129,7 @@
       <p class="hours-slider__ai small" role="alert" data-hours-slider-target="note" hidden></p>
       <div class="field" data-hours-slider-target="aiReason" <%= "hidden" unless limits.ai_raised? %>>
         <label class="label" for="ship-ai-reason">What looked AI-generated</label>
-        <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
+        <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= flash[:typed]&.dig("reviewer_ai_reason") || ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
       </div>
       <input type="hidden" id="ship-approval-message" name="approval_message" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approval_message).presence %>">
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">

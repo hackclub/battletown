@@ -91,6 +91,7 @@ module Admin
     end
 
     def refuse
+      flash[:typed] = { "costs" => params.fetch(:costs, {}).to_unsafe_h.slice(*ShopItems::Costs::Config.current.regions), "shop_item" => params.fetch(:shop_item, {}).to_unsafe_h.slice("ships_to_text", "blocked_countries_text", "higher_value") }
       redirect_to admin_edit_shop_item_path(@item.key, anchor: "costs-heading"), alert: "The costs were not saved. #{@item.errors.full_messages.to_sentence}", status: :see_other
     end
   end

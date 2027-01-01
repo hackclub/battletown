@@ -148,6 +148,8 @@ module Admin
                            metadata: { ship_id: @ship.id, hackatime_seconds: @ship.ai_coding_seconds.to_i, reviewer_ai_hours: @ship.reviewer_ai_hours&.to_s, reason: @ship.reviewer_ai_reason.to_s })
         redirect_to admin_ship_path(@ship), notice: (@ship.reviewer_ai_hours ? "AI coding set to #{@ship.reviewer_ai_hours.to_f} hrs." : "AI coding back to Hackatime's figure.")
       else
+        # What was typed rides in the flash so the page comes back showing it, not the saved value.
+        flash[:typed] = { "reviewer_ai_hours" => text(:reviewer_ai_hours), "reviewer_ai_reason" => text(:reviewer_ai_reason) }
         redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
       end
     end
@@ -168,8 +170,10 @@ module Admin
       Ships::DoubleClaimFloor.announce(lifted)
       redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
     rescue ArgumentError => error
+      flash[:typed] = { "cutoff_reason" => reason, "cutoff_record_id" => record_id.to_s }
       redirect_to admin_ship_path(@ship), alert: error.message
     rescue Bosses::Chain::Busy
+      flash[:typed] = { "cutoff_reason" => reason, "cutoff_record_id" => record_id.to_s }
       redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end
 

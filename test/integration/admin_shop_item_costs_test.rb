@@ -85,6 +85,16 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
     assert_equal 0, AdminAuditEvent.where(action: "shop_item_costs_updated").count
   end
 
+  test "a refused save shows again what was typed" do
+    admin!
+    save(AULA.merge("IN" => "about 88", "UK" => "70"), ships_to: "US", higher_value: "1", store: "shop.example")
+    follow_redirect!
+    assert_select "input#cost-IN-dollars[value=?]", "about 88"
+    assert_select "input#cost-UK-dollars[value=?]", "70"
+    assert_select "input#cost-US-store[value=?]", "shop.example"
+    assert_select "input#shop_item_blocked_countries_text[value=?]", "br"
+  end
+
   test "an unknown country code saves nothing" do
     admin!
     save(ships_to: "US ZZ")
