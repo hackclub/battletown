@@ -430,6 +430,12 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .bars__group--2 .bars__bar { animation-delay: 0.45s; } .bars__group--3 .bars__bar { animation-delay: 0.65s; }
   .bars__value, .bars__median { animation: trail-fade 0.3s ease-out 1.2s both; }
 }
+/* inline info grows in (height and opacity) when the screen appears; the finished state is the base style */
+@media (prefers-reduced-motion: no-preference) {
+  .info__line, .info__note { animation: info-grow 0.3s ease-out var(--ob-settle) backwards; }
+  .onboarding__panel.is-settled :is(.info__line, .info__note) { animation: none; } /* the real render after a cached preview: already there */
+}
+@keyframes info-grow { from { opacity: 0; max-height: 0; overflow: hidden; } to { opacity: 1; max-height: 12rem; overflow: hidden; } }
 @keyframes bar-grow { from { scale: 1 0; } to { scale: 1 1; } }
 
 /* the pace slider: a flat four-stop slider of minutes a day. Track a darker shade of the ground, filled part and thumb in the primary blue, stop marks and
