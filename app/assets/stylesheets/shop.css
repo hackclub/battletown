@@ -281,10 +281,11 @@
   .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
 }
 /* "Ship to" above the shelf (Shop::ShipTo): the label and the dropdown on one line, wrapping on a narrow screen; the dropdown never wider than the page. */
-.ship-to { display: grid; gap: var(--space-1); }
+.ship-to { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 .ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-to__form > .ship-to__card { min-inline-size: 0; max-inline-size: 100%; }
 .ship-to__label { font-weight: 700; }
-.ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
+.ship-to__select { inline-size: auto; min-inline-size: 0; max-inline-size: min(100%, 36rem); }
 /* The sale banner at the top of the Armoury, drawn like the price tags on the shelf: a darker edge with the face inset on it, both cut to an uneven
    four-sided shape, a slight tilt and a soft shadow, no outline. Pink instead of the tags' cream. It takes back the page's top padding, so the top row
    below it does not. */
