@@ -19,8 +19,12 @@
       <button type="button" class="btn" data-variant="primary" data-action="modal#close">Got it</button>
     </div>
   </dialog>
-  <%# The signature line only once there is a name to sign it with (after sign-in); before that an empty line only puzzles people. %>
-  <% if name.present? %>
-    <div class="pledge__signature"><span class="pledge__name" data-controller="pledge-name"><%= name %></span></div>
+  <%# The signature line only once there is a name to sign it with (after sign-in), or when Hack Club Auth may know the name: the signature controller then
+      writes it here as the hold fills (text only, whoami_signature_controller.js). Otherwise an empty line only puzzles people. %>
+  <% whoami = name.blank? ? whoami_data("whoami-signature", action: "pledge-hold:progress@window->whoami-signature#progress") : nil %>
+  <% if name.present? || whoami.present? %>
+    <%= tag.div class: "pledge__signature", data: whoami do %>
+      <% if name.present? %><span class="pledge__name" data-controller="pledge-name"><%= name %></span><% end %>
+    <% end %>
   <% end %>
 </div>
