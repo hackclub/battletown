@@ -182,6 +182,22 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_select "input#ship-ai-reason[value=?]", "Generated boilerplate", count: 0
   end
 
+  test "a very long paste in a refused lift or AI coding change is cut, so the cookie cannot overflow" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    long = "y" * 5000
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: long, record_id: RECORD }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    patch reviewer_ai_admin_ship_path(@ship), params: { reviewer_ai_hours: "99", reviewer_ai_reason: long }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_select "input#ship-ai-reason[value=?]", "y" * 300
+  end
+
   test "the review page says what was left out, lifting needs a reason and puts the hours back, and the lifted record is not applied again" do
     @answer = [ record ]
     sign_in_admin

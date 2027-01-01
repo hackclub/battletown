@@ -95,6 +95,16 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
     assert_select "input#shop_item_blocked_countries_text[value=?]", "br"
   end
 
+  test "a refused save with a very long paste still comes back with the alert, not a 500" do
+    admin!
+    long = "9" * 5000
+    save(AULA.merge("IN" => long, "UK" => long), ships_to: long, store: long, blocked: long)
+    assert_response :see_other
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert", text: /The costs were not saved/
+  end
+
   test "an unknown country code saves nothing" do
     admin!
     save(ships_to: "US ZZ")

@@ -90,8 +90,19 @@ module Admin
                                      ships_to_changed: ships_to_changed, blocked_changed: blocked_changed, higher_value: @item.higher_value })
     end
 
+    # What rides back in the cookie session (4 KB): every value is cut and the notes are left out, so a long paste cannot overflow it.
+    def typed_params
+      costs = params.fetch(:costs, {}).to_unsafe_h
+      kept = ShopItems::Costs::Config.current.regions.first(12).to_h do |region|
+        row = costs[region]
+        [ region, row.is_a?(Hash) ? { "dollars" => row["dollars"].to_s.first(20), "store" => row["store"].to_s.first(40) } : {} ]
+      end
+      item = params.fetch(:shop_item, {}).to_unsafe_h
+      { "costs" => kept, "shop_item" => item.slice("ships_to_text", "blocked_countries_text", "higher_value").transform_values { |v| v.to_s.first(200) } }
+    end
+
     def refuse
-      flash[:typed] = { "costs" => params.fetch(:costs, {}).to_unsafe_h.slice(*ShopItems::Costs::Config.current.regions), "shop_item" => params.fetch(:shop_item, {}).to_unsafe_h.slice("ships_to_text", "blocked_countries_text", "higher_value") }
+      flash[:typed] = typed_params
       redirect_to admin_edit_shop_item_path(@item.key, anchor: "costs-heading"), alert: "The costs were not saved. #{@item.errors.full_messages.to_sentence}", status: :see_other
     end
   end
