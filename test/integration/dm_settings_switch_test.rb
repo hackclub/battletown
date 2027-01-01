@@ -31,6 +31,20 @@ class DmSettingsSwitchTest < ActionDispatch::IntegrationTest
     assert_nil @user.reload.dm_muted_at
   end
 
+  test "switching it off also cancels the queued daily reminder and says it is paused; switching it on brings it back" do
+    @user.update_columns(slack_id: "U0TESTMUTE", coding_days: 127, coding_time: "18:30", time_zone: "Etc/UTC")
+    assert Notifications::Scheduler.schedule_next(@user)&.pending?
+    patch settings_notifications_path, params: { dms_enabled: "0", preferences: { daily_reminder: "1" } }
+    assert_empty Notification.pending.where(user_id: @user.id)
+    get settings_path
+    assert_select "#preferences_daily_reminder_hint", /Paused while Battletown DMs is off\./
+    assert_select "#preferences_ship_approved_hint", text: /Paused/, count: 0
+    patch settings_notifications_path, params: { dms_enabled: "1" }
+    assert_equal 1, Notification.pending.where(user_id: @user.id, kind: "daily_reminder").count
+    get settings_path
+    assert_select "#preferences_daily_reminder_hint", text: /Paused/, count: 0
+  end
+
   test "a form without the field, or with a stray value, changes nothing" do
     @user.mute_dms!
     stamp = @user.reload.dm_muted_at

@@ -161,8 +161,8 @@ class User < ApplicationRecord
 
   def onboarded? = onboarded_at.present?
 
-  # Engine DMs (Dms): the one way a person's DMs are stopped and started again. The intro DM's Unsubscribe button, the "Battletown DMs" switch in Settings
-  # and the Slack button handler all call these. `dm_send` (optional) is the DM the person answered; it is stamped as the opt-out.
+  # The one way a person's Slack nudges are stopped and started again: every engine DM (Dms) and every older nudge, the daily reminder included
+  # (Notifications::Preferences.paused?). The intro DM's Unsubscribe button and the "Battletown DMs" switch in Settings both call these. `dm_send` (optional) is the DM the person answered; it is stamped as the opt-out.
   def mute_dms!(dm_send = nil)
     update_columns(dm_muted_at: Time.current) unless dm_muted_at
     dm_send.update_columns(opted_out_at: Time.current) if dm_send && !dm_send.opted_out_at
