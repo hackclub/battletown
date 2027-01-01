@@ -5,6 +5,10 @@
 <p>No. Time counts from the day you join.</p>
 <h3>Can I use AI?</h3>
 <p>Yes, for the parts where you are stuck. Hours spent using AI count at a third, and <%= docs_link "at most a third of a project can be AI", "coding-time", "ai" %>.</p>
+<h3>Is the daily coding bar a rule?</h3>
+<p>No. It is the pace you picked, and it sets the date you get your prize. Missing a day costs you nothing, except your <%= docs_link "streak", "coins", "bonuses" %>: it needs <%= docs_minutes(docs_game.quick_seconds) %> of coding a day, and a missed day resets it once your one freeze is used.</p>
+<h3>Do I lose out if I don't ship often?</h3>
+<p>A little. Time past <%= docs_hours(docs_game.deflation_start_seconds) %> in one ship counts for less coins, so ship as you go instead of saving it all up. Your hours are never lost, they just earn less.</p>
 
 <h2 id="project">Your project</h2>
 <h3>Can I build hardware?</h3>

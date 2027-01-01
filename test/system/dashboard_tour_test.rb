@@ -93,7 +93,8 @@ class DashboardTourSystemTest < ApplicationSystemTestCase
     end
     assert_equal "Code to fill today's bar. At each commit mark, commit; repeat until your daily goal, then commit and ship.", texts.first
     assert_equal "Hours you ship hit the boss.", texts[1]
-    assert_equal "Code every day to keep your streak.", texts.last
+    assert_equal "Code every day to keep your streak.", texts.fetch(-2)
+    assert_equal "The rules are in How it works, in this menu, any time.", texts.last
   end
 
   test "Skip ends it and counts as seen" do

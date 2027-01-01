@@ -83,12 +83,30 @@ class DashboardTourTest < ActionDispatch::IntegrationTest
     assert_select ".account-menu__panel .account-menu__item", minimum: 3 # Settings, Tour and Sign out at least
   end
 
+  test "the gear menu has a How it works item that opens the docs, whatever the tour flag says" do
+    dashboard
+    assert_select ".account-menu__panel a.account-menu__item[role='menuitem'][href=?]", docs_path, text: "How it works", count: 1
+    Flipper.enable(:dashboard_tour)
+    get dashboard_path
+    assert_select ".account-menu__panel a.account-menu__item[href=?]", docs_path, text: "How it works", count: 1
+    get shop_path
+    assert_select ".account-menu__panel a.account-menu__item[href=?]", docs_path, text: "How it works", count: 1
+  end
+
   test "the Armoury's gear menu has no Tour item" do
     Flipper.enable(:dashboard_tour)
     sign_in_as @user
     get shop_path
     assert_response :success
     assert_select "[data-tour-replay]", 0
+  end
+
+  test "the last stop points at the gear menu and says the rules are in How it works" do
+    Flipper.enable(:dashboard_tour)
+    dashboard
+    assert_equal "The rules are in How it works, in this menu, any time.", stop_texts.last
+    assert_select ".tour li[data-tour-selector='.account-menu__button--gear']", 1
+    assert_select ".account-menu__button--gear", 1
   end
 
   test "the team and earning stops follow their flags, and no stop says crew or Battle Town" do
@@ -100,8 +118,7 @@ class DashboardTourTest < ActionDispatch::IntegrationTest
     assert_includes stop_texts, "Code every day to keep your streak."
     Flipper.enable(:team)
     get dashboard_path
-    assert_includes stop_texts.last, "A team earns +"
-    assert_match(/\ACode every day to keep your streak\. A team earns \+\d+(\.\d+)?% on days you both code\.\z/, stop_texts.last)
+    assert_match(/\ACode every day to keep your streak\. A team earns \+\d+(\.\d+)?% on days you both code\.\z/, stop_texts.fetch(-2))
     assert_no_match(/crew|Battle Town/i, stop_texts.join(" "))
   end
 

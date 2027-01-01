@@ -172,14 +172,14 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_root_path}']", 0
   end
 
-  test "the dashboard has no footer: the stage is the page, and its settings gear holds Projects, Settings and Sign out" do
+  test "the dashboard has no footer: the stage is the page, and its settings gear holds Projects, Settings, How it works and Sign out" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_response :success
     assert_select "footer", 0
     assert_select ".stage > .stage__gear details.account-menu.account-menu--gear > summary.account-menu__button--gear[aria-label='Settings and account menu'][aria-haspopup=menu]", 1
     assert_select ".account-menu__gear[aria-hidden=true]", 1
-    assert_equal [ "Projects", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "How it works", "Sign out" ], menu_items
     assert_select ".account-menu form[action='#{logout_path}'][method=post] button[role=menuitem]", text: "Sign out", count: 1
     assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", 0
     assert_select ".account-menu a[href='#{admin_root_path}']", 0, "Admin is for admins"
@@ -196,7 +196,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select ".shop-hud .stage__coins a", 0, "the coin tag is plain information, not a link"
     assert_select ".shop-hud a.shop-hud__back[href='#{dashboard_path}']", 1
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
-    assert_equal [ "Dashboard", "Projects", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "How it works", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     assert_select "footer", 0
   end
@@ -206,9 +206,9 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     make_admin(me)
     sign_in_as me
     get dashboard_path
-    assert_equal [ "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Settings", "How it works", "Admin", "Staff: add time", "Sign out" ], menu_items
     get shop_path
-    assert_equal [ "Dashboard", "Projects", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Settings", "How it works", "Admin", "Staff: add time", "Sign out" ], menu_items
   end
 
   test "Your orders is in the gear menu only once the player has an order" do
@@ -220,10 +220,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     end
     place_order(me)
     get shop_path
-    assert_equal [ "Dashboard", "Projects", "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Projects", "Your orders", "Settings", "How it works", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
     get dashboard_path
-    assert_equal [ "Projects", "Your orders", "Settings", "Sign out" ], menu_items
+    assert_equal [ "Projects", "Your orders", "Settings", "How it works", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
   end
 

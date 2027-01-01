@@ -104,4 +104,15 @@ class DocsTest < ActionDispatch::IntegrationTest
     assert_select ".docs__masthead a.shop-hud__back[href=?][aria-label='Back to Battletown']", dashboard_path, 1
     assert_select "footer", 0
   end
+
+  test "the FAQ answers whether the daily bar is a rule and whether not shipping often costs anything, with the numbers from the game config" do
+    get docs_section_path("faq")
+    assert_select "h3", text: "Is the daily coding bar a rule?"
+    assert_select "h3", text: "Do I lose out if I don't ship often?"
+    game = Rails.application.config_for(:game)
+    assert_select ".prose p", text: /\ANo\. It is the pace you picked.*#{game.dig(:streaks, :quick_minutes)} minutes of coding a day/
+    assert_select ".prose p", text: /\AA little\. Time past #{game.dig(:coins, :deflation_start_hours)} hours in one ship counts for less coins/
+    assert_select ".prose p a[href=?]", "#{docs_section_path('coins')}#bonuses", text: "streak"
+    assert_no_match(/\b\d+ coins? (an|per|a) hour/i, css_select(".prose").text)
+  end
 end

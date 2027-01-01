@@ -28,6 +28,8 @@
       <%# Wide windows show the quest rows themselves; narrower ones and phones only the small "Quests" button. -%>
       <li data-tour-target="step" data-tour-selector=".stage__quest-rows|.stage__quests-open">Set one quest of each difficulty active, then ship. A reviewer confirms each one.</li>
     <% end %>
+    <%# The gear is on every dashboard, so this stop always shows: the rules are one item away (the menu's "How it works"). -%>
+    <li data-tour-target="step" data-tour-selector=".account-menu__button--gear">The rules are in How it works, in this menu, any time.</li>
   </ol>
   <div class="tour__shield" data-tour-target="shield" hidden></div>
   <div class="tour__ring" data-tour-target="ring" aria-hidden="true" hidden></div>
