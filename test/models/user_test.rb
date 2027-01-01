@@ -111,4 +111,15 @@ class UserTest < ActiveSupport::TestCase
     user = User.from_hca_claims!({ "sub" => "ident!long", "name" => "x" * 300 })
     assert_equal 100, user.display_name.length
   end
+
+  test "choosing a time zone makes it chosen, so the browser can no longer replace it" do
+    user = users(:onboarded)
+    user.update!(time_zone: "UTC", time_zone_source: "browser")
+    assert user.time_zone_detectable?
+
+    user.choose_time_zone("Tokyo")
+    assert_equal [ "Tokyo", "chosen" ], user.values_at(:time_zone, :time_zone_source)
+    assert_not user.time_zone_detectable?
+    assert_not user.detect_time_zone("London")
+  end
 end

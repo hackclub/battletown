@@ -151,7 +151,9 @@ Rails.application.routes.draw do
   patch "settings/profile", to: "settings#update_profile", as: :settings_profile, format: false
   namespace :settings do
     resource :notifications, only: %i[show update]
-    resource :time_zone, only: :update
+    resource :time_zone, only: %i[show update] do
+      post :switch
+    end
   end
 
   # Player profiles (signed in and onboarded). /players/:slug opens any player's page by its opaque address (anything
