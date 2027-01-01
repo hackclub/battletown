@@ -1,8 +1,12 @@
 <% boss = Rails.application.config_for(:game).fetch(:boss) %>
+<h2 id="earning">Earning coins</h2>
+<p>Every approved hour earns <%= docs_game.coins_per_hour %> coins. The first ship on a project earns the full rate for up to <%= docs_hours(docs_game.first_ship_deflation_start_seconds) %>. Later ships earn it for up to <%= docs_hours(docs_game.deflation_start_seconds) %> since your last ship. Past that the rate eases down to <%= docs_game.deflated_coins_per_hour.to_i %> coins an hour over the next <%= docs_hours(docs_game.deflation_taper_seconds) %>, so ship before then.</p>
+<p>When a limited-edition sticker event is on, shipping 5 hours earns the sticker. Any shipped hours count, whatever the review decides.</p>
+
 <h2 id="bonuses">Bonuses</h2>
 <p>Three bonuses add coins on top. Together they can add at most <%= docs_percent(docs_game.max_total_bonus_bps) %>.</p>
 <ul>
-  <li><strong>Streak.</strong> Code for <%= docs_minutes(docs_game.quick_seconds) %> a day. Day one adds <%= docs_percent(docs_game.ramp_bps.first) %>, rising to <%= docs_percent(docs_game.ramp_bps.last) %> by day <%= docs_game.ramp_bps.size %>. One freeze saves your streak the first day you miss.</li>
+  <li><strong>Streak.</strong> Code for <%= docs_minutes(docs_game.quick_seconds) %> a day. Day one adds <%= docs_percent(docs_game.ramp_bps.first) %>, rising to <%= docs_percent(docs_game.ramp_bps.last) %> by day <%= docs_game.ramp_bps.size %>. One freeze saves your streak the first day you miss. Two streak days have to be at least <%= docs_hours(docs_game.cooldown_seconds) %> apart, so coding at 11:45pm and again at 12:05am is one day. Your days follow your time zone: it starts as your browser's, and you can change it in settings.</li>
   <li><strong>Team.</strong> Make a team of up to <%= docs_team.max_size %> people with the + on your dashboard. On days when you and a teammate both code, your hours earn <%= docs_percent(docs_team.bonus_bps) %> more.</li>
   <li><strong>Quests.</strong> A quest is a small daily challenge to build into your project. Each one a reviewer confirms adds <%= docs_quests.difficulties.values.map { |percent| "#{percent}%" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %> on the first <%= docs_quests.bonus_hours_cap %> approved hours of that ship.</li>
 </ul>

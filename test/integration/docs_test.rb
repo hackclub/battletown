@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/profiles_helper"
 
 # The public docs at /docs: a few short pages, one topic per address, a numbered contents list, previous and next links, and
 # pictures under the sentences they show (Armand, 2026-12-15). Six pages, about the size of Fallen's docs, with no sign-up
