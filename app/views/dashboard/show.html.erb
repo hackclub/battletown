@@ -28,7 +28,7 @@
     <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
   <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
-    <%= render "shop/item_dialog", prize: prize_record.prize, total: @dashboard.coin_total, goal: prize_record, swap: true %>
+    <%= render "shop/item_dialog", prize: prize_record.prize, total: @dashboard.coin_total, goal: prize_record, swap: true, auto_open_key: ("prize-ready:#{current_user.id}:#{prize_record.key}" unless turbo_frame_request?) %>
   <% end %>
 </div>
 <%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>

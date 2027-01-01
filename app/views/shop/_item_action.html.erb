@@ -1,8 +1,9 @@
-<%# locals: (prize:, total:, goal:, swap: false, picker: nil) -%>
+<%# locals: (prize:, total:, goal:, swap: false, picker: nil, price: nil) -%>
 <%# The one button in an item's pop-up. If you can afford it: "Redeem". A player who can spend and whose item has no choices holds it down to place the order right
     here (shop/_redeem, hold_redeem_controller.js). Anyone else (locked, or an item with choices) gets "Redeem" as a link to the order page (a locked player still opens
     it; only placing the order is refused there, with the verify note). If not: "Set as goal" (ShopController#goal: it saves the prize and goes to the dashboard), or a quiet "Your goal" when it already is your goal.
-    `swap: true` (the dashboard) is the one button "Swap prize" instead, whatever the state.
+    `swap: true` (the dashboard, which shows your goal): "Swap prize" goes to the Armoury to pick a different prize. When you can afford the goal (`price`, the goal as aimed at)
+    it is the quieter second button under that same "Redeem" (the hold button or the link, exactly as above); otherwise it is the one button.
     With the choices in the pop-up (`picker`, see shop/_item_dialog) it is one form for the choices and two buttons: "Set as goal" with the choices picked
     (on your goal: a quiet "Your goal" that becomes "Update goal" once the picks differ from the goal's), and, once you can afford the item at all, "Redeem",
     which takes the picks to the order page through the session (ShopController#choose), never its address. "Redeem" shows only while you can afford what
@@ -10,8 +11,15 @@
     total you can't pay. -%>
 <% mine = goal&.key == prize.key %>
 <% if swap %>
-  <%# The dashboard's pop-up (it shows your goal): its one button goes to the Armoury to pick a different prize. -%>
-  <%= link_to "Swap prize", shop_path, class: "btn", "data-variant": "primary", "data-width": "block" %>
+  <% ready = total >= (price || prize.coins) %>
+  <% if ready %>
+    <% if current_user&.can_spend_coins? && !prize.options? %>
+      <%= render "shop/redeem", prize: prize %>
+    <% else %>
+      <%= link_to "Redeem", shop_item_path(prize.key), class: "btn", "data-variant": "primary", "data-width": "block", "aria-label": "Redeem: #{prize.name}" %>
+    <% end %>
+  <% end %>
+  <%= link_to "Swap prize", shop_path, class: "btn", "data-variant": (ready ? "cream" : "primary"), "data-width": "block" %>
 <% elsif picker %>
   <%# `redeem`: some choice is within your coins, so the button is there for the picker to show; `affordable`: what is drawn chosen is. -%>
   <% redeem = total >= prize.coins %>

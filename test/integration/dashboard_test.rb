@@ -833,6 +833,52 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog#shop-item-tshirt-dialog .item-tag__name", text: Prize.find("tshirt").name
   end
 
+  test "with the coins for the goal the pop-up's main button is Redeem (the hold button) and Swap prize is the quieter one under it" do
+    fill_in_everything(@user)
+    verified!(@user)
+    give_coins(@user, 30) # 60 in all: the T-shirt is 50
+    dashboard
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 2
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions .redeem button.redeem__button[data-variant=primary]", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions .redeem__label", text: "Redeem"
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}'][data-variant=cream]", text: "Swap prize"
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[data-variant=primary]", 0
+  end
+
+  test "a locked player with the coins gets Redeem as a link to the order page, and Swap prize under it" do
+    fill_in_everything(@user)
+    @user.update_columns(verification_status: "needs_submission")
+    give_coins(@user, 30)
+    dashboard
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_item_path('tshirt')}'][data-variant=primary]", text: "Redeem"
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}']", text: "Swap prize"
+  end
+
+  test "without the coins Swap prize is the only button and the pop-up never opens by itself" do
+    fill_in_everything(@user) # 30 coins, the T-shirt is 50
+    dashboard
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[data-variant=primary]", text: "Swap prize"
+    assert_select "dialog#shop-item-tshirt-dialog[data-controller~=prize-ready]", 0
+    assert_select "dialog#shop-item-tshirt-dialog[data-prize-ready-key-value]", 0
+  end
+
+  test "once the goal is affordable the pop-up opens by itself, once per player and prize (the key is the browser's to remember)" do
+    fill_in_everything(@user)
+    give_coins(@user, 30)
+    dashboard
+    assert_select "dialog#shop-item-tshirt-dialog[data-controller='modal prize-ready'][data-prize-ready-key-value='prize-ready:#{@user.id}:tshirt']", 1
+    assert_equal 1, css_select("[data-prize-ready-key-value]").size
+  end
+
+  test "no goal prize, no pop-up and no auto-open marker" do
+    fill_in_everything(@user)
+    give_coins(@user, 30)
+    @user.update_columns(prize_key: nil)
+    dashboard
+    assert_select "[data-prize-ready-key-value]", 0
+  end
+
   test "the free prize has no pop-up: its picture goes to the Armoury" do
     fill_in_everything(@user)
     @user.update_columns(prize_key: "signup_sticker")
