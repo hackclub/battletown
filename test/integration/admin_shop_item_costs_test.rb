@@ -105,6 +105,16 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert], .flash, .alert", text: /The costs were not saved/
   end
 
+  test "a refused save with a multibyte paste in every field still comes back with the alert, not a 500" do
+    admin!
+    emoji = "\u{1F600}" * 5000
+    save(AULA.merge("IN" => emoji, "UK" => emoji), ships_to: emoji, store: emoji, blocked: emoji, higher_value: emoji)
+    assert_response :see_other
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert", text: /The costs were not saved/
+  end
+
   test "an unknown country code saves nothing" do
     admin!
     save(ships_to: "US ZZ")

@@ -149,7 +149,7 @@ module Admin
         redirect_to admin_ship_path(@ship), notice: (@ship.reviewer_ai_hours ? "AI coding set to #{@ship.reviewer_ai_hours.to_f} hrs." : "AI coding back to Hackatime's figure.")
       else
         # What was typed rides in the flash so the page comes back showing it, not the saved value.
-        flash[:typed] = { "reviewer_ai_hours" => text(:reviewer_ai_hours).first(TYPED_MAX), "reviewer_ai_reason" => text(:reviewer_ai_reason).first(TYPED_MAX) }
+        flash[:typed] = { "reviewer_ai_hours" => TypedFlash.bytes(text(:reviewer_ai_hours), 40), "reviewer_ai_reason" => TypedFlash.bytes(text(:reviewer_ai_reason), TYPED_MAX) }
         redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
       end
     end
@@ -170,10 +170,10 @@ module Admin
       Ships::DoubleClaimFloor.announce(lifted)
       redirect_to admin_ship_path(@ship), notice: lift_notice(lifted)
     rescue ArgumentError => error
-      flash[:typed] = { "cutoff_reason" => reason.first(TYPED_MAX), "cutoff_record_id" => record_id.to_s.first(40) }
+      flash[:typed] = { "cutoff_reason" => TypedFlash.bytes(reason, TYPED_MAX), "cutoff_record_id" => TypedFlash.bytes(record_id, 40) }
       redirect_to admin_ship_path(@ship), alert: error.message
     rescue Bosses::Chain::Busy
-      flash[:typed] = { "cutoff_reason" => reason.first(TYPED_MAX), "cutoff_record_id" => record_id.to_s.first(40) }
+      flash[:typed] = { "cutoff_reason" => TypedFlash.bytes(reason, TYPED_MAX), "cutoff_record_id" => TypedFlash.bytes(record_id, 40) }
       redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment."
     end
 
@@ -408,7 +408,7 @@ module Admin
     def lapse_split_answer(totals, row) = { lapse_cut: totals[:cut] / 3600.0, lapse_coding: totals[:coding] / 3600.0, complete: row.complete?, segments: row.segments, seen: row.seen }
 
     # What is stashed in the flash rides in the 4 KB cookie session, so each value is cut: a long paste must never overflow it.
-    TYPED_MAX = 300
+    TYPED_MAX = 300 # bytes (TypedFlash)
 
     def text(key) = params[key].is_a?(String) ? params[key] : ""
 

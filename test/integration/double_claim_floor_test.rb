@@ -182,6 +182,22 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     assert_select "input#ship-ai-reason[value=?]", "Generated boilerplate", count: 0
   end
 
+  test "a multibyte paste in a refused lift or AI coding change still shows the refusal, not a 500" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    emoji = "\u{1F600}" * 5000
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: emoji, record_id: emoji }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    patch reviewer_ai_admin_ship_path(@ship), params: { reviewer_ai_hours: emoji, reviewer_ai_reason: emoji }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert, .notice", minimum: 1
+  end
+
   test "a very long paste in a refused lift or AI coding change is cut, so the cookie cannot overflow" do
     @answer = [ record ]
     sign_in_admin

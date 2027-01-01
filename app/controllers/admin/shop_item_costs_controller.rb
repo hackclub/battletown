@@ -90,15 +90,23 @@ module Admin
                                      ships_to_changed: ships_to_changed, blocked_changed: blocked_changed, higher_value: @item.higher_value })
     end
 
-    # What rides back in the cookie session (4 KB): every value is cut and the notes are left out, so a long paste cannot overflow it.
+    # What rides back in the cookie session (4 KB, counted in bytes): the notes are left out, the numbers and names are cut, and the free text shares what is
+    # left of TypedFlash::BUDGET, so a long (or multibyte) paste cannot overflow it.
     def typed_params
       costs = params.fetch(:costs, {}).to_unsafe_h
-      kept = ShopItems::Costs::Config.current.regions.first(12).to_h do |region|
-        row = costs[region]
-        [ region, row.is_a?(Hash) ? { "dollars" => row["dollars"].to_s.first(20), "store" => row["store"].to_s.first(40) } : {} ]
+      regions = ShopItems::Costs::Config.current.regions.first(12)
+      kept = nil
+      [ 24, 0 ].each do |store_max|
+        kept = regions.to_h do |region|
+          row = costs[region]
+          [ region, row.is_a?(Hash) ? { "dollars" => TypedFlash.bytes(row["dollars"], 12), "store" => TypedFlash.bytes(row["store"], store_max) } : {} ]
+        end
+        break if kept.to_json.bytesize <= 600
       end
       item = params.fetch(:shop_item, {}).to_unsafe_h
-      { "costs" => kept, "shop_item" => item.slice("ships_to_text", "blocked_countries_text", "higher_value").transform_values { |v| v.to_s.first(200) } }
+      room = [ TypedFlash::BUDGET - kept.to_json.bytesize - 120, 0 ].max
+      texts = %w[ships_to_text blocked_countries_text].index_with { |name| TypedFlash.bytes(item[name], room / 2) }
+      { "costs" => kept, "shop_item" => texts.merge("higher_value" => TypedFlash.bytes(item["higher_value"], 10)) }
     end
 
     def refuse
