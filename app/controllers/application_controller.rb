@@ -60,11 +60,12 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # The first normal onboarding screen a player who picked a project from another YSWS has not answered yet: the prize, then when they code
+  # The first normal onboarding screen a player who picked a project from another YSWS has not answered yet: the prize, what motivates them, then when they code
   # (coding_when, which sets the reminder time), then how long (schedule, which sets the daily goal). nil once all three are answered, and the
   # rules come next. The pledge must not finish onboarding before the daily goal is set.
   def import_missing_step(user)
     return "prize" if user.prize_key.blank?
+    return "motivation" if user.motivation.blank? && user.pace_minutes.nil?
     return unless user.pace_minutes.nil?
 
     Onboarding::Answers.new(session, user)["coding_when"].present? ? "schedule" : "coding_when"

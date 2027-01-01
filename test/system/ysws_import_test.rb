@@ -43,6 +43,8 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
 
     assert_current_path "/onboarding/prize"
     find("label.choice", match: :first).click
+    assert_current_path "/onboarding/motivation" # what brings them here comes right after the prize
+    find("label.choice", match: :first).click
     assert_current_path "/onboarding/coding_when" # the daily coding time and goal come before the pledge on this path too
     find("label.choice", match: :first).click
     assert_current_path "/onboarding/schedule"

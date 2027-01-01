@@ -55,7 +55,7 @@ Rails.application.config.filter_parameters += [
   # words they typed (`heard_about_other`, up to 500 characters); as a substring it covers both and the column. The generic quiz steps send
   # `answer[value]` / `answer[values][]` (what is stopping them, how much they have coded: exactly `answer`, which hides the whole hash);
   # `coding_experience`, `project_kind`, `guide_choice` and `pace_minutes` are the same answers once saved, and `age_group` is the age gate.
-  :heard_about, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
+  :heard_about, :motivation, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
   # The player's daily goal (their pace, as it stood) on each settled day: daily_results.personal_goal_minutes / personal_goal_streak, written by
   # Game::Settle as SQL binds, which this name hides in a debug SQL log. A substring: it covers both columns.
   :personal_goal,

@@ -42,6 +42,8 @@ class LandingSystemTest < ApplicationSystemTestCase
     assert_equal 0, User.where(hca_uid: "ident!system-test").count # nothing is saved before sign-up
 
     find("label.choice", match: :first).click
+    assert_current_path "/onboarding/motivation"
+    find("label.choice", match: :first).click
     assert_current_path "/onboarding/coding_when"
     find("label.choice", text: "After school").click
     assert_current_path "/onboarding/schedule"
@@ -61,6 +63,8 @@ class LandingSystemTest < ApplicationSystemTestCase
     skip_welcome
     find("label.choice", text: "I'm a teen").click
     assert_current_path "/onboarding/prize"
+    find("label.choice", match: :first).click
+    assert_current_path "/onboarding/motivation"
     find("label.choice", match: :first).click
     assert_current_path "/onboarding/coding_when"
     find("label.choice", text: "After school").click
