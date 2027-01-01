@@ -9,7 +9,6 @@ module Analytics
       def onboarding_props(step, subject)
         case step.to_s
         when "prize" then { prize_key: subject.prize_key }
-        when "project" then { project_kind: subject.project_kind, has_idea: subject.project_idea.present? }
         when "schedule" then { days_count: subject.coding_day_names.size, pace_minutes: subject.pace_minutes }
         else {}
         end
