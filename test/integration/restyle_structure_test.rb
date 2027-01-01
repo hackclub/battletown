@@ -3,6 +3,7 @@ require_relative "../support/ships_test_support"
 
 # Structure checks for the restyled user pages: one h1, a label for every field, status as words, no inline style.
 class RestyleStructureTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include ShipsTestSupport
 
   setup do

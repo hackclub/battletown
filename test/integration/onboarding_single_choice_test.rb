@@ -3,6 +3,7 @@ require "test_helper"
 # Every single-choice onboarding question is one component. A step view that writes its own option markup, or a step that asks "pick one"
 # with a Continue button, is drift: it fails here.
 class OnboardingSingleChoiceTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   VIEWS = Dir[Rails.root.join("app/views/onboardings/*.erb")].reject { |f| File.basename(f) == "_choice_group.html.erb" }
 
   test "no onboarding view writes its own option markup: radios and choice labels live in the shared partial" do
