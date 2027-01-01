@@ -6,9 +6,9 @@ module Dms
     # too. Results the player caused never count and are never blocked: a ship approved, changes needed or rejected, a team join request, an order update
     # (TRANSACTIONAL). A delight folded into another message is one message, not two.
     module DailyCap
-      TRANSACTIONAL = %w[ship_approved ship_rejected ship_changes_needed crew_join_request order_shipped order_fulfilled order_cancelled order_refunded].freeze
+      TRANSACTIONAL = Notification::TRANSACTIONAL_KINDS
       # The old kinds the cap counts and may hold back: everything on Slack that is neither an engine DM (counted from dm_sends) nor transactional.
-      CAPPED_OLD_KINDS = (Notification::ACTIVE_KINDS - TRANSACTIONAL - Notification::ENGINE_KINDS).freeze
+      CAPPED_OLD_KINDS = Notification::NUDGE_KINDS
 
       module_function
 

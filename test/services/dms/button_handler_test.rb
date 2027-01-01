@@ -123,7 +123,7 @@ class Dms::ButtonHandlerTest < ActiveSupport::TestCase
 
     assert @user.reload.dms_muted?
     assert_not_nil send.reload.opted_out_at
-    assert_equal "You're unsubscribed. Turn Battletown DMs back on any time in Settings.", updated[:text]
+    assert_equal "You're unsubscribed, daily reminders included. I'll only message you about your ships, orders and team. Turn Battletown DMs back on any time in Settings.", updated[:text]
     assert_equal Notifications::Links.settings, updated[:blocks].last[:elements].sole[:url]
   end
 

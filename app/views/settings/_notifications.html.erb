@@ -21,7 +21,7 @@
           <%= check_box_tag "preferences[#{kind}]", "1", enabled, id: "preferences_#{kind}", class: "input notification-settings__box", role: "switch", aria: { describedby: "preferences_#{kind}_hint" } %>
           <label class="label notification-settings__label" for="preferences_<%= kind %>">
             <span class="notification-settings__title"><%= label["title"] %></span>
-            <span class="notification-settings__hint" id="preferences_<%= kind %>_hint"><%= label["hint"] %></span>
+            <span class="notification-settings__hint" id="preferences_<%= kind %>_hint"><%= label["hint"] %><%= " #{nudge_paused_note}" if Notifications::Preferences.paused?(current_user, kind) %></span>
           </label>
         </li>
         <%# The daily reminder's time sits right under its switch. -%>
@@ -34,7 +34,7 @@
         <%= check_box_tag "dms_enabled", "1", !current_user.dms_muted?, id: "dms_enabled", class: "input notification-settings__box", role: "switch", aria: { describedby: "dms_enabled_hint" } %>
         <label class="label notification-settings__label" for="dms_enabled">
           <span class="notification-settings__title">Battletown DMs</span>
-          <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize.</span>
+          <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize. Turn this off to stop all reminders, the daily one included.</span>
         </label>
       </li>
       <li class="option-setting">
