@@ -124,6 +124,8 @@ class GoalBarSystemTest < ApplicationSystemTestCase
         thumbX: mid(q(".slider__thumb"), "x"), thumbY: mid(q(".slider__thumb"), "y"), trackY: mid(q(".slider__track"), "y"),
         fillRight: q(".slider__fill").getBoundingClientRect().right,
         markX: mid(stops[index].querySelector(".slider__mark"), "x"), labelX: mid(stops[index].querySelector(".slider__label"), "x"),
+        labelLeft: stops[index].querySelector(".slider__label").getBoundingClientRect().left, labelRight: stops[index].querySelector(".slider__label").getBoundingClientRect().right,
+        index: index, last: stops.length - 1,
         selection: String(getSelection())
       }
     })()
@@ -142,7 +144,14 @@ class GoalBarSystemTest < ApplicationSystemTestCase
         assert_in_delta g["trackY"], g["thumbY"], 1, "#{where}: the thumb is centered on the track"
         assert_in_delta g["thumbX"], g["fillRight"], 1, "#{where}: the fill reaches the thumb's center"
         assert_in_delta g["thumbX"], g["markX"], 1, "#{where}: the stop's mark is under the thumb"
-        assert_in_delta g["thumbX"], g["labelX"], 1, "#{where}: the stop's label is under the thumb"
+        # The outer labels are inset so they stay on the slider: the first starts at its mark and the last ends at its mark. The others are centered on theirs.
+        if g["index"] == 0
+          assert_in_delta g["thumbX"], g["labelLeft"], 1, "#{where}: the first stop's label starts at the thumb"
+        elsif g["index"] == g["last"]
+          assert_in_delta g["thumbX"], g["labelRight"], 1, "#{where}: the last stop's label ends at the thumb"
+        else
+          assert_in_delta g["thumbX"], g["labelX"], 1, "#{where}: the stop's label is under the thumb"
+        end
         assert_equal "", g["selection"], "#{where}: no page text is selected"
       end
       check_geometry.call("at the start")
