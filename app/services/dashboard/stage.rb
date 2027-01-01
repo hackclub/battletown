@@ -94,6 +94,7 @@ module Dashboard
     def cta
       case step
       when :rejected then :rejected
+      when :closed then :closed
       when :fix then :fix
       when :open_ship then project.ship&.status == "draft" ? :continue : :view
       when :link then :link
@@ -115,6 +116,7 @@ module Dashboard
     def headline
       return "Your ship needs changes." if cta == :fix
       return "This project was rejected." if cta == :rejected
+      return Ships::Deadline.message if cta == :closed
       return no_project_headline if first_step?
 
       case cta
