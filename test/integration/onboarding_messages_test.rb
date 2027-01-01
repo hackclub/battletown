@@ -3,6 +3,7 @@ require_relative "../support/hackatime_helper"
 
 # Every error on the onboarding steps is a short instruction (what to do), and the day is named when one time is wrong.
 class OnboardingMessagesTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include HackatimeHelper
   setup { OmniAuth.config.test_mode = true }
 

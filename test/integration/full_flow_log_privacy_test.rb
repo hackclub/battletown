@@ -6,6 +6,7 @@ require_relative "../support/shop_helper"
 # One teen goes through every feature while the application logger is captured at the production level (info),
 # plus the request logger and the database logger at debug (more than production writes). Nothing personal may appear.
 class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include ShipsTestSupport
   include HackatimeHelper
   include ShopTestHelper

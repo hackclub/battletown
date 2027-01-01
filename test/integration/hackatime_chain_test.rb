@@ -5,6 +5,7 @@ require_relative "../support/token_revocation_double"
 # Straight after Hack Club sign-in, someone with no working Hackatime link is sent on to Hackatime (like Save Point's
 # sign-in chain): a page that posts itself to Hackatime's OAuth, then back to where the person belongs.
 class HackatimeChainTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include TokenRevocationDouble
   include HackatimeHelper
 

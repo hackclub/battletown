@@ -32,6 +32,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "inside the pop-up the step comes back as the frame alone: the same slider, no onboarding chrome" do
+    travel_to Time.utc(2026, 12, 1, 12) # the pace grid shrinks as the event ends; the real clock would change the choices daily
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
     assert_response :success
@@ -43,6 +44,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "a save from the pop-up keeps it open with a Saved line that refreshes the page behind, and refreshes the reminders like the step" do
+    travel_to Time.utc(2026, 12, 1, 12) # the pace grid shrinks as the event ends; the real clock would change the choices daily
     sign_in
     refreshed = []
     original = Notifications::Scheduler.method(:refresh)
@@ -60,6 +62,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "a pace that is not a choice is refused in the pop-up, the same way as on the step" do
+    travel_to Time.utc(2026, 12, 1, 12) # the pace grid shrinks as the event ends; the real clock would change the choices daily
     sign_in
     save_pace("45x")
     assert_response :unprocessable_content
@@ -203,6 +206,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "a forged pace with the slider (four stops) is refused the same way" do
+    travel_to Time.utc(2026, 12, 1, 12) # the pace grid shrinks as the event ends; the real clock would change the choices daily
     sign_in
     FORGED.each do |forged|
       save_pace(forged)
