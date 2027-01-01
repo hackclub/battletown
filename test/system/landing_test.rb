@@ -3,6 +3,8 @@ require "application_system_test_case"
 # Smoke tests in a real browser: what request tests cannot see (assets served, importmap and Stimulus booting,
 # a real form post through OmniAuth).
 class LandingSystemTest < ApplicationSystemTestCase
+  # The real clock cannot be pinned here (the browser would drop a cookie dated in the past), and the prize picker offers fewer prizes as the program end nears: give it an end date far enough away (the environment is restored after each test).
+  setup { ENV["ONBOARDING_PROGRAM_ENDS_ON"] = "2028-12-31" }
   setup do
     OmniAuth.config.test_mode = true
   end

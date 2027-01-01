@@ -87,6 +87,11 @@ module ShipsHelper
     Ships::DeflationNotice.call(seconds: window.seconds, first_ship: window.first_ship, config: config)
   end
 
+  # Would withdrawing this waiting ship leave its project with no way to ship (Ships::Deadline)? Not when it answered a ship sent back for changes, which is open again then.
+  def shipping_over_after_withdraw?(ship)
+    Ships::Deadline.passed? && Ships::Deadline.closed_for?(ship.project, ships: ship.project.ships.where(status: Ship::DECISION_STATUSES).where.not(id: ship.id).to_a)
+  end
+
   # The ship form (views/ships/_sheet) is shown when the project can be shipped, or when a saved draft waits for more hours; otherwise the page says what is missing.
   def ship_form_shown?(readiness, ship) = readiness == :ready || (readiness == :no_hours && ship.persisted?)
 

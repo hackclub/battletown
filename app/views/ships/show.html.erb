@@ -8,7 +8,7 @@
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
+    <p class="alert projects-lead">Waiting for review. <% unless Ships::Deadline.passed? %>You can keep coding and ship again any time: hours you log from now go into your next ship. <% end %><% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% elsif !shipping_over_after_withdraw?(@ship) %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card-title">Approved</h2>
@@ -88,7 +88,7 @@
     <% if @ship.project.rejected_ship %>
       <p class="alert projects-lead">This ship was withdrawn because this project was rejected, so it can't be shipped again.</p>
     <% else %>
-      <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+      <p class="alert projects-lead">You withdrew this ship<%= Ships::Deadline.closed_for?(@ship.project) ? ". #{Ships::Deadline.message}" : ", so its hours are free for your next one." %></p>
     <% end %>
   <% when "draft" %>
     <p class="alert projects-lead">This is a draft. Nobody has seen it yet.</p>
@@ -118,7 +118,7 @@
     <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn", "data-variant": "primary" %><% end %>
     <% if @ship.withdrawable? %>
       <%= button_to (@ship.status_draft? ? "Discard draft" : "Withdraw ship"), withdraw_ship_path(@ship), method: :patch, class: "btn", "data-variant": "cream",
-                    form: { data: { turbo_confirm: (@ship.status_submitted? ? "Withdraw this ship? Its hours go back into your next ship." : nil) } } %>
+                    form: { data: { turbo_confirm: (@ship.status_submitted? ? (shipping_over_after_withdraw?(@ship) ? "Withdraw this ship? Shipping is closed, so you can't send it again." : "Withdraw this ship? Its hours go back into your next ship.") : nil) } } %>
     <% end %>
     <%= link_to "Back to the dashboard", dashboard_path, class: "btn", "data-variant": "ghost" %>
   </div>

@@ -3,6 +3,7 @@ require "test_helper"
 # First-party analytics, the visitor journey: landing, referral, onboarding before and after sign-up, sign-up, Hackatime and the first project.
 # Each event fires once, with exactly the allowlisted properties, and nothing a person typed or chose freely reaches a row.
 class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   IDEA = "A secret farming game about PROBE-IDEA".freeze
   PROBE_ZONE = "Auckland".freeze
   PROBE_NAME = "Probe Teenager".freeze

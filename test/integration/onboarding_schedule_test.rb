@@ -3,6 +3,7 @@ require_relative "../support/hackatime_helper"
 
 # The schedule step: one usual time, plus optional different times for some days (users.coding_times).
 class OnboardingScheduleTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include HackatimeHelper
   WEEK = %w[monday tuesday wednesday thursday friday saturday sunday].freeze
   MIXED = { "monday" => "17:00", "tuesday" => "18:30", "thursday" => "18:30", "sunday" => "18:00" }.freeze

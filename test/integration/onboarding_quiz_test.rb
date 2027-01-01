@@ -2,6 +2,7 @@ require "test_helper"
 
 # The screens between the prize and the sign-up (Onboarding::Flow). Since 2026-12-08 the only one left is the daily-goal slider.
 class OnboardingQuizTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   def begin_quiz(prize: "tshirt", coding_when: nil)
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: prize } }

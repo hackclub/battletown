@@ -21,7 +21,7 @@
 
   <%# The band's top line: the active project's name and what the bar counts. It is a menu: the player's projects (the active one checked, the others one tap to switch), "Edit this project" and "All projects". -%>
   <% if project %>
-    <%= render "dashboard/project_entries/menu", project: project, note: true %>
+    <%= render "dashboard/project_entries/menu", project: project, note: stage.cta != :closed %>
     <%# Flag `preship_ai_warning` (or `preship_warnings`): the AI badge, from about 25% AI coding (it opens a card with the words). -%>
     <%= render "preship_warnings/ai_badge", result: preship["ai_share"], coded_seconds: project.window_seconds, project_id: project.id if preship["ai_share"] %>
   <% end %>
@@ -30,9 +30,9 @@
   <% fix_ships = current_user.projects.find(project.id).changes_needed_ships if fix_ship %>
   <% (fix_ships.presence || [ fix_ship ]).each do |todo_ship| %><%= render "dashboard/changes_todos", ship: todo_ship, several: (fix_ships || []).size > 1 if fix_ship %><% end %>
 
-  <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot). -%>
+  <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot, nor any once shipping is closed). -%>
   <%# Read here and only here, so a page that draws no bar never asks GitHub for its commits. -%>
-  <% bar = d.ship_bar if connect.nil? && stage.cta != :rejected %>
+  <% bar = d.ship_bar if connect.nil? && !stage.cta.in?(%i[rejected closed]) %>
   <%= render "dashboard/v2/ship_bar", bar: bar if bar %>
 
   <%# The one spot for a button, under the bar. -%>
@@ -57,6 +57,8 @@
   <% when :fix %>
     <%= render "dashboard/next_step", pill: true, label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
                                       note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
+  <% when :closed %>
+    <div class="next-step"><p class="next-step__note"><%= Ships::Deadline.message %></p></div>
   <% when :rejected %>
     <%= render "dashboard/next_step", pill: true, label: stage.cta_label, url: link_projects_path,
                                       note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>

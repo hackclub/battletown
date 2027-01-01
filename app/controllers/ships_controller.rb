@@ -55,7 +55,8 @@ class ShipsController < ApplicationController
 
   def withdraw
     if Ships::Withdraw.call(ship: @ship)
-      redirect_to projects_path, notice: "Ship withdrawn. The hours you coded are free for your next ship.", status: :see_other
+      freed = " The hours you coded are free for your next ship." unless Ships::Deadline.closed_for?(@ship.project)
+      redirect_to projects_path, notice: "Ship withdrawn.#{freed}", status: :see_other
     else
       redirect_to ship_path(@ship), alert: "This ship has already been decided, so it can't be withdrawn.", status: :see_other
     end
@@ -122,6 +123,7 @@ class ShipsController < ApplicationController
   def submit_and_respond(ship)
     submitting = submitting?
     @carry_ship = carry_source
+    return render_shipping_closed(ship) if submitting && Ships::Deadline.closed_for?(@project)
     # The reviewer's notes from the project's last (changes needed) ship are for THIS ship: sending it needs each one ticked. A draft needs none.
     return render_reviewer_notes_error(ship) if submitting && reviewer_notes_unticked?(ship)
     plan = image_plan(ship)
@@ -170,7 +172,7 @@ class ShipsController < ApplicationController
       return render_autosaved(saved) if autosave?
 
       # A sent ship goes back to the dashboard, which is already the keep-coding state; a draft save stays on the ship page.
-      return redirect_to(dashboard_path, notice: "Ship sent. Keep coding: your next hours go into your next ship.", status: :see_other) if submitting
+      return redirect_to(dashboard_path, notice: (Ships::Deadline.passed? ? "Ship sent." : "Ship sent. Keep coding: your next hours go into your next ship."), status: :see_other) if submitting
 
       redirect_to ship_path(saved), notice: "Draft saved.", status: :see_other
     else
@@ -225,6 +227,13 @@ class ShipsController < ApplicationController
     sources.any? do |source|
       (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(reviewer_note_value(sources, source, index)) }
     end
+  end
+
+  # Shipping is over for this project: the page says so in place of the form (ships/_form), and nothing is saved.
+  def render_shipping_closed(ship)
+    @ship = ship || @project.ships.build(user: current_user)
+    @details_saved = false
+    render_form(ship)
   end
 
   # Nothing is saved: the form comes back with what was typed, the ticks kept, and the line beside the list.
@@ -399,6 +408,7 @@ class ShipsController < ApplicationController
 
   def readiness
     return :rejected if @project.rejected_ship
+    return :closed if Ships::Deadline.closed_for?(@project)
     return :no_link unless @project.hackatime_links.exists?
     return :no_hours if @window.empty?
 

@@ -47,6 +47,10 @@ module ActiveSupport
     include SaleHelper
     include ThrottleWindow
 
+    # Shipping closes for real on a date (Ships::Deadline): off here, so a test that ships does not depend on the day it runs. deadline_test turns it on.
+    setup { Ships::Deadline.enforced = false }
+    teardown { Ships::Deadline.enforced = true }
+
     setup { NoRealNetwork.enabled = !is_a?(ActionDispatch::SystemTestCase) }
     teardown { NoRealNetwork.enabled = false }
 

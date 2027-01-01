@@ -85,6 +85,8 @@ module Projects
 
       if (fix = Project.decision_ship(ships, "changes_needed"))
         Step.new(kind: :fix_ship, label: "Fix and ship again", path: new_project_ship_path(project, from: fix.id))
+      elsif Ships::Deadline.passed?
+        (waiting = ships.find(&:status_submitted?)) && Step.new(kind: :view_ship, label: "View the ship", path: ship_path(waiting))
       elsif (draft = ships.find(&:status_draft?))
         Step.new(kind: :continue_draft, label: "Continue the draft", path: edit_ship_path(draft))
       elsif names.empty?

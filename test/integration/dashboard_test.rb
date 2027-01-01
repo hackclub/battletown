@@ -1001,6 +1001,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "Change goal opens onboarding's pace question in the pop-up, right after the bar" do
+    travel_to Time.utc(2026, 12, 1, 12) # the pace grid shrinks as the event ends; the real clock would change the choices daily
+
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "#dash-goal .goal-card__foot a.goal-card__change[href='#{onboarding_step_path('schedule', edit: 1)}'][data-turbo-frame=pace]", text: "Change goal"

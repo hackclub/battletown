@@ -59,6 +59,7 @@ module Notifications
     # simulated time (StaffSimulation) never counts toward a threshold (the window is read without it), and nothing at all is queued for a
     # staff member while it is on their account, so neither a reminder nor its once-per-window key is spent on time that was never coded.
     def check(project, now)
+      return false if Ships::Deadline.closed_for?(project, now: now)
       return false if project.user.admin? && StaffSimulation.active?(project.user)
 
       coded = Ships::Window.call(project, simulated: false).seconds

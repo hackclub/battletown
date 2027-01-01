@@ -216,9 +216,11 @@
   <%= details_note %>
   <section class="card ship-window stack" aria-labelledby="ship-window-heading">
     <h2 id="ship-window-heading" class="card-title">
-      <%= readiness == :no_link ? "Link a Hackatime project first" : "No time to ship yet" %>
+      <%= { no_link: "Link a Hackatime project first", closed: "Shipping is closed" }.fetch(readiness, "No time to ship yet") %>
     </h2>
     <% case readiness %>
+    <% when :closed %>
+      <p><%= Ships::Deadline.message %></p>
     <% when :no_link %>
       <p>To ship <strong><%= project_saved_name(project) %></strong> we need to know which Hackatime project it is. Link one and the time you've logged on it shows up here.</p>
     <% when :no_hours %>

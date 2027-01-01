@@ -132,6 +132,9 @@ module ProjectsHelper
 
     if (fix = Project.decision_ship(ships, "changes_needed"))
       ShippingLine.new(:fix_ship, "A reviewer asked for changes to a ship.", "Fix and ship again", new_project_ship_path(project, from: fix.id))
+    elsif Ships::Deadline.passed?
+      waiting = open_ships.find(&:status_submitted?)
+      waiting ? ShippingLine.new(:view_ship, "A ship is waiting for review.", "View the ship", ship_path(waiting)) : ShippingLine.new(:closed, Ships::Deadline.message, nil, nil)
     elsif (draft = open_ships.find(&:status_draft?))
       ShippingLine.new(:continue_draft, "You have a draft ship.", "Continue the draft", edit_ship_path(draft))
     elsif project.hackatime_links.none?

@@ -4,6 +4,7 @@ require_relative "../support/bosses_helper"
 
 # The one Settings page: its two sections (#notifications, #profile), the old pages' redirects, and the profile display name.
 class SettingsPageTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include ProfilesHelper
   include BossesHelper
 
