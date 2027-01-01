@@ -85,6 +85,36 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
     assert_equal 0, AdminAuditEvent.where(action: "shop_item_costs_updated").count
   end
 
+  test "a refused save shows again what was typed" do
+    admin!
+    save(AULA.merge("IN" => "about 88", "UK" => "70"), ships_to: "US", higher_value: "1", store: "shop.example")
+    follow_redirect!
+    assert_select "input#cost-IN-dollars[value=?]", "about 88"
+    assert_select "input#cost-UK-dollars[value=?]", "70"
+    assert_select "input#cost-US-store[value=?]", "shop.example"
+    assert_select "input#shop_item_blocked_countries_text[value=?]", "br"
+  end
+
+  test "a refused save with a very long paste still comes back with the alert, not a 500" do
+    admin!
+    long = "9" * 5000
+    save(AULA.merge("IN" => long, "UK" => long), ships_to: long, store: long, blocked: long)
+    assert_response :see_other
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert", text: /The costs were not saved/
+  end
+
+  test "a refused save with a multibyte paste in every field still comes back with the alert, not a 500" do
+    admin!
+    emoji = "\u{1F600}" * 5000
+    save(AULA.merge("IN" => emoji, "UK" => emoji), ships_to: emoji, store: emoji, blocked: emoji, higher_value: emoji)
+    assert_response :see_other
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert", text: /The costs were not saved/
+  end
+
   test "an unknown country code saves nothing" do
     admin!
     save(ships_to: "US ZZ")

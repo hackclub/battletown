@@ -164,6 +164,56 @@ class DoubleClaimFloorTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a refused lift and a refused AI coding change bring the page back showing what was typed" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    long = "x" * 201
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: long, record_id: RECORD }
+    follow_redirect!
+    assert_select "form.review-final__undo input[name=reason][value=?]", long
+    patch reviewer_ai_admin_ship_path(@ship), params: { reviewer_ai_hours: "99", reviewer_ai_reason: "Generated boilerplate" }
+    follow_redirect!
+    assert_response :success
+    assert_select "input#ship-ai-reason[value=?]", "Generated boilerplate"
+    assert_nil @ship.reload.reviewer_ai_hours
+
+    get admin_ship_path(@ship)
+    assert_select "input#ship-ai-reason[value=?]", "Generated boilerplate", count: 0
+  end
+
+  test "a multibyte paste in a refused lift or AI coding change still shows the refusal, not a 500" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    emoji = "\u{1F600}" * 5000
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: emoji, record_id: emoji }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    patch reviewer_ai_admin_ship_path(@ship), params: { reviewer_ai_hours: emoji, reviewer_ai_reason: emoji }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_select "[role=alert], .flash, .alert, .notice", minimum: 1
+  end
+
+  test "a very long paste in a refused lift or AI coding change is cut, so the cookie cannot overflow" do
+    @answer = [ record ]
+    sign_in_admin
+    get admin_ship_path(@ship)
+    long = "y" * 5000
+    patch lift_cutoff_admin_ship_path(@ship), params: { reason: long, record_id: RECORD }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    patch reviewer_ai_admin_ship_path(@ship), params: { reviewer_ai_hours: "99", reviewer_ai_reason: long }
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_select "input#ship-ai-reason[value=?]", "y" * 300
+  end
+
   test "the review page says what was left out, lifting needs a reason and puts the hours back, and the lifted record is not applied again" do
     @answer = [ record ]
     sign_in_admin
