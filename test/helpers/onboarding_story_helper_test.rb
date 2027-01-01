@@ -28,8 +28,8 @@ class OnboardingStoryHelperTest < ActionView::TestCase
 
   test "the summary screen draws the strip without a flag or any boss wording" do
     html = render(partial: "onboardings/info/summary")
-    assert_select_in html, "ol.week li.week__day", 7
-    assert_select_in html, ".week__flag, .week__day--boss, .week__pole, .week__cloth", 0
+    assert_select_in html, "ol.ob-week li.ob-week__day", 7
+    assert_select_in html, ".ob-week__flag, .ob-week__day--boss, .ob-week__pole, .ob-week__cloth", 0
     assert_no_match(/boss/i, html)
   end
 

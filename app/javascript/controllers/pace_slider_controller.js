@@ -16,15 +16,15 @@ export default class extends Controller {
 
   change() { this.sync(true) }
 
-  // While a pointer is down on the slider the whole page is unselectable (the slider__input's drag can stray off it, and Safari then selects the page's text);
+  // While a pointer is down on the slider the whole page is unselectable (the ob-slider__input's drag can stray off it, and Safari then selects the page's text);
   // lifted or canceled anywhere, it is selectable again. A selection already made is cleared so none shows behind the drag.
   press(event) {
     if (event.button > 0) return
     document.getSelection()?.removeAllRanges()
     const root = document.documentElement
-    root.classList.add("slider-dragging")
+    root.classList.add("ob-slider-dragging")
     const release = () => {
-      root.classList.remove("slider-dragging")
+      root.classList.remove("ob-slider-dragging")
       window.removeEventListener("pointerup", release)
       window.removeEventListener("pointercancel", release)
     }
@@ -32,7 +32,7 @@ export default class extends Controller {
     window.addEventListener("pointercancel", release)
   }
 
-  disconnect() { document.documentElement.classList.remove("slider-dragging") }
+  disconnect() { document.documentElement.classList.remove("ob-slider-dragging") }
 
   sync(animate) {
     const index = Number(this.inputTarget.value)
@@ -50,8 +50,8 @@ export default class extends Controller {
 
   // A short fade of the readout, restarted on each change (none under reduced motion: the stylesheet only animates there when motion is allowed).
   swap() {
-    this.readoutTarget.classList.remove("slider__readout--swap")
+    this.readoutTarget.classList.remove("ob-slider__readout--swap")
     void this.readoutTarget.offsetWidth
-    this.readoutTarget.classList.add("slider__readout--swap")
+    this.readoutTarget.classList.add("ob-slider__readout--swap")
   }
 }
