@@ -11,7 +11,7 @@
 
 /* ---- Page chrome: the hero is the top of the page, and the page ends on the last section's sky ---- */
 body:has(.landing) {
-  --sky: #9dc4fd;
+  --sky: var(--color-page);
   background: var(--sky);
 }
 body:has(.landing) .page { padding: 0; } /* the sections run edge to edge */
@@ -42,6 +42,7 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 /* ---- Button: the shared .slab-btn (components.css) in pink; here only its size, type and colors ---- */
 .landing .cta {
   --slab-face: var(--color-pink);
+  --slab-fg: var(--color-on-pink);
   --slab-base: var(--color-pink-edge); /* the darker pink of the base: this link never moves or repaints, only the face on it does */
   font: 400 clamp(1.5rem, 5.4vw, 1.625rem)/1 var(--font-display);
   letter-spacing: -0.05em;
@@ -50,7 +51,7 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 .landing .cta:has(.cta__count) { font-size: clamp(1.25rem, 6.2vw, 1.625rem); } /* a longer label: smaller on phones so it stays on one line */
 .landing .cta:has(.cta__count) .cta__label { white-space: nowrap; }
 .landing .cta__count { /* the count in the button: the page's blue, white number, a lighter top edge, no outline */
-  display: inline-block; padding: 0.04em 0.4em 0.1em; border-radius: 999px; background: var(--color-blue); color: var(--color-bg); white-space: nowrap;
+  display: inline-block; padding: 0.04em 0.4em 0.1em; border-radius: 999px; background: var(--color-blue); color: var(--color-surface); white-space: nowrap;
   box-shadow: inset 0 0.07em 0 rgb(255 255 255 / 0.3); font-variant-numeric: tabular-nums;
 }
 .landing .cta svg { width: 0.87em; height: 0.875em; overflow: visible; flex: none; }

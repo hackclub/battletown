@@ -100,7 +100,7 @@
     white-space: normal;
   }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-blue"] { --badge-bg: var(--color-blue); --badge-fg: var(--color-surface); }
-  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-pink"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-surface); }
+  :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-pink"] { --badge-bg: var(--color-pink); --badge-fg: var(--color-on-pink); }
   :where(.basecoat:not(.basecoat-ground)) .badge[data-variant="chip-yellow"] { --badge-bg: var(--color-yellow); --badge-fg: var(--lc-ink, var(--color-navy)); }
   :where(.basecoat:not(.basecoat-ground)) .badge:is([data-variant="sale"], [data-variant="sale-tiered"]) {
     --badge-bg: var(--color-surface);

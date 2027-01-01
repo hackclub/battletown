@@ -13,6 +13,7 @@
      Pink #ff4797 with cream text is 3.14:1 (the owner's choice; do not darken it). Edges are a darker shade of the face. */
   --color-pink: #ff4797; /* Figma pink: buttons, health, badges, signs. Cream text on it 3.14:1 */
   --color-pink-edge: #d2276e; /* the one darker shade of the pink: bottom edge of every pink raised thing; cream on it 4.88:1 */
+  --color-on-pink: #ffffff; /* the label on every landing pink thing (button, sale tags, chips): white, 3.18:1 on the pink (large display type only) */
   --color-pink-deep: #860d41; /* health lost, the pink's deep variant; cream on it 9.66:1 */
   --color-blue-tint: #f1f6ff; /* bcp2/ships: the pale blue ground of the screenshot add tile */
   --color-pink-tint: #ffe3ef; /* bcp2/ships: the pale pink of the ship form's count pill and quest chip; pink-deep on it reads well */
