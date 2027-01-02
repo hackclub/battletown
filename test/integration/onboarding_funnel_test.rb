@@ -4,6 +4,7 @@ require_relative "../support/hackatime_helper"
 # The quiz-funnel screens: the reveal before sign-in, the arrival after it. Set ONBOARDING_FUNNEL_SHOTS to a folder to also
 # save each rendered page there (for looking at it in a browser: these steps need an account).
 class OnboardingFunnelTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include HackatimeHelper
   setup { OmniAuth.config.test_mode = true }
 

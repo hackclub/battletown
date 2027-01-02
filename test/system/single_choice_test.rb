@@ -3,6 +3,8 @@ require "application_system_test_case"
 # Walks every single-choice step of the onboarding in a real browser: no Continue, one click advances, rows are one height, and the label
 # is vertically centered in its row.
 class SingleChoiceSystemTest < ApplicationSystemTestCase
+  # The real clock cannot be pinned here (the browser would drop a cookie dated in the past), and the prize picker offers fewer prizes as the program end nears: give it an end date far enough away (the environment is restored after each test).
+  setup { ENV["ONBOARDING_PROGRAM_ENDS_ON"] = "2028-12-31" }
   ROWS = <<~JS.freeze
     (() => [...document.querySelectorAll(".choice-grid--rows .choice")].map((b) => {
       const r = b.getBoundingClientRect(), n = b.querySelector(".choice__name").getBoundingClientRect()

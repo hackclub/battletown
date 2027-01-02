@@ -4,6 +4,7 @@ require_relative "../support/notifications_helper"
 
 # The daily reminder is queued when onboarding finishes and whenever the schedule or Slack id changes.
 class ReminderWiringTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include HackatimeHelper
   include NotificationsHelper
 

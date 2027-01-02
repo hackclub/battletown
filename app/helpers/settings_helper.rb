@@ -5,6 +5,11 @@ module SettingsHelper
     settings_frame? ? {} : { turbo: false }
   end
 
+  # Said under a reminder whose own switch is on or off but which a wider switch further down has stopped (Notifications::Preferences.paused?).
+  def nudge_paused_note
+    current_user.dms_muted? ? "Paused while Battletown DMs is off." : "Paused while Only coin and streak alerts is on."
+  end
+
   # The quiet hours (Notifications::QuietHours, config/notifications.yml) as ["10:00 pm", "7:00 am"], or nil when there are none.
   def quiet_hours_text(config = Notifications::Config.current)
     return if config.quiet_start == config.quiet_end
