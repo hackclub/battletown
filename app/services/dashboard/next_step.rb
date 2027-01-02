@@ -7,6 +7,7 @@ module Dashboard
   #
   #   :link / :guide   nothing linked (:link when Hackatime has a project they could link, else :guide)
   #   :rejected        the latest ship was rejected
+  #   :closed          the program is over and the project has no ship to fix (Ships::Deadline): nothing to ship
   #   :fix             the latest ship needs changes
   #   :open_ship       the project has a ship open
   #   :commit_and_ship / :ship   the ship window is over LONG_WINDOW, or today's goal is met and the window has coding; :commit_and_ship when something is uncommitted
@@ -40,7 +41,7 @@ module Dashboard
 
     module_function
 
-    # `readiness` is the project panel's (:no_link, :no_hours, :ready, :ship_open, :rejected), nil with no project. `ship_status` is the status of the ship the step is
+    # `readiness` is the project panel's (:no_link, :no_hours, :ready, :ship_open, :rejected, :closed), nil with no project. `ship_status` is the status of the ship the step is
     # about ("rejected", "changes_needed", "draft", ...), or nil. `linkable` says whether Hackatime has a project they could link: a true/false, or a callable that is
     # only called when nothing is linked (so a caller can leave an expensive answer unasked). `uncommitted_seconds` may be a callable too, asked only when the cascade
     # reaches a rule that needs it (the dashboard's GitHub question is not made for a player whose ship needs changes); the result then holds 0 for a step that never asked.
@@ -67,10 +68,11 @@ module Dashboard
            uncommitted_seconds: progress.uncommitted_seconds, goal_seconds: today.goal_minutes * 60, today_seconds: today.seconds, commit_known: progress.known)
     end
 
-    # The first four rules, shared by both cascades (a change to them is made once): link / guide, rejected, fix, open_ship. nil when none applies.
+    # The first rules, shared by both cascades (a change to them is made once): link / guide, rejected, closed, fix, open_ship. nil when none applies.
     def blocker(readiness, ship_status, linkable)
       if readiness.nil? || readiness == :no_link then (linkable.respond_to?(:call) ? linkable.call : linkable) ? :link : :guide
       elsif ship_status == "rejected" then :rejected
+      elsif readiness == :closed then :closed
       elsif ship_status == "changes_needed" then :fix
       elsif readiness == :ship_open then :open_ship
       end

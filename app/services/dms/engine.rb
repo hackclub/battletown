@@ -59,7 +59,7 @@ module Dms
       return :muted if user.dm_muted_at
       return :admin if user.admin?
       return :audience unless Audiences.include?(message.audience, user)
-      return :preference_off if message.preference_kind && !Notifications::Preferences.enabled?(user, message.preference_kind)
+      return :preference_off if message.preference_kind && !Notifications::Preferences.switched_on?(user, message.preference_kind)
       return :already_offered if DmSend.exists?(user_id: user.id, dm_message_id: message.id, subject_key: subject_key)
 
       history = DmSend.counted.where(user_id: user.id, dm_message_id: message.id)

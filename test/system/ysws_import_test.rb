@@ -5,6 +5,8 @@ require_relative "../support/ysws_import_helper"
 # The Crescent import in a real browser: the landing, sign-in, the choice, the pick, the prize, the pledge hold and the welcome coins; and the
 # "start something new" path, which pays nothing.
 class CrescentImportSystemTest < ApplicationSystemTestCase
+  # The real clock cannot be pinned here (the browser would drop a cookie dated in the past), and the prize picker offers fewer prizes as the program end nears: give it an end date far enough away (the environment is restored after each test).
+  setup { ENV["ONBOARDING_PROGRAM_ENDS_ON"] = "2028-12-31" }
   include HackatimeHelper
   include YswsImportHelper
 

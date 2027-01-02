@@ -6,7 +6,7 @@ module Dms
   # Actions, by action_id "dm:<message key>:<action>":
   #   dm:project_link:confirm_1 .. confirm_3  link that one Hackatime project (candidate number v, from the DM's own list) as the player's Battletown project
   #   dm:project_link:none                    decline all three, so they are not offered again
-  #   dm:intro:unsubscribe                    mute engine DMs
+  #   dm:intro:unsubscribe                    stop every nudge: engine DMs and the daily reminder (User#mute_dms!)
   # Anything else, or anything that no longer applies (already linked another way, muted, an old or unknown button), gets a short neutral note and no error.
   # Pressing a button twice acts once.
   module ButtonHandler
@@ -137,7 +137,7 @@ module Dms
 
     def unsubscribe(send, action)
       send.user.mute_dms!(send)
-      update(action, text: "You're unsubscribed. Turn Battletown DMs back on any time in Settings.", buttons: [ { label: "Settings", url: Notifications::Links.settings } ])
+      update(action, text: "You're unsubscribed, daily reminders included. I'll only message you about your ships, orders and team. Turn Battletown DMs back on any time in Settings.", buttons: [ { label: "Settings", url: Notifications::Links.settings } ])
     end
     private_class_method :unsubscribe
 

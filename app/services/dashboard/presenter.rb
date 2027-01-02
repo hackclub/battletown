@@ -216,7 +216,7 @@ module Dashboard
     def pace_changeable? = pace_choices.size > 1
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done fix rejected]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done fix rejected closed]) && hackatime_connect_step.nil?
 
     # What to say about the coin gradient and shipping, for the active project's unshipped coding time (the ship window, the same number the
     # Ship page uses): `ship_warning` is the loud "Ship now!" line (every ship, from coins.ship_warning_hours), `deflation_lines` the quiet notes
@@ -226,7 +226,7 @@ module Dashboard
     def deflation_lines = deflation_notice&.notes || []
 
     def deflation_notice
-      return unless project
+      return if project.nil? || project.readiness == :closed
 
       @deflation_notice ||= Ships::DeflationNotice.call(seconds: project.window_seconds, first_ship: project.first_ship)
     end
@@ -567,7 +567,7 @@ module Dashboard
       # else the newest. A project can hold a draft and any number of waiting ships: the draft, or the newest ship, is what the step is about.
       rejected = Project.decision_ship(recent, "rejected")
       shown = rejected || (Project.decision_ship(recent, "changes_needed") unless open_ships.any?(&:status_draft?)) || latest
-      readiness = project_readiness(links, window, open_ships, rejected)
+      readiness = project_readiness(links, window, open_ships, rejected, closed: Ships::Deadline.closed_for?(active, ships: recent, now: now))
       ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
@@ -580,11 +580,12 @@ module Dashboard
 
     # A ship waiting for review never takes the step: the player keeps coding (the hours since go into the next ship). Only a draft already started does
     # (the step is to continue it).
-    def project_readiness(links, window, open_ships, rejected)
-      return :ship_open if open_ships.any?(&:status_draft?)
+    def project_readiness(links, window, open_ships, rejected, closed: false)
+      return :ship_open if open_ships.any?(&:status_draft?) && !closed
       return :rejected if rejected
 
       if links.empty? then :no_link
+      elsif closed then :closed # the program is over (Ships::Deadline)
       elsif window.empty? then :no_hours
       else :ready
       end
@@ -593,6 +594,7 @@ module Dashboard
     def readiness_reason(readiness)
       case readiness
       when :no_link then "Link a Hackatime project to this project first, so we know which of your coding time to ship."
+      when :closed then Ships::Deadline.message
       when :no_hours then "No coded time on this project since your last ship yet. Code on a linked Hackatime project and it shows up here."
       end
     end
@@ -601,7 +603,7 @@ module Dashboard
       label = ShipsHelper::STATUS_LABELS.fetch(ship.status)
       message = case ship.status
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
-      when "submitted" then "Your ship is waiting for review. Keep coding: you can ship again any time."
+      when "submitted" then "Your ship is waiting for review.#{' Keep coding: you can ship again any time.' unless Ships::Deadline.passed?(now)}"
       when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
       when "changes_needed" then "This ship needs changes before it can be approved."
       when "rejected" then "This ship was rejected, so this project can't be shipped again."

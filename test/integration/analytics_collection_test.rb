@@ -3,6 +3,7 @@ require "test_helper"
 # First-party analytics, collection layer: when a visit is created (and when not), what it may hold, the token in the session,
 # how it is attached to a person at sign-in, and what is never recorded.
 class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   EMAILISH = "probe.teen@example.com".freeze
   SECRET_REFERER = "https://www.google.com/search?q=PROBE-QUERY&token=PROBE-SECRET".freeze
   IP = "203.0.113.77".freeze

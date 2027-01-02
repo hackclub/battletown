@@ -4,6 +4,7 @@ require_relative "../support/ysws_import_helper"
 # Someone continuing a project from another YSWS (Crescent, Terra: the same code) answers the normal prize, "When do you usually code?" and
 # "How long can you code each day?" screens before the program's pledge, so they get a reminder time and a daily goal like everyone else.
 class YswsImportDailyTimeTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   include YswsImportHelper
 
   setup do

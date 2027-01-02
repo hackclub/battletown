@@ -49,6 +49,10 @@ module Ships
     class ProjectRejected < Refused
       def initialize(message = "this project was rejected, so it can't be shipped again") = super
     end
+    # The program is over and this project has no ship sent back for changes (Ships::Deadline). A draft is fine, sending is not.
+    class ShippingClosed < Refused
+      def initialize(message = Deadline.message) = super
+    end
     # A staff member has simulated time on their own account (StaffSimulation): sending a ship for review would put it on the live boss,
     # which everybody shares, so it is refused until the simulated time is reset. A draft is fine (the ship page shows the hours). Someone who
     # is no longer staff is never refused: StaffSimulation.blocks? takes their leftover simulated rows out first (a system removal).
@@ -66,7 +70,8 @@ module Ships
     # `after_save` (optional) is called with the ship inside the same transaction once it has been saved (the screenshots
     # of the flagged `ship_screenshots` feature use it, so the ship and its images are saved together or not at all).
     def initialize(project:, attributes:, submit:, ship: nil, config: Config.current, now: Time.current, after_save: nil,
-                   project_attributes: nil, hackatime_names: nil, add_names: [], shown_names: nil)
+                   project_attributes: nil, hackatime_names: nil, add_names: [], shown_names: nil, enforce_deadline: true)
+      @enforce_deadline = enforce_deadline # false only for the dev simulator's made-up ships
       @after_save = after_save
       @project_attributes = project_attributes
       @hackatime_names = hackatime_names
@@ -165,6 +170,7 @@ module Ships
 
     def check_window!(window)
       raise ProjectRejected if @project.rejected_ship
+      raise ShippingClosed if @submit && @enforce_deadline && Deadline.closed_for?(@project, now: @now)
       raise NoHackatimeLink, "link a Hackatime project first" unless @project.hackatime_links.exists?
       raise NoHours, "no coded time since the last ship" if window.empty?
       raise SimulatedTime if @submit && @simulated

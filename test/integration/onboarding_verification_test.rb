@@ -4,6 +4,7 @@ require "test_helper"
 # while onboarding or shipping; the only prompt is when they try to spend coins in the shop (see shop_test and
 # eligibility_gate_test, which this file does not change).
 class OnboardingVerificationTest < ActionDispatch::IntegrationTest
+  setup { travel_to Time.utc(2026, 12, 1, 12) } # the pace grid shrinks as the event ends; the real clock would change the choices daily
   STATUSES = %w[needs_submission pending verified ineligible].freeze
   SIGNED_IN_STEPS = %w[prize schedule account found celebrate].freeze
 

@@ -16,13 +16,32 @@ module Notifications
     # The kinds a channel carries: every kind on Slack, only the few worth an email on email.
     def kinds(channel: SLACK) = channel == EMAIL ? Email::KINDS : Notification::ACTIVE_KINDS
 
-    # Engine DMs (kind "dm") have no switch in Settings: a person stops them all with the stop link in the message (users.dm_muted_at).
+    # Engine DMs (kind "dm") have no switch of their own in Settings: a person stops them, with every other nudge, by unsubscribing (`paused?`).
     def hidden?(kind) = Notification::ENGINE_KINDS.include?(kind.to_s)
 
+    # May this message go to this person? Their switch for the kind, and no wider "stop" that covers it. Everything that queues or sends asks this.
     def enabled?(user, kind, channel: SLACK)
+      return false if channel == SLACK && paused?(user, kind)
+
+      switched_on?(user, kind, channel: channel)
+    end
+
+    # The person's wider "stop" on Slack covers this kind, whatever its own switch says. Unsubscribing (users.dm_muted_at: the Unsubscribe button or the
+    # "Battletown DMs" switch) stops every nudge from both systems, the daily reminder included. "Only coin and streak alerts" stops the nudges of this
+    # system; the engine picks its own alerts at that level (Dms::Pacing::Fatigue). Results of what they did themselves still come.
+    def paused?(user, kind)
+      return false unless user
+
+      (user.dms_muted? && (hidden?(kind) || nudge?(kind))) || (user.dms_critical_only? && nudge?(kind))
+    end
+
+    def nudge?(kind) = Notification::NUDGE_KINDS.include?(kind.to_s)
+
+    # The kind's own switch only (and, for email, "no email at all"). The engine asks this for a message that shares a kind's switch: it applies the
+    # wider stops itself, and a coin alert must still get through at "Only coin and streak alerts".
+    def switched_on?(user, kind, channel: SLACK)
       return false unless user && kinds(channel: channel).include?(kind.to_s)
       return false if channel == EMAIL && user.email_opted_out?
-      return false if hidden?(kind) && user.dm_muted_at
 
       NotificationPreference.where(user_id: user.id, kind: kind.to_s, channel: channel, enabled: false).none?
     end

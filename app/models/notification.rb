@@ -11,11 +11,16 @@ class Notification < ApplicationRecord
              order_shipped order_fulfilled order_cancelled order_refunded crew_join_request dm].freeze
   # Kinds that have no Settings switch of their own and no template in notifications.yml (Dms: each message has its own copy, and a person mutes them all).
   ENGINE_KINDS = %w[dm].freeze
+  # Results of something the person did themselves (a ship review, an order, a team request). Everything else on Slack is a nudge, so a new kind is one until
+  # it is listed here: nudges stop when the person unsubscribes or asks for "Only coin and streak alerts" (Notifications::Preferences) and share the daily cap.
+  TRANSACTIONAL_KINDS = %w[ship_approved ship_rejected ship_changes_needed crew_join_request order_shipped order_fulfilled order_cancelled order_refunded].freeze
   # Kinds that are no longer sent. `nps_prompt` was the Slack survey DM (about a survey window: the user's local date as a number), removed 2026-12-02
   # when the survey became in-app only. The value stays in KINDS and in the database constraint because old rows hold it (they are kept);
   # nothing queues it, Settings does not list it, and the dispatcher cancels any that is still pending (cancel code `retired`).
   RETIRED_KINDS = %w[nps_prompt].freeze
   ACTIVE_KINDS = (KINDS - RETIRED_KINDS).freeze
+  # The nudges that are not engine DMs: the daily reminder, the ship reminders, the link question and the welcome-back nudge.
+  NUDGE_KINDS = (ACTIVE_KINDS - TRANSACTIONAL_KINDS - ENGINE_KINDS).freeze
   EVENT_KINDS = (KINDS - %w[daily_reminder]).freeze
   CHANNELS = %w[slack_dm email].freeze
   # skipped: handled by an adapter that does not really deliver (the log adapter in development, the null adapter in
