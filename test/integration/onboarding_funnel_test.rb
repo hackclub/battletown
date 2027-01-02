@@ -37,6 +37,7 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
   end
 
   test "the sign-up step is a pledge built from the answers, with one plain sign-up button (no hold)" do
+    travel_to Time.utc(2026, 12, 1, 12) # the real clock shrinks the pace stops as the program end nears
     visitor_to_reveal
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
