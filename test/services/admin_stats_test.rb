@@ -1,6 +1,6 @@
 require "test_helper"
 
-class AdminStatsTest < ActiveSupport::TestCase
+class AdminStatsServiceTest < ActiveSupport::TestCase
   TODAY = Date.new(2026, 11, 11)
 
   def stats = AdminStats.call(today: TODAY)
